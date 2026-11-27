@@ -672,10 +672,57 @@ function bws_page_snapshot_normalize( $html, $base_url = BWS_PAGE_SNAPSHOT_DEFAU
 		$s
 	);
 
-	// 9. Trailing whitespace and blank-line runs. Cosmetic, but they make a real diff
-	//    louder than it is.
+	// 10. POST, TERM, USER AND MENU-ITEM IDS. Allocation order, so they differ between two
+	//     sites holding the same fixtures. Named carriers only: an id our tags print as text
+	//     (`as:id`) is the signal, and the fixture seed pins those instead. COST: a changed id
+	//     no longer shows in a diff by itself.
+	$s = preg_replace(
+		'#(?<![\w-])(post|postid|page-id|parent-pageid|term|author|menu-item|cat-item|product)-\d+\b#',
+		'$1-ID',
+		$s
+	);
+	//     Fixture row labels quote the tag strings they test, ids included.
+	$s = preg_replace( '#\b(term,|post,|id:)\d+\b#', '${1}ID', $s );
+	$s = preg_replace( '#(productId(?:&quot;|")\s*:\s*)\d+#', '${1}ID', $s );
+	$s = preg_replace(
+		'#(\bname=(["\'])(?:comment_post_ID|add-to-cart)\2[^>]*?\bvalue=(["\']))\d+#',
+		'${1}ID',
+		$s
+	);
+
+	// 11. Upload month. A clean seed files every image under the month it runs in.
+	$s = preg_replace( '#\buploads/\d{4}/\d{2}/#', 'uploads/YYYY/MM/', $s );
+
+	// 12. WooCommerce's offer expiry, derived from the current year.
+	$s = preg_replace( '#("(?:priceValidUntil|validThrough)"\s*:\s*")[^"]+#', '${1}TIMESTAMP', $s );
+
+	// 13. THE THEME'S NAVIGATION IS NOT ASSERTED: other blueprints assign its menu locations,
+	//     and with none assigned the theme lists every page on the site. Matched by element id
+	//     only, never by tag or class: core Navigation blocks carry labels that are tags under
+	//     test.
+	$s = preg_replace(
+		'#<nav\b[^>]*?\sid=(["\'])(?:site-navigation|secondary-navigation|mobile-header|mobile-menu-control-wrapper)\1[^>]*>.*?</nav\s*>#s',
+		'',
+		$s
+	);
+	$s = preg_replace_callback(
+		'#(<body\b[^>]*?\sclass=")([^"]*)"#',
+		static function ( $m ) {
+			$classes = preg_grep(
+				'#^(?:secondary-nav-|nav-|dropdown-|sticky-menu-|mobile-header|gp-no-secondary-nav)#',
+				preg_split( '#\s+#', $m[2], -1, PREG_SPLIT_NO_EMPTY ),
+				PREG_GREP_INVERT
+			);
+
+			return $m[1] . implode( ' ', $classes ) . '"';
+		},
+		$s
+	);
+
+	// 9. Trailing whitespace and blank lines, LAST so that no rule above can leave a gap that
+	//    differs from a page where the removed element never printed.
 	$s = preg_replace( '#[ \t]+$#m', '', $s );
-	$s = preg_replace( "#\n{3,}#", "\n\n", $s );
+	$s = preg_replace( "#\n{2,}#", "\n", $s );
 
 	return trim( $s ) . "\n";
 }

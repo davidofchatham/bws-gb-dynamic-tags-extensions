@@ -6,200 +6,126 @@
 <meta name="description" content="Loops QL1 - a query loop over TERMS: the id leak Loops QL2 - a query loop over USERS: the same leak, second item shape Loops QL3 - a preserved zero in a term lo">
 <meta property="og:description" content="Loops QL1 - a query loop over TERMS: the id leak Loops QL2 - a query loop over USERS: the same leak, second item shape Loops QL3 - a preserved zero in a term lo">
 </head>
-
-<body class="wp-singular page-template-default page page-id-1732 wp-embed-responsive wp-theme-generatepress theme-generatepress post-image-above-header post-image-aligned-center secondary-nav-above-header secondary-nav-aligned-right sticky-menu-fade mobile-header woocommerce-no-js right-sidebar nav-float-right separate-containers header-aligned-left dropdown-hover" itemtype="https://schema.org/WebPage" itemscope>
-	<a class="screen-reader-text skip-link" href="#content" title="Skip to content">Skip to content</a>			<nav id="secondary-navigation" aria-label="Secondary" class="secondary-navigation" itemtype="https://schema.org/SiteNavigationElement" itemscope>
-				<div class="inside-navigation grid-container grid-parent">
-										<button class="menu-toggle secondary-menu-toggle">
-						<span class="gp-icon icon-menu-bars"><svg viewBox="0 0 512 512" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"><path d="M0 96c0-13.255 10.745-24 24-24h464c13.255 0 24 10.745 24 24s-10.745 24-24 24H24c-13.255 0-24-10.745-24-24zm0 160c0-13.255 10.745-24 24-24h464c13.255 0 24 10.745 24 24s-10.745 24-24 24H24c-13.255 0-24-10.745-24-24zm0 160c0-13.255 10.745-24 24-24h464c13.255 0 24 10.745 24 24s-10.745 24-24 24H24c-13.255 0-24-10.745-24-24z" /></svg><svg viewBox="0 0 512 512" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"><path d="M71.029 71.029c9.373-9.372 24.569-9.372 33.942 0L256 222.059l151.029-151.03c9.373-9.372 24.569-9.372 33.942 0 9.372 9.373 9.372 24.569 0 33.942L289.941 256l151.03 151.029c9.372 9.373 9.372 24.569 0 33.942-9.373 9.372-24.569 9.372-33.942 0L256 289.941l-151.029 151.03c-9.373 9.372-24.569 9.372-33.942 0-9.372-9.373-9.372-24.569 0-33.942L222.059 256 71.029 104.971c-9.372-9.373-9.372-24.569 0-33.942z" /></svg></span><span class="mobile-menu">Menu</span>					</button>
-					<div class="main-nav"><ul id="menu-ls-nav" class=" secondary-menu sf-menu"><li id="menu-item-121" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-121"><a href="https://DOMAIN_PLACEHOLDER/">LS Nav Item</a></li>
-</ul></div>				</div><!-- .inside-navigation -->
-			</nav><!-- #secondary-navigation -->
-					<header class="site-header has-inline-mobile-toggle" id="masthead" aria-label="Site"  itemtype="https://schema.org/WPHeader" itemscope>
+<body class="wp-singular page-template-default page page-id-ID wp-embed-responsive wp-theme-generatepress theme-generatepress woocommerce-no-js right-sidebar separate-containers header-aligned-left" itemtype="https://schema.org/WebPage" itemscope>
+	<a class="screen-reader-text skip-link" href="#content" title="Skip to content">Skip to content</a>		<header class="site-header has-inline-mobile-toggle" id="masthead" aria-label="Site"  itemtype="https://schema.org/WPHeader" itemscope>
 			<div class="inside-header grid-container">
 				<div class="site-branding">
 						<p class="main-title" itemprop="headline">
 					<a href="/" rel="home">BWS Testbed</a>
 				</p>
-
-					</div>	<nav class="main-navigation mobile-menu-control-wrapper" id="mobile-menu-control-wrapper" aria-label="Mobile Toggle">
-				<button data-nav="site-navigation" class="menu-toggle" aria-controls="primary-menu" aria-expanded="false">
-			<span class="gp-icon icon-menu-bars"><svg viewBox="0 0 512 512" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"><path d="M0 96c0-13.255 10.745-24 24-24h464c13.255 0 24 10.745 24 24s-10.745 24-24 24H24c-13.255 0-24-10.745-24-24zm0 160c0-13.255 10.745-24 24-24h464c13.255 0 24 10.745 24 24s-10.745 24-24 24H24c-13.255 0-24-10.745-24-24zm0 160c0-13.255 10.745-24 24-24h464c13.255 0 24 10.745 24 24s-10.745 24-24 24H24c-13.255 0-24-10.745-24-24z" /></svg><svg viewBox="0 0 512 512" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"><path d="M71.029 71.029c9.373-9.372 24.569-9.372 33.942 0L256 222.059l151.029-151.03c9.373-9.372 24.569-9.372 33.942 0 9.372 9.373 9.372 24.569 0 33.942L289.941 256l151.03 151.029c9.372 9.373 9.372 24.569 0 33.942-9.373 9.372-24.569 9.372-33.942 0L256 289.941l-151.029 151.03c-9.373 9.372-24.569 9.372-33.942 0-9.372-9.373-9.372-24.569 0-33.942L222.059 256 71.029 104.971c-9.372-9.373-9.372-24.569 0-33.942z" /></svg></span><span class="screen-reader-text">Menu</span>		</button>
-	</nav>
-			<nav class="main-navigation sub-menu-right" id="site-navigation" aria-label="Primary"  itemtype="https://schema.org/SiteNavigationElement" itemscope>
-			<div class="inside-navigation grid-container">
-								<button class="menu-toggle" aria-controls="primary-menu" aria-expanded="false">
-					<span class="gp-icon icon-menu-bars"><svg viewBox="0 0 512 512" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"><path d="M0 96c0-13.255 10.745-24 24-24h464c13.255 0 24 10.745 24 24s-10.745 24-24 24H24c-13.255 0-24-10.745-24-24zm0 160c0-13.255 10.745-24 24-24h464c13.255 0 24 10.745 24 24s-10.745 24-24 24H24c-13.255 0-24-10.745-24-24zm0 160c0-13.255 10.745-24 24-24h464c13.255 0 24 10.745 24 24s-10.745 24-24 24H24c-13.255 0-24-10.745-24-24z" /></svg><svg viewBox="0 0 512 512" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"><path d="M71.029 71.029c9.373-9.372 24.569-9.372 33.942 0L256 222.059l151.029-151.03c9.373-9.372 24.569-9.372 33.942 0 9.372 9.373 9.372 24.569 0 33.942L289.941 256l151.03 151.029c9.372 9.373 9.372 24.569 0 33.942-9.373 9.372-24.569 9.372-33.942 0L256 289.941l-151.029 151.03c-9.373 9.372-24.569 9.372-33.942 0-9.372-9.373-9.372-24.569 0-33.942L222.059 256 71.029 104.971c-9.372-9.373-9.372-24.569 0-33.942z" /></svg></span><span class="screen-reader-text">Menu</span>				</button>
-				<div id="primary-menu" class="main-nav"><ul id="menu-ls-nav-1" class=" menu sf-menu"><li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-121"><a href="https://DOMAIN_PLACEHOLDER/">LS Nav Item</a></li>
-</ul></div>			</div>
-		</nav>
+					</div>
 					</div>
 		</header>
-				<nav id="mobile-header" itemtype="https://schema.org/SiteNavigationElement" itemscope class="main-navigation mobile-header-navigation">
-			<div class="inside-navigation grid-container grid-parent">
-									<button class="menu-toggle" aria-controls="mobile-menu" aria-expanded="false">
-						<span class="gp-icon icon-menu-bars"><svg viewBox="0 0 512 512" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"><path d="M0 96c0-13.255 10.745-24 24-24h464c13.255 0 24 10.745 24 24s-10.745 24-24 24H24c-13.255 0-24-10.745-24-24zm0 160c0-13.255 10.745-24 24-24h464c13.255 0 24 10.745 24 24s-10.745 24-24 24H24c-13.255 0-24-10.745-24-24zm0 160c0-13.255 10.745-24 24-24h464c13.255 0 24 10.745 24 24s-10.745 24-24 24H24c-13.255 0-24-10.745-24-24z" /></svg><svg viewBox="0 0 512 512" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em"><path d="M71.029 71.029c9.373-9.372 24.569-9.372 33.942 0L256 222.059l151.029-151.03c9.373-9.372 24.569-9.372 33.942 0 9.372 9.373 9.372 24.569 0 33.942L289.941 256l151.03 151.029c9.372 9.373 9.372 24.569 0 33.942-9.373 9.372-24.569 9.372-33.942 0L256 289.941l-151.029 151.03c-9.373 9.372-24.569 9.372-33.942 0-9.372-9.373-9.372-24.569 0-33.942L222.059 256 71.029 104.971c-9.372-9.373-9.372-24.569 0-33.942z" /></svg></span><span class="screen-reader-text">Menu</span>					</button>
-					<div id="mobile-menu" class="main-nav"><ul id="menu-ls-nav-2" class=" menu sf-menu"><li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-121"><a href="https://DOMAIN_PLACEHOLDER/">LS Nav Item</a></li>
-</ul></div>			</div><!-- .inside-navigation -->
-		</nav><!-- #site-navigation -->
-
 	<div class="site grid-container container hfeed" id="page">
 				<div class="site-content" id="content">
-
 	<div class="content-area" id="primary">
 		<main class="site-main" id="main">
-
-<article id="post-1732" class="post-1732 page type-page status-publish" itemtype="https://schema.org/CreativeWork" itemscope>
+<article id="post-ID" class="post-ID page type-page status-publish" itemtype="https://schema.org/CreativeWork" itemscope>
 	<div class="inside-article">
-
 			<header class="entry-header">
 				<h1 class="entry-title" itemprop="headline">Matrix: Query Loops</h1>			</header>
-
 		<div class="entry-content" itemprop="text">
-
 <div>
 <h2 class="wp-block-heading">Loops QL1 &#8211; a query loop over TERMS: the id leak</h2>
-
 <div><ol >
 <li class="gb-loop-item">
 <p class="gb-text">QL1.1 BARE tag, and the row the whole page exists for (-> the loop term name, matching the row under it; before item-shape recognition it rendered the post that shares the term id, which on a WordPress install is the first post): Uncategorized</p>
-
 <p class="gb-text">QL1.2 the SAME read with an EXPLICIT `src:term` &#8212; EMPTY since v20 (was the loop term name through 1.20.0-pre; D8 now refuses an argless declaring root unconditionally, even where resolve_id() would have found the loop&#8217;s own term):</p>
-
 <p class="gb-text">QL1.3 the query extension own term tag, correct today (-> the loop term archive URL): /category/uncategorized/</p>
-
 <p class="gb-text">QL1.6 the SAME loop term as QL1.1 through the text tag (-> the loop term name; QL1.1 takes the loop item as a bare title, this takes it through the use:title absorb seam, and the two must agree): Uncategorized</p>
 </li>
 </ol></div>
-
 <div><ol >
 <li class="gb-loop-item">
 <p class="gb-text">QL1.4 the SAME bare tag on fixture terms whose ids no post carries (-> the loop term name, matching the row under it; before item-shape recognition it rendered nothing at all, which was the leak with nowhere to land): Sales</p>
-
 <p class="gb-text">QL1.4b NON-VACUITY for the row above, and the proof the loop ran (-> the loop term archive URL): /department/sales/</p>
 </li>
-
 <li class="gb-loop-item">
 <p class="gb-text">QL1.4 the SAME bare tag on fixture terms whose ids no post carries (-> the loop term name, matching the row under it; before item-shape recognition it rendered nothing at all, which was the leak with nowhere to land): Support</p>
-
 <p class="gb-text">QL1.4b NON-VACUITY for the row above, and the proof the loop ran (-> the loop term archive URL): /department/support/</p>
 </li>
-
 <li class="gb-loop-item">
 <p class="gb-text">QL1.4 the SAME bare tag on fixture terms whose ids no post carries (-> the loop term name, matching the row under it; before item-shape recognition it rendered nothing at all, which was the leak with nowhere to land): Warehouse</p>
-
 <p class="gb-text">QL1.4b NON-VACUITY for the row above, and the proof the loop ran (-> the loop term archive URL): /department/warehouse/</p>
 </li>
 </ol></div>
 </div>
-
 <div>
 <h2 class="wp-block-heading">Loops QL2 &#8211; a query loop over USERS: the same leak, second item shape</h2>
-
 <div><ol >
 <li class="gb-loop-item">
 <p class="gb-text">QL2.1 BARE tag, the user shape of the row QL1.1 is (-> the loop user display name, matching QL2.3 under it; before item-shape recognition it rendered the post that shares the user id, or nothing where no post carried it): Fixture Author</p>
-
 <p class="gb-text">QL2.2 NO FIRST-PARTY EQUIVALENT EXISTS &#8211; there is no explicit user source token, so the middle read of QL1 cannot be written here. Reaching a user ambiently inside a loop is exactly what QL2.1 now does.</p>
-
 <p class="gb-text">QL2.3 the query extension own user tag, correct throughout (-> the loop user display name): Fixture Author</p>
-
 <p class="gb-text">QL2.4 a URL read leaked the same way and is the one row that does NOT become correct, expect EMPTY (-> nothing: the loop user IS recognized now, and a user has no permalink of ours to give &#8211; a deferred author analog reached by a new route, not a regression; before item-shape recognition it rendered an unrelated post permalink):</p>
-
 </li>
-
 <li class="gb-loop-item">
 <p class="gb-text">QL2.1 BARE tag, the user shape of the row QL1.1 is (-> the loop user display name, matching QL2.3 under it; before item-shape recognition it rendered the post that shares the user id, or nothing where no post carried it): Other Author</p>
-
 <p class="gb-text">QL2.2 NO FIRST-PARTY EQUIVALENT EXISTS &#8211; there is no explicit user source token, so the middle read of QL1 cannot be written here. Reaching a user ambiently inside a loop is exactly what QL2.1 now does.</p>
-
 <p class="gb-text">QL2.3 the query extension own user tag, correct throughout (-> the loop user display name): Other Author</p>
-
 <p class="gb-text">QL2.4 a URL read leaked the same way and is the one row that does NOT become correct, expect EMPTY (-> nothing: the loop user IS recognized now, and a user has no permalink of ours to give &#8211; a deferred author analog reached by a new route, not a regression; before item-shape recognition it rendered an unrelated post permalink):</p>
-
 </li>
 </ol></div>
 </div>
-
 <div>
 <h2 class="wp-block-heading">Loops QL3 &#8211; a preserved zero in a term loop (not the leak)</h2>
-
 <div><ol >
 <li class="gb-loop-item">
 <p class="gb-text">QL3.1 the identity for the count beside it, EMPTY since 1.20.0 (FW-39, D8) — see the note above; was `Sales`/`Support`/`Warehouse`/`Workshop` through 1.20.0-pre:</p>
-
 <p class="gb-text">QL3.2 count (expect real counts for the staffed departments and a bare 0 for Workshop, which is assigned to no post; this whole row goes with the zero if the guard stops covering the tag): 0 </p>
 </li>
-
 <li class="gb-loop-item">
 <p class="gb-text">QL3.1 the identity for the count beside it, EMPTY since 1.20.0 (FW-39, D8) — see the note above; was `Sales`/`Support`/`Warehouse`/`Workshop` through 1.20.0-pre:</p>
-
 <p class="gb-text">QL3.2 count (expect real counts for the staffed departments and a bare 0 for Workshop, which is assigned to no post; this whole row goes with the zero if the guard stops covering the tag): 5</p>
 </li>
-
 <li class="gb-loop-item">
 <p class="gb-text">QL3.1 the identity for the count beside it, EMPTY since 1.20.0 (FW-39, D8) — see the note above; was `Sales`/`Support`/`Warehouse`/`Workshop` through 1.20.0-pre:</p>
-
 <p class="gb-text">QL3.2 count (expect real counts for the staffed departments and a bare 0 for Workshop, which is assigned to no post; this whole row goes with the zero if the guard stops covering the tag): 5</p>
 </li>
-
 <li class="gb-loop-item">
 <p class="gb-text">QL3.1 the identity for the count beside it, EMPTY since 1.20.0 (FW-39, D8) — see the note above; was `Sales`/`Support`/`Warehouse`/`Workshop` through 1.20.0-pre:</p>
-
 <p class="gb-text">QL3.2 count (expect real counts for the staffed departments and a bare 0 for Workshop, which is assigned to no post; this whole row goes with the zero if the guard stops covering the tag): 3</p>
 </li>
-
 <li class="gb-loop-item">
 <p class="gb-text">QL3.1 the identity for the count beside it, EMPTY since 1.20.0 (FW-39, D8) — see the note above; was `Sales`/`Support`/`Warehouse`/`Workshop` through 1.20.0-pre:</p>
-
 <p class="gb-text">QL3.2 count (expect real counts for the staffed departments and a bare 0 for Workshop, which is assigned to no post; this whole row goes with the zero if the guard stops covering the tag): 0 </p>
 </li>
 </ol></div>
 </div>
-
 <div>
 <h2 class="wp-block-heading">Loops QL4 &#8211; a POST query nested inside a TERM query loop</h2>
-
 <div><ol >
 <li class="gb-loop-item">
 <p class="gb-text">QL4.1 the OUTER term item, beside the nested query (-> Sales then Warehouse; proves the outer loop ran and that nesting did not move its own reads): Sales</p>
-
 <div><ol >
-<li class="gb-loop-item post-277 staff type-staff status-publish hentry department-sales">
+<li class="gb-loop-item post-ID staff type-staff status-publish hentry department-sales">
 <p class="gb-text">QL4.2 THE ASSERTION &#8211; a bare tag in the INNER post loop reads that loop item, not the term it is nested inside (-> Fixture Root Entity under Sales, Fixture Ref Target under Warehouse; the outer department name repeated here would be the inherited-context leak): Fixture Root Entity</p>
 </li>
 </ol></div>
 </li>
-
 <li class="gb-loop-item">
 <p class="gb-text">QL4.1 the OUTER term item, beside the nested query (-> Sales then Warehouse; proves the outer loop ran and that nesting did not move its own reads): Warehouse</p>
-
 <div><ol >
-<li class="gb-loop-item post-278 staff type-staff status-publish hentry department-warehouse">
+<li class="gb-loop-item post-ID staff type-staff status-publish hentry department-warehouse">
 <p class="gb-text">QL4.2 THE ASSERTION &#8211; a bare tag in the INNER post loop reads that loop item, not the term it is nested inside (-> Fixture Root Entity under Sales, Fixture Ref Target under Warehouse; the outer department name repeated here would be the inherited-context leak): Fixture Ref Target</p>
 </li>
 </ol></div>
 </li>
 </ol></div>
 </div>
-
 <div>
 <h2 class="wp-block-heading">Loops QL5 &#8211; a TERM query nested inside a POST query loop</h2>
-
 <div><ol >
-<li class="gb-loop-item post-278 staff type-staff status-publish hentry department-warehouse">
+<li class="gb-loop-item post-ID staff type-staff status-publish hentry department-warehouse">
 <p class="gb-text">QL5.1 the OUTER post item, beside the nested query (-> Fixture Ref Target then Fixture Root Entity; the non-vacuity control, and the reason the inner values below are crossed against QL4 rather than repeated): Fixture Ref Target</p>
-
 <div><ol >
 <li class="gb-loop-item">
 <p class="gb-text">QL5.2 THE ASSERTION &#8211; a bare tag in the INNER term loop reads that term, not the post it is nested inside (-> Warehouse under Fixture Ref Target, Sales under Fixture Root Entity; the outer staff name repeated here would be the live get_the_ID() fallback winning): Warehouse</p>
 </li>
 </ol></div>
 </li>
-
-<li class="gb-loop-item post-277 staff type-staff status-publish hentry department-sales">
+<li class="gb-loop-item post-ID staff type-staff status-publish hentry department-sales">
 <p class="gb-text">QL5.1 the OUTER post item, beside the nested query (-> Fixture Ref Target then Fixture Root Entity; the non-vacuity control, and the reason the inner values below are crossed against QL4 rather than repeated): Fixture Root Entity</p>
-
 <div><ol >
 <li class="gb-loop-item">
 <p class="gb-text">QL5.2 THE ASSERTION &#8211; a bare tag in the INNER term loop reads that term, not the post it is nested inside (-> Warehouse under Fixture Ref Target, Sales under Fixture Root Entity; the outer staff name repeated here would be the live get_the_ID() fallback winning): Sales</p>
@@ -208,37 +134,30 @@
 </li>
 </ol></div>
 </div>
-
 <div>
 <h2 class="wp-block-heading">Loops QL6 &#8211; a site-sourced date inside a POST query loop</h2>
-
 <div><ol >
-<li class="gb-loop-item post-278 staff type-staff status-publish hentry department-warehouse">
+<li class="gb-loop-item post-ID staff type-staff status-publish hentry department-warehouse">
 <p class="gb-text">QL6.1 (expect September 20, 2030 6:00 PM on BOTH items &#8211; the options page, never the looped staff post): September 20, 2030 6:00 PM</p>
 </li>
-
-<li class="gb-loop-item post-277 staff type-staff status-publish hentry department-sales">
+<li class="gb-loop-item post-ID staff type-staff status-publish hentry department-sales">
 <p class="gb-text">QL6.1 (expect September 20, 2030 6:00 PM on BOTH items &#8211; the options page, never the looped staff post): September 20, 2030 6:00 PM</p>
 </li>
 </ol></div>
 </div>
 		</div>
-
 			</div>
 </article>
 		</main>
 	</div>
-
 	<div class="widget-area sidebar is-right-sidebar" id="right-sidebar">
 	<div class="inside-right-sidebar">
 		<aside id="block-2" class="widget inner-padding widget_block widget_search"><form role="search" method="get" action="/" class="wp-block-search__button-outside wp-block-search__text-button wp-block-search" ><label class="wp-block-search__label" for="wp-block-search__input-1" >Search</label><div class="wp-block-search__inside-wrapper" ><input class="wp-block-search__input" id="wp-block-search__input-1" placeholder="" value="" type="search" name="s" required /><button aria-label="Search" class="wp-block-search__button wp-element-button" type="submit" >Search</button></div></form></aside><aside id="block-3" class="widget inner-padding widget_block"><div class="wp-block-group"><div class="wp-block-group__inner-container is-layout-flow wp-block-group-is-layout-flow"><h2 class="wp-block-heading">Recent Posts</h2><ul class="wp-block-latest-posts__list wp-block-latest-posts is-layout-flow wp-block-latest-posts-is-layout-flow"><li><a class="wp-block-latest-posts__post-title" href="/home-lead/">Home Lead Post</a></li>
 <li><a class="wp-block-latest-posts__post-title" href="/sample-event/">Sample Event</a></li>
-</ul></div></div></aside><aside id="block-4" class="widget inner-padding widget_block"><div class="wp-block-group"><div class="wp-block-group__inner-container is-layout-flow wp-block-group-is-layout-flow"><h2 class="wp-block-heading">Recent Comments</h2><ol class="wp-block-latest-comments"><li class="wp-block-latest-comments__comment"><article><footer class="wp-block-latest-comments__comment-meta"><a class="wp-block-latest-comments__comment-author" href="https://wordpress.org/">A WordPress Commenter</a> on <a class="wp-block-latest-comments__comment-link" href="/hello-world/#comment-1">Hello world!</a></footer></article></li></ol></div></div></aside>	</div>
+</ul></div></div></aside><aside id="block-4" class="widget inner-padding widget_block"><div class="wp-block-group"><div class="wp-block-group__inner-container is-layout-flow wp-block-group-is-layout-flow"><h2 class="wp-block-heading">Recent Comments</h2><div class="no-comments wp-block-latest-comments">No comments to show.</div></div></div></aside>	</div>
 </div>
-
 	</div>
 </div>
-
 <div class="site-footer">
 			<footer class="site-info" aria-label="Site"  itemtype="https://schema.org/WPFooter" itemscope>
 			<div class="inside-site-info grid-container">
@@ -247,7 +166,6 @@
 			</div>
 		</footer>
 		</div>
-
 <script type="speculationrules">
 {"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/wp-*.php","/wp-admin/*","/wp-content/uploads/*","/wp-content/*","/wp-content/plugins/*","/wp-content/themes/generatepress/*","/*\\?(.+)"]}},{"not":{"selector_matches":"a[rel~=\"nofollow\"]"}},{"not":{"selector_matches":".no-prefetch, .no-prefetch a"}}]},"eagerness":"conservative"}]}
 </script>
@@ -260,7 +178,6 @@
 			c = c.replace(/woocommerce-no-js/, 'woocommerce-js');
 			document.body.className = c;
 		})();
-
 </script>
 <script id="generate-menu-js-before">
 var generatepressMenu = {"toggleOpenedSubMenus":true,"openSubMenuLabel":"Open Sub-Menu","closeSubMenuLabel":"Close Sub-Menu"};
@@ -280,11 +197,8 @@ var wc_order_attribution = {"params":{"lifetime":1.0e-5,"session":30,"base64":fa
 /**
  * @output wp-includes/js/wp-emoji-loader.js
  */
-
 /* eslint-env es6 */
-
 // Note: This is loaded as a script module, so there is no need for an IIFE to prevent pollution of the global scope.
-
 /**
  * Emoji Settings as exported in PHP via _print_emoji_detection_script().
  * @typedef WPEmojiSettings
@@ -294,17 +208,14 @@ var wc_order_attribution = {"params":{"lifetime":1.0e-5,"session":30,"base64":fa
  * @property {?string} source.twemoji
  * @property {?string} source.wpemoji
  */
-
 const selector = 'script#wp-emoji-settings';
 const script = document.querySelector( selector );
 if ( ! ( script instanceof HTMLScriptElement ) ) {
 	throw new Error( `Element missing: ${ selector }`);
 }
 const settings = /** @type {WPEmojiSettings} */ ( JSON.parse( script.text ) );
-
 // For compatibility with other scripts that read from this global, in particular wp-includes/js/wp-emoji.js (source file: js/_enqueues/wp/emoji.js).
 window._wpemojiSettings = settings;
-
 /**
  * Support tests.
  * @typedef SupportTests
@@ -312,10 +223,8 @@ window._wpemojiSettings = settings;
  * @property {?boolean} flag
  * @property {?boolean} emoji
  */
-
 const sessionStorageKey = 'wpEmojiSettingsSupports';
 const tests = [ 'flag', 'emoji' ];
-
 /**
  * Checks whether the browser supports offloading to a Worker.
  *
@@ -334,14 +243,12 @@ function supportsWorkerOffloading() {
 		typeof Blob !== 'undefined'
 	);
 }
-
 /**
  * @typedef SessionSupportTests
  * @type {object}
  * @property {number} timestamp
  * @property {SupportTests} supportTests
  */
-
 /**
  * Get support tests from session.
  *
@@ -368,7 +275,6 @@ function getSessionSupportTests() {
 	} catch ( e ) {}
 	return null;
 }
-
 /**
  * Persist the supports in session storage.
  *
@@ -385,14 +291,12 @@ function setSessionSupportTests( supportTests ) {
 			supportTests: supportTests,
 			timestamp: new Date().valueOf()
 		};
-
 		sessionStorage.setItem(
 			sessionStorageKey,
 			JSON.stringify( item )
 		);
 	} catch ( e ) {}
 }
-
 /**
  * Checks if two sets of Emoji characters render the same visually.
  *
@@ -426,7 +330,6 @@ function emojiSetsRenderIdentically( context, set1, set2 ) {
 			context.canvas.height
 		).data
 	);
-
 	// Cleanup from previous test.
 	context.clearRect( 0, 0, context.canvas.width, context.canvas.height );
 	context.fillText( set2, 0, 0 );
@@ -438,12 +341,10 @@ function emojiSetsRenderIdentically( context, set1, set2 ) {
 			context.canvas.height
 		).data
 	);
-
 	return rendered1.every( ( rendered2Data, index ) => {
 		return rendered2Data === rendered2[ index ];
 	} );
 }
-
 /**
  * Checks if the center point of a single emoji is empty.
  *
@@ -467,7 +368,6 @@ function emojiRendersEmptyCenterPoint( context, emoji ) {
 	// Cleanup from previous test.
 	context.clearRect( 0, 0, context.canvas.width, context.canvas.height );
 	context.fillText( emoji, 0, 0 );
-
 	// Test if the center point (16, 16) is empty (0,0,0,0).
 	const centerPoint = context.getImageData(16, 16, 1, 1);
 	for ( let i = 0; i < centerPoint.data.length; i++ ) {
@@ -476,10 +376,8 @@ function emojiRendersEmptyCenterPoint( context, emoji ) {
 			return false;
 		}
 	}
-
 	return true;
 }
-
 /**
  * Determines if the browser properly renders Emoji that Twemoji can supplement.
  *
@@ -499,7 +397,6 @@ function emojiRendersEmptyCenterPoint( context, emoji ) {
  */
 function browserSupportsEmoji( context, type, emojiSetsRenderIdentically, emojiRendersEmptyCenterPoint ) {
 	let isIdentical;
-
 	switch ( type ) {
 		case 'flag':
 			/*
@@ -513,11 +410,9 @@ function browserSupportsEmoji( context, type, emojiSetsRenderIdentically, emojiR
 				'\uD83C\uDFF3\uFE0F\u200D\u26A7\uFE0F', // as a zero-width joiner sequence
 				'\uD83C\uDFF3\uFE0F\u200B\u26A7\uFE0F' // separated by a zero-width space
 			);
-
 			if ( isIdentical ) {
 				return false;
 			}
-
 			/*
 			 * Test for Sark flag compatibility. This is the least supported of the letter locale flags,
 			 * so gives us an easy test for full support.
@@ -530,11 +425,9 @@ function browserSupportsEmoji( context, type, emojiSetsRenderIdentically, emojiR
 				'\uD83C\uDDE8\uD83C\uDDF6', // as the sequence of two code points
 				'\uD83C\uDDE8\u200B\uD83C\uDDF6' // as the two code points separated by a zero-width space
 			);
-
 			if ( isIdentical ) {
 				return false;
 			}
-
 			/*
 			 * Test for English flag compatibility. England is a country in the United Kingdom, it
 			 * does not have a two letter locale code but rather a five letter sub-division code.
@@ -549,7 +442,6 @@ function browserSupportsEmoji( context, type, emojiSetsRenderIdentically, emojiR
 				// with each code point separated by a zero-width space
 				'\uD83C\uDFF4\u200B\uDB40\uDC67\u200B\uDB40\uDC62\u200B\uDB40\uDC65\u200B\uDB40\uDC6E\u200B\uDB40\uDC67\u200B\uDB40\uDC7F'
 			);
-
 			return ! isIdentical;
 		case 'emoji':
 			/*
@@ -569,10 +461,8 @@ function browserSupportsEmoji( context, type, emojiSetsRenderIdentically, emojiR
 			const notSupported = emojiRendersEmptyCenterPoint( context, '\uD83E\u1FAC8' );
 			return ! notSupported;
 	}
-
 	return false;
 }
-
 /**
  * Checks emoji support tests.
  *
@@ -600,9 +490,7 @@ function testEmojiSupports( tests, browserSupportsEmoji, emojiSetsRenderIdentica
 	} else {
 		canvas = document.createElement( 'canvas' );
 	}
-
 	const context = canvas.getContext( '2d', { willReadFrequently: true } );
-
 	/*
 	 * Chrome on OS X added native emoji rendering in M41. Unfortunately,
 	 * it doesn't work when the font is bolder than 500 weight. So, we
@@ -610,14 +498,12 @@ function testEmojiSupports( tests, browserSupportsEmoji, emojiSetsRenderIdentica
 	 */
 	context.textBaseline = 'top';
 	context.font = '600 32px Arial';
-
 	const supports = {};
 	tests.forEach( ( test ) => {
 		supports[ test ] = browserSupportsEmoji( context, test, emojiSetsRenderIdentically, emojiRendersEmptyCenterPoint );
 	} );
 	return supports;
 }
-
 /**
  * Adds a script to the head of the document.
  *
@@ -635,12 +521,10 @@ function addScript( src ) {
 	script.defer = true;
 	document.head.appendChild( script );
 }
-
 settings.supports = {
 	everything: true,
 	everythingExceptFlag: true
 };
-
 // Obtain the emoji support from the browser, asynchronously when possible.
 new Promise( ( resolve ) => {
 	let supportTests = getSessionSupportTests();
@@ -648,7 +532,6 @@ new Promise( ( resolve ) => {
 		resolve( supportTests );
 		return;
 	}
-
 	if ( supportsWorkerOffloading() ) {
 		try {
 			// Note that the functions are being passed as arguments due to minification.
@@ -676,7 +559,6 @@ new Promise( ( resolve ) => {
 			return;
 		} catch ( e ) {}
 	}
-
 	supportTests = testEmojiSupports( tests, browserSupportsEmoji, emojiSetsRenderIdentically, emojiRendersEmptyCenterPoint );
 	setSessionSupportTests( supportTests );
 	resolve( supportTests );
@@ -689,25 +571,20 @@ new Promise( ( resolve ) => {
 		 */
 		for ( const test in supportTests ) {
 			settings.supports[ test ] = supportTests[ test ];
-
 			settings.supports.everything =
 				settings.supports.everything && settings.supports[ test ];
-
 			if ( 'flag' !== test ) {
 				settings.supports.everythingExceptFlag =
 					settings.supports.everythingExceptFlag &&
 					settings.supports[ test ];
 			}
 		}
-
 		settings.supports.everythingExceptFlag =
 			settings.supports.everythingExceptFlag &&
 			! settings.supports.flag;
-
 		// When the browser can not render everything we need to load a polyfill.
 		if ( ! settings.supports.everything ) {
 			const src = settings.source || {};
-
 			if ( src.concatemoji ) {
 				addScript( src.concatemoji );
 			} else if ( src.wpemoji && src.twemoji ) {
@@ -718,6 +595,5 @@ new Promise( ( resolve ) => {
 	} );
 //# sourceURL=/wp-includes/js/wp-emoji-loader.js
 </script>
-
 </body>
 </html>

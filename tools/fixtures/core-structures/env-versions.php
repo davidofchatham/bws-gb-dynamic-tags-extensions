@@ -62,6 +62,13 @@ return array(
 	// The date the baseline under `tools/test/snapshots/` was captured. Prose only —
 	// nothing compares it; it is here so a reader can place the record in time.
 	//
+	// 2026-11-27: a FIXTURE and INSTRUMENT MOVE, re-captured from a clean seed (`fw27-empty-base` plus the full
+	// family; docs/testbed.md). Blueprint v54 pins dates and attachment ids, and the normalizer stops asserting
+	// site-specific ids, upload months, the offer expiry date and the theme's navigation, so all 29 pages moved. The
+	// `layout-states` blueprint left the family (its marker block on `ctx-term` is gone); GP Premium's Menu Plus and
+	// Blog modules are off. No row was lost: every page's block count matches the previous baseline. No dependency
+	// version or active plugin changed.
+	//
 	// 2026-11-24 (latest): a FIXTURE MOVE, re-captured. Blueprint v53 adds LK.31 to LK.36 to `/matrix-links/`, the
 	// only page that moved; no existing row moved, since no other `try_` fallback row sets `linkTo`. No dependency or
 	// active plugin changed.
@@ -196,7 +203,7 @@ return array(
 	// The 2026-09-14 capture is WooCommerce joining the fixture site (chrome only, no
 	// rendered tag moved); the 2026-09-03 one is where the head-deletion rule arrived — a
 	// reader hitting an ~800-line deletion further back in `git log` is looking at that.
-	'captured' => '2026-11-24',
+	'captured' => '2026-11-27',
 
 	// WordPress core, as `get_bloginfo( 'version' )` reports it. A change is a WARNING like a
 	// plugin version change, never a failure. First recorded 2026-09-25, read off the site

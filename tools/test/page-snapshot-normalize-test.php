@@ -387,6 +387,66 @@ $check(
 );
 
 /* =========================================================================
+ * §P19 — what differs between two SITES holding the same fixtures
+ *
+ * Each rule has a paired control: the neighboring thing it must leave asserted.
+ * ====================================================================== */
+
+$same = static function ( $a, $b ) use ( $norm ) {
+	return $norm( $a ) === $norm( $b );
+};
+
+foreach ( array( 'post', 'postid', 'page-id', 'parent-pageid', 'term', 'author', 'menu-item', 'cat-item', 'product' ) as $prefix ) {
+	$check(
+		"P19.1 {$prefix}-N is collapsed",
+		$same( "<div class=\"{$prefix}-1777 x\">a</div>", "<div class=\"{$prefix}-37 x\">a</div>" )
+	);
+}
+$check(
+	'P19.1b an id inside a quoted tag string is collapsed',
+	$same( '<p>{{term_text id:3|use:title}} {{text src:post,900007}} term,4</p>', '<p>{{term_text id:10|use:title}} {{text src:post,31}} term,11</p>' )
+);
+$check( 'P19.2 an id our tag prints as TEXT is still asserted', ! $same( '<p>T8.13: 900003</p>', '<p>T8.13: 900004</p>' ) );
+$check( 'P19.3 a longer token ending in an id prefix is untouched', ! $same( '<div class="gb-post-1">', '<div class="gb-post-2">' ) );
+$check(
+	'P19.4 the WooCommerce raw ids are collapsed',
+	$same(
+		'<li data-wp-context="{&quot;productId&quot;:1988}"><input type=\'hidden\' name=\'comment_post_ID\' value=\'1777\' id=\'c\' /><button name="add-to-cart" value="1988">',
+		'<li data-wp-context="{&quot;productId&quot;:12}"><input type=\'hidden\' name=\'comment_post_ID\' value=\'9\' id=\'c\' /><button name="add-to-cart" value="12">'
+	)
+);
+$check( 'P19.5 any other input value is still asserted', ! $same( '<input name="qty" value="1">', '<input name="qty" value="2">' ) );
+$check( 'P19.6 the upload month is collapsed', $same( '<img src="/uploads/2026/07/a.png">', '<img src="/uploads/2027/01/a.png">' ) );
+$check( 'P19.7 the uploaded file name is still asserted', ! $same( '<img src="/uploads/2026/07/a.png">', '<img src="/uploads/2026/07/b.png">' ) );
+$check(
+	'P19.8 the offer expiry year is collapsed',
+	$same( '{"priceValidUntil":"2027-12-31","validThrough":"2027-12-31"}', '{"priceValidUntil":"2028-12-31","validThrough":"2028-12-31"}' )
+);
+
+foreach ( array( 'site-navigation', 'secondary-navigation', 'mobile-header', 'mobile-menu-control-wrapper' ) as $id ) {
+	$check(
+		"P19.9 the theme nav #{$id} is gone, matching a page that never printed it",
+		$same( "<p>a</p>\n\t<nav class=\"main-navigation\" id=\"{$id}\">\n<ul><li>Menu</li></ul>\n\t</nav>\n<p>b</p>", "<p>a</p>\n<p>b</p>" )
+	);
+}
+$core_nav = '<nav class="main-navigation wp-block-navigation"><a>LABEL</a></nav><nav id="nav-below"><a>next</a></nav>';
+$check(
+	'P19.10 a core Navigation block and the post navigation are kept',
+	false !== strpos( $norm( $core_nav ), 'LABEL' ) && false !== strpos( $norm( $core_nav ), 'nav-below' )
+);
+$check(
+	'P19.11 menu-dependent body classes are dropped, the rest kept',
+	$same(
+		'<body class="page secondary-nav-above-header nav-float-right sticky-menu-fade mobile-header dropdown-hover right-sidebar">',
+		'<body class="page right-sidebar">'
+	)
+);
+$check(
+	'P19.12 those names outside the body class are untouched',
+	false !== strpos( $norm( '<div class="mobile-header nav-float-right">' ), 'mobile-header nav-float-right' )
+);
+
+/* =========================================================================
  * §P11/§P12 — the differ
  * ====================================================================== */
 

@@ -274,6 +274,9 @@ $log( 'term fields applied' );
 // attachment. Idempotent: an existing attachment carrying the same
 // `_bws_fixture_slug` meta is reused (its metadata refreshed), so reseeding never
 // piles up duplicates. Needs wp_generate_attachment_metadata (admin media stack).
+//
+// EACH ATTACHMENT HAS A PINNED ID (manifest `id`): `as:id` rows print it as page text and
+// assert WHICH attachment came back, so the page snapshots cannot mask it.
 // ---------------------------------------------------------------------------
 $attachment_ids = array();
 if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
@@ -289,6 +292,14 @@ foreach ( ( $manifest['attachments'] ?? array() ) as $slug => $def ) {
 		'meta_value'  => $slug,
 		'fields'      => 'ids',
 	) );
+
+	// An attachment seeded under another id is replaced. Deleted BEFORE the PNG is written,
+	// because the delete removes the file and the new one can take the same path.
+	$pinned_id = (int) $def['id'];
+	if ( $existing && (int) $existing[0] !== $pinned_id ) {
+		wp_delete_attachment( $existing[0], true );
+		$existing = array();
+	}
 
 	// Build a deterministic solid-color PNG (GD) or fall back to a 1x1 PNG.
 	$hex   = ltrim( (string) ( $def['color'] ?? '4a90d9' ), '#' );
@@ -309,9 +320,15 @@ foreach ( ( $manifest['attachments'] ?? array() ) as $slug => $def ) {
 		$png = base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQDJ/pLvAAAAAElFTkSuQmCC' );
 	}
 
-	$uploads  = wp_upload_dir();
-	$filename = sanitize_file_name( $def['filename'] ?? ( $slug . '.png' ) );
-	$filepath = trailingslashit( $uploads['path'] ) . $filename;
+	// A reused attachment keeps its own file: today's uploads folder would point the metadata
+	// at a second file while `_wp_attached_file` keeps the first month's.
+	$filepath = $existing ? (string) get_attached_file( $existing[0] ) : '';
+	if ( '' === $filepath ) {
+		$uploads  = wp_upload_dir();
+		$filename = sanitize_file_name( $def['filename'] ?? ( $slug . '.png' ) );
+		$filepath = trailingslashit( $uploads['path'] ) . $filename;
+	}
+	wp_mkdir_p( dirname( $filepath ) );
 	file_put_contents( $filepath, $png );
 
 	$attach_args = array(
@@ -324,7 +341,13 @@ foreach ( ( $manifest['attachments'] ?? array() ) as $slug => $def ) {
 		$attach_args['ID'] = $existing[0];
 		$att_id            = (int) wp_update_post( $attach_args );
 	} else {
-		$att_id = (int) wp_insert_attachment( $attach_args, $filepath );
+		$attach_args['import_id'] = $pinned_id;
+		$att_id                   = (int) wp_insert_attachment( $attach_args, $filepath );
+	}
+
+	// WordPress silently assigns another id when the requested one is taken.
+	if ( $att_id !== $pinned_id ) {
+		WP_CLI::error( "attachment {$slug}: wanted id {$pinned_id}, got {$att_id}" );
 	}
 
 	update_post_meta( $att_id, '_bws_fixture_slug', $slug );
@@ -361,9 +384,17 @@ $log( 'user fields applied' );
 // ---------------------------------------------------------------------------
 // 4. Posts (content regenerated from blocks.php each run).
 // ---------------------------------------------------------------------------
+// EVERY POST AND PRODUCT IS DATED, by its manifest position where the manifest pins nothing.
+// Dated at insert, whether two share a second depends on seed speed, so list order differs
+// between two clean seeds. The generated dates stay before July 2026, behind the pinned leads
+// of the date archive and the latest-posts home.
+$fixture_position = 0;
+$fixture_date     = function ( $position ) {
+	return gmdate( 'Y-m-d H:i:s', gmmktime( 9, 0, 0, 1, 1, 2026 ) + $position * HOUR_IN_SECONDS );
+};
+
 $post_ids = array();
 foreach ( $manifest['posts'] as $slug => $def ) {
-	$content  = isset( $def['content_builder'] ) ? bws_fixture_build_page_content( $def['content_builder'] ) : '';
 	$existing = get_posts(
 		array(
 			'name'        => $def['post_name'],
@@ -387,9 +418,6 @@ foreach ( $manifest['posts'] as $slug => $def ) {
 		// The gate rows need posts differing ONLY in readability, so a post's status
 		// is fixture DATA there rather than a constant here.
 		'post_status'  => isset( $def['post_status'] ) ? $def['post_status'] : 'publish',
-		// wp_insert_post() unslashes, so an unslashed backslash (the `\:` / `\|` escape a
-		// `fixed` row carries, text matrix §T12.7) would be eaten on the way in.
-		'post_content' => wp_slash( $content ),
 	);
 	if ( isset( $def['post_excerpt'] ) ) {
 		$args['post_excerpt'] = $def['post_excerpt'];
@@ -404,18 +432,15 @@ foreach ( $manifest['posts'] as $slug => $def ) {
 	} elseif ( isset( $def['post_parent'] ) ) {
 		WP_CLI::warning( "post {$slug}: post_parent '{$def['post_parent']}' is not seeded yet (list a parent before its children); seeding at top level" );
 	}
-	// Absent = dated at insert, which is right for every fixture whose date nothing
-	// reads. It is fixture DATA for the one post whose date IS a URL: the date archive
-	// (context-test-matrix C1/C11) lives at whatever /YYYY/MM/ that post falls in, so an
-	// unpinned date puts the archive somewhere else on every site seeded from scratch.
-	// Passing it on the UPDATE path too is deliberate — a date pinned in the manifest
-	// should converge an existing site rather than leave the first insert authoritative
-	// forever, which is the shape that hid this (wp_update_post preserves a date nobody
-	// passes, so a reseed never surfaced the drift).
-	if ( isset( $def['post_date'] ) ) {
-		$args['post_date']     = $def['post_date'];
-		$args['post_date_gmt'] = get_gmt_from_date( $def['post_date'] );
-	}
+	// A manifest `post_date` is fixture DATA: the date archive (context-test-matrix C1/C11)
+	// lives at whatever /YYYY/MM/ its post falls in. Passed on the UPDATE path too, so an
+	// existing site converges (wp_update_post preserves a date nobody passes, and ignores one
+	// on a draft without `edit_date`).
+	$date                  = $def['post_date'] ?? $fixture_date( $fixture_position );
+	$args['post_date']     = $date;
+	$args['post_date_gmt'] = get_gmt_from_date( $date );
+	$args['edit_date']     = true;
+	++$fixture_position;
 	if ( $existing ) {
 		$args['ID']         = $existing[0]->ID;
 		$post_ids[ $slug ]  = (int) wp_update_post( $args );
@@ -424,6 +449,15 @@ foreach ( $manifest['posts'] as $slug => $def ) {
 	}
 }
 $log( 'posts: ' . count( $post_ids ) . ' upserted' );
+
+// Content is written only now that EVERY post exists: a builder resolves ids by slug, its
+// own page's included, and skips the rows whose target it cannot find.
+foreach ( $manifest['posts'] as $slug => $def ) {
+	$content = isset( $def['content_builder'] ) ? bws_fixture_build_page_content( $def['content_builder'] ) : '';
+	// wp_update_post() unslashes, so an unslashed backslash (the `\:` / `\|` escape a
+	// `fixed` row carries, text matrix §T12.7) would be eaten on the way in.
+	wp_update_post( array( 'ID' => $post_ids[ $slug ], 'post_content' => wp_slash( $content ) ) );
+}
 
 // An attachment's `post_parent` (the post it is attached to) is a POST key, and attachments seed
 // before posts exist, so it is applied here.
@@ -641,6 +675,7 @@ if ( ! empty( $manifest['products'] ) && class_exists( 'WC_Product_Simple' ) ) {
 		$product->set_regular_price( $def['regular_price'] );
 		$product->set_price( $def['regular_price'] );
 		$product->set_status( 'publish' );
+		$product->set_date_created( $fixture_date( $fixture_position++ ) );
 		// Both are query PREDICATES, not display settings: wc_get_products() applies the
 		// catalog visibility taxonomy, and a product left at the CRUD default would be
 		// filtered out of the very loop it is seeded for.

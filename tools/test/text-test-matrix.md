@@ -59,7 +59,7 @@ Fixture (v30): the `sales` department term carries `fixture-photo` in three ACF 
 
 | # | Tag (on `/department/sales/`) | Expected |
 |---|---|---|
-| T4.3 | `{{image key:dept_logo_array\|as:id}}` | the `fixture-photo` attachment id (128 on this testbed) |
+| T4.3 | `{{image key:dept_logo_array\|as:id}}` | the `fixture-photo` attachment id (900003, pinned by the fixture manifest) |
 | T4.4 | `{{image key:dept_logo_url\|as:id}}` | same id as T4.3 |
 | T4.5 | `{{image key:dept_logo_id\|as:id}}` | same id as T4.3 |
 | T4.6 | `{{image key:dept_logo_id\|as:alt}}` | `Fixture photo alt text` |
@@ -157,7 +157,7 @@ The user arm claims `image`: its reader's image case is `bws_user_custom_image_c
 
 | # | Tag (on `/author/fixture-author/`) | Expected |
 |---|---|---|
-| T8.13 | `{{image key:author_photo_array\|as:id}}` | the `fixture-photo` attachment id (128 on this testbed). Empty on the other six contexts |
+| T8.13 | `{{image key:author_photo_array\|as:id}}` | the `fixture-photo` attachment id (900003, pinned by the fixture manifest). Empty on the other six contexts |
 | T8.14 | `{{image key:author_photo_url\|as:id}}` | same id as T8.13: the URL return format still stores the ID |
 | T8.15 | `{{image key:author_photo_id\|as:id}}` | same id as T8.13 |
 | T8.16 | `{{image key:author_photo_plain\|as:id}}` | same id as T8.13: a bare attachment ID in user meta, no ACF field behind it |
