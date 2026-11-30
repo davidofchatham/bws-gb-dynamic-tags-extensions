@@ -50,6 +50,21 @@ return array(
 		'users'           => array( 'fixture-author' ),
 	),
 
+	// Structures this blueprint seeds into and another plugin owns (category => key => owner),
+	// for the env's manifest check. List only what that plugin REGISTERS: a listed meta key
+	// has to exist in the registered-meta list, which the other `_generate_*` keys seed.php
+	// writes do not. WordPress core structures have no owner and stay out.
+	'uses'      => array(
+		'post_types'      => array(
+			'product'     => 'plugin:woocommerce',
+			'gp_elements' => 'plugin:gp-premium',
+		),
+		'registered_meta' => array(
+			'_generate_block_type' => 'plugin:gp-premium',
+			'_generate_hook'       => 'plugin:gp-premium',
+		),
+	),
+
 	// Fixture users. author-fixture is the author-archive context fixture
 	// (context-test-matrix C3/C13): display_name + description (bio) meta give
 	// the {{title}}/{{content}} author analogs a real payload, and it authors a
