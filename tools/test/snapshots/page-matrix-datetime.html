@@ -128,10 +128,10 @@
 <p class="gb-text">D10.5b expect &#8220;12:00 AM&#8221; (as:time on a midnight value prints once showMidnight is on): 12:00 AM</p>
 <p class="gb-text">D10.5c expect &#8220;12:00 AM&#8221; (as:time on a midnight value prints once showMidnight is on): 12:00 AM</p>
 <p class="gb-text">D10.5d expect &#8220;12:00 AM&#8221; (as:time on a midnight value prints once showMidnight is on): 12:00 AM</p>
-<p class="gb-text">D10.6a expect EMPTY (as:time on a date-only field has no time to show (the parser&#8217;s noon buffer never prints)):</p>
-<p class="gb-text">D10.6b expect EMPTY (as:time on a date-only field has no time to show (the parser&#8217;s noon buffer never prints)):</p>
-<p class="gb-text">D10.6c expect EMPTY (as:time on a date-only field has no time to show (the parser&#8217;s noon buffer never prints)):</p>
-<p class="gb-text">D10.6d expect EMPTY (as:time on a date-only field has no time to show (the parser&#8217;s noon buffer never prints)):</p>
+<p class="gb-text">D10.6a expect EMPTY (as:time on a date-only field has no time to show (its midnight anchor never prints)):</p>
+<p class="gb-text">D10.6b expect EMPTY (as:time on a date-only field has no time to show (its midnight anchor never prints)):</p>
+<p class="gb-text">D10.6c expect EMPTY (as:time on a date-only field has no time to show (its midnight anchor never prints)):</p>
+<p class="gb-text">D10.6d expect EMPTY (as:time on a date-only field has no time to show (its midnight anchor never prints)):</p>
 <p class="gb-text">D10.7a expect &#8220;FB&#8221; (the same date-only read takes the stated fallback): FB</p>
 <p class="gb-text">D10.7b expect &#8220;FB&#8221; (the same date-only read takes the stated fallback): FB</p>
 <p class="gb-text">D10.7c expect &#8220;FB&#8221; (the same date-only read takes the stated fallback): FB</p>
@@ -218,6 +218,17 @@
 <p class="gb-text">D13.2 expect EMPTY (the same range with no fallback stated):</p>
 <p class="gb-text">D13.3 expect &#8220;FB&#8221; (an end time and no start): FB</p>
 <p class="gb-text">D13.4 expect &#8220;FB&#8221; (= D13.1 through the old try_datetime_range): FB</p>
+</div>
+<div>
+<h2 class="wp-block-heading">Datetime D14 &#8211; a date-only side beside a timed one shows no time</h2>
+<p class="gb-text">D14.1 expect &#8220;August 1-August 12, 2030 5:00 pm&#8221; (date-only start, different days): August 1–August 12, 2030 5:00 pm</p>
+<p class="gb-text">D14.1b expect &#8220;August 1-August 12, 2030 5:00 pm&#8221; (= D14.1 through the old datetime_range): August 1–August 12, 2030 5:00 pm</p>
+<p class="gb-text">D14.2 expect &#8220;August 12 9:00 AM-August 15, 2030&#8221; (date-only end, different days): August 12 9:00 AM–August 15, 2030</p>
+<p class="gb-text">D14.3 expect &#8220;August 12, 2030, 5:00 pm&#8221; (date-only start, same day: the end&#8217;s time alone): August 12, 2030, 5:00 pm</p>
+<p class="gb-text">D14.4 expect &#8220;August 12, 2030, 9:00 AM&#8221; (date-only end, same day: the start&#8217;s time alone): August 12, 2030, 9:00 AM</p>
+<p class="gb-text">D14.5 expect &#8220;August 12, 2030, 5:00 pm&#8221; (= D14.3 with showMidnight: still no time on the date-only side): August 12, 2030, 5:00 pm</p>
+<p class="gb-text">D14.6 expect &#8220;August 12, 2030&#8221; (the timed end is the 11:59 PM all-day sentinel, hidden by default): August 12, 2030</p>
+<p class="gb-text">D14.7 expect &#8220;August 12, 2030, 11:59 pm&#8221; (= D14.6 with showMidnight): August 12, 2030, 11:59 pm</p>
 </div>
 <div>
 <h2 class="wp-block-heading">Datetime D6.5 &#8211; open in the editor: the read control names what it cannot show</h2>

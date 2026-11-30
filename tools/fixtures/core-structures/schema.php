@@ -861,6 +861,16 @@ function bws_fixture_core_structures_register_acf() {
 					'return_format'  => 'd/m/Y',
 					'display_format' => 'd/m/Y',
 				),
+				array(
+					// Date-only, on event_datetime's day: a date-only side beside a timed
+					// side of the same day (D14, FW-195).
+					'key'            => 'field_bwsfx_event_day',
+					'name'           => 'event_day',
+					'label'          => 'Event Day',
+					'type'           => 'date_picker',
+					'return_format'  => 'F j, Y',
+					'display_format' => 'F j, Y',
+				),
 			),
 			'location' => array(
 				array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'page' ) ),

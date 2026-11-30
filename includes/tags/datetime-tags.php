@@ -616,7 +616,7 @@ function bws_datetime_range_core( array $source, $options, $instance ) {
 	$end_result = $read_side( $end_verb, $end_field, $end_time_field, 'end', $start_result['date'] );
 
 	// A verb has no field to say whether its time shows or in what style, so it takes the
-	// other side's: `now` against a date-only field stays a date, and not the parser's noon.
+	// other side's: `now` against a date-only field stays a date, with no time shown.
 	if ( $end_result && '' !== $start_verb && '' === $end_verb ) {
 		$start_result['has_time'] = $end_result['has_time'];
 		$start_result['formats']  = $end_result['formats'];
@@ -635,7 +635,8 @@ function bws_datetime_range_core( array $source, $options, $instance ) {
 		return bws_gb_tag_output( bws_format_time_display( $start_result, $end_result, $options ), $options, $instance );
 	}
 
-	// Normal range formatting.
+	// Normal range formatting. The format carries a time when either side has one; each
+	// side then drops it when that side has none (bws_datetime_side_shows_time()).
 	$include_time = ! empty( $options['date_only'] ) ? false : ( $start_result['has_time'] || ( $end_result && $end_result['has_time'] ) );
 	$format       = bws_build_range_format( $options, $start_result, $end_result, $include_time );
 
@@ -643,7 +644,9 @@ function bws_datetime_range_core( array $source, $options, $instance ) {
 		$start_result['date'],
 		$end_result ? $end_result['date'] : null,
 		$format,
-		$options
+		$options,
+		bws_datetime_side_shows_time( $start_result ),
+		bws_datetime_side_shows_time( $end_result )
 	);
 
 	return bws_gb_tag_output( $formatted, $options, $instance );

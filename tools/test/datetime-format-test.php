@@ -15,7 +15,7 @@
  *   - bws_resolve_time_only_format()   — custom → separate time field → field's own tokens →
  *                                        WP-default chain (v1.7.4)
  *   - bws_build_single_format() / bws_build_range_format() — format assembly
- *   - bws_parse_acf_date_value()       — the direct-parse attempt's noon step
+ *   - bws_parse_acf_date_value()       — the date-only anchor, all three attempts (FW-195)
  *   - bws_format_time_display()       — the ONE time display, single core and range core
  *                                       alike
  *   - the option-key normalizer        — public→core key mapping (FW-2 baseline;
@@ -45,7 +45,8 @@ if ( ! function_exists( '__' ) ) {
 	function __( $s, $d = null ) { return $s; }
 }
 if ( ! function_exists( 'wp_timezone' ) ) {
-	function wp_timezone() { return new DateTimeZone( 'UTC' ); }
+	// UTC unless a case sets $GLOBALS['bws_test_tz'] (the P section's DST case) and restores it.
+	function wp_timezone() { return new DateTimeZone( $GLOBALS['bws_test_tz'] ?? 'UTC' ); }
 }
 if ( ! function_exists( 'wp_date' ) ) {
 	function wp_date( $format, $timestamp = null ) {
@@ -492,7 +493,7 @@ echo "\nU — bws_format_time_display (the ONE time display; single core, range 
 // ===========================================================================
 // Pure over parse results. One side is a start only; two sides are a time range. A side
 // "has a time" when its parse says so (has_time / time_only), never because a DateTime
-// exists: a date-only value carries the parser's noon safety buffer, and showing it is a leak.
+// exists: a date-only value holds its day's first instant, an anchor, and showing it is a leak.
 
 $u_dt = static function ( string $when, string $combined, bool $has_time = true ) use ( $empty_result ): array {
 	$r = $empty_result;
@@ -514,9 +515,9 @@ assert_same( 'U1 datetime field: its own time tokens, not the WP option (field g
 	'9:00 am',
 	bws_format_time_display( $u_dt( '2030-08-12 09:00', 'F j, Y g:i a' ), null, $hide )
 );
-assert_same( 'U2 date-only field: no time part, so nothing (the 12:00 noon buffer never shows)',
+assert_same( 'U2 date-only field: no time part, so nothing (its midnight anchor never shows)',
 	'',
-	bws_format_time_display( $u_dt( '2030-08-12 12:00', 'F j, Y', false ), null, $hide )
+	bws_format_time_display( $u_dt( '2030-08-12 00:00', 'F j, Y', false ), null, $hide )
 );
 assert_same( 'U3 time-only field: bare time in the field\'s own format',
 	'9:00 AM',
@@ -554,13 +555,13 @@ assert_same( 'U11 a time-only start with a date-time end prints both times and d
 	'9:00 AM–5:00 PM',
 	bws_format_time_display( $u_time_only( '2030-08-12 09:00', 'g:i A' ), $u_dt( '2030-08-13 17:00', 'F j, Y g:i A' ), $hide )
 );
-assert_same( 'U12 a date-only start with a timed end shows the end\'s time alone (no noon)',
+assert_same( 'U12 a date-only start with a timed end shows the end\'s time alone (no anchor)',
 	'5:00 PM',
-	bws_format_time_display( $u_dt( '2030-08-12 12:00', 'F j, Y', false ), $u_dt( '2030-08-12 17:00', 'F j, Y g:i A' ), $hide )
+	bws_format_time_display( $u_dt( '2030-08-12 00:00', 'F j, Y', false ), $u_dt( '2030-08-12 17:00', 'F j, Y g:i A' ), $hide )
 );
 assert_same( 'U13 two date-only sides: nothing',
 	'',
-	bws_format_time_display( $u_dt( '2030-08-12 12:00', 'F j, Y', false ), $u_dt( '2030-08-14 12:00', 'F j, Y', false ), $hide )
+	bws_format_time_display( $u_dt( '2030-08-12 00:00', 'F j, Y', false ), $u_dt( '2030-08-14 00:00', 'F j, Y', false ), $hide )
 );
 assert_same( 'U14 custom format beats the field\'s own tokens, one side',
 	'09:00',
@@ -572,11 +573,11 @@ assert_same( 'U15 custom format on a TIME-ONLY field is honored (it used to prin
 );
 assert_same( 'U17 an end alone is held to the same all-day sentinel as a pair: 23:59 is no time, hidden',
 	'',
-	bws_format_time_display( $u_dt( '2030-08-12 12:00', 'F j, Y', false ), $u_dt( '2030-08-12 23:59', 'F j, Y g:i A' ), $hide )
+	bws_format_time_display( $u_dt( '2030-08-12 00:00', 'F j, Y', false ), $u_dt( '2030-08-12 23:59', 'F j, Y g:i A' ), $hide )
 );
 assert_same( 'U18 the same end prints once showMidnight is on',
 	'11:59 PM',
-	bws_format_time_display( $u_dt( '2030-08-12 12:00', 'F j, Y', false ), $u_dt( '2030-08-12 23:59', 'F j, Y g:i A' ), $show )
+	bws_format_time_display( $u_dt( '2030-08-12 00:00', 'F j, Y', false ), $u_dt( '2030-08-12 23:59', 'F j, Y g:i A' ), $show )
 );
 assert_same( 'U19 as:date on a time-only field: it has no date to show, so nothing',
 	'',
@@ -589,6 +590,21 @@ assert_same( 'U20 as:date on a time-only start with a timed end: still nothing',
 assert_same( 'U16 no start time at all: nothing, even when an end exists',
 	'',
 	bws_format_time_display( $empty_result, $u_dt( '2030-08-12 17:00', 'F j, Y g:i A' ), $hide )
+);
+// FW-195: THE per-side rule both displays read. A date-only side at its midnight anchor
+// shows no time, and neither does a missing side.
+assert_same( 'U21 per-side rule: a timed side, a time-only side, a date-only side, no side',
+	array( true, true, false, false ),
+	array(
+		bws_datetime_side_shows_time( $u_dt( '2030-08-12 00:00', 'F j, Y g:i A' ) ),
+		bws_datetime_side_shows_time( $u_time_only( '2030-08-12 09:00', 'g:i A' ) ),
+		bws_datetime_side_shows_time( $u_dt( '2030-08-12 00:00', 'F j, Y', false ) ),
+		bws_datetime_side_shows_time( null ),
+	)
+);
+assert_same( 'U22 a date-only field at its midnight anchor prints no time even with showMidnight',
+	'',
+	bws_format_time_display( $u_dt( '2030-08-12 00:00', 'F j, Y', false ), null, $show )
 );
 
 // ===========================================================================
@@ -835,6 +851,35 @@ assert_same( 'R18 multi-day 23:59 end, showing midnight → end time renders (#1
 		array( 'separator' => '–', 'omit_current_year' => true, 'hide_midnight' => false ) )
 );
 
+// FW-195: a date-only side shows no time, whatever its anchor reads and whatever the
+// midnight setting. The format carries time tokens because the other side has a time.
+// showMidnight is on throughout, so a hidden time can only come from the side's flag.
+$opts_show = array( 'separator' => '–', 'omit_current_year' => true, 'hide_midnight' => false );
+assert_same( 'R19 date-only start, timed end, different days: the start shows its date alone',
+	'August 1–August 12, 2030 5:00 PM',
+	bws_format_date_range( dt( '2030-08-01 00:00' ), dt( '2030-08-12 17:00' ), 'F j, Y g:i A', $opts_show, false, true )
+);
+assert_same( 'R20 timed start, date-only end, different days: the end shows its date alone',
+	'August 12 9:00 AM–August 15, 2030',
+	bws_format_date_range( dt( '2030-08-12 09:00' ), dt( '2030-08-15 00:00' ), 'F j, Y g:i A', $opts_show, true, false )
+);
+assert_same( 'R21 date-only start, timed end, same day: the date, then the end\'s time alone',
+	'August 12, 2030, 5:00 PM',
+	bws_format_date_range( dt( '2030-08-12 00:00' ), dt( '2030-08-12 17:00' ), 'F j, Y g:i A', $opts_show, false, true )
+);
+assert_same( 'R22 timed start, date-only end, same day: the date, then the start\'s time alone',
+	'August 12, 2030, 9:00 AM',
+	bws_format_date_range( dt( '2030-08-12 09:00' ), dt( '2030-08-12 00:00' ), 'F j, Y g:i A', $opts_show, true, false )
+);
+assert_same( 'R23 same day, the timed side at a hidden sentinel: the date alone',
+	'August 12, 2030',
+	bws_format_date_range( dt( '2030-08-12 00:00' ), dt( '2030-08-12 23:59' ), 'F j, Y g:i A', $opts_plain, false, true )
+);
+assert_same( 'R24 the same sentinel prints once showMidnight is on',
+	'August 12, 2030, 11:59 PM',
+	bws_format_date_range( dt( '2030-08-12 00:00' ), dt( '2030-08-12 23:59' ), 'F j, Y g:i A', $opts_show, false, true )
+);
+
 // ===========================================================================
 echo "\nB — format assembly (bws_build_single_format / bws_build_range_format)\n";
 // ===========================================================================
@@ -909,10 +954,38 @@ assert_same( 'G3 a name that is no datetime tag reads as the merged family (null
 	null, bws_datetime_family( 'text' ) );
 
 // ===========================================================================
-echo "\nP — the parse's last attempt: a stored time is kept, a date-only value takes noon\n";
+echo "\nP — the parse: a stored time is kept, a date-only value takes its day's first instant\n";
 // ===========================================================================
+// FW-195: a date-only value is the whole day, anchored at its first instant in site time.
+// P0 reaches each of the three attempts: the field's return format, the common-format
+// list, and the direct parse. The shim's site timezone is UTC unless a case sets it.
+foreach ( array(
+	'first attempt (return format)' => bws_parse_acf_date_value( 'March 9, 2026', 'F j, Y' ),
+	'second attempt (common list)'  => bws_parse_acf_date_value( '20260309' ),
+	'third attempt (direct parse)'  => bws_parse_acf_date_value( '9 March 2026' ),
+) as $attempt => $got ) {
+	assert_same( "P0 date-only value takes midnight, {$attempt}", '2026-03-09 00:00:00', $got ? $got->format( 'Y-m-d H:i:s' ) : $got );
+}
+// Where daylight saving begins at midnight the day has no 00:00: its first instant is 01:00.
+$GLOBALS['bws_test_tz'] = 'America/Santiago';
+foreach ( array(
+	'first attempt'  => bws_parse_acf_date_value( 'September 6, 2026', 'F j, Y' ),
+	'second attempt' => bws_parse_acf_date_value( '20260906' ),
+	'third attempt'  => bws_parse_acf_date_value( '6 September 2026' ),
+) as $attempt => $got ) {
+	assert_same( "P0 DST-at-midnight day: the first instant is 01:00 (America/Santiago, 2026-09-06), {$attempt}", '2026-09-06 01:00:00 -03', $got ? $got->format( 'Y-m-d H:i:s T' ) : $got );
+}
+// A date-only input that names a zone is still its written day in site time: the zone moves
+// no day. West of UTC, midnight UTC is the previous evening.
+$GLOBALS['bws_test_tz'] = 'America/New_York';
+foreach ( array( '2026-03-09 UTC', '2026-03-09 +0000' ) as $in ) {
+	$got = bws_parse_acf_date_value( $in );
+	assert_same( "P0 a zoned date-only input keeps its written day in site time: {$in}", '2026-03-09 00:00:00 EDT', $got ? $got->format( 'Y-m-d H:i:s T' ) : $got );
+}
+unset( $GLOBALS['bws_test_tz'] );
+
 // Inputs no return format names and the common-format list misses, so each reaches the
-// direct-parse attempt. The shim's site timezone is UTC.
+// direct-parse attempt.
 foreach ( array(
 	'2026-03-09 00:00'          => '2026-03-09 00:00:00 +00:00',
 	'2026-03-09T00:00'          => '2026-03-09 00:00:00 +00:00',
@@ -925,7 +998,7 @@ foreach ( array(
 }
 foreach ( array( '2026/03/09', 'Mar 9, 2026', 'March 09, 2026', '9 March 2026', '09.03.2026' ) as $in ) {
 	$got = bws_parse_acf_date_value( $in );
-	assert_same( "P2 date-only value takes noon: {$in}", '2026-03-09 12:00:00', $got ? $got->format( 'Y-m-d H:i:s' ) : $got );
+	assert_same( "P2 date-only value takes midnight: {$in}", '2026-03-09 00:00:00', $got ? $got->format( 'Y-m-d H:i:s' ) : $got );
 }
 // A relative input names no time and resolves to the current one, which is kept.
 $before = ( new DateTime( 'now', wp_timezone() ) )->format( 'H:i' );

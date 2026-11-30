@@ -288,7 +288,7 @@ One function, `bws_format_time_display()`, renders the time half of every read: 
 | D10.3 | a time-only field with no `as`: the bare time, no label | the same four, on `event_time`, no `as` | `9:00 am` | single `9:00 AM`, range `Start time: 9:00 AM` |
 | D10.4 | `as:time` on a midnight value: hidden by default | the same four, on `event_midnight` | empty | single empty, range `12:00 am` |
 | D10.5 | `as:time` on a midnight value with `showMidnight` | the same four, plus `\|showMidnight` | `12:00 AM` | single `12:00 AM`, range `12:00 am` |
-| D10.6 | `as:time` on a date-only field: no time to show, so the parser's noon buffer never prints | the same four, on `event_start_date` | empty | single empty, range `12:00 pm` |
+| D10.6 | `as:time` on a date-only field: no time to show, so its midnight anchor never prints | the same four, on `event_start_date` | empty | single empty, range `12:00 pm` |
 | D10.7 | the same date-only read with `fallback:FB` | the same four | `FB` | single `FB`, range `12:00 pm` |
 | D10.8 | a custom `format` is honored on a time-only field | the same four, `event_time\|format:H:i` | `09:00` | single `9:00 AM` (ignored), range `Start time: 9:00 AM` |
 | D10.9 | a two-ended `as:time` range, in the start field's own tokens | `datetime_range startKey+endKey`, `datetime key:a;b` | `9:00 AM–5:00 PM` | `9:00 am–5:00 pm` |
@@ -400,3 +400,20 @@ The converted half has no rows of its own, because every old-form row on `/matri
 Left whole and not reported (the new form would read each differently): a single holding `;` or `+` in a field key, a single that sets a range option or `use`, and a range that states no read at all. The pure side of this is `report-run-agreement-census-test.php` §C3.
 
 Every row is a visible block on `/matrix-datetime/`.
+
+## D14 — a date-only side beside a timed one (FW-195, Unreleased)
+
+A date-only value is its whole day: the parse anchors it at the day's first instant, and its `has_time` flag keeps that anchor off the page. When one side of a range has a time, the range's format carries one, and each side without a time drops it, whatever `showMidnight` says. Every row is a visible block on `/matrix-datetime/` (blueprint v55), reading `/matrix-post-meta/`'s fields by id. `event_day` (date-only, blueprint v55) is `event_datetime`'s day, August 12, 2030; `event_date_dmy` is August 15. The fixture's WP `time_format` is `g:i a`, which is the time style a date-only start lends the range. The "Before FW-195" column was measured on the testbed on 2026-11-30 with the change stashed.
+
+| # | Tag (`src:post,<meta id>\|` omitted) | Expected | Before FW-195 |
+|---|---|---|---|
+| D14.1 | `{{datetime key:event_start_date;event_end_datetime}}` | `August 1–August 12, 2030 5:00 pm` | `August 1 12:00 pm–August 12, 2030 5:00 pm` |
+| D14.1b | `{{datetime_range startKey:event_start_date\|endKey:event_end_datetime}}` | the same | the same |
+| D14.2 | `{{datetime key:event_datetime;event_date_dmy}}` | `August 12 9:00 AM–August 15, 2030` | `August 12 9:00 AM–August 15, 2030 12:00 PM` |
+| D14.3 | `{{datetime key:event_day;event_end_datetime}}` | `August 12, 2030, 5:00 pm` | `August 12, 2030, 12:00–5:00 pm` |
+| D14.4 | `{{datetime key:event_datetime;event_day}}` | `August 12, 2030, 9:00 AM` | `August 12, 2030, 9:00 AM–12:00 PM` |
+| D14.5 | D14.3 `\|showMidnight` | `August 12, 2030, 5:00 pm` | `August 12, 2030, 12:00–5:00 pm` |
+| D14.6 | `{{datetime key:event_day;event_allday_end}}` | `August 12, 2030` (the timed end is the 11:59 PM all-day sentinel, hidden) | `August 12, 2030, 12:00 pm` |
+| D14.7 | D14.6 `\|showMidnight` | `August 12, 2030, 11:59 pm` | `August 12, 2030, 12:00–11:59 pm` |
+
+The pure half is `datetime-format-test.php` §P0 (the anchor, in each parse attempt and on a day whose midnight daylight saving skips), §U21/§U22 (the per-side rule, `bws_datetime_side_shows_time()`) and §R19 to §R24 (the range).
