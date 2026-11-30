@@ -299,19 +299,19 @@ Progress: Not started. Split out of FW-3 on 2026-11-23. A chain row (`rows` step
 
 Open: What GB Pro's loop context exposes for a repeater row (the repeater name, the index, the parent object), measured, with the fact recorded in the private shared reference library rather than here. Then whether `bws_resolve_base_source` step 2d builds a `meta_row` source with provenance from it. Every family's base read reaches the same inference, so the change is not datetime's alone.
 
-Blocked by: —  •  Interacts with: FW-3 (closed; its one value-read exception stays, the closure that collapses when this lands), FW-74 (closed; the provenance shape a chain row carries), FW-116 (closed; the ambient claim the resolver makes)
+Blocked by: —  •  Interacts with: FW-3 (closed; its one value-read exception stays, the closure that collapses when this lands), FW-74 (closed; the provenance shape a chain row carries), FW-116 (closed; the ambient claim the resolver makes), FW-195 (a loop-row date decides date-only by the value's shape until this lands; the reachable return format retires that fallback)
 
 #### FW-195 — Where a date-only value is anchored: noon, midnight, or a carried date-only flag
 
 `bws_parse_acf_date_value()` gives a date-only value a time of noon in all three of its attempts, so a parse returns a point in time where a date-only value means a whole day. Display does not need the anchor (the parse and `wp_date()` both run in site time, so midnight would print the same date); comparisons do. This item decides the representation.
 
-Detail home: this row; the shared datetime rules in bws-reference FW-3 (the date-only value is the whole day; vectors pin observable phase, not a consumer's anchor)
+Detail home: `.scratch/fw-195-date-only-anchor/spec.md`; the shared datetime rules in bws-reference FW-3 (the date-only value is the whole day; vectors pin observable phase, not a consumer's anchor)
 
-Progress: Not started. Split out of #172 on 2026-11-30, whose fix kept noon and gated only the third attempt's step on the input carrying no time.
+Progress: Decided 2026-11-30, not built. Midnight anchor, with the per-side `has_time` flag keeping a date-only side's time off the page; the item also fixes a mixed range printing the date-only side's noon, once the testbed confirms it. Split out of #172 on 2026-11-30, whose fix kept noon and gated only the third attempt's step on the input carrying no time.
 
-Open: Whether to keep noon, move to midnight, or carry a date-only flag on the parse result for consumers to read. What each does to the range comparisons in `datetime-helpers.php` (the same-instant check and the midnight / 23:59 tests), and to a date-only start paired with a timed end on the same day, where a noon start already falls after a morning end. The datetime matrix runs against the testbed are the measurement.
+Open: Nothing to decide. The build starts by measuring the mixed-range output on the current build.
 
-Blocked by: —  •  Interacts with: FW-27 (`when` reads a date-only value as its whole day), FW-35 (forcing a datetime to mean its whole day)
+Blocked by: —  •  Interacts with: FW-27 (`when` reads a date-only value as its whole day), FW-35 (forcing a datetime to mean its whole day), FW-194 (closes the value-shape fallback this item keeps)
 
 ### Feature follow-ups & UX
 
@@ -1035,7 +1035,7 @@ Progress: Direction settled (user, 2026-08-01, reaffirmed 2026-09-23): an embedd
 
 Open: The whole design (grammar, wire, editor control), plus its prerequisites: a prototype pass on nested condition groups and the Meta Conductor proposals. See the detail home.
 
-Blocked by: —  •  Interacts with: FW-141 (closed, merged for 1.21.0; shipping `when` in 1.21.0 too is preferred but does not block that release; the driving case, a boolean showing a fixed word in a `{{join}}` slot; the Fixed Text / Email / Phone Number help says the text shows "every time", which a `when` makes untrue), FW-26 (closed), FW-57 (closed), FW-56 (closed), FW-59 (closed; compare text is bracketed by the slot fold's inner-grammar rule), FW-60, FW-88 (absorbed: `when` filters before `limit`), FW-35 (forcing a datetime to mean its whole day, later), FW-43, FW-81 (closed; the subject part reuses its read form), FW-166 (`when` filters rows on the server; that row filters them in the browser), bws-reference FW-3 (closed; the shared date-and-time rules, vectors version 1, which `when`'s harness can load from a vendored copy)
+Blocked by: —  •  Interacts with: FW-141 (closed, merged for 1.21.0; shipping `when` in 1.21.0 too is preferred but does not block that release; the driving case, a boolean showing a fixed word in a `{{join}}` slot; the Fixed Text / Email / Phone Number help says the text shows "every time", which a `when` makes untrue), FW-26 (closed), FW-57 (closed), FW-56 (closed), FW-59 (closed; compare text is bracketed by the slot fold's inner-grammar rule), FW-60, FW-88 (absorbed: `when` filters before `limit`), FW-35 (forcing a datetime to mean its whole day, later), FW-43, FW-81 (closed; the subject part reuses its read form), FW-166 (`when` filters rows on the server; that row filters them in the browser), FW-195 (a date-only value reaches `when` as its midnight anchor with `has_time` false, so its whole day ends at the next day's first instant), bws-reference FW-3 (closed; the shared date-and-time rules, vectors version 1, which `when`'s harness can load from a vendored copy)
 
 #### FW-28 — Composition-of-composers
 
@@ -1099,7 +1099,7 @@ Progress: Designed 2026-08-24. Not a position in FW-81's read fold — a boolean
 
 Open: The whole item waits on FW-61's bracketed free-form value escape discipline, since the note is a bracketed free-form value and blocks the whole feature (shipping `key,<field>` alone would need a migration once `midnight` later joins). FW-59 came off the blockers when it closed 2026-09-29: the half this depends on, free-form text inside our own grammar, already ships in the slot fold.
 
-Blocked by: row:FW-61  •  Interacts with: FW-27 (a date test in `when` ignores the tag's `allDay`, which describes the displayed field, not the tested one; forcing a tested datetime to mean its whole day arrives later as a named token inside the test, on this item), FW-3, FW-81 (closed), FW-13 (the flag field is itself a discovered field), FW-134 (`_piecal_is_allday` is the motivating field, and its two save paths are why the option holds an exclusive predicate)
+Blocked by: row:FW-61  •  Interacts with: FW-27 (a date test in `when` ignores the tag's `allDay`, which describes the displayed field, not the tested one; forcing a tested datetime to mean its whole day arrives later as a named token inside the test, on this item), FW-3, FW-81 (closed), FW-13 (the flag field is itself a discovered field), FW-134 (`_piecal_is_allday` is the motivating field, and its two save paths are why the option holds an exclusive predicate), FW-195 (forcing a datetime to its whole day becomes setting the same `has_time` flag a date-only value carries)
 
 #### FW-44 — join per-slot inner list sep ({N}-sep)
 
