@@ -329,7 +329,10 @@ foreach ( ( $manifest['attachments'] ?? array() ) as $slug => $def ) {
 		$filepath = trailingslashit( $uploads['path'] ) . $filename;
 	}
 	wp_mkdir_p( dirname( $filepath ) );
-	file_put_contents( $filepath, $png );
+	// Unchecked, a failed write still seeds to exit 0 with the image's metadata broken.
+	if ( false === file_put_contents( $filepath, $png ) ) {
+		WP_CLI::error( "attachment {$slug}: cannot write {$filepath}" );
+	}
 
 	$attach_args = array(
 		'post_mime_type' => 'image/png',
