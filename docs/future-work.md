@@ -307,9 +307,9 @@ Blocked by: —  •  Interacts with: FW-3 (closed; its one value-read exception
 
 Detail home: `.scratch/fw-195-date-only-anchor/spec.md`; the shared datetime rules in bws-reference FW-3 (the date-only value is the whole day; vectors pin observable phase, not a consumer's anchor)
 
-Progress: Decided 2026-11-30, not built. Midnight anchor, with the per-side `has_time` flag keeping a date-only side's time off the page; the item also fixes a mixed range printing the date-only side's noon, once the testbed confirms it. Split out of #172 on 2026-11-30, whose fix kept noon and gated only the third attempt's step on the input carrying no time.
+Progress: Decided 2026-11-30; built 2026-11-30 on branch `fw-195-date-only-anchor`, not merged. Midnight anchor, with the per-side `has_time` flag keeping a date-only side's time off the page; the item also fixes a mixed range printing the date-only side's noon, which the testbed confirmed (datetime matrix §D14). Split out of #172 on 2026-11-30, whose fix kept noon and gated only the third attempt's step on the input carrying no time.
 
-Open: Nothing to decide. The build starts by measuring the mixed-range output on the current build.
+Open: Nothing to decide. Merge, then close.
 
 Blocked by: —  •  Interacts with: FW-27 (`when` reads a date-only value as its whole day), FW-35 (forcing a datetime to mean its whole day), FW-194 (closes the value-shape fallback this item keeps)
 

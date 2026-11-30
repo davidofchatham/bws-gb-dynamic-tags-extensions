@@ -2491,7 +2491,7 @@ function bws_fixture_page_content_matrix_datetime() {
 		array( 'D10.5', '12:00 AM', 'as:time on a midnight value prints once showMidnight is on', array(
 			array( 'datetime_single', 'key:event_midnight|as:time|showMidnight' ), array( 'datetime_range', 'startKey:event_midnight|as:time|showMidnight' ),
 			array( 'datetime', 'key:event_midnight|as:time|showMidnight' ), array( 'datetime', 'key:event_midnight;|as:time|showMidnight' ) ) ),
-		array( 'D10.6', '', 'as:time on a date-only field has no time to show (the parser\'s noon buffer never prints)', array(
+		array( 'D10.6', '', 'as:time on a date-only field has no time to show (its midnight anchor never prints)', array(
 			array( 'datetime_single', 'key:event_start_date|as:time' ), array( 'datetime_range', 'startKey:event_start_date|as:time' ),
 			array( 'datetime', 'key:event_start_date|as:time' ), array( 'datetime', 'key:event_start_date;|as:time' ) ) ),
 		array( 'D10.7', 'FB', 'the same date-only read takes the stated fallback', array(
@@ -2605,6 +2605,21 @@ function bws_fixture_page_content_matrix_datetime() {
 		bws_fixture_gb_empty_row( 'D13.2 expect EMPTY (the same range with no fallback stated)', "{{datetime_range src:post,{$meta_id}|endKey:event_end_date}}" ),
 		bws_fixture_gb_row( 'D13.3 expect "FB" (an end time and no start)', "{{datetime_range src:post,{$meta_id}|endTimeKey:event_end_time|fallback:FB}}" ),
 		bws_fixture_gb_row( 'D13.4 expect "FB" (= D13.1 through the old try_datetime_range)', "{{try_datetime_range A:src(post,{$meta_id})|endKey:event_end_date|fallback:FB}}" ),
+	) );
+
+	// A date-only side beside a timed one (FW-195): the format carries a time because one side
+	// has it, and the date-only side shows none, whatever showMidnight says. `event_day` is
+	// event_datetime's day; `event_date_dmy` is three days later. The WP time_format is g:i a,
+	// which is the time style a date-only start lends the range.
+	$sections[] = bws_fixture_gb_section( 'Datetime D14 - a date-only side beside a timed one shows no time', array(
+		bws_fixture_gb_row( 'D14.1 expect "August 1-August 12, 2030 5:00 pm" (date-only start, different days)', "{{datetime src:post,{$meta_id}|key:event_start_date;event_end_datetime}}" ),
+		bws_fixture_gb_row( 'D14.1b expect "August 1-August 12, 2030 5:00 pm" (= D14.1 through the old datetime_range)', "{{datetime_range src:post,{$meta_id}|startKey:event_start_date|endKey:event_end_datetime}}" ),
+		bws_fixture_gb_row( 'D14.2 expect "August 12 9:00 AM-August 15, 2030" (date-only end, different days)', "{{datetime src:post,{$meta_id}|key:event_datetime;event_date_dmy}}" ),
+		bws_fixture_gb_row( 'D14.3 expect "August 12, 2030, 5:00 pm" (date-only start, same day: the end\'s time alone)', "{{datetime src:post,{$meta_id}|key:event_day;event_end_datetime}}" ),
+		bws_fixture_gb_row( 'D14.4 expect "August 12, 2030, 9:00 AM" (date-only end, same day: the start\'s time alone)', "{{datetime src:post,{$meta_id}|key:event_datetime;event_day}}" ),
+		bws_fixture_gb_row( 'D14.5 expect "August 12, 2030, 5:00 pm" (= D14.3 with showMidnight: still no time on the date-only side)', "{{datetime src:post,{$meta_id}|key:event_day;event_end_datetime|showMidnight}}" ),
+		bws_fixture_gb_row( 'D14.6 expect "August 12, 2030" (the timed end is the 11:59 PM all-day sentinel, hidden by default)', "{{datetime src:post,{$meta_id}|key:event_day;event_allday_end}}" ),
+		bws_fixture_gb_row( 'D14.7 expect "August 12, 2030, 11:59 pm" (= D14.6 with showMidnight)', "{{datetime src:post,{$meta_id}|key:event_day;event_allday_end|showMidnight}}" ),
 	) );
 
 	// The read control's notices (FW-81, matrix D6.5): each row is for opening in the editor, where
