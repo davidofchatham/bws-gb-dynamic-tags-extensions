@@ -210,6 +210,13 @@ function bws_value_looks_time_only( $value ) {
  * reader beside it. A site source's value goes through the one gated site-option
  * reader, and the `'option'` sentinel exists only on the format side.
  *
+ * @invariant `has_time` is THE date-only decision for a side (FW-195): false means the
+ * value is its whole day, and `date` holds that day's first instant, an anchor and not a
+ * time. It is decided by the field's return format (does it name a time), or, when a
+ * separate time field is read, true. Only where the format is unreachable does the
+ * value's shape decide (the stopgap below). bws_datetime_side_shows_time() is the one
+ * reader the displays share.
+ *
  * @invariant Kind dispatch (FW-3a): the read target is the factory's resolved-source payload,
  * built by the callers (bws_datetime_term_source() / bws_datetime_post_source() and the site
  * payload). All branching below is on `kind` — never reintroduce string-shape sniffing of the
@@ -298,9 +305,9 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
         : bws_value_looks_time_only( $date_value );
     // Detect time presence in fallback mode by scanning raw value for a time
     // separator (`:`). Date-only strings ("2026-05-25") lack it; full datetimes
-    // ("2026-05-25 14:00:00") and time-only strings ("14:30:00") have it. Avoids
-    // the false-positive from `bws_parse_acf_date_value`'s noon-default for
-    // date-only values.
+    // ("2026-05-25 14:00:00") and time-only strings ("14:30:00") have it. The parsed
+    // DateTime cannot tell: a date-only value holds its day's first instant there.
+    // A stopgap against the field-type rule, which FW-194 retires by reaching the format.
     $value_has_time_chars = is_string( $date_value ) && false !== strpos( $date_value, ':' );
     $date_has_time = $date_format
         ? $utils['has_time']( $date_format )
@@ -439,13 +446,16 @@ function bws_datetime_verb_result( $verb, $source ) {
  * - You get WRONG DATES (off by one day, especially noticeable late at night)
  *
  * THE SOLUTION:
- * 1. Pass wp_timezone() when creating DateTime objects so dates are parsed in WP timezone
- *    "2025-01-16" now means "2025-01-16 in my site's timezone", not "2025-01-16 UTC"
- * 2. For date-only fields, set time to noon (12:00) instead of midnight (00:00)
- *    Even if timezone issues occur, noon provides a safety buffer against crossing day boundaries
+ * Pass wp_timezone() when creating DateTime objects so dates are parsed in WP timezone:
+ * "2025-01-16" means "2025-01-16 in my site's timezone", not "2025-01-16 UTC".
  *
- * @since 3.1.3 - Added noon safety buffer for date-only fields and comprehensive documentation
+ * A date-only value is its whole day, and the parse anchors it at the day's first
+ * instant in site time (01:00 where daylight saving begins at midnight). The anchor is
+ * not a time the value has: the caller's `has_time` says so, and a side without one
+ * never prints a time (bws_datetime_side_shows_time()).
+ *
  * @since 3.1.1 - Added timezone handling to prevent date shifting
+ * @since Unreleased A date-only value is anchored at its day's first instant (FW-195).
  * @since Unreleased Takes the field's return format, not a field key and object id.
  * @param mixed $date_value Date value from ACF
  * @param string|null $return_format The field's configured return format, when known
@@ -466,12 +476,11 @@ function bws_parse_acf_date_value( $date_value, $return_format = null ) {
         // Parse date in WP timezone - prevents "2025-01-16" from being interpreted as UTC
         $date = DateTime::createFromFormat( $return_format, $date_value, $wp_timezone );
         if ( $date && $date->format( $return_format ) === $date_value ) {
-            // For date-only fields, set to noon instead of midnight
-            // This prevents day-boundary crossing if any timezone issues occur
-            // (max timezone offset is +/- 12 hours, so noon can't cross into another day)
+            // createFromFormat() fills an unnamed time with the current one; a date-only
+            // value takes its day's first instant instead.
             $utils = bws_format_utils();
             if ( ! $utils['has_time']( $return_format ) ) {
-                $date->setTime( 12, 0, 0 );
+                $date->setTime( 0, 0, 0 );
             }
             return $date;
         }
@@ -500,9 +509,9 @@ function bws_parse_acf_date_value( $date_value, $return_format = null ) {
         // Parse with WP timezone for consistent date interpretation
         $date = DateTime::createFromFormat( $format, $date_value, $wp_timezone );
         if ( $date && $date->format( $format ) === $date_value ) {
-            // For date-only formats, set to noon as safety buffer against day-boundary issues
+            // As in the first attempt: a date-only value takes its day's first instant.
             if ( ! $utils['has_time']( $format ) ) {
-                $date->setTime( 12, 0, 0 );
+                $date->setTime( 0, 0, 0 );
             }
             return $date;
         }
@@ -513,11 +522,13 @@ function bws_parse_acf_date_value( $date_value, $return_format = null ) {
         // Use WP timezone for parsing - critical for correct date interpretation
         $date = new DateTime( $date_value, $wp_timezone );
         if ( $date->format( 'Y' ) > 1900 ) {
-            // A date-only value takes noon, as in the attempts above. Midnight alone does not
-            // make a value date-only: the input must carry no time too, so a stored midnight
-            // is a real time and is never moved.
-            if ( '00:00:00' === $date->format( 'H:i:s' ) && false === date_parse( $date_value )['hour'] ) {
-                $date->setTime( 12, 0, 0 );
+            // A date-only input is its written day in site time, even when it names a zone
+            // ("2026-03-09 UTC"), which would otherwise anchor it in that zone and show the
+            // previous day west of it. An input with a time, or a relative one ("+1 day",
+            // which resolves to the current time), keeps its instant and its zone.
+            $parsed = date_parse( $date_value );
+            if ( false === $parsed['hour'] && empty( $parsed['relative'] ) ) {
+                $date = new DateTime( $date->format( 'Y-m-d' ), $wp_timezone );
             }
             return $date;
         }
@@ -694,14 +705,32 @@ function bws_resolve_time_only_format( $options, $start_result ) {
 }
 
 /**
+ * Whether one side of a read shows a time. THE per-side rule both displays read: the time
+ * display (bws_format_time_display()) and the date range (bws_format_date_range()'s flags).
+ *
+ * A side shows a time when its parse says it has one: a time-only read, or a dated read
+ * with `has_time`. A date-only value's DateTime still holds its day's first instant (the
+ * parse's anchor), which is not a time the value has, so a date-only side shows none,
+ * whatever the midnight setting. Which side counts as date-only is
+ * bws_parse_combined_date_time()'s to decide.
+ *
+ * @since Unreleased
+ * @param array|null $result A parse result, or null for a missing side.
+ * @return bool
+ */
+if ( ! function_exists( 'bws_datetime_side_shows_time' ) ) {
+function bws_datetime_side_shows_time( $result ) {
+    return (bool) $result && ( $result['time_only'] || ( $result['date'] && $result['has_time'] ) );
+}
+}
+
+/**
  * Format the time half of a read — THE one time display, for the single core and the
  * range core alike.
  *
- * `$start` and `$end` are parse results from bws_parse_combined_date_time(). A side
- * shows a time only when its parse says it has one (`time_only`, or `has_time` on a
- * dated value): a date-only value carries the parser's noon safety buffer, and
- * printing it would present an internal artifact as a real time. A side with no time
- * is skipped, one side prints bare, two print as a time range. The style comes from
+ * `$start` and `$end` are parse results from bws_parse_combined_date_time(). Which side
+ * shows a time is bws_datetime_side_shows_time()'s rule. A side with no time is skipped,
+ * one side prints bare, two print as a time range. The style comes from
  * bws_resolve_time_only_format() for both sides; the midnight rule is the same one the
  * date-time display applies (`hide_midnight`).
  *
@@ -727,13 +756,10 @@ function bws_format_time_display( $start, $end, $options ) {
     }
 
     $moment = static function ( $result ) {
-        if ( ! $result ) {
+        if ( ! bws_datetime_side_shows_time( $result ) ) {
             return null;
         }
-        if ( $result['time_only'] ) {
-            return $result['time_only'];
-        }
-        return ( $result['date'] && $result['has_time'] ) ? $result['date'] : null;
+        return $result['time_only'] ?: $result['date'];
     };
 
     $first  = $moment( $start );
@@ -806,10 +832,13 @@ function bws_format_single_date_time( $date, $format, $options ) {
  * @param DateTime|null $end_date End date (optional)
  * @param string $format Date format string
  * @param array $options Tag options
+ * @param bool $start_has_time Whether the start side shows a time (bws_datetime_side_shows_time()).
+ * @param bool $end_has_time   Whether the end side shows a time.
  * @return string Formatted date range
+ * @since Unreleased Per-side `$start_has_time` / `$end_has_time` (FW-195).
  */
 if ( ! function_exists( 'bws_format_date_range' ) ) {
-function bws_format_date_range( $start_date, $end_date, $format, $options ) {
+function bws_format_date_range( $start_date, $end_date, $format, $options, $start_has_time = true, $end_has_time = true ) {
     // Safety check - must have valid start date
     if ( ! $start_date || ! is_a( $start_date, 'DateTime' ) ) {
         return '';
@@ -836,11 +865,11 @@ function bws_format_date_range( $start_date, $end_date, $format, $options ) {
 
     // Same day with time range
     if ( $start_date->format( 'Y-m-d' ) === $end_date->format( 'Y-m-d' ) ) {
-        return bws_format_same_day_range( $start_date, $end_date, $format, $omit_current_year, $hide_midnight, $current_year, $utils );
+        return bws_format_same_day_range( $start_date, $end_date, $format, $omit_current_year, $hide_midnight, $current_year, $utils, $start_has_time, $end_has_time );
     }
 
     // Different days - build smart range
-    return bws_format_multi_day_range( $start_date, $end_date, $format, $separator, $omit_current_year, $hide_midnight, $current_year, $utils );
+    return bws_format_multi_day_range( $start_date, $end_date, $format, $separator, $omit_current_year, $hide_midnight, $current_year, $utils, $start_has_time, $end_has_time );
 }
 }
 
@@ -888,10 +917,13 @@ function bws_format_single_date( $date, $format, $omit_current_year, $hide_midni
  * @param bool $hide_midnight Whether to hide a midnight time
  * @param string $current_year Current year
  * @param array $utils Utility functions
+ * @param bool $start_has_time Whether the start side shows a time.
+ * @param bool $end_has_time   Whether the end side shows a time.
  * @return string Formatted date range
+ * @since Unreleased Per-side time flags (FW-195).
  */
 if ( ! function_exists( 'bws_format_same_day_range' ) ) {
-function bws_format_same_day_range( $start, $end, $format, $omit_current_year, $hide_midnight, $current_year, $utils ) {
+function bws_format_same_day_range( $start, $end, $format, $omit_current_year, $hide_midnight, $current_year, $utils, $start_has_time = true, $end_has_time = true ) {
     // Safety checks - must have valid dates
     if ( ! $start || ! is_a( $start, 'DateTime' ) || ! $end || ! is_a( $end, 'DateTime' ) ) {
         return '';
@@ -908,6 +940,17 @@ function bws_format_same_day_range( $start, $end, $format, $omit_current_year, $
     }
 
     $date_part = wp_date( $date_format, $start->getTimestamp() );
+
+    // A side with no time shows none, so the other side's time follows the date alone,
+    // hidden by bws_format_time_display()'s one-side rule when it marks no time.
+    if ( $has_time && ! ( $start_has_time && $end_has_time ) ) {
+        $only    = $start_has_time ? $start : ( $end_has_time ? $end : null );
+        $no_time = $start_has_time ? array( '00:00' ) : array( '00:00', '23:59' );
+        if ( ! $only || ( $hide_midnight && in_array( $only->format( 'H:i' ), $no_time, true ) ) ) {
+            return $date_part;
+        }
+        return $date_part . ', ' . $only->format( $utils['extract_time']( $format ) );
+    }
 
     // Handle time range if applicable. The time part of the range renders in the
     // format's own time tokens (#25) — extract_time falls back to 'g:i A' when
@@ -1024,10 +1067,13 @@ function bws_format_time_range( $start, $end, $hide_midnight, $time_format = 'g:
  * @param bool $hide_midnight Whether to hide a midnight/unset time
  * @param string $current_year Current year
  * @param array $utils Utility functions
+ * @param bool $start_has_time Whether the start side shows a time.
+ * @param bool $end_has_time   Whether the end side shows a time.
  * @return string Formatted date range
+ * @since Unreleased Per-side time flags (FW-195).
  */
 if ( ! function_exists( 'bws_format_multi_day_range' ) ) {
-function bws_format_multi_day_range( $start, $end, $format, $separator, $omit_current_year, $hide_midnight, $current_year, $utils ) {
+function bws_format_multi_day_range( $start, $end, $format, $separator, $omit_current_year, $hide_midnight, $current_year, $utils, $start_has_time = true, $end_has_time = true ) {
     // Safety checks - must have valid dates
     if ( ! $start || ! is_a( $start, 'DateTime' ) || ! $end || ! is_a( $end, 'DateTime' ) ) {
         return '';
@@ -1071,6 +1117,14 @@ function bws_format_multi_day_range( $start, $end, $format, $separator, $omit_cu
         if ( $omit_current_year && $end->format( 'Y' ) === $current_year ) {
             $end_format = $utils['remove_year']( $end_format );
         }
+    }
+
+    // A side with no time shows none, whatever the midnight setting.
+    if ( ! $start_has_time && $utils['has_time']( $start_format ) ) {
+        $start_format = $utils['remove_time']( $start_format );
+    }
+    if ( ! $end_has_time && $utils['has_time']( $end_format ) ) {
+        $end_format = $utils['remove_time']( $end_format );
     }
 
     // Drop each end's time when it carries no real value. `23:59` is the END-side
