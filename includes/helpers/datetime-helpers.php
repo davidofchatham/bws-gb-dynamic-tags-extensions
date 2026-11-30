@@ -513,8 +513,10 @@ function bws_parse_acf_date_value( $date_value, $return_format = null ) {
         // Use WP timezone for parsing - critical for correct date interpretation
         $date = new DateTime( $date_value, $wp_timezone );
         if ( $date->format( 'Y' ) > 1900 ) {
-            // If time is midnight, likely a date-only value - set to noon for safety
-            if ( $date->format( 'H:i:s' ) === '00:00:00' ) {
+            // A date-only value takes noon, as in the attempts above. Midnight alone does not
+            // make a value date-only: the input must carry no time too, so a stored midnight
+            // is a real time and is never moved.
+            if ( '00:00:00' === $date->format( 'H:i:s' ) && false === date_parse( $date_value )['hour'] ) {
                 $date->setTime( 12, 0, 0 );
             }
             return $date;

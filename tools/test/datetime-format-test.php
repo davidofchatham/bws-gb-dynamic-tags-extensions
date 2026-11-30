@@ -15,6 +15,7 @@
  *   - bws_resolve_time_only_format()   — custom → separate time field → field's own tokens →
  *                                        WP-default chain (v1.7.4)
  *   - bws_build_single_format() / bws_build_range_format() — format assembly
+ *   - bws_parse_acf_date_value()       — the direct-parse attempt's noon step
  *   - bws_format_time_display()       — the ONE time display, single core and range core
  *                                       alike
  *   - the option-key normalizer        — public→core key mapping (FW-2 baseline;
@@ -906,6 +907,31 @@ assert_same( 'G2 each family names its base tag',
 );
 assert_same( 'G3 a name that is no datetime tag reads as the merged family (null), as documented',
 	null, bws_datetime_family( 'text' ) );
+
+// ===========================================================================
+echo "\nP — the parse's last attempt: a stored time is kept, a date-only value takes noon\n";
+// ===========================================================================
+// Inputs no return format names and the common-format list misses, so each reaches the
+// direct-parse attempt. The shim's site timezone is UTC.
+foreach ( array(
+	'2026-03-09 00:00'          => '2026-03-09 00:00:00 +00:00',
+	'2026-03-09T00:00'          => '2026-03-09 00:00:00 +00:00',
+	'2026-03-09 00:00:00 +0000' => '2026-03-09 00:00:00 +00:00',
+	'2026-03-09T00:00:00-05:00' => '2026-03-09 00:00:00 -05:00',
+	'2026-03-09T00:00:00Z'      => '2026-03-09 00:00:00 +00:00',
+) as $in => $want ) {
+	$got = bws_parse_acf_date_value( $in );
+	assert_same( "P1 explicit midnight kept: {$in}", $want, $got ? $got->format( 'Y-m-d H:i:s P' ) : $got );
+}
+foreach ( array( '2026/03/09', 'Mar 9, 2026', 'March 09, 2026', '9 March 2026', '09.03.2026' ) as $in ) {
+	$got = bws_parse_acf_date_value( $in );
+	assert_same( "P2 date-only value takes noon: {$in}", '2026-03-09 12:00:00', $got ? $got->format( 'Y-m-d H:i:s' ) : $got );
+}
+// A relative input names no time and resolves to the current one, which is kept.
+$before = ( new DateTime( 'now', wp_timezone() ) )->format( 'H:i' );
+$got    = bws_parse_acf_date_value( '+1 day' );
+$after  = ( new DateTime( 'now', wp_timezone() ) )->format( 'H:i' );
+assert_same( 'P3 a relative input keeps the current time', true, $got && in_array( $got->format( 'H:i' ), array( $before, $after ), true ) );
 
 echo "\n" . ( $failures ? "FAILED {$failures}/{$count}\n" : "PASSED {$count}/{$count}\n" );
 exit( $failures ? 1 : 0 );

@@ -301,6 +301,18 @@ Open: What GB Pro's loop context exposes for a repeater row (the repeater name, 
 
 Blocked by: —  •  Interacts with: FW-3 (closed; its one value-read exception stays, the closure that collapses when this lands), FW-74 (closed; the provenance shape a chain row carries), FW-116 (closed; the ambient claim the resolver makes)
 
+#### FW-195 — Where a date-only value is anchored: noon, midnight, or a carried date-only flag
+
+`bws_parse_acf_date_value()` gives a date-only value a time of noon in all three of its attempts, so a parse returns a point in time where a date-only value means a whole day. Display does not need the anchor (the parse and `wp_date()` both run in site time, so midnight would print the same date); comparisons do. This item decides the representation.
+
+Detail home: this row; the shared datetime rules in bws-reference FW-3 (the date-only value is the whole day; vectors pin observable phase, not a consumer's anchor)
+
+Progress: Not started. Split out of #172 on 2026-11-30, whose fix kept noon and gated only the third attempt's step on the input carrying no time.
+
+Open: Whether to keep noon, move to midnight, or carry a date-only flag on the parse result for consumers to read. What each does to the range comparisons in `datetime-helpers.php` (the same-instant check and the midnight / 23:59 tests), and to a date-only start paired with a timed end on the same day, where a noon start already falls after a morning end. The datetime matrix runs against the testbed are the measurement.
+
+Blocked by: —  •  Interacts with: FW-27 (`when` reads a date-only value as its whole day), FW-35 (forcing a datetime to mean its whole day)
+
 ### Feature follow-ups & UX
 
 #### FW-9 — Context-aware base tags — the deferred residue
