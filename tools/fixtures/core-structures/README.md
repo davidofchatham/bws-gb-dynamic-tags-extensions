@@ -35,17 +35,15 @@ listed in `manifest.php` `defines` — reuse via composition instead.
 
 ## External consumers (check before bumping `version`)
 
-Composing blueprints pin the manifest `version` and enforce the pin at seed
-time (their seed.php errors on mismatch). When bumping, verify these still
-seed + verify clean, or coordinate a pin bump with them:
+Composing blueprints declare the lowest manifest `version` they accept (`composes_on`, `min_version`). The wp-litespeed env checks it before seeding (`bin/check-manifests.sh`, run by `bin/seed-all.sh` and `bin/seed.sh`). A newer version passes, so a bump alone breaks no pin. When a change alters or removes what these read, verify they still seed + verify clean:
 
 | Consumer | Blueprint | Pins |
 |---|---|---|
 | the integrating plugin | `tools/fixtures/view-structures/` | v4+ |
 | meta-conductor | `tools/fixtures/mc-rules/` | v4+ |
-| gb-query-filter (`query-filters`) | `tools/fixtures/query-filters/` | no pin |
+| gb-query-filter (`query-filters`) | `tools/fixtures/query-filters/` | v1+ |
 
-`query-filters` relies on **the `department` taxonomy only** (registered by this blueprint's mu-plugin): its taxonomy page borrows the taxonomy and never assigns a term, so it needs `department` to exist and to have at least one term with a post. Its seed errors out if either is missing; it does not check `version`.
+`query-filters` relies on **the `department` taxonomy only** (registered by this blueprint's mu-plugin): its taxonomy page borrows the taxonomy and never assigns a term, so it needs `department` to exist and to have at least one term with a post. Its seed errors out if either is missing.
 
 Orchestrated seeding (order + pins + verify in one command):
 wp-litespeed env `bin/seed-all.sh <site>`.
