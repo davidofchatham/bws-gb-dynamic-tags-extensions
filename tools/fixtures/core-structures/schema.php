@@ -1262,9 +1262,15 @@ function bws_fixture_core_structures_scope_archive( $query ) {
  * The widget sits on every page and lists the newest posts of the whole site, so another fixture
  * set's posts moved all of the snapshots at once. It is a core/latest-posts BLOCK inside a
  * widget_block instance, not a classic widget, so `widget_posts_args` never runs; the block
- * queries through get_posts() with filters on. The page is not the scope here, the block is: the
- * narrowing is hooked only for the duration of that block's render, so no other secondary query
- * (a fixture query loop, say) is touched. Fixture site only; the plugin never ships this.
+ * queries through get_posts() with filters on. The page is not the scope here, the WIDGET is:
+ * this pair is hooked only while a block widget's content renders (the window opened and closed
+ * by the two functions below), and the narrowing only for the duration of a Latest Posts block
+ * inside it. A Latest Posts block in a page's own content, another blueprint's included, lists
+ * the whole site as it would without us; no other secondary query is touched.
+ *
+ * The widget is site chrome, so it is narrowed on EVERY page of the site while this mu-plugin
+ * loads, other blueprints' pages included; that keeps the list stable there too, and is intended.
+ * Fixture site only; the plugin never ships this.
  *
  * @param array $pre   Pre-render short-circuit (passed through).
  * @param array $block Parsed block.
@@ -1292,7 +1298,32 @@ function bws_fixture_core_structures_recent_posts_end( $content, $block ) {
 }
 
 /**
- * The narrowing itself, live only between the two functions above.
+ * Open the block-widget window: hook the Latest Posts pair just before core's `do_blocks` (9) runs
+ * on a block widget's content.
+ *
+ * @param string $content Widget content (passed through).
+ * @return string
+ */
+function bws_fixture_core_structures_widget_open( $content ) {
+	add_filter( 'pre_render_block', 'bws_fixture_core_structures_recent_posts_begin', 10, 2 );
+	add_filter( 'render_block', 'bws_fixture_core_structures_recent_posts_end', 10, 2 );
+	return $content;
+}
+
+/**
+ * Close the block-widget window once `do_blocks` has rendered the widget's content.
+ *
+ * @param string $content Rendered widget content.
+ * @return string
+ */
+function bws_fixture_core_structures_widget_close( $content ) {
+	remove_filter( 'pre_render_block', 'bws_fixture_core_structures_recent_posts_begin', 10 );
+	remove_filter( 'render_block', 'bws_fixture_core_structures_recent_posts_end', 10 );
+	return $content;
+}
+
+/**
+ * The narrowing itself, live only between the begin/end pair above.
  *
  * @param WP_Query $query Query under construction.
  */
@@ -1408,8 +1439,8 @@ if ( function_exists( 'add_action' ) && ! defined( 'BWS_FIXTURE_SEEDING' ) ) {
 	add_filter( 'gb_query_enhancements_term_query_data', 'bws_fixture_core_structures_scope_term_counts' );
 	add_filter( 'get_previous_post_where', 'bws_fixture_core_structures_scope_adjacent_post' );
 	add_filter( 'get_next_post_where', 'bws_fixture_core_structures_scope_adjacent_post' );
-	add_filter( 'pre_render_block', 'bws_fixture_core_structures_recent_posts_begin', 10, 2 );
-	add_filter( 'render_block', 'bws_fixture_core_structures_recent_posts_end', 10, 2 );
+	add_filter( 'widget_block_content', 'bws_fixture_core_structures_widget_open', 8 );
+	add_filter( 'widget_block_content', 'bws_fixture_core_structures_widget_close', 10 );
 	add_action( 'init', 'bws_fixture_core_structures_register_types', 5 );
 	add_action( 'init', 'bws_fixture_core_structures_register_meta', 5 );
 	add_action( 'acf/init', 'bws_fixture_core_structures_register_acf', 5 );
