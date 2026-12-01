@@ -642,10 +642,10 @@
 </ol></div>
 <div><ol >
 <li class="gb-loop-item">
-<p class="gb-text">F9c.8 a bare datetime tag in a repeater row takes the loop fallthrough (-> March 4, 2029 then June 10, 2030, one per row): March 4, 2029</p>
+<p class="gb-text">F9c.8 a bare datetime tag in a repeater row reads the row, in its field&#8217;s Y-m-d return format (-> 2029-03-04 then 2030-06-10, one per row; March 4, 2029 before FW-194 reached the format): 2029-03-04</p>
 </li>
 <li class="gb-loop-item">
-<p class="gb-text">F9c.8 a bare datetime tag in a repeater row takes the loop fallthrough (-> March 4, 2029 then June 10, 2030, one per row): June 10, 2030</p>
+<p class="gb-text">F9c.8 a bare datetime tag in a repeater row reads the row, in its field&#8217;s Y-m-d return format (-> 2029-03-04 then 2030-06-10, one per row; March 4, 2029 before FW-194 reached the format): 2030-06-10</p>
 </li>
 </ol></div>
 </div>

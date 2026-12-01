@@ -648,13 +648,10 @@ function bws_base_text_resolve_value( array $options, $instance ): array {
 		);
 		$value    = $collected['value'];
 		$read_set = $collected['read_identities'];
-	} elseif ( 'meta_row' === $res['kind'] ) {
-		// REPEATER-ROW LIST: reads SOURCES, not ids (a row has no id).
-		//
-		// THE KIND TESTED IS THE WIRE'S ($res), NEVER THE RESOLVED BASE'S. `src(rows,…)`
-		// asks for rows; a $base of that kind means the query loop put us INSIDE a row,
-		// and the read must fall through to the post tail (bws_read_field()'s loop
-		// inference). Conflating them deletes a live path (fold-test-matrix.md §F9c).
+	} elseif ( bws_base_reads_rows( $res, $base ) ) {
+		// REPEATER-ROW LIST: reads SOURCES, not ids (a row has no id). Both the rows a
+		// chain asks for and the query loop's row a bare tag stands in;
+		// bws_base_reads_rows() owns which tags come here.
 		//
 		// bws_try_text_row_dispatch() owns the `use` fork, including the analog refusal
 		// (`use:title` on a row → ''). No link identity for a row (CONTEXT.md I12).
@@ -665,6 +662,13 @@ function bws_base_text_resolve_value( array $options, $instance ): array {
 		);
 		$value    = $collected['value'];
 		$read_set = $collected['read_identities'];
+		// A custom-field read only: the analog and a keyless read state nothing here.
+		if ( bws_base_row_states_fallback( $value, $res )
+			&& 'key' === bws_use_effective( 'text', $options )
+			&& '' !== (string) ( $options['key'] ?? '' )
+		) {
+			$value = bws_base_stated_fallback( $options, $instance );
+		}
 	} else {
 		$post_id   = bws_base_post_id_from_source( $base, $options );
 		$value     = bws_try_text_post_dispatch( $post_id, $options, $instance );
@@ -926,7 +930,8 @@ function bws_join_callback( $options, $block, $instance ): string {
  *     must not call, so the arm emits it directly and answers '' in preview (the shell
  *     labels it). Same shape as image's.
  *   - AMBIENT arm: an empty claim emits the fallback the same way and answers '' in preview.
- * Neither is guarded on function_exists( 'bws_build_preview_label' ): the guard belongs
+ * The row arm emits it too, preview included (bws_base_row_states_fallback()).
+ * Neither of the first two is guarded on function_exists( 'bws_build_preview_label' ): the guard belongs
  * with the emit, in the shell.
  *
  * No list mode, no link identity (`link_id` constant 0; rich markup isn't wrapped). The
@@ -976,10 +981,9 @@ function bws_base_content_read_value( array $options, $instance ): array {
 			: ( $is_preview ? '' : bws_base_stated_fallback( $options, $instance ) );
 		return $out;
 	}
-	if ( 'meta_row' === $res['kind'] ) {
-		// REPEATER-ROW READ, collapsing: FIRST row of the unbounded fan.
-		//
-		// THE KIND TESTED IS THE WIRE'S ($res), NEVER THE BASE'S (see {{text}}; §F9c).
+	if ( bws_base_reads_rows( $res, $base ) ) {
+		// REPEATER-ROW READ, collapsing: FIRST row of the unbounded fan. Which tags come
+		// here is bws_base_reads_rows()'s answer.
 		//
 		// Without this branch a `rows` chain falls to the post route and reads the current
 		// post. A row has no content/excerpt, so analogs REFUSE and only use:key reads
@@ -990,6 +994,10 @@ function bws_base_content_read_value( array $options, $instance ): array {
 			1
 		);
 		$out['value'] = $found ? (string) $found[0] : '';
+		// An empty `rows` chain prints nothing (callback PHPDoc, FW-196).
+		if ( bws_base_row_states_fallback( $out['value'], $res ) ) {
+			$out['value'] = bws_base_stated_fallback( $options, $instance );
+		}
 		return $out;
 	}
 
@@ -1054,7 +1062,7 @@ function bws_base_content_resolve_value( array $options, $instance ): array {
  * editor preview label. No link wrap — this family registers no link options.
  *
  * NO STATED FALLBACK HERE, unlike bws_base_text_callback(): the fallback is already in
- * the seam's VALUE (cores and the refusal arm emit it). Hoisting it here would MOVE
+ * the seam's VALUE (cores and the arms that emit it, bws_base_content_read_value()). Hoisting it here would MOVE
  * OUTPUT for site reads, empty term fans and empty `rows` chains, which print nothing.
  *
  * @since 1.6.0
@@ -1356,22 +1364,24 @@ function bws_base_image_resolve_value( array $options, $instance ): array {
 		$out['value'] = $read['ambient']['value'];
 		return $out;
 	}
-	if ( 'meta_row' === $res['kind'] ) {
+	if ( bws_base_reads_rows( $res, $base ) ) {
 		// REPEATER-ROW READ, collapsing: FIRST row of the unbounded fan (as {{content}}).
-		//
-		// THE KIND TESTED IS THE WIRE'S ($res), NEVER THE BASE'S (see {{text}}; §F9c).
+		// Which tags come here is bws_base_reads_rows()'s answer.
 		//
 		// RAW seam read: an ACF image sub-field is an ARRAY, which the string seam drops.
 		// The analog (`featured`) refuses on a row.
 		//
-		// The row core emits no fallback (a row has no id to merge), so an imageless row and
-		// a repeater with no rows both arrive empty and the shell emits it.
+		// The row core emits no fallback (a row has no id to merge); a miss is stated below
+		// or by the shell (bws_base_row_states_fallback()).
 		$found = bws_read_bounded_sources(
 			bws_base_sources_of_kind( $base, $options, 'meta_row', true ),
 			static fn( $row_source ) => bws_try_image_row_dispatch( $row_source, $options, $instance ),
 			1
 		);
 		$out['value'] = $found ? (string) $found[0] : '';
+		if ( bws_base_row_states_fallback( $out['value'], $res ) ) {
+			$out['value'] = bws_image_stated_fallback( $options, $instance );
+		}
 		return $out;
 	}
 

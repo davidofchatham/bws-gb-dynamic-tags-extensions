@@ -122,6 +122,9 @@ function bws_dynamic_tags_init() {
 	// Traversal pipeline engine + source factory (L1-full) — must load before the
 	// seam (field-helpers) and modifier registry that call bws_resolve_base_source /
 	// bws_run_traversal. No load-time side effects (all WP touched inside functions).
+	// The GB Pro repeater loops rendering around a tag; read by the factory's
+	// ambient-signal capture below, so it loads first.
+	require_once BWS_DYNAMIC_TAGS_PATH . 'includes/helpers/enclosing-loops.php';
 	require_once BWS_DYNAMIC_TAGS_PATH . 'includes/helpers/traversal-pipeline.php';
 	require_once BWS_DYNAMIC_TAGS_PATH . 'includes/helpers/source-usable.php';
 	require_once BWS_DYNAMIC_TAGS_PATH . 'includes/helpers/field-helpers.php';

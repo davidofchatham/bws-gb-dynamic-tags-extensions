@@ -1031,6 +1031,41 @@ function bws_base_read_source( array $options, $instance, array $serves, ?string
 }
 
 /**
+ * Whether a base family reads this tag through its repeater-ROW arm.
+ *
+ * THE ROW ARM'S DISPATCH AXIS, owned here; the arms ask this and name no axis of their own.
+ * True in two cases: the WIRE asks for rows (`src:rows,…`), or a bare tag (wire
+ * `render_time`, a root-only chain) stands in a query loop's repeater row (the factory's
+ * `meta_row` base, step 2d). Any other wire with a row base is a chain stepping OUT of the
+ * row (`src:refs,lead_ref`), which the wire's own arm runs: dispatching on the base kind
+ * alone would send it to the row arm and lose the step (fold-test-matrix.md §F9c).
+ *
+ * @since Unreleased
+ * @param array $res  The settled resolution (bws_base_read_source()'s `res`).
+ * @param array $base The factory's base (bws_base_read_source()'s `base`).
+ * @return bool True when the row arm reads this tag.
+ */
+function bws_base_reads_rows( array $res, array $base ): bool {
+	$wire = (string) ( $res['kind'] ?? '' );
+	return 'meta_row' === $wire || ( 'render_time' === $wire && 'meta_row' === ( $base['kind'] ?? '' ) );
+}
+
+/**
+ * Whether a row arm that read nothing states the fallback into its own value.
+ *
+ * True for a bare tag in a query loop's row only: its fallback is part of the value, so
+ * the editor preview shows it too. An empty `rows` chain is left to its shell.
+ *
+ * @since Unreleased
+ * @param string $value The row arm's value.
+ * @param array  $res   The settled resolution (bws_base_read_source()'s `res`).
+ * @return bool True when the arm states the fallback.
+ */
+function bws_base_row_states_fallback( string $value, array $res ): bool {
+	return '' === $value && 'render_time' === ( $res['kind'] ?? '' );
+}
+
+/**
  * What this tag's source chain RESOLVES TO — the base callbacks' dispatch axis.
  *
  * Shim over bws_fold_src_resolution(). Every base arm asks this instead of comparing

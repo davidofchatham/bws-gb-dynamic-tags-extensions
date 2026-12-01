@@ -325,8 +325,8 @@ if ( ! function_exists( 'get_field_object' ) ) {
 	}
 }
 
-function fmt_read( array $source, string $key, $instance = null ) {
-	return bws_read_resolved_source_return_format( $source, $key, $instance );
+function fmt_read( array $source, string $key ) {
+	return bws_read_resolved_source_return_format( $source, $key );
 }
 function row_src( string $parent_kind, int $parent_id, string $repeater = 'team' ): array {
 	return array(
@@ -342,9 +342,11 @@ assert_same( 'R6.4 a field with no return format answers null', null, fmt_read( 
 assert_same( 'R6.5 a field ACF does not know answers null', null, fmt_read( POST_SRC, 'absent' ) );
 assert_same( 'R6.6 an empty key answers null', null, fmt_read( POST_SRC, '' ) );
 
-// An entity-less post keeps today's object-id path: the loop context names the object.
+// An id-less post has no object to ask, even inside a repeater loop whose context names a
+// postId: that is the PAGE's post, whatever post the loop reads (a query loop's row arrives
+// as a meta_row with provenance, R6.8 on).
 $loop_inst = (object) array( 'context' => array( 'generateblocks/queryType' => 'post_meta', 'postId' => 9 ) );
-assert_same( 'R6.7 entity-less post: the context\'s outer page', 'F j, Y', fmt_read( array( 'kind' => 'post', 'id' => 0 ), 'start_date', $loop_inst ) );
+assert_same( 'R6.7 id-less post: no lookup, the loop context\'s postId is not consulted', null, fmt_read( array( 'kind' => 'post', 'id' => 0 ), 'start_date', $loop_inst ) );
 
 assert_same( 'R6.8 row of a post: the repeater\'s sub-field, matched by name', 'd/m/Y', fmt_read( row_src( 'post', 5 ), 'review' ) );
 assert_same( 'R6.9 row of a term', 'Y-m-d', fmt_read( row_src( 'term', 7 ), 'review' ) );

@@ -554,7 +554,7 @@ function bws_loop_item_url_key( string $url ): string {
  *
  * `in_loop` MEANS "AN ITEM IS PRESENT" AND NOTHING MORE — not that a field read can
  * be served from it. A caller about to skip its own "no entity, give up" bail wants
- * bws_loop_item_is_post_or_row(), which is that question and owns its own answer.
+ * bws_loop_item_is_post(), which is that question and owns its own answer.
  *
  * Result cached on $instance->context['bws/loopItemEntity'] so callers paying for
  * `get_post()` / `get_term()` / `get_userdata()` only do so once per block render;
@@ -625,16 +625,21 @@ function bws_get_loop_item_context( $instance ): array {
 /**
  * Is the query loop's item one a FIELD READ can serve with no post id of its own?
  *
- * TRUE for exactly two item kinds — `post` and `row` — and that pair is not a list of
- * things that happen to work: it is bws_read_field()'s loop branch stated as a
- * predicate. That branch reads a post's meta when the item is a POST, reads
- * `$loop_item[$key]` when the item is a repeater ROW, and serves nothing else. A
- * caller about to skip its own "no entity, give up" bail because a read might still
- * succeed is asking THIS, and only this.
+ * TRUE for exactly one item kind, `post`, and that is not a list of things that happen
+ * to work: it is bws_read_field()'s loop branch stated as a predicate. That branch reads
+ * a post's meta when the item is a POST and serves nothing else. A caller about to skip
+ * its own "no entity, give up" bail because a read might still succeed is asking THIS,
+ * and only this.
  *
- * NOT `in_loop`, which is true for a TERM, a USER and an unrecognized item too, and
+ * A repeater ROW is not served here: the source factory turns it into a `meta_row`
+ * source (step 2d), and the base families read it through their row arms
+ * (bws_base_reads_rows()). A falsy post id inside a row is therefore a chain that stepped
+ * out of the row and found nothing, and reading the row's own key there would answer from
+ * an entity the wire never named ([I15]).
+ *
+ * NOT `in_loop`, which is true for a TERM, a USER, a ROW and an unrecognized item too, and
  * every one of those reaches a post-meta read that cannot serve it. Nothing after
- * bws_read_field()'s loop branches answers such an item today, but this predicate is the
+ * bws_read_field()'s loop branch answers such an item today, but this predicate is the
  * guard, not that absence: a read added there would answer with a plausible value from
  * an entity the wire never named ([I15]).
  *
@@ -642,14 +647,14 @@ function bws_get_loop_item_context( $instance ): array {
  * saying so. It means the entity was resolved ABOVE the field read — by the source
  * factory, onto the term or user arm — so a post-meta read has no business running.
  *
- * @since 1.19.0
+ * @since 1.19.0 As bws_loop_item_is_post_or_row().
+ * @since Unreleased Renamed from bws_loop_item_is_post_or_row(); a row does not qualify.
  * @param mixed $instance Block instance (WP_Block) or anything else.
- * @return bool True when the loop item is a post or a repeater row.
+ * @return bool True when the loop item is a post.
  */
-if ( ! function_exists( 'bws_loop_item_is_post_or_row' ) ) {
-function bws_loop_item_is_post_or_row( $instance ): bool {
-	$kind = bws_get_loop_item_context( $instance )['item_kind'];
-	return 'post' === $kind || 'row' === $kind;
+if ( ! function_exists( 'bws_loop_item_is_post' ) ) {
+function bws_loop_item_is_post( $instance ): bool {
+	return 'post' === bws_get_loop_item_context( $instance )['item_kind'];
 }
 }
 
@@ -713,9 +718,13 @@ function bws_loop_item_gated_post_id( $instance ) {
  * Branching order:
  *  1. The query loop's post (no explicit id)          → read post meta on it, or STOP
  *                                                       when the source gate refuses it
- *  2. The query loop's repeater row (no explicit id)  → read $loop_item[$key] directly
- *  3. $post_id > 0 (explicit caller-resolved target)  → read post meta on that id
- *  4. null
+ *  2. $post_id > 0 (explicit caller-resolved target)  → read post meta on that id
+ *  3. null
+ *
+ * NO REPEATER-ROW BRANCH. A query loop's row reaches a read through the source factory
+ * (step 2d, a `meta_row` source) and the L2 seam's row arm, never by inference here — so
+ * a falsy id inside a row reads nothing rather than the row's own key
+ * (bws_loop_item_is_post()).
  *
  * (An explicit id still wins over the loop branches: they are skipped when one is given.)
  * There is no site/options-page branch: a site read is the L2 seam's site arm.
@@ -724,14 +733,14 @@ function bws_loop_item_gated_post_id( $instance ) {
  * (bws_resolve_base_source()), never by inference here — so a falsy id on an archive
  * page reads nothing rather than the queried term's meta.
  *
- * BEING IN A LOOP IS NOT ITSELF A BRANCH HERE. A loop item may be a TERM or a USER, in
- * which case `in_loop` is true and neither 3 nor 4 fires — the read falls past both,
- * exactly as it should: the entity a term/user item names is resolved ABOVE this
- * function, by the source factory, and reaches the term/user reader arms rather than a
- * post-meta read. This note exists so the fallthrough is not read as a hole.
+ * BEING IN A LOOP IS NOT ITSELF A BRANCH HERE. A loop item may be a TERM, a USER or a
+ * ROW, in which case `in_loop` is true and branch 1 does not fire — the read falls past
+ * it, exactly as it should: the entity such an item names is resolved ABOVE this
+ * function, by the source factory, and reaches the term/user/row reader arms rather than
+ * a post-meta read. This note exists so the fallthrough is not read as a hole.
  *
- * A LOOP POST THE SOURCE GATE REFUSES STOPS THE READ AT BRANCH 1 — it does not continue
- * to 2, and returning null there is the point rather than a shortcut.
+ * A LOOP POST THE SOURCE GATE REFUSES STOPS THE READ AT BRANCH 1 — it returns there
+ * rather than falling through, and returning null is the point rather than a shortcut.
  * bws_loop_item_gated_post_id() owns the decision to apply the gate here and owns why
  * the factory route does not share it; bws_is_source_usable() owns the criterion itself.
  *
@@ -764,21 +773,13 @@ function bws_read_field( string $key, $instance, $post_id, bool $single_only = t
 		|| ( is_numeric( $post_id ) && (int) $post_id > 0 );
 
 	$loop = bws_get_loop_item_context( $instance );
-	if ( $loop['in_loop'] && ! $has_explicit_post_id ) {
-		// A post — read its meta, if it may be read at all.
-		// THE REFUSAL RETURNS, it does not fall through to the branch below. A post item's
-		// raw value is a WP_Post or an id rather than an array, so a merely-skipped branch
-		// walks on past the repeater arm into whatever read follows the loop branches.
-		if ( $loop['item_post_id'] ) {
-			$gated = bws_loop_item_gated_post_id( $instance );
-			return $gated
-				? bws_meta_handler_read( $gated, $key, $single_only, 'get_post_meta' )
-				: null;
-		}
-		// A repeater row — no entity behind it; read the row directly.
-		if ( is_array( $loop['loop_item'] ) ) {
-			return $loop['loop_item'][ $key ] ?? null;
-		}
+	// A loop post — read its meta, if it may be read at all. THE REFUSAL RETURNS, it does
+	// not fall through: a merely-skipped branch walks on into whatever read follows.
+	if ( $loop['in_loop'] && ! $has_explicit_post_id && $loop['item_post_id'] ) {
+		$gated = bws_loop_item_gated_post_id( $instance );
+		return $gated
+			? bws_meta_handler_read( $gated, $key, $single_only, 'get_post_meta' )
+			: null;
 	}
 
 	// Normal post context.
@@ -967,25 +968,25 @@ function bws_read_resolved_source( array $source, string $key, $instance ): stri
  * custom-fields plugin's configured return format for that field, or null.
  *
  * One field-object lookup per call, dispatched by kind. A post answers off its own
- * object id (an entity-less post off the loop context's, via bws_resolve_acf_object_id()),
- * a term off `{taxonomy}_{id}`, the site off `'option'`. A repeater row answers through its
- * PROVENANCE: the parent's object id, then the parent repeater's field object, the
- * sub-field matched by name; the parent may be a post, term, site or user.
+ * id, a term off `{taxonomy}_{id}`, the site off `'option'`. A repeater row answers
+ * through its PROVENANCE: the parent's object id, then the parent repeater's field object,
+ * the sub-field matched by name; the parent may be a post, term, site or user. A query
+ * loop's row carries provenance when its enclosing GB Pro loop is known
+ * (bws_loop_row_provenance()).
  *
  * NULL IS THE BOUNDARY, and the caller then parses format-agnostically: no custom-fields
- * plugin, an unknown kind, a field with no return format, an ambient row (a query loop's,
- * no provenance), and a NESTED row. A nested row records `parent_kind: meta_row` and
+ * plugin, an unknown kind, an id-less post, a field with no return format, a query loop's
+ * row with no provenance, and a NESTED row. A nested row records `parent_kind: meta_row` and
  * `parent_id: 0` and nothing about its grandparent, so there is no object to ask; walking
  * up needs the source shape widened (see bws_pipeline_rows_to_sources()).
  *
  * @since Unreleased
- * @param array  $source   One resolved source.
- * @param string $key      Field key (a sub-field's name, for a row).
- * @param object $instance GB instance (the loop context an entity-less post is addressed by).
+ * @param array  $source One resolved source.
+ * @param string $key    Field key (a sub-field's name, for a row).
  * @return string|null Return format, or null.
  */
 if ( ! function_exists( 'bws_read_resolved_source_return_format' ) ) {
-function bws_read_resolved_source_return_format( array $source, string $key, $instance ): ?string {
+function bws_read_resolved_source_return_format( array $source, string $key ): ?string {
 	if ( '' === $key || ! function_exists( 'get_field_object' ) ) {
 		return null;
 	}
@@ -1009,7 +1010,13 @@ function bws_read_resolved_source_return_format( array $source, string $key, $in
 
 	switch ( $kind ) {
 		case 'post':
-			$object_id = bws_resolve_acf_object_id( $instance, $source['id'] ?? false );
+			// An id-less post has no object to ask: ACF would answer for the CURRENT
+			// post, an entity the source never named. A query loop's repeater row
+			// arrives as a meta_row (above), never as a post with no id.
+			$object_id = (int) ( $source['id'] ?? 0 );
+			if ( $object_id <= 0 ) {
+				return null;
+			}
 			break;
 		case 'term':
 			$object_id = ( $source['taxonomy'] ?? 'term' ) . '_' . (int) ( $source['id'] ?? 0 );
@@ -1697,66 +1704,6 @@ function bws_meta_handler_read_preserving_arrays( int $object_id, string $key, s
 	}
 
 	return $value;
-}
-}
-
-/**
- * Resolve the ACF object_id for field-config lookups (`get_field_object`, `get_field`).
- *
- * Some ACF-aware code paths (notably datetime return_format detection in
- * bws_parse_combined_date_time()) need an object id to fetch field metadata even
- * when the caller has no resolved entity — e.g. a repeater row under
- * GB Pro's TYPE_OPTION or TYPE_POST_META query loops. This
- * helper consolidates the resolution rules:
- *
- *  1. Explicit caller-resolved $post_id wins (int > 0, numeric string > 0,
- *     non-empty string like ACF term object_id "term_5" or "option").
- *  2. GB Pro TYPE_OPTION repeater rows → 'option' (ACF site-options namespace).
- *  3. GB Pro TYPE_POST_META repeater rows → outer page's postId from context,
- *     since ACF repeater subfields are registered against the parent post's
- *     field group.
- *  4. Otherwise 0 (callers should treat as "no ACF context available").
- *
- * INVARIANT: tags that read ACF field-config metadata in loop contexts MUST
- * use this resolver rather than passing a bare false/0 to get_field_object();
- * doing so causes datetime return_format misses on TYPE_OPTION and
- * TYPE_POST_META repeater rows.
- *
- * @since 1.7.2
- * @param mixed     $instance Block instance (WP_Block) — used for queryType/postId context.
- * @param int|string|false $post_id Caller-resolved entity id, or false/0 when none.
- * @return int|string ACF-compatible object_id, or 0 when no context available.
- */
-if ( ! function_exists( 'bws_resolve_acf_object_id' ) ) {
-function bws_resolve_acf_object_id( $instance, $post_id ) {
-	if ( is_int( $post_id ) && $post_id > 0 ) {
-		return $post_id;
-	}
-	if ( is_string( $post_id ) && '' !== $post_id ) {
-		return $post_id;
-	}
-	if ( is_numeric( $post_id ) && (int) $post_id > 0 ) {
-		return (int) $post_id;
-	}
-
-	if ( ! is_object( $instance ) || ! isset( $instance->context ) || ! is_array( $instance->context ) ) {
-		return 0;
-	}
-
-	$query_type = $instance->context['generateblocks/queryType'] ?? '';
-
-	if ( 'option' === $query_type ) {
-		return 'option';
-	}
-
-	if ( 'post_meta' === $query_type ) {
-		$parent = (int) ( $instance->context['postId'] ?? 0 );
-		if ( $parent > 0 ) {
-			return $parent;
-		}
-	}
-
-	return 0;
 }
 }
 

@@ -377,6 +377,32 @@ function bws_fixture_core_structures_register_acf() {
 					'display_format' => 'F j, Y g:i A',
 				),
 				array(
+					// FW-194: an OPTIONS-PAGE repeater, the one GB Pro `option` query loop
+					// type reads (loop-test-matrix.md §LR). d/m/Y so a row parsed without
+					// its format is visible: 07/03/2031 is 7 March, and the format-agnostic
+					// parse reads it as July 3.
+					'key'        => 'field_bwsfx_org_holidays',
+					'name'       => 'org_holidays',
+					'label'      => 'Holidays',
+					'type'       => 'repeater',
+					'sub_fields' => array(
+						array(
+							'key'   => 'field_bwsfx_org_holiday_name',
+							'name'  => 'holiday_name',
+							'label' => 'Holiday',
+							'type'  => 'text',
+						),
+						array(
+							'key'            => 'field_bwsfx_org_holiday_date',
+							'name'           => 'holiday_date',
+							'label'          => 'Date',
+							'type'           => 'date_picker',
+							'return_format'  => 'd/m/Y',
+							'display_format' => 'd/m/Y',
+						),
+					),
+				),
+				array(
 					'key'        => 'field_bwsfx_organization_social',
 					'name'       => 'organization_social',
 					'label'      => 'Social Links',
@@ -567,6 +593,16 @@ function bws_fixture_core_structures_register_acf() {
 							'type'           => 'date_picker',
 							'return_format'  => 'd/m/Y',
 							'display_format' => 'd/m/Y',
+						),
+						// The TIMED row target (loop-test-matrix.md §LR1.9): day-first, so
+						// a parse without the format reads row 1's date as the wrong month.
+						array(
+							'key'            => 'field_bwsfx_team_next_call',
+							'name'           => 'next_call',
+							'label'          => 'Next Call (d/m/Y g:i a)',
+							'type'           => 'date_time_picker',
+							'return_format'  => 'd/m/Y g:i a',
+							'display_format' => 'd/m/Y g:i a',
 						),
 					),
 				),

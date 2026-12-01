@@ -1006,5 +1006,33 @@ $got    = bws_parse_acf_date_value( '+1 day' );
 $after  = ( new DateTime( 'now', wp_timezone() ) )->format( 'H:i' );
 assert_same( 'P3 a relative input keeps the current time', true, $got && in_array( $got->format( 'H:i' ), array( $before, $after ), true ) );
 
+// ===========================================================================
+echo "\nQ — a repeater row's parse: the field's return format, else the value's shape\n";
+// ===========================================================================
+// The two L2 readers are shimmed (field-helpers.php is not loaded): the value comes off
+// the row, and the format is whatever the row source says is reachable.
+function bws_read_resolved_source( array $source, string $key, $instance ) {
+	return (string) ( $source['row'][ $key ] ?? '' );
+}
+function bws_read_resolved_source_return_format( array $source, string $key ): ?string {
+	return $source['formats'][ $key ] ?? null;
+}
+$row_parse = static function ( string $value, ?string $format = null ) {
+	$source = array( 'kind' => 'meta_row', 'row' => array( 'd' => $value ), 'formats' => array( 'd' => $format ) );
+	$r      = bws_parse_combined_date_time( $source, 'd', '', 'datetime' );
+	$got    = $r['date'] ?? $r['time_only'];
+	return array(
+		$got ? $got->format( $r['date'] ? 'Y-m-d H:i' : 'H:i' ) : null,
+		$r['has_time'],
+		(bool) $r['time_only'],
+	);
+};
+assert_same( 'Q1 reachable format: a day-first value parses day-first', array( '2031-03-05 00:00', false, false ), $row_parse( '05/03/2031', 'd/m/Y' ) );
+assert_same( 'Q2 reachable format: a timed field has a time', array( '2031-03-05 14:30', true, false ), $row_parse( '05/03/2031 2:30 pm', 'd/m/Y g:i a' ) );
+assert_same( 'Q3 no format: the same day-first value parses month-first', array( '2031-05-03 00:00', false, false ), $row_parse( '05/03/2031' ) );
+assert_same( 'Q4 no format: a value with a colon has a time', array( '2031-03-05 14:00', true, false ), $row_parse( '2031-03-05 14:00:00' ) );
+$time_only = $row_parse( '14:30:00' );
+assert_same( 'Q5 no format: a time-shaped value is time-only', array( '14:30', true ), array( $time_only[0], $time_only[2] ) );
+
 echo "\n" . ( $failures ? "FAILED {$failures}/{$count}\n" : "PASSED {$count}/{$count}\n" );
 exit( $failures ? 1 : 0 );

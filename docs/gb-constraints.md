@@ -447,6 +447,14 @@ Measured on GB 2.4.1 (2026-09-04): a two-row `WP_Query` loop containing one `{{t
 
 **What is not discarded is what a tag DOES.** A callback that only returns a string costs a wasted resolve; a callback with a side effect performs that side effect against the wrong entity, and the side effect outlives the string. That is the shape of [#133](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/133), where `{{content}}` queues the ambient page's extracted inline CSS from a render nobody sees. Our response is `bws_is_query_loop_setup_phase()` ([`content-helpers.php`](../includes/helpers/content-helpers.php)), which is currently ineffective for the reason that issue records.
 
+## A `WP_Query` loop renders its items BEFORE `generateblocks_looper_render_loop_items` runs (GB 2.5.1)
+
+`GenerateBlocks_Block_Looper::render_loop_items()` (GB 2.5.1, `includes/blocks/class-looper.php:63-84`) renders a `WP_Query` loop's items itself and then passes the finished string through `generateblocks_looper_render_loop_items`; any other query type arrives at the filter with `''` and is rendered by whichever callback on the filter claims its type. So callbacks on that filter at a priority below and above the renderer's BRACKET the items of a loop rendered inside the filter, and bracket nothing for a `WP_Query` loop: for that type both run after the last item. Measured 2026-12-01 on GB 2.5.1 through `do_blocks()`, with callbacks at 9 and 11: both ran after the items of a `WP_Query` loop, and around the items of loops rendered by a co-resident plugin at 10.
+
+The `$block` the filter is handed carries `generateblocks/queryData` (the Query block's data, its `args` the Query's whole `query` attribute), which no block inside a loop item receives. Since the first render pass above also calls the filter, it is called once with a null query type and no items before each real render.
+
+Our response is the enclosing-loops record ([`enclosing-loops.php`](../includes/helpers/enclosing-loops.php)), which brackets only the loop types it can and states the gap; what GB Pro renders inside the filter is recorded in the private shared reference, not here.
+
 ## `inheritQuery` replaces the block's own query, and takes every query-args filter with it
 
 `GenerateBlocks_Block_Query::get_query_data()` (GB 2.4.1, `includes/blocks/class-query.php`): when the block's `inheritQuery` attribute is set, GB clones the global `$wp_query`, takes `$data->query_vars` as its args, and **skips the branch that calls `GenerateBlocks_Query_Utils::get_wp_query_args()` entirely**.

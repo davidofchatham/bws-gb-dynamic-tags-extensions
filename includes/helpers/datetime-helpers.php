@@ -199,11 +199,9 @@ function bws_value_looks_time_only( $value ) {
  *
  * INVARIANT: a field's return format is read once per field by
  * `bws_read_resolved_source_return_format()`, which owns the object id the field's
- * config is addressed by (a repeater row's through its provenance; an entity-less
- * post's through `bws_resolve_acf_object_id()`, which maps GB Pro TYPE_OPTION rows →
- * 'option' and TYPE_POST_META rows → the outer page's postId, issue #22). This
- * function derives no object id of its own, and `bws_parse_acf_date_value()` takes the
- * format it is given.
+ * config is addressed by (a repeater row's through its provenance, a query loop's row
+ * included). This function derives no object id of its own, and
+ * `bws_parse_acf_date_value()` takes the format it is given.
  *
  * @invariant The VALUE read is a SEPARATE step from the field's format read: the value
  * is read off the resolved source by kind (the read closure below), the format by the
@@ -258,33 +256,23 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
     // page: a deliberate FW-3 decision, which is why docs/tag-reference.md states the
     // site read by its consequence only.
     //
-    // THE ONE EXCEPTION is an entity-less post source (id <= 0), which keeps
-    // bws_read_field()'s loop inference: a GB Pro query loop over repeater rows reaches
-    // the resolver's post tail with no id, and only bws_read_field() re-infers the loop
-    // row (issue #22), where the seam's post arm answers '' for id 0. FW-194 gives that row
-    // a real source and removes this branch.
+    // A query loop's repeater row arrives as a meta_row source like any other row (the
+    // factory's step 2d), so there is no exception here.
     //
     // THE VALUE HALF ONLY; the format is the reader beside it (the invariant in this
-    // function's docblock). An answer of null (a nested row is the one source that
-    // carries a value and no format) leaves the parse format-agnostic.
+    // function's docblock). An answer of null (a row with no provenance, or a nested row:
+    // a value and no format) leaves the parse format-agnostic.
     $read_value = static function ( $field ) use ( $target, $instance ) {
-        if ( ! $field ) {
-            return null;
-        }
-        $entityless_post = 'post' === ( $target['kind'] ?? '' ) && (int) ( $target['id'] ?? 0 ) <= 0;
-        if ( ! $entityless_post ) {
-            return bws_read_resolved_source( $target, $field, $instance );
-        }
-        return bws_read_field( $field, $instance, $target['id'] ?? false, true );
+        return $field ? bws_read_resolved_source( $target, $field, $instance ) : null;
     };
 
     // Get primary field value and format
     $date_value  = $read_value( $date_field );
-    $date_format = bws_read_resolved_source_return_format( $target, (string) $date_field, $instance );
+    $date_format = bws_read_resolved_source_return_format( $target, (string) $date_field );
 
     // Get time field value and format
     $time_value  = $read_value( $time_field );
-    $time_format = bws_read_resolved_source_return_format( $target, (string) $time_field, $instance );
+    $time_format = bws_read_resolved_source_return_format( $target, (string) $time_field );
 
     $utils = bws_format_utils();
 
@@ -294,12 +282,12 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
         $date_obj = bws_parse_acf_date_value( $date_value, $date_format );
     }
 
-    // Determine field types. Primary signal: ACF return_format. Fallback when ACF
-    // metadata is unreachable (flat repeater subfields under TYPE_OPTION /
-    // TYPE_POST_META): inspect the raw value string for time-only shape and the
-    // parsed DateTime for a non-midnight time portion. Without this fallback,
-    // time-only end fields lose start-date inheritance and render with today's
-    // date (issue #22 follow-up).
+    // Determine field types. Primary signal: ACF return_format. Fallback when it is
+    // unreachable (a query loop's repeater row whose enclosing loop is unknown, see
+    // bws_loop_row_provenance(); a nested row): inspect the raw value string for
+    // time-only shape and the parsed DateTime for a non-midnight time portion. Without
+    // this fallback, time-only end fields lose start-date inheritance and render with
+    // today's date (issue #22 follow-up).
     $date_is_time_only = $date_format
         ? ( ! $utils['has_date']( $date_format ) && $utils['has_time']( $date_format ) )
         : bws_value_looks_time_only( $date_value );
@@ -307,7 +295,8 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
     // separator (`:`). Date-only strings ("2026-05-25") lack it; full datetimes
     // ("2026-05-25 14:00:00") and time-only strings ("14:30:00") have it. The parsed
     // DateTime cannot tell: a date-only value holds its day's first instant there.
-    // A stopgap against the field-type rule, which FW-194 retires by reaching the format.
+    // A stopgap against the field-type rule, kept only for a source whose format is
+    // unreachable (the cases above).
     $value_has_time_chars = is_string( $date_value ) && false !== strpos( $date_value, ':' );
     $date_has_time = $date_format
         ? $utils['has_time']( $date_format )

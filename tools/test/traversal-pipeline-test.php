@@ -519,6 +519,27 @@ eq(
 	)
 );
 
+// FW-194: with the enclosing loop known, the same row carries its provenance, the four
+// keys a `rows` step's row carries; the values still come from the row itself.
+$tp_loop = static function ( $prov ) {
+	return array(
+		'queried_kind' => null,
+		'queried_id'   => 0,
+		'is_tax'       => false,
+		'loop'         => array( 'in_loop' => true, 'item_post_id' => false, 'loop_item' => array( 'name' => 'x' ), 'row_provenance' => $prov ),
+	);
+};
+eq(
+	'repeater row with provenance -> meta_row carrying parent, repeater, index',
+	array( 'kind' => 'meta_row', 'row' => array( 'name' => 'x' ), 'parent_kind' => 'post', 'parent_id' => 42, 'repeater' => 'team_members', 'index' => 1 ),
+	bws_resolve_base_source( array(), null, $tp_loop( array( 'parent_kind' => 'post', 'parent_id' => 42, 'repeater' => 'team_members', 'index' => 1 ) ) )
+);
+eq(
+	'repeater row whose provenance was declined (null) -> the row alone',
+	array( 'kind' => 'meta_row', 'row' => array( 'name' => 'x' ) ),
+	bws_resolve_base_source( array(), null, $tp_loop( null ) )
+);
+
 // ── #123 — THE LOOP'S ITEM IS THE SOURCE, WHATEVER KIND IT IS ────────────────
 //
 // A co-resident query extension can loop over TERMS or USERS. GB passes no
