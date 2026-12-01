@@ -3703,6 +3703,24 @@ function bws_fixture_element_content_context_header() {
 				'T8.28 try_image, attempt A misses and B hits, WITH a stated fallback -> the fixture photo id on the author archive (the fallback does not end the walk), the fallback id on the other six',
 				"{{try_image A:key(author_photo_missing)|B:key(author_photo_array)|as:id|fallback:{$fallback_att_id}}}"
 			),
+			// T8.29..T8.32 — the stated fallback in the `media,<ID>` shape (FW-197). T8.22 and T8.25
+			// are the bare-id twins that stay valid forever; 29 and 30 must print what those print.
+			bws_fixture_gb_row(
+				'T8.29 image, a keyed miss WITH fallback:media,<ID> -> the SAME fallback attachment id as T8.22 on all seven',
+				"{{image key:author_photo_missing|as:id|fallback:media,{$fallback_att_id}}}"
+			),
+			bws_fixture_gb_row(
+				'T8.30 try_image, every attempt misses, WITH fallback:media,<ID> -> the SAME id as T8.25 on all seven',
+				"{{try_image A:key(author_photo_missing)|as:id|fallback:media,{$fallback_att_id}}}"
+			),
+			bws_fixture_gb_empty_row(
+				'T8.31 image, fallback:media,<ID> naming no attachment (999999) -> EMPTY on all seven; the raw value never prints',
+				'{{image as:id|fallback:media,999999}}'
+			),
+			bws_fixture_gb_empty_row(
+				'T8.32 image, a malformed fallback:media,abc -> EMPTY on all seven; it is not read as a URL either',
+				'{{image as:id|fallback:media,abc}}'
+			),
 			// T4.3..T4.7 — the term archive's keyed {{image}} read (#143). Text-matrix T4 owns
 			// the expectations; same placement reason as T8.13: outside the archive loop, so the
 			// rows read the TERM (Sales) and not the loop's post.

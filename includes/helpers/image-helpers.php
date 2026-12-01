@@ -365,10 +365,37 @@ function bws_get_attachment_id_from_url( $url ) {
 }
 
 /**
+ * Read a `fallback` value into an attachment id.
+ *
+ * THE reader for the three shapes the option can hold: `media,<ID>` (what the picker writes,
+ * the only shape authored now), a bare attachment id (written 1.7.3 to now), and a URL
+ * (pre-1.7.3). The last two are read forever so stored content never breaks. A `media,` value
+ * that is not `media,<digits>` is malformed and reads nothing; it never falls through to the
+ * URL lookup.
+ *
+ * @since Unreleased
+ * @param mixed $fallback     The stored `fallback` value.
+ * @param bool  $resolve_urls False skips the URL lookup (a database query), for a caller that
+ *                            only names the attachment, such as the editor preview.
+ * @return int Attachment id, or 0 when the value names none.
+ */
+if ( ! function_exists( 'bws_media_fallback_id' ) ) {
+function bws_media_fallback_id( $fallback, $resolve_urls = true ) {
+	if ( is_string( $fallback ) && 0 === strpos( $fallback, 'media' ) ) {
+		return preg_match( '/^media,(\d+)$/', $fallback, $m ) ? absint( $m[1] ) : 0;
+	}
+	if ( is_numeric( $fallback ) ) {
+		return absint( $fallback );
+	}
+	return ( $fallback && $resolve_urls ) ? (int) bws_get_attachment_id_from_url( $fallback ) : 0;
+}
+}
+
+/**
  * Handle media fallback from the media selector UI.
  *
  * @since 1.0.0
- * @param mixed  $fallback Fallback attachment ID (bws-media-picker, v1.7.3+) or URL (legacy, pre-1.7.3).
+ * @param mixed  $fallback Fallback value: `media,<ID>`, a bare attachment ID, or a URL (see bws_media_fallback_id()).
  * @param string $return_type       Type of data to return.
  * @param string $image_size        Image size.
  * @param array  $options           Tag options.
@@ -378,9 +405,7 @@ function bws_get_attachment_id_from_url( $url ) {
 if ( ! function_exists( 'bws_handle_media_fallback' ) ) {
 function bws_handle_media_fallback( $fallback, $return_type, $image_size, $options, $instance ) {
 	if ( $fallback ) {
-		$id = is_numeric( $fallback )
-			? absint( $fallback )
-			: bws_get_attachment_id_from_url( $fallback );
+		$id = bws_media_fallback_id( $fallback );
 
 		if ( $id ) {
 			$result = bws_get_attachment_data( $id, $return_type, $image_size );
