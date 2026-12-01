@@ -185,7 +185,7 @@ A tag in a GB Pro `post_meta` or `option` query loop cannot tell from the item w
 
 **This group lives on `/matrix-loop-rows/`**, with its own two `team_members` rows (values distinct from `/matrix-post-meta/`'s, so a loop resolving the wrong parent prints the other page's dates) and the options-page repeater `org_holidays`. Each item renders several rows; the Expected column lists what each loop item prints, in order. The "before" outputs were MEASURED 2026-12-01 by rendering the same page with the pre-FW-194 code (GB 2.5.1, Pro 2.8.0, ACF Pro 6.8.11, GB Query Enhancements 1.5.0-beta.1).
 
-**Not visible here:** a paged loop past page 1 (a page renders page 1; page 2 was measured through `do_blocks()` while building), and a row with NO enclosing-loop entry (GB Pro's editor preview fallback, another plugin's looper, a dot-path repeater name), which keeps the value-shape date guess and is pinned by `enclosing-loops-test.php` §E6 and `traversal-pipeline-test.php`.
+**Not visible here:** a paged loop past page 1 (a page renders page 1; page 2 was measured through `do_blocks()` while building), and a row with NO enclosing-loop entry (GB Pro's editor preview fallback, another plugin's looper, a dot-path repeater name), which keeps the value-shape date guess. `enclosing-loops-test.php` §E6 and `traversal-pipeline-test.php` pin that such a row carries no provenance; `datetime-format-test.php` §Q pins how a row with no format then parses.
 
 | # | Tag (on `/matrix-loop-rows/`) | Expected | Status |
 |---|---|---|---|
