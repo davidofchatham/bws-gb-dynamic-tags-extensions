@@ -51,6 +51,9 @@ function wp_get_attachment_image_src( $id, $size ) {
 	return wp_attachment_is_image( $id ) ? array( "https://example.test/img-$id-$size.jpg", 10, 10 ) : false;
 }
 function esc_url( $u ) { return $u; }
+// Stubs for bws_process_meta_image_value() and the dashicon handler, which the keyed-field `title` assertions reach.
+function absint( $v ) { return abs( (int) $v ); }
+function sanitize_html_class( $c ) { return preg_replace( '/[^A-Za-z0-9_\-]/', '', (string) $c ); }
 function sanitize_text_field( $v ) { return trim( (string) $v ); }
 function sanitize_key( $k ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $k ) ); }
 function wp_validate_boolean( $v ) { return (bool) $v; }
@@ -139,6 +142,13 @@ eq( 'image: as:alt', 'A sunset', item( 12, array( 'as' => 'alt' ) ) );
 eq( 'image: as:title', 'Sunset', item( 12, array( 'as' => 'title' ) ) );
 eq( 'image: as:caption', 'Golden hour', item( 12, array( 'as' => 'caption' ) ) );
 eq( 'image: a mode with nothing to say states the fallback', 'FALLBACK(55)', item( 13, array( 'as' => 'alt', 'fallback' => 55 ) ) );
+// The shared reader owns the `title` mode (#179): featured image, keyed field and fallback all read through it.
+eq( 'shared reader: as:title is the attachment title, not the URL', 'Sunset', bws_get_attachment_data( 12, 'title' ) );
+eq( 'shared reader: as:title on an image with no alt or caption', 'Bare', bws_get_attachment_data( 13, 'title' ) );
+eq( 'shared reader: as:title on a non-attachment reads nothing', '', bws_get_attachment_data( 5, 'title' ) );
+eq( 'keyed field holding an attachment id: as:title', 'Sunset', bws_process_meta_image_value( 12, 'title' ) );
+eq( 'keyed field holding an ACF image array: as:title', 'Sunset', bws_process_meta_image_value( array( 'ID' => 12 ), 'title' ) );
+eq( 'keyed field holding a dashicon: as:title stays empty', '', bws_process_meta_image_value( 'dashicons-star-filled', 'title' ) );
 eq( 'use and key are ignored under a media root', 'https://example.test/img-12-full.jpg', item( 12, array( 'use' => 'key', 'key' => 'photo' ) ) );
 eq( 'use:featured is ignored too', 'https://example.test/img-12-full.jpg', item( 12, array( 'use' => 'featured' ) ) );
 eq( 'non-image with a thumbnail renders the thumbnail (url)', 'https://example.test/img-12-full.jpg', item( 21, array() ) );

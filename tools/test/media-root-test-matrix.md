@@ -35,10 +35,10 @@ The attachments are the pinned ids `manifest.php` seeds: `fixture-photo` 900003 
 | MR2.9 | `{{image src:media,900007\|as:caption}}` | `Alice photo caption`: the thumbnail's caption (measured; a stated fallback changes nothing for `as:title` or `as:caption`) |
 | MR2.10 | `{{image src:media,900006\|as:title}}` / `as:caption` | empty for both: the PDF has no thumbnail and none is stated (measured) |
 | MR2.11 | `{{image src:media,900006\|as:caption\|fallback:900005}}` | `Bob photo caption` (measured): the fallback's caption |
-| MR2.12 | `{{image src:media,900006\|as:title\|fallback:900005}}` | the `fixture-photo-bob.png` URL (measured): the fallback reader has no title mode, the known `as:title` drift (#179), not the title |
-| MR2.13 | `{{image src:media,900008\|as:title}}` / `as:caption` | empty for both without a fallback; with `fallback:900005`, `as:caption` is `Bob photo caption` and `as:title` the Bob URL (measured, same as the PDF) |
+| MR2.12 | `{{image src:media,900006\|as:title\|fallback:900005}}` | `Bob Photo` (measured 2026-12-01): the fallback attachment's title |
+| MR2.13 | `{{image src:media,900008\|as:title}}` / `as:caption` | empty for both without a fallback; with `fallback:900005`, `as:caption` is `Bob photo caption` and `as:title` is `Bob Photo` (measured, same as the PDF) |
 
-**Measured result** (testbed, 2026-12-01, build `409df11`; also recorded in [tag-reference §`image`](../../docs/tag-reference.md#image)): every row above printed its expected value, on the page and through `render-tag`. The PDF (`fixture-brochure`, 900006) renders nothing of its own: with no stated fallback `as:id` and `as:url` print empty and `as:alt` prints the single-space alt pad, and with `fallback:900005` every mode reads the fallback (`as:id` 900005, `as:url` the Bob URL, `as:alt` and `as:caption` Bob's). Audio with a thumbnail (900007) reads the thumbnail; audio without one (900008) reads the fallback, or prints empty with none. A PDF's generated page previews live in attachment metadata, not `_thumbnail_id`, and the fixture file is a stub with none, so a real PDF with generated previews was NOT measured. `as:title` and `as:caption` were measured through `render-tag` and then on the page (rows MR2.8 to MR2.13 are visible blocks; they are the measurement behind spec decision 5): the thumbnail's own datum when there is one, else the fallback's caption, and the fallback's URL for `as:title`. One aside, `as:title` on a media root that misses reads the fallback attachment through the fallback reader, which has no title mode, so it prints the fallback's URL (the known `as:title` drift, FW-197 build notes), not the title.
+**Measured result** (testbed, 2026-12-01, build `409df11`; also recorded in [tag-reference §`image`](../../docs/tag-reference.md#image)): every row above printed its expected value, on the page and through `render-tag`. The PDF (`fixture-brochure`, 900006) renders nothing of its own: with no stated fallback `as:id` and `as:url` print empty and `as:alt` prints the single-space alt pad, and with `fallback:900005` every mode reads the fallback (`as:id` 900005, `as:url` the Bob URL, `as:alt` and `as:caption` Bob's). Audio with a thumbnail (900007) reads the thumbnail; audio without one (900008) reads the fallback, or prints empty with none. A PDF's generated page previews live in attachment metadata, not `_thumbnail_id`, and the fixture file is a stub with none, so a real PDF with generated previews was NOT measured. `as:title` and `as:caption` were measured through `render-tag` and then on the page (rows MR2.8 to MR2.13 are visible blocks; they are the measurement behind spec decision 5): the thumbnail's own datum when there is one, else the fallback's caption for `as:caption` and its title for `as:title`.
 
 ## MR3 — what resolves nothing states the fallback (`900005`)
 
@@ -80,6 +80,16 @@ A slot rooted at `media` reads the media item whatever `use` it states, carries 
 **Measured result** (testbed, 2026-12-01, build `7306f23`): all eight rows printed their expected value, through `render-tag` on `/matrix-media-root/` and on `/matrix-post-meta/` (the same eight in both, so the ambient post changes nothing) and as the visible blocks on `/matrix-media-root/`, fetched cache-busted after an lsphp recycle. MR5.4 and MR5.6 are the rows the per-slot key gate used to skip; the red-before-fix half is the harness pin `try-slot-loop-test.php` §L10, and the testbed was not run against the pre-fix build.
 
 Not covered here: the fallback's own shape (`fallback:media,<ID>`), which has its own ticket and rows. The editor is MRE below.
+
+## MR6 — `as:title` is the attachment title on every image read
+
+`as:title` prints the attachment's media title on a keyed field, a featured image, a site logo and a stated fallback, all through the one shared attachment reader. The featured-image and site-logo reads have no fixture (no featured image and no logo are seeded), so they are pinned by `php tools/test/media-root-test.php` through the shared reader, not by a row here.
+
+| Row | Tag | Expected |
+|---|---|---|
+| MR6.1 | `{{image src:post,<matrix-post-meta id>\|use:key\|key:feature_image\|as:title}}` | `Fixture Photo` (measured 2026-12-01 on `/matrix-media-root/`) |
+| MR6.2 | the same with `\|fallback:900005` | `Fixture Photo` (measured): the field has a value, so the fallback stays out |
+| MR6.3 | `{{image src:post,<matrix-post-meta id>\|use:key\|key:no_such_field\|as:title\|fallback:900005}}` | `Bob Photo` (measured): the fallback's title |
 
 ## MRE — the editor offering (EDITOR rows: no harness renders a control)
 

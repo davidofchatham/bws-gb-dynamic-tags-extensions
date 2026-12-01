@@ -2233,6 +2233,7 @@ function bws_fixture_page_content_matrix_self_excerpt() {
 function bws_fixture_page_content_matrix_media_root() {
 	$sections = array();
 	$self_id  = function_exists( 'bws_fixture_seeded_post_id' ) ? (int) bws_fixture_seeded_post_id( 'matrix-media-root', 'page' ) : 0;
+	$meta_id  = function_exists( 'bws_fixture_seeded_post_id' ) ? (int) bws_fixture_seeded_post_id( 'matrix-post-meta', 'page' ) : 0;
 
 	$sections[] = bws_fixture_gb_section( 'Media root MR1 - an image attachment renders itself', array(
 		bws_fixture_gb_row( 'MR1.1 as:url, the default size (-> the fixture-photo URL, .../fixture-photo.png)', '{{image src:media,900003|as:url}}' ),
@@ -2259,11 +2260,11 @@ function bws_fixture_page_content_matrix_media_root() {
 		bws_fixture_gb_empty_row( 'MR2.10a the PDF, as:title, no fallback stated (-> EMPTY)', '{{image src:media,900006|as:title}}' ),
 		bws_fixture_gb_empty_row( 'MR2.10b the PDF, as:caption, no fallback stated (-> EMPTY)', '{{image src:media,900006|as:caption}}' ),
 		bws_fixture_gb_row( 'MR2.11 the PDF, as:caption with the fallback (-> Bob photo caption, the fallback caption)', '{{image src:media,900006|as:caption|fallback:900005}}' ),
-		bws_fixture_gb_row( 'MR2.12 the PDF, as:title with the fallback (-> the bob photo URL, NOT a title: the fallback reader has no title mode, the known as:title drift, #179)', '{{image src:media,900006|as:title|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR2.12 the PDF, as:title with the fallback (-> Bob Photo, the title of the fallback)', '{{image src:media,900006|as:title|fallback:900005}}' ),
 		bws_fixture_gb_empty_row( 'MR2.13a audio WITHOUT a thumbnail, as:title, no fallback stated (-> EMPTY)', '{{image src:media,900008|as:title}}' ),
 		bws_fixture_gb_empty_row( 'MR2.13b audio without a thumbnail, as:caption, no fallback stated (-> EMPTY)', '{{image src:media,900008|as:caption}}' ),
 		bws_fixture_gb_row( 'MR2.13c audio without a thumbnail, as:caption with the fallback (-> Bob photo caption)', '{{image src:media,900008|as:caption|fallback:900005}}' ),
-		bws_fixture_gb_row( 'MR2.13d audio without a thumbnail, as:title with the fallback (-> the bob photo URL, the same fallback-reader drift as MR2.12)', '{{image src:media,900008|as:title|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR2.13d audio without a thumbnail, as:title with the fallback (-> Bob Photo, the title of the fallback, as MR2.12)', '{{image src:media,900008|as:title|fallback:900005}}' ),
 	) );
 
 	$sections[] = bws_fixture_gb_section( 'Media root MR3 - what resolves nothing states the fallback (900005)', array(
@@ -2291,6 +2292,12 @@ function bws_fixture_page_content_matrix_media_root() {
 		bws_fixture_gb_row( 'MR5.6 slot C media after a keyed slot A that misses: the carried key is not consulted (-> 900004)', '{{try_image A:key(no_such_field)|B:src(media,999999)|C:src(media,900004)|as:id}}' ),
 		bws_fixture_gb_row( 'MR5.7 first usable wins: slot A media beats slot B media (-> 900003)', '{{try_image A:src(media,900003)|B:src(media,900004)|as:id}}' ),
 		bws_fixture_gb_row( 'MR5.8 every media slot resolves nothing: the stated fallback (-> 900005)', '{{try_image A:src(media,999999)|B:src(media,999998)|as:id|fallback:900005}}' ),
+	) );
+
+	$sections[] = bws_fixture_gb_section( 'Media root MR6 - as:title is the attachment title on every image read, not its URL', array(
+		bws_fixture_gb_row( 'MR6.1 a keyed field holding an attachment, as:title (-> Fixture Photo)', '{{image src:post,' . $meta_id . '|use:key|key:feature_image|as:title}}' ),
+		bws_fixture_gb_row( 'MR6.2 the same read with a fallback stated: the field has a value, so the fallback stays out (-> Fixture Photo)', '{{image src:post,' . $meta_id . '|use:key|key:feature_image|as:title|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR6.3 a keyed field that holds nothing, as:title with the fallback (-> Bob Photo, the title of the fallback)', '{{image src:post,' . $meta_id . '|use:key|key:no_such_field|as:title|fallback:900005}}' ),
 	) );
 
 	return implode( "\n\n", $sections );

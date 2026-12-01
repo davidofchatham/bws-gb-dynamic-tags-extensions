@@ -113,7 +113,7 @@ function bws_parse_as_option( $options ) {
  *
  * @since 1.0.0
  * @param int    $attachment_id Attachment ID.
- * @param string $return_type   Type of data to return (url, alt, id, caption).
+ * @param string $return_type   Type of data to return (url, alt, id, caption, title).
  * @param string $size          Image size.
  * @return string Requested data.
  */
@@ -134,6 +134,9 @@ function bws_get_attachment_data( $attachment_id, $return_type = 'url', $size = 
 
 		case 'caption':
 			return wp_get_attachment_caption( $attachment_id );
+
+		case 'title':
+			return (string) $attachment->post_title;
 
 		case 'url':
 		default:

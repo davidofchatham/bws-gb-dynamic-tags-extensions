@@ -51,11 +51,11 @@
 <p class="gb-text">MR2.10a the PDF, as:title, no fallback stated (-> EMPTY):</p>
 <p class="gb-text">MR2.10b the PDF, as:caption, no fallback stated (-> EMPTY):</p>
 <p class="gb-text">MR2.11 the PDF, as:caption with the fallback (-> Bob photo caption, the fallback caption): Bob photo caption</p>
-<p class="gb-text">MR2.12 the PDF, as:title with the fallback (-> the bob photo URL, NOT a title: the fallback reader has no title mode, the known as:title drift, #179): /wp-content/uploads/YYYY/MM/fixture-photo-bob.png</p>
+<p class="gb-text">MR2.12 the PDF, as:title with the fallback (-> Bob Photo, the title of the fallback): Bob Photo</p>
 <p class="gb-text">MR2.13a audio WITHOUT a thumbnail, as:title, no fallback stated (-> EMPTY):</p>
 <p class="gb-text">MR2.13b audio without a thumbnail, as:caption, no fallback stated (-> EMPTY):</p>
 <p class="gb-text">MR2.13c audio without a thumbnail, as:caption with the fallback (-> Bob photo caption): Bob photo caption</p>
-<p class="gb-text">MR2.13d audio without a thumbnail, as:title with the fallback (-> the bob photo URL, the same fallback-reader drift as MR2.12): /wp-content/uploads/YYYY/MM/fixture-photo-bob.png</p>
+<p class="gb-text">MR2.13d audio without a thumbnail, as:title with the fallback (-> Bob Photo, the title of the fallback, as MR2.12): Bob Photo</p>
 </div>
 <div>
 <h2 class="wp-block-heading">Media root MR3 &#8211; what resolves nothing states the fallback (900005)</h2>
@@ -83,6 +83,12 @@
 <p class="gb-text">MR5.6 slot C media after a keyed slot A that misses: the carried key is not consulted (-> 900004): 900004</p>
 <p class="gb-text">MR5.7 first usable wins: slot A media beats slot B media (-> 900003): 900003</p>
 <p class="gb-text">MR5.8 every media slot resolves nothing: the stated fallback (-> 900005): 900005</p>
+</div>
+<div>
+<h2 class="wp-block-heading">Media root MR6 &#8211; as:title is the attachment title on every image read, not its URL</h2>
+<p class="gb-text">MR6.1 a keyed field holding an attachment, as:title (-> Fixture Photo): Fixture Photo</p>
+<p class="gb-text">MR6.2 the same read with a fallback stated: the field has a value, so the fallback stays out (-> Fixture Photo): Fixture Photo</p>
+<p class="gb-text">MR6.3 a keyed field that holds nothing, as:title with the fallback (-> Bob Photo, the title of the fallback): Bob Photo</p>
 </div>
 		</div>
 			</div>

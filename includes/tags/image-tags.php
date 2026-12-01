@@ -144,10 +144,7 @@ function bws_media_item_image_core( $attachment_id, $options, $instance ) {
 		$image    = $image_id ? get_post( $image_id ) : null;
 
 		if ( $image && 'attachment' === $image->post_type ) {
-			// bws_get_attachment_data() has no `title` mode (it falls to the URL), so the title is read here.
-			$result = 'title' === $as['mode']
-				? (string) $image->post_title
-				: bws_get_attachment_data( $image->ID, $as['mode'], $as['size'] );
+			$result = bws_get_attachment_data( $image->ID, $as['mode'], $as['size'] );
 
 			if ( ! empty( $result ) ) {
 				return bws_gb_tag_output( $result, $options, $instance );
