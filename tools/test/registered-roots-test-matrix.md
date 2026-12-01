@@ -88,7 +88,7 @@ is the failure users report as a bug.
 
 | Row | Tag | Expected | Property |
 |---|---|---|---|
-| FR2.1 | `{{try_text A:src(fixture);use(key);key(role)}}` | `Fixture Root Role` | A first-available attempt roots at the class route |
+| FR2.1 | `{{try_text A:src(fixture);use(key);key(role)}}` | `Fixture Root Role` | A multi-attempt tag's attempt roots at the class route |
 | FR2.2 | `{{try_text A:src(fixture_alt);use(key);key(venue_city)}}` | `Chatham` | …and at the filter route |
 | FR2.3 | `{{try_text A:src(fixture);use(key);key(no_such_field)\|B:use(key);key(role)}}` | `Ambient Page Role` | A rooted attempt that resolves EMPTY is fallen past, not fatal — the root does not capture the tag |
 | FR2.4 | `{{join mode:template\|A:src(fixture);use(key);key(role)\|B:src(fixture_alt);use(key);key(venue_city)\|format:%A of %B}}` | `Fixture Root Role of Chatham` | One assembled string mixes both roots, in different fields |

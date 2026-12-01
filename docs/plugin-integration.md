@@ -137,7 +137,7 @@ A tag naming a source that cannot resolve **renders nothing**, and any fallback 
 | Tag family | Result |
 |---|---|
 | A base tag | Renders empty, or its stated fallback |
-| A first-available tag (`try_*`) | Skips that attempt and runs the next one |
+| A multi-attempt tag (`try_*`) | Skips that attempt and runs the next one |
 | `{{join}}` | Drops that field and assembles the rest |
 | `{{table}}` | Renders no table; its rows come from the source |
 

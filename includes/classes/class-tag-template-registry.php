@@ -234,7 +234,7 @@ class TagTemplateRegistry {
 	 * One try_ tag per eligible modifier template (supports_try = true).
 	 * Each tag accepts up to five source slots; each slot specifies a source
 	 * traversal and returns the first non-empty result across all slots.
-	 * Tags are registered with GB type 'first-available'.
+	 * Tags are registered with GB type 'multi-attempt'.
 	 *
 	 * FOLDED SLOT WIRE (FW-56/57). Each slot is ONE option key — `A`, `B`, … — of type
 	 * `bws-slot-fold`, whose value carries that slot's whole configuration: a source
@@ -555,7 +555,7 @@ class TagTemplateRegistry {
 			$base_description = (string) ( $existing_tags[ $tpl['key'] ]['description'] ?? '' );
 			$description      = '' === $base_description ? '' : self::TRY_DESCRIPTION_OPENING . ' ' . $base_description;
 
-			self::register_gb_tag( $title, $tag_name, 'first-available', $supports, $options, $callback, $visibility, $description, $family_hidden || ! empty( $tpl['hidden'] ) );
+			self::register_gb_tag( $title, $tag_name, 'multi-attempt', $supports, $options, $callback, $visibility, $description, $family_hidden || ! empty( $tpl['hidden'] ) );
 		}
 	}
 

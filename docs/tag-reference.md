@@ -278,7 +278,7 @@ The one place tagline *might* earn its keep is as **feedstock for a multi-slot t
 | Prefix | GB type | Modifier label | Starting context | Registered by |
 |---|---|---|---|---|
 | (no prefix — base) | `'cross-source'` | — | Current entity (post in post loop, term on term archive) | Built-in |
-| `try_` | `'first-available'` | — | Per-slot — see [§Try_ tags](#try_-tags) | Built-in |
+| `try_` | `'multi-attempt'` | — | Per-slot — see [§Try_ tags](#try_-tags) | Built-in |
 
 **A modifier family is the pre-chain way of spelling one option value (1.17.0).** Once its source is offered as a [chain root](#root-enum-membership-1170-83), `{{view_text key:x}}` and `{{text src:view|key:x}}` are the same read, and the second gets every capability added to base tags. The Tag Converter rewrites the first into the second for the one prefix that has entries. The mapping table and its rules live in [`deprecated-tags-options.md` §Modifier prefix → base tag](deprecated-tags-options.md#modifier-prefix--base-tag-with-a-registered-root-1170); the registration call is no longer supported integration surface ([`plugin-integration.md` §Retired integration routes](plugin-integration.md#retired-integration-routes)). `term_` is the one in-repo family that took this route, and its entries outlived its tags — they still ship (see the forward-ref above).
 
@@ -746,7 +746,7 @@ Harnesses: `php tools/test/slot-fold-test.php` (grammar + legacy mapping + rende
 
 ## Base tag GB types
 
-In the source-agnostic architecture, each template has one GB tag registration. Type names settled (2026-04-14): base tags use `'cross-source'`; try_ tags use `'first-available'`. Both are hyphenated English compounds confirmed valid as GB type strings.
+In the source-agnostic architecture, each template has one GB tag registration. Base tags use `'cross-source'`; try_ tags use `'multi-attempt'`. Both are hyphenated English compounds, valid as GB type strings, and GB shows each as the tag picker's group heading with its first letter capitalized.
 
 **Tag title** (`title`) is shown in the GB tag picker and is the last-resort editor fallback when a tag can't resolve and no preview label is available. Each base tag also registers a `description`, which GB shows under the picker once the tag is selected; it mirrors the "Description" cell of the [README tag overview](../README.md#our-tags) and `tools/test/tag-description-test.php` holds the two equal. A `try_` tag's description is generated: the shared `TagTemplateRegistry::TRY_DESCRIPTION_OPENING` followed by its base tag's description. A description is always registered. The `aiSyntax` hints are a separate channel, a string on the option each describes, added by `bws_gb_register_tag()` only when GeneratePress AI is active, because GB sends every tag definition to every editor load and the text is for the AI alone; with it inactive no registered definition carries one, and `tools/test/ai-syntax-hint-test.php` holds every example in a hint against the registered keys and values. The hints leave out on purpose: any `key`, `use:meta` or `use:option` field read (a choice not to teach one, not a block), `{{call}}` (it returns arbitrary function output), the two `datetime` tags and their `try_` forms (every read of them is a field key), `try_email` and `try_phone` (a typed address in the first attempt always wins), and `{{join}}` (its hint waits on the join rebuild).
 
@@ -768,7 +768,7 @@ In the source-agnostic architecture, each template has one GB tag registration. 
 
 **The `term_` modifier family is REMOVED as of v1.21.0** (FW-129) and registers no tag on any install. Its tags, its option surface, what a `{{term_*}}` string still stored in content does now that nothing registers the name, and the site-dependent question of whose tag a given `term_*` name ever was: [`deprecated-tags-options.md` §The `term_` modifier family](deprecated-tags-options.md#the-term_-modifier-family-removed-in-v1210). The replacement is a base tag with its source set to a term, and the Migration Tool writes it.
 
-**try_ modifier** produces `try_text`, `try_image`, etc. with GB type `'first-available'`. Up to 5 slots, one folded option key each; the slot count is explicit (add/remove), not revealed by configuration progress.
+**try_ modifier** produces `try_text`, `try_image`, etc. with GB type `'multi-attempt'`. Up to 5 slots, one folded option key each; the slot count is explicit (add/remove), not revealed by configuration progress.
 
 See [§Default serialization strategy](#default-serialization-strategy) for the registration-boundary mechanism that controls which option defaults survive into the saved tag string (and the intentional `as` opt-out for `image`).
 
