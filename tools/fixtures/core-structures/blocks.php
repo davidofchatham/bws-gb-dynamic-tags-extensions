@@ -880,9 +880,11 @@ function bws_fixture_page_content_matrix_post_meta() {
 		bws_fixture_gb_row( 'F11a.10 CONTROL for F11a.8/.9 on this seam (-> the page number, tel:-wrapped)', '{{phone key:main_line}}' ),
 	) );
 
-	// F11c - the root door IN A QUERY LOOP. The singular cores read nothing on a falsy id
-	// inside a loop too, so these rows render empty with or without the arm guard
-	// (fold-test-matrix.md §F11c). F11a pins the unknown-STEP door, which IS observable.
+	// F11c - the root door IN A QUERY LOOP. F11c.2/.3 catch the source factory resolving an
+	// unregistered or inert `src` token to the loop item (they print the item's own number).
+	// They do not catch the text arm's guard: the cores read nothing on a falsy id inside a
+	// loop too, so they render empty with or without it (fold-test-matrix.md §F11c, both
+	// measured). F11a pins the unknown-STEP door, which IS observable.
 	//
 	// Loop over `staff`, so each item's ambient entity carries values of its own.
 	$sections[] = bws_fixture_gb_section( 'Fold F11c - the root door in a QUERY LOOP', array(

@@ -697,7 +697,9 @@ had.
 
 ### §F11c — the root door IN A QUERY LOOP
 
-**No row here catches a regression in the unregistered-root guard.** A falsy id reads nothing inside a loop too (`bws_read_field()`), so the core's stop and the arm guard produce the same empty output here as off-loop. Measured 2026-12-01: with the text arm's refusal disabled, §F11c.2 and §F11c.3 both render EMPTY. The rows stay as the visible statement of the expected output; the guard is still the arms' rule (`bws_base_read_refused()`), and §F11a still pins the unknown-STEP door, which IS observable off-loop (removing the title arm's guard makes §F11a.6 render `Jane Partner`).
+**What §F11c.2 and §F11c.3 catch: the source factory resolving an unregistered or inert `src` token to the loop item.** The factory refuses such a token rather than falling through to the item (`bws_factory_registry_source()`'s PHPDoc owns which declines refuse). Measured 2026-12-01 with `render-tag --loop-item=` on Jane: with that refusal disabled, both rows print Jane's own `(555) 200-3000`, with or without the text arm's guard.
+
+**What they do not catch: the text arm's refusal guard.** A falsy id reads nothing inside a loop too (`bws_read_field()`), so the core's stop and the arm guard produce the same empty output here, as off-loop. Measured the same day: with only the text arm's refusal disabled, both rows render EMPTY. The guard is still the arms' rule (`bws_base_read_refused()`), and §F11a still pins the unknown-STEP door, which IS observable off-loop (removing the title arm's guard makes §F11a.6 render `Jane Partner`).
 
 Loop is over the `staff` post type, so each item's ambient entity is a staff member with values of
 its own. Jane's `main_line` is `(555) 200-3000`. `render-tag` reaches these with
@@ -706,8 +708,8 @@ its own. Jane's `main_line` is `(555) 200-3000`. `render-tag` reaches these with
 | # | Tag (inside the loop) | Expected |
 |---|---|---|
 | F11c.1 | `{{text use:key\|key:main_line}}` | the ITEM's number — the CONTROL. A bare tag in a loop reads the loop item, and must go on doing so |
-| F11c.2 | `{{text src:currnet\|use:key\|key:main_line}}` | EMPTY, never this item's own number |
-| F11c.3 | `{{text src:related_post\|use:key\|key:main_line}}` | EMPTY — the registered-but-inert token, same door |
+| F11c.2 | `{{text src:currnet\|use:key\|key:main_line}}` | EMPTY. This item's own number is the factory no longer refusing an unregistered token |
+| F11c.3 | `{{text src:related_post\|use:key\|key:main_line}}` | EMPTY. The registered-but-inert token, same refusal |
 | F11c.4 | `{{title src:currnet}}` | EMPTY |
 
 ### §F11b — the stated fallback fires, and the other two containers do not blank
