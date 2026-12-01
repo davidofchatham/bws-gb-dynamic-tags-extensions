@@ -245,13 +245,20 @@ function bws_register_base_tags(): void {
 				// use/key from the image FIELD LEAF; both show_if are the caller's overlay.
 				'use'      => array_merge(
 					$image_field['use'],
-					array( 'show_if' => array( 'srcTermIn' => 'empty' ) )
+					array( 'show_if' => array(
+						'srcTermIn' => 'empty',
+						// Hidden under a root whose item IS the read (a media item).
+						'src'       => 'not_chain_root:' . implode( ',', BWS_FOLD_FIXED_READ_ROOTS ),
+					) )
 				),
 				'key'      => array_merge(
 					$image_field['key'],
 					array(
-						// Hidden for use:featured (under src:site → site logo).
-						'show_if' => array( 'use' => 'not:featured' ),
+						// Hidden for use:featured (under src:site → site logo), and under a fixed-read root.
+						'show_if' => array(
+							'use' => 'not:featured',
+							'src' => 'not_chain_root:' . implode( ',', BWS_FOLD_FIXED_READ_ROOTS ),
+						),
 					)
 				),
 				// `default` IS the always-serialize mechanism — never drop it: GB seeds

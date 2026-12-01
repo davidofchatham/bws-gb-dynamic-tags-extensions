@@ -162,6 +162,17 @@ const BWS_FOLD_PARSE_TIME_ROOT_KINDS = array(
 const BWS_FOLD_NO_STEP_ROOTS = array( 'media' );
 
 /**
+ * Roots whose item IS the read (FW-197): the `use`/`key` group does nothing under one, so the
+ * editor hides it and strips it when the root switches to one (the base tag's `show_if` is
+ * built from this list; the slot control and the source chain control read it off the wire
+ * vocabulary). What the render does with a stray `use`/`key` there is the media read's own
+ * business (bws_media_item_image_core()).
+ *
+ * @since Unreleased
+ */
+const BWS_FOLD_FIXED_READ_ROOTS = array( 'media' );
+
+/**
  * The engine step a no-step root's chain compiles to when steps follow it. Not a step the
  * engine knows, so the engine yields nothing (an unknown type is refused, never dropped).
  *

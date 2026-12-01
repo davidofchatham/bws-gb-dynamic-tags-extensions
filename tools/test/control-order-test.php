@@ -1505,6 +1505,17 @@ foreach ( array( 'datetime_single', 'datetime_range' ) as $tpl_key ) {
 	assert_same( "{$tpl_key}: `key` is tag-level on its try_ form (no per-slot read axis)", array(), \BWS\DynamicTags\TagTemplateRegistry::try_slot_axes( $tpl )['slot_read'] );
 }
 
+// A media root fixes the read, so the base `{{image}}` hides `use` and `key` under one (FW-197,
+// spec 12). The condition is evaluated by editor-conditional-options.js (`not_chain_root:`);
+// this pins that the registration SAYS it, built off the one list of such roots.
+$img_opts = $registered['image']['options'] ?? array();
+$hide_media = 'not_chain_root:' . implode( ',', BWS_FOLD_FIXED_READ_ROOTS );
+assert_same( '`image`: use is hidden under a fixed-read root', $hide_media, $img_opts['use']['show_if']['src'] ?? null );
+assert_same( '`image`: key is hidden under a fixed-read root', $hide_media, $img_opts['key']['show_if']['src'] ?? null );
+assert_same( '`image`: use keeps its srcTermIn condition', 'empty', $img_opts['use']['show_if']['srcTermIn'] ?? null );
+assert_same( '`image`: key keeps its featured condition', 'not:featured', $img_opts['key']['show_if']['use'] ?? null );
+assert_same( '`text`: no fixed-read root is offered, so use carries no such condition', false, isset( $registered['text']['options']['use']['show_if']['src'] ) );
+
 // ---------------------------------------------------------------------------
 
 echo "\n";

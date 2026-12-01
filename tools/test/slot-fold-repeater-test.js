@@ -2007,5 +2007,51 @@ check( '...and STILL offers no Add step: no step may follow a media root', hasKe
 const postFilled = renderMedia( [ rep.step( 'post', '12' ) ] );
 check( 'a filled post root on the same config still offers Add step', hasKey( postFilled, 'addstep' ), true );
 
+// ── A media root hides the slot's Field group and strips its read (FW-197, spec 12/13) ──
+// The item IS the read, so a `try_image` slot rooted at media offers no Field select and no
+// field picker; switching TO media drops the slot's read, switching away leaves it absent
+// (slot 1's default field, a later slot's carry-over).
+console.log( '\nmedia root: slot Field group' );
+const TRY_IMAGE_CONF = rep.foldConfig( { fold: Object.assign( {}, MEDIA_CONF_FOLD(), {
+	readRows: [ { value: 'key', label: 'Field' }, { value: 'featured', label: 'Featured Image' } ],
+	readRowsWithSame: [ { value: 'same', label: 'Same as Previous' }, { value: 'key', label: 'Field' }, { value: 'featured', label: 'Featured Image' } ],
+	readLabel: 'Image Field',
+	defaultRead: 'key',
+	keyOption: { label: 'Field Key' },
+	fixedReadRoots: [ 'media' ]
+} ) } );
+function MEDIA_CONF_FOLD() {
+	return Object.assign( {}, CHAIN_FOLD, {
+		roots: { site: 'site' },
+		noStepRoots: [ 'media' ],
+		srcRows: [
+			{ value: 'current', label: 'Current' },
+			{ value: 'media', label: 'Media Item', arg: MEDIA_ARG }
+		]
+	} );
+}
+check( 'foldConfig carries the fixed-read roots', JSON.stringify( TRY_IMAGE_CONF.fixedReadRoots ), '["media"]' );
+check( '...and defaults them to none', JSON.stringify( rep.foldConfig( { fold: CHAIN_FOLD } ).fixedReadRoots ), '[]' );
+global.window.bwsRootArgControls = { 'bws-media-picker': MEDIA_PICKER_STUB };
+const readGroups = function ( state, key ) { return keyedNodes( renderSlotKey( TRY_IMAGE_CONF, key || 'A', state ), 'readgroup' ).length; };
+check( 'a non-media slot shows the Field group', readGroups( { A: 'src(current);key(hero)', B: 'src(same)' } ), 1 );
+check( 'a media-rooted slot 1 hides it', readGroups( { A: 'src(media,57)', B: 'src(same)' } ), 0 );
+check( '...and a media-rooted slot 2 hides it', readGroups( { A: 'key(hero)', B: 'src(media,57)' }, 'B' ), 0 );
+check( '...an empty media root too (picked, no item yet)', readGroups( { A: 'src(media)', B: 'src(same)' } ), 0 );
+check( 'a slot 2 that is NOT media keeps it beside a media slot 1', readGroups( { A: 'src(media,57)', B: 'src(current)' }, 'B' ), 1 );
+let mediaWrote = null;
+const toMedia = function ( state, key ) {
+	const tree = renderSlotKey( TRY_IMAGE_CONF, key || 'A', state, function ( s ) { mediaWrote = s; } );
+	selectsIn( tree )[ 0 ].onChange( 'media' );
+	return mediaWrote;
+};
+check( 'switching a slot TO media strips its read', toMedia( { A: 'src(current);key(hero)', B: 'src(same)' } ).A, 'src(media)' );
+check( '...the other slots are untouched', toMedia( { A: 'src(current);key(hero)', B: 'src(same)' } ).B, 'src(same)' );
+check( '...a slot 2 too', toMedia( { A: 'key(a)', B: 'src(current);key(hero)' }, 'B' ).B, 'src(media)' );
+let awayWrote = null;
+selectsIn( renderSlotKey( TRY_IMAGE_CONF, 'A', { A: 'src(media,57)', B: 'src(same)' }, function ( s ) { awayWrote = s; } ) )[ 0 ].onChange( 'current' );
+check( 'switching AWAY from media writes no read (the container\'s normal default)', awayWrote && awayWrote.A, void 0 );
+delete global.window.bwsRootArgControls;
+
 console.log( '\n' + ( total - fail ) + '/' + total + ' passed' );
 process.exit( fail ? 1 : 0 );

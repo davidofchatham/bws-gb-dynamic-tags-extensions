@@ -1257,6 +1257,11 @@ foreach ( array( '', 'text', 'image', 'join', 'table' ) as $fam ) {
 // The editor offers NO STEP after a media root: the vocabulary names the no-step roots.
 assert_same( 'the wire vocabulary names the roots no step may follow', BWS_FOLD_NO_STEP_ROOTS, bws_fold_wire_vocabulary()['noStepRoots'] ?? null );
 assert_same( '...and media is one', true, in_array( 'media', bws_fold_wire_vocabulary()['noStepRoots'] ?? array(), true ) );
+// ...and the roots whose item IS the read, where the editor hides `use`/`key` (FW-197, spec 12).
+assert_same( 'the wire vocabulary names the roots whose item is the read', BWS_FOLD_FIXED_READ_ROOTS, bws_fold_wire_vocabulary()['fixedReadRoots'] ?? null );
+assert_same( '...and media is one', true, in_array( 'media', bws_fold_wire_vocabulary()['fixedReadRoots'] ?? array(), true ) );
+assert_same( '...which reaches the try_image slot control', true, in_array( 'media', $slot_srcs( array( 'container' => 'try', 'family' => 'image' ) )['fixedReadRoots'] ?? array(), true ) );
+assert_same( '...and the base tag source control', true, in_array( 'media', bws_build_src_chain_option( array( 'family' => 'image' ) )['src']['fold']['fixedReadRoots'] ?? array(), true ) );
 // `media` stays out of the parse-time kinds on purpose: that map feeds the editor's step
 // offer, and a kind there would offer steps the engine refuses.
 assert_same( 'media is NOT a parse-time root kind', false, isset( BWS_FOLD_PARSE_TIME_ROOT_KINDS['media'] ) );

@@ -274,6 +274,8 @@ function bws_fold_wire_vocabulary(): array {
 		'roots'       => defined( 'BWS_FOLD_PARSE_TIME_ROOT_KINDS' ) ? BWS_FOLD_PARSE_TIME_ROOT_KINDS : array(),
 		// Roots no step may follow (BWS_FOLD_NO_STEP_ROOTS): the editor offers none after one.
 		'noStepRoots' => defined( 'BWS_FOLD_NO_STEP_ROOTS' ) ? BWS_FOLD_NO_STEP_ROOTS : array(),
+		// Roots whose item IS the read (BWS_FOLD_FIXED_READ_ROOTS): the editor hides `use`/`key` under one.
+		'fixedReadRoots' => defined( 'BWS_FOLD_FIXED_READ_ROOTS' ) ? BWS_FOLD_FIXED_READ_ROOTS : array(),
 		'retiredSrc'  => defined( 'BWS_FOLD_RETIRED_SRC_TOKENS' ) ? BWS_FOLD_RETIRED_SRC_TOKENS : array(),
 		// The number counts ITEMS READ, not results shown (ADR 0007): an item with an
 		// empty field keeps its place, so the copy must not promise output. This label is
