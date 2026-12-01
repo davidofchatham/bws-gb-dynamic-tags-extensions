@@ -279,7 +279,7 @@ from the earliest hook.
    *non-singular + has results*. `$post` trustworthy ONLY inside a confirmed
    query-loop item whose shape a post-semantic read can serve — and since 1.19.0
    `loop_ctx.in_loop` alone no longer says that (a term or user item sets it too;
-   bws_loop_item_is_post_or_row() is the question).
+   bws_loop_item_is_post() is the question).
 
    → **§V-candidate (the factory precedence guard):**
    `loop_ctx → queried_object → query-context-by-conditional → ($post only inside

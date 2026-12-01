@@ -47,7 +47,7 @@ repeater rows. **WooCommerce product loops are that shape already, and they are 
 the refusal rather than a future case** — `docs/future-work.md` FW-100 carries the measured item
 shape and what a fixture for it would need.
 
-**One consequence of the recognition is NOT reachable from this page, and that is why it went unnoticed for a pass.** A term or user item makes `in_loop` true with no post behind it, and the render sites that skipped their own "no entity" bail on that flag reached a post-meta read which could not serve it; that read then fell to the field read's term-archive fallback and returned the SURROUNDING archive's meta. Reproducing it needed a non-post loop rendered on a term archive at once, and no fixture page is an archive. Measured through `do_blocks()`/`replace_tags()` on `/department/support/` instead (2026-08-26): a USER loop returned `October 5, 2030` — that department's `event_date` — from `{{datetime_single key:event_date}}`. The predicate those sites now gate on is `bws_loop_item_is_post_or_row()`, pinned in `loop-item-classify-test.php` §C6.
+**One consequence of the recognition is NOT reachable from this page, and that is why it went unnoticed for a pass.** A term or user item makes `in_loop` true with no post behind it, and the render sites that skipped their own "no entity" bail on that flag reached a post-meta read which could not serve it; that read then fell to the field read's term-archive fallback and returned the SURROUNDING archive's meta. Reproducing it needed a non-post loop rendered on a term archive at once, and no fixture page is an archive. Measured through `do_blocks()`/`replace_tags()` on `/department/support/` instead (2026-08-26): a USER loop returned `October 5, 2030` — that department's `event_date` — from `{{datetime_single key:event_date}}`. The predicate those sites now gate on is `bws_loop_item_is_post()`, pinned in `loop-item-classify-test.php` §C6.
 
 Baselines captured 2026-08-25, flipped 2026-08-26, against GenerateBlocks 2.4.1 / GB Pro 2.7.0 /
 GB Query Enhancements 1.3.0 (the set `env-versions.php` records).
@@ -178,3 +178,29 @@ The third item shape. It was the first one recognition REFUSED — every group a
 | QLP2.3 | `{{loop_index}}` | `1`, `2`, `3`. The extension's own product tag is deliberately NOT repeated here — this is not its query, and a row of its that went empty would say nothing about either side | **PASS (1.20.0)** |
 
 **A product OUTSIDE a loop is not here.** Those rows are ambient rather than loop-shaped and live in [`context-test-matrix.md`](context-test-matrix.md) §C-PROD, on the product's own page.
+
+## LR — a GB Pro REPEATER loop: the row is a source with provenance (FW-194)
+
+A GB Pro `post_meta` or `option` query loop hands each item the row's values and nothing about where the row lives. Since FW-194 the plugin records the loop's repeater, parent and offset while Pro renders it (`includes/helpers/enclosing-loops.php`), and a bare tag in a row reads a `meta_row` source carrying the same provenance a `src:rows,…` chain row carries. What that buys is visible on DATE sub-fields: the field's return format reaches the parse and the display, so a `d/m/Y` value is read as day-first and shown as itself. Before, the format was unknown, a day-first value of day 12 or less parsed month-first, and the date printed in the default format.
+
+**This group lives on `/matrix-loop-rows/`**, with its own two `team_members` rows (values distinct from `/matrix-post-meta/`'s, so a loop resolving the wrong parent prints the other page's dates) and the options-page repeater `org_holidays`. Each item renders several rows; the Expected column lists what each loop item prints, in order. The "before" outputs were MEASURED 2026-12-01 by rendering the same page with the pre-FW-194 code (GB 2.5.1, Pro 2.8.0, ACF Pro 6.8.11, GB Query Enhancements 1.5.0-beta.1).
+
+**Not visible here:** a paged loop past page 1 (a page renders page 1; page 2 was measured through `do_blocks()` while building), and a row with NO enclosing-loop entry (GB Pro's editor preview fallback, another plugin's looper, a dot-path repeater name), which keeps the value-shape date guess and is pinned by `enclosing-loops-test.php` §E6 and `traversal-pipeline-test.php`.
+
+| # | Tag (on `/matrix-loop-rows/`) | Expected | Status |
+|---|---|---|---|
+| LR1.1 | `{{text key:name}}` in a loop over this page's `team_members` | `Carmen Diaz`, then `Dev Patel` — the control | **PASS** |
+| LR1.2 | `{{datetime_single key:review_dmy}}` (d/m/Y) | `05/03/2031`, then `23/11/2031`. Before: `May 3, 2031`, then `November 23, 2031` | **PASS** |
+| LR1.3 | `{{datetime_single key:contract_start}}` (Y-m-d) | `2031-03-05`, then `2031-11-23`. Before: `March 5, 2031`, then `November 23, 2031` | **PASS** |
+| LR1.4 | `{{datetime_range startKey:contract_start\|endKey:contract_end}}` | `2031-03-05–2033-03-04`, then `2031-11-23–2033-11-22` | **PASS** |
+| LR1.5 | `{{text use:fixed\|fixed:On duty}}` | `On duty` on each row. Before: nothing (the post route bailed for want of an id) | **PASS** |
+| LR1.6 | `{{content use:key\|key:description\|fallback:(no description)}}` | `Field engineer`, then `(no description)` — a bare loop-row content read keeps its fallback (FW-196 is the `src:rows` case) | **PASS** |
+| LR1.7 | `{{text src:refs,lead_ref\|use:title\|fallback:(no lead)}}` | `Jane Partner`, then `(no lead)` | **PASS** |
+| LR1.8 | `{{content src:refs,lead_ref\|use:key\|key:role\|fallback:(no lead)}}` | `(no lead)` on both rows. Before: row 2 printed its OWN role, `Training` — a chain that stepped out of the row and found nothing answered from the row ([I15]) | **PASS** |
+| LR2.1–2.2 | the same reads in a loop whose `meta_key_id` names `/matrix-post-meta/` | `Alice Adams` `04/03/2030`, then `Bob Brown` `22/11/2030`; the format is looked up on THAT post, not the page. Before: `April 3, 2030` | **PASS** |
+| LR3.1–3.2 | `offset: 1` | `Dev Patel`, `23/11/2031` alone — the stored row is `loopIndex − 1 + offset` | **PASS** |
+| LR3.3–3.4 | one row per page, `offset: 1`, page 1 | `Dev Patel`, `23/11/2031` | **PASS** |
+| LR4.1–4.2 | an `option` loop over `org_holidays` | `Spring Holiday` `07/03/2031`, then `Founders Day` `15/07/2031`. Before: `July 3, 2031` for row 1 | **PASS** |
+| LR4.3 | the same with `offset: 1` | `Founders Day 15/07/2031` | **PASS** |
+| LR5.1–5.2 | this page's repeater loop NESTED in a GBQE term loop (Sales, Support) | under each term, `Carmen Diaz 05/03/2031` then `Dev Patel 23/11/2031` — the parent is the page's post, as GB Pro resolves `current` there | **PASS** |
+| LR5.3–5.4 | a repeater loop NESTED in a post loop over this page and `/matrix-post-meta/` | each page's own rows: `Carmen Diaz 05/03/2031`, `Dev Patel 23/11/2031`, then `Alice Adams 04/03/2030`, `Bob Brown 22/11/2030` — the parent is each item's post | **PASS** |

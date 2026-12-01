@@ -142,6 +142,7 @@ $field_keys = array(
 		'organization_founded'       => 'field_bwsfx_organization_founded',
 		'organization_social'        => 'field_bwsfx_organization_social',
 		'org_party_datetime'         => 'field_bwsfx_org_party_datetime',
+		'org_holidays'               => 'field_bwsfx_org_holidays', // v56 option repeater (§LR).
 	),
 	'term'   => array(
 		'phone'      => 'field_bwsfx_phone',

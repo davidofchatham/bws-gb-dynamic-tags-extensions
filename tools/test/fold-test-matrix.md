@@ -523,12 +523,15 @@ opposite answers, which is the whole content of this section:
   (`BWS_TRAVERSAL_STEP_INPUT_KINDS['rows']` accepts `meta_row`) and is what F9c.4 exercises.
 - **Off the AMBIENT CONTEXT** — the wire is silent (`src:current`), the chain kind is `render_time`, and
   the factory comes back with a `meta_row` because the tag is standing inside a GB Pro repeater
-  loop. The author asked for *here*. **Continue to the post arm**, which resolves no id, at which
-  point the loop fallthrough hands the row to the core fn, which reads `$loop_item[$key]`.
+  loop. The author asked for *here*. **Read the row the loop stands on**: since FW-194 a bare tag
+  (wire `render_time`) with a `meta_row` base takes the family's row arm, reading the row through
+  the L2 seam with the provenance the enclosing loop supplies (`bws_base_reads_rows()` owns which
+  tags go there). Before FW-194 it continued to the post arm, which resolved no id, and
+  `bws_read_field()` handed back `$loop_item[$key]`; that branch is gone.
 
-Measured inside the loop: `in_loop=true`, `item_post_id=false`, base kind `meta_row`,
-`bws_base_post_ids_from_source()` `[]`, `bws_resolve_post_by_source()` `false`. So the fallthrough
-is not a defensive branch — it is the only thing that renders these rows at all.
+The two routes still need OPPOSITE handling where the wire states a chain: `src(rows,…)` from inside
+a row is a nested read, and `src(refs,…)` from inside a row steps OUT of it (F9c.5/F9c.6), which
+the wire's own arm runs. Only a root-only ambient wire reads the loop's row.
 
 **NOTHING ELSE REACHES THIS.** A `WP_Query` loop's items are `WP_Post` objects, so a post id always
 resolves and the branch never runs; `wp bws render-tag --loop-item=<post_id>` takes a post id by
@@ -546,7 +549,7 @@ seeded `team_members` repeater.
 | F9c.5 | `{{try_text A:src(refs,lead_ref);use(title)}}` | `Jane Partner`, then EMPTY — a relationship sub-field still hops out of the row. Row 2 leaves `lead_ref` blank, and GB hides the empty block, so only one row shows |
 | F9c.6 | `{{text src:refs,lead_ref\|use:title}}` | `Jane Partner`, then EMPTY — F9c.5's BASE twin, **and the only row in this section that a conflated branch breaks.** Added with FW-74 because nothing here failed for it: a chained base tag inside a row follows the WIRE (`post`), so a branch dispatching on the resolved BASE (`meta_row`) filters the chain's post output to rows, finds none, and this hop disappears |
 | F9c.7 | `{{image key:photo\|as:url}}` | the alice photo URL, then the bob one, one per row — the image family's half of the fallthrough, added with its row arm (ticket 05). A CONTROL of the same shape as F9c.1: it had no rendered coverage until the photo sub-fields existed |
-| F9c.8 | `{{datetime_single key:contract_start}}` | `March 4, 2029`, then `June 10, 2030`, one per row — the datetime family's half, added with its row arm (ticket 06), and the path both datetime cores' INVARIANT is written about (issue #22: do not hard-bail on a falsy id when the field read can still be served off the loop item). A CONTROL, **measured to be one**: both mutation shapes were run against it and NEITHER moves it (see below) |
+| F9c.8 | `{{datetime_single key:contract_start}}` | `2029-03-04`, then `2030-06-10`, one per row — the datetime family's half, added with its row arm (ticket 06). Since FW-194 the row carries its provenance, so the field's `Y-m-d` return format reaches the display, as for §F9.5m's chain rows; before, it printed `March 4, 2029`, then `June 10, 2030`. The loop shapes FW-194 covers (another post, an option loop, an offset, nesting) are `loop-test-matrix.md` §LR. The mutation notes below predate FW-194 and describe the post-arm fallthrough it removed |
 
 > **F9c.4's REASON WAS REWRITTEN WHEN FW-74 LANDED** (1.21.0), in the arm's own commit, exactly as the note that stood here required. Slot 1 makes a real attempt at a nested repeater now and finds none; the output never moved, so nothing went red — which is why this was a note rather than a test. **The GENUINE nested repeater is now §F23**, on its own page with its own fixture state (blueprint v26). That is where "a nested read works" is measured; F9c.4 keeps the job it has always had, which is that the two arrival routes meet on one page and stay apart.
 
@@ -701,7 +704,7 @@ mutation.** Removing the text arm's guard entirely leaves every §F11a row green
 singular cores return before reading anything (`! $post_id && ! $read_may_serve`), so the arm guard and
 the core's guard produce the same empty output. The guard earns its place only where the core would
 have gone on to read something — a query-loop item the read can be served from
-(`bws_loop_item_is_post_or_row()` is that question).
+(`bws_loop_item_is_post()` is that question).
 
 That asymmetry is not a defect in §F11a; those rows pin the unknown-STEP door, which IS observable
 off-loop (removing the title arm's guard makes §F11a.6 render `Jane Partner`). It just means the two

@@ -888,7 +888,7 @@ function bws_fixture_page_content_matrix_post_meta() {
 	// loop the singular cores return before reading anything (! $post_id && ! $read_may_serve),
 	// so the arm guard and the core's guard produce the same empty output. The guard earns
 	// its place only where the core would have gone on to read something - a loop item the
-	// read can be served from (bws_loop_item_is_post_or_row() is that question). F11a still
+	// read can be served from (bws_loop_item_is_post() is that question). F11a still
 	// pins the unknown-STEP door, which IS observable off loop; the two doors simply need
 	// different rows.
 	//
@@ -1137,7 +1137,7 @@ function bws_fixture_page_content_matrix_post_meta() {
 		// post-arm fallthrough would, because a bare tag's meta_row base CARRIES the row
 		// - the same coincidence F9c.1-5 record for {{text}}. The datetime axis pin is
 		// §F9.5m/m2/m3/m4, which go empty under both shapes.
-		bws_fixture_gb_post_meta_loop( 'team_members', 'F9c.8 a bare datetime tag in a repeater row takes the loop fallthrough (-> March 4, 2029 then June 10, 2030, one per row): {{datetime_single key:contract_start}}', 'f9c8-datetime-loop' ),
+		bws_fixture_gb_post_meta_loop( 'team_members', 'F9c.8 a bare datetime tag in a repeater row reads the row, in its field\'s Y-m-d return format (-> 2029-03-04 then 2030-06-10, one per row; March 4, 2029 before FW-194 reached the format): {{datetime_single key:contract_start}}', 'f9c8-datetime-loop' ),
 	) );
 
 	// F10 INVERTED at #104: the seam stopped re-spelling a slot's chain as a flat
@@ -2175,6 +2175,163 @@ function bws_fixture_page_content_matrix_repeaters() {
 			'duty_roster',
 			'QL6.2 (expect September 20, 2030 6:00 PM on BOTH rows - the options page, never the repeater row): {{datetime_single src:site|key:org_party_datetime}}',
 			'ql6-2-site-datetime-in-repeater-loop'
+		),
+	) );
+
+	return implode( "\n\n", $sections );
+}
+
+/**
+ * Page content: matrix-loop-rows (page-matrix-loop-rows), loop-test-matrix.md §LR.
+ *
+ * Split axis is the LOOP a repeater row arrives through (FW-194): GB Pro repeater query
+ * loops in every shape the enclosing-loops record handles, each reading date sub-fields
+ * whose return format reaches the read only when the row's provenance (repeater, parent,
+ * stored index) is known. The d/m/Y rows are the readable ones: with the format, 05/03/2031
+ * prints as itself; without it, the format-agnostic parse reads May 3 and prints the
+ * default date format instead.
+ *
+ * The page carries its own two `team_members` rows, every value distinct from
+ * matrix-post-meta's, so a loop that resolved the wrong parent prints the other page's
+ * dates rather than plausible ones. The options-page repeater `org_holidays` backs the
+ * `option` loop.
+ *
+ * Not visible here: a paged loop beyond page 1 (a page renders page 1 only; the probe in
+ * the FW-194 spec measured page 2 through `do_blocks()`), and a row with no enclosing-loop
+ * entry, which only GB Pro's editor preview produces.
+ */
+function bws_fixture_page_content_matrix_loop_rows() {
+	$meta_id    = function_exists( 'bws_fixture_seeded_post_id' ) ? bws_fixture_seeded_post_id( 'matrix-post-meta', 'page' ) : false;
+	$self_id    = function_exists( 'bws_fixture_seeded_post_id' ) ? bws_fixture_seeded_post_id( 'matrix-loop-rows', 'page' ) : false;
+	$support_id = function_exists( 'bws_fixture_seeded_term_id' ) ? bws_fixture_seeded_term_id( 'support', 'department' ) : false;
+	$sales_id   = function_exists( 'bws_fixture_seeded_term_id' ) ? bws_fixture_seeded_term_id( 'sales', 'department' ) : false;
+
+	// One loop item = several labelled text blocks, each a tag; the label states what
+	// every row of the loop prints, in row order.
+	$item = static function ( $seed, array $rows ) {
+		$blocks = array();
+		foreach ( $rows as $label => $tag ) {
+			$blocks[] = bws_fixture_gb_text_block( $label . ': ' . $tag, 'lr:' . $seed . ':' . $label );
+		}
+		return implode( "\n\n", $blocks );
+	};
+	$team = static function ( array $extra = array() ) {
+		return array_merge( array( 'meta_key' => 'team_members', 'meta_key_id' => '', 'posts_per_page' => '-1' ), $extra );
+	};
+
+	$sections = array();
+
+	$sections[] = bws_fixture_gb_section( 'Loops LR1 - a repeater loop on THIS page: each row reads its fields in their own return format', array(
+		bws_fixture_gb_query_loop_blocks(
+			$team(),
+			$item( 'lr1', array(
+				'LR1.1 the control, a text sub-field (-> Carmen Diaz, then Dev Patel)' => '{{text key:name}}',
+				'LR1.2 a d/m/Y date shown in its own format (-> 05/03/2031, then 23/11/2031; before FW-194 the format was unknown and row 1 read as May 3, 2031)' => '{{datetime_single key:review_dmy}}',
+				'LR1.3 a Y-m-d date shown in its own format (-> 2031-03-05, then 2031-11-23; before FW-194 March 5, 2031 and November 23, 2031)' => '{{datetime_single key:contract_start}}',
+				'LR1.4 a date-only range in the field\'s format (-> 2031-03-05 to 2033-03-04, then 2031-11-23 to 2033-11-22, joined by an en dash)' => '{{datetime_range startKey:contract_start|endKey:contract_end}}',
+				'LR1.5 fixed text prints once per row (-> On duty, then On duty; before FW-194 nothing)' => '{{text use:fixed|fixed:On duty}}',
+				'LR1.6 a content field, and its fallback on the row that has none (-> Field engineer, then (no description))' => '{{content use:key|key:description|fallback:(no description)}}',
+				'LR1.7 a chain stepping OUT of the row to a related staff member; row 2 has none and prints the fallback, never its own role (-> Jane Partner, then (no lead))' => '{{text src:refs,lead_ref|use:title|fallback:(no lead)}}',
+				'LR1.8 the same step-out read through content, whose staff member carries no role (-> (no lead), then (no lead); before FW-194 row 2 printed its own role, Training)' => '{{content src:refs,lead_ref|use:key|key:role|fallback:(no lead)}}',
+			) ),
+			'lr1-this-page',
+			'post_meta'
+		),
+	) );
+
+	$sections[] = bws_fixture_gb_section( 'Loops LR2 - a repeater loop on ANOTHER post (matrix-post-meta, by id)', array(
+		bws_fixture_gb_query_loop_blocks(
+			$team( array( 'meta_key_id' => (string) (int) $meta_id ) ),
+			$item( 'lr2', array(
+				'LR2.1 the other post\'s rows (-> Alice Adams, then Bob Brown)' => '{{text key:name}}',
+				'LR2.2 its d/m/Y dates in their format, looked up on THAT post (-> 04/03/2030, then 22/11/2030; before FW-194 row 1 read as April 3, 2030)' => '{{datetime_single key:review_dmy}}',
+			) ),
+			'lr2-other-post',
+			'post_meta'
+		),
+	) );
+
+	$sections[] = bws_fixture_gb_section( 'Loops LR3 - the query offset moves which stored row a loop item is', array(
+		bws_fixture_gb_query_loop_blocks(
+			$team( array( 'offset' => '1' ) ),
+			$item( 'lr3', array(
+				'LR3.1 offset 1: only the second row (-> Dev Patel)' => '{{text key:name}}',
+				'LR3.2 and its date, from the same stored row (-> 23/11/2031)' => '{{datetime_single key:review_dmy}}',
+			) ),
+			'lr3-offset',
+			'post_meta'
+		),
+		bws_fixture_gb_query_loop_blocks(
+			$team( array( 'offset' => '1', 'posts_per_page' => '1' ) ),
+			$item( 'lr3b', array(
+				'LR3.3 one row per page with offset 1, page 1 (-> Dev Patel)' => '{{text key:name}}',
+				'LR3.4 and its date (-> 23/11/2031)' => '{{datetime_single key:review_dmy}}',
+			) ),
+			'lr3-offset-paged',
+			'post_meta'
+		),
+	) );
+
+	$sections[] = bws_fixture_gb_section( 'Loops LR4 - an OPTIONS-PAGE repeater loop', array(
+		bws_fixture_gb_query_loop_blocks(
+			array( 'meta_key' => 'org_holidays', 'posts_per_page' => '-1' ),
+			$item( 'lr4', array(
+				'LR4.1 the options-page rows (-> Spring Holiday, then Founders Day)' => '{{text key:holiday_name}}',
+				'LR4.2 their d/m/Y dates in their format (-> 07/03/2031, then 15/07/2031; before FW-194 row 1 read as July 3, 2031)' => '{{datetime_single key:holiday_date}}',
+			) ),
+			'lr4-option',
+			'option'
+		),
+		bws_fixture_gb_query_loop_blocks(
+			array( 'meta_key' => 'org_holidays', 'posts_per_page' => '-1', 'offset' => '1' ),
+			$item( 'lr4b', array(
+				'LR4.3 offset 1 on the options page (-> Founders Day, 15/07/2031)' => '{{text key:holiday_name}} {{datetime_single key:holiday_date}}',
+			) ),
+			'lr4-option-offset',
+			'option'
+		),
+	) );
+
+	$sections[] = bws_fixture_gb_section( 'Loops LR5 - a repeater loop NESTED inside a term loop and inside a post loop', array(
+		bws_fixture_gb_query_loop_blocks(
+			array(
+				'taxonomy'       => 'department',
+				'include'        => array_values( array_filter( array( (int) $sales_id, (int) $support_id ) ) ),
+				'posts_per_page' => 2,
+				'orderby'        => 'name',
+				'order'          => 'ASC',
+				'hide_empty'     => false,
+			),
+			bws_fixture_gb_row( 'LR5.1 the term this item is (-> Sales, then Support)', '{{text use:title}}' )
+				. "\n\n" . bws_fixture_gb_query_loop_blocks(
+					$team(),
+					$item( 'lr5', array(
+						'LR5.2 inside each term, the repeater on THIS page, as GB Pro reads it (-> Carmen Diaz 05/03/2031, then Dev Patel 23/11/2031, under each term)' => '{{text key:name}} {{datetime_single key:review_dmy}}',
+					) ),
+					'lr5-inner-repeater',
+					'post_meta'
+				),
+			'lr5-term-loop',
+			'WP_Term_Query'
+		),
+		bws_fixture_gb_query_loop_blocks(
+			array(
+				'post_type'      => 'page',
+				'post__in'       => array_values( array_filter( array( (int) $self_id, (int) $meta_id ) ) ),
+				'orderby'        => 'post__in',
+				'posts_per_page' => 2,
+			),
+			bws_fixture_gb_row( 'LR5.3 the page this item is (-> Matrix: Loop Rows, then the matrix-post-meta page title)', '{{text use:title}}' )
+				. "\n\n" . bws_fixture_gb_query_loop_blocks(
+					$team(),
+					$item( 'lr5b', array(
+						'LR5.4 inside each page, THAT page\'s repeater (-> Carmen Diaz 05/03/2031 and Dev Patel 23/11/2031, then Alice Adams 04/03/2030 and Bob Brown 22/11/2030)' => '{{text key:name}} {{datetime_single key:review_dmy}}',
+					) ),
+					'lr5-post-loop-inner-repeater',
+					'post_meta'
+				),
+			'lr5-post-loop',
+			'WP_Query'
 		),
 	) );
 
@@ -3283,6 +3440,7 @@ function bws_fixture_build_page_content( $builder ) {
 		'product_single'       => 'bws_fixture_page_content_product_single',
 		'matrix_pinned_roots'  => 'bws_fixture_page_content_matrix_pinned_roots',
 		'matrix_repeaters'     => 'bws_fixture_page_content_matrix_repeaters',
+		'matrix_loop_rows'     => 'bws_fixture_page_content_matrix_loop_rows',
 		'matrix_links'         => 'bws_fixture_page_content_matrix_links',
 		'matrix_table'         => 'bws_fixture_page_content_matrix_table',
 		'matrix_datetime'      => 'bws_fixture_page_content_matrix_datetime',
