@@ -73,3 +73,11 @@ add_filter( 'generateblocks_dynamic_tags_allowed_blocks', 'bws_core_blocks_allow
  * registered (core and plugins register on init at 10).
  */
 add_action( 'init', 'bws_core_blocks_add_loop_context', 99 );
+
+/**
+ * Record each GB Pro repeater loop while its items render, so a tag in a row learns where
+ * the row lives (helpers/enclosing-loops.php). 9 and 11 bracket Pro's own render at 10;
+ * that dependency, and what happens if it moves, is stated in that file's header.
+ */
+add_filter( 'generateblocks_looper_render_loop_items', 'bws_enclosing_loop_enter', 9, 4 );
+add_filter( 'generateblocks_looper_render_loop_items', 'bws_enclosing_loop_leave', 11, 2 );

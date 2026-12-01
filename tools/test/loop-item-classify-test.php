@@ -3,7 +3,7 @@
  * Standalone unit harness for QUERY-LOOP ITEM RECOGNITION — bws_classify_loop_item()
  * and the three shape readers beside it (bws_loop_item_term_id / bws_loop_item_user_id /
  * bws_loop_item_post_id),
- * plus the predicate the render cores gate on (bws_loop_item_is_post_or_row) and the
+ * plus the predicate the render cores gate on (bws_loop_item_is_post) and the
  * SOURCE GATE applied to a loop item (bws_loop_item_gated_post_id, #122). All in
  * includes/helpers/field-helpers.php.
  *
@@ -30,7 +30,7 @@
  *   §C3  the post/array ASYMMETRY, pinned as a pair
  *   §C4  the term-before-user ORDER, on an item that satisfies both arms
  *   §C5  the taxonomy cross-check
- *   §C6  bws_loop_item_is_post_or_row() — the predicate six render sites gate on
+ *   §C6  bws_loop_item_is_post() — the predicate six render sites gate on (posts only)
  *   §C7  bws_get_loop_item_context() — returned shape, the cache, and `in_loop` derived
  *        from the classification rather than tested a second time
  *   §C8  the source gate on a loop item — that it is consulted, that a refusal is a
@@ -272,20 +272,20 @@ assert_same( 'C5.2 a STALE/FOREIGN pairing - term 7 declared as a category - is 
 assert_same( 'C5.3 the mismatch does not fall through to the term it names', 0, bws_loop_item_term_id( (object) array( 'term_id' => 7, 'taxonomy' => 'category' ) ) );
 assert_same( 'C5.4 a WP_Term is taken on its class - WordPress built it, so its pair agrees by construction', 7, bws_loop_item_term_id( new WP_Term( 7, 'department' ) ) );
 
-echo "\n=== C6 - bws_loop_item_is_post_or_row(): the predicate six render sites gate on ===\n";
+echo "\n=== C6 - bws_loop_item_is_post(): the predicate six render sites gate on ===\n";
 
 // The two TRUE kinds are bws_read_field()'s loop branch stated as a predicate: it reads
 // a post's meta for a POST item and $loop_item[$key] for a ROW, and serves nothing else.
 // What a FALSE costs is not visible from here — it is the render core's bail, a rendered
 // read measured on the testbed rather than here.
-assert_same( 'C6.1 a post item', true, bws_loop_item_is_post_or_row( inst( new WP_Post( 5 ) ) ) );
-assert_same( 'C6.2 a numeric post item', true, bws_loop_item_is_post_or_row( inst( 5 ) ) );
-assert_same( 'C6.3 a repeater row', true, bws_loop_item_is_post_or_row( inst( array( 'name' => 'Ada' ) ) ) );
-assert_same( 'C6.4 a TERM item - false, though in_loop is true', false, bws_loop_item_is_post_or_row( inst( new WP_Term( 7, 'department' ) ) ) );
-assert_same( 'C6.5 a USER item - false, though in_loop is true', false, bws_loop_item_is_post_or_row( inst( $std_user ) ) );
-assert_same( 'C6.6 an UNKNOWN item - false', false, bws_loop_item_is_post_or_row( inst( (object) array( 'id' => 3, 'name' => 'A Product' ) ) ) );
-assert_same( 'C6.7 no loop at all - false', false, bws_loop_item_is_post_or_row( inst( null ) ) );
-assert_same( 'C6.8 not a block instance at all - false', false, bws_loop_item_is_post_or_row( null ) );
+assert_same( 'C6.1 a post item', true, bws_loop_item_is_post( inst( new WP_Post( 5 ) ) ) );
+assert_same( 'C6.2 a numeric post item', true, bws_loop_item_is_post( inst( 5 ) ) );
+assert_same( 'C6.3 a repeater row - false: the factory serves it as a meta_row source', false, bws_loop_item_is_post( inst( array( 'name' => 'Ada' ) ) ) );
+assert_same( 'C6.4 a TERM item - false, though in_loop is true', false, bws_loop_item_is_post( inst( new WP_Term( 7, 'department' ) ) ) );
+assert_same( 'C6.5 a USER item - false, though in_loop is true', false, bws_loop_item_is_post( inst( $std_user ) ) );
+assert_same( 'C6.6 an UNKNOWN item - false', false, bws_loop_item_is_post( inst( (object) array( 'id' => 3, 'name' => 'A Product' ) ) ) );
+assert_same( 'C6.7 no loop at all - false', false, bws_loop_item_is_post( inst( null ) ) );
+assert_same( 'C6.8 not a block instance at all - false', false, bws_loop_item_is_post( null ) );
 
 // The divergence itself, stated as one row: these two answers used to be the same test,
 // and the six render sites were reading the wrong one of them.
@@ -294,7 +294,7 @@ assert_same(
 	'C6.9 in_loop and the predicate DISAGREE on a term item, and that is the point',
 	'in_loop=true predicate=false',
 	'in_loop=' . var_export( bws_get_loop_item_context( $term_inst )['in_loop'], true )
-		. ' predicate=' . var_export( bws_loop_item_is_post_or_row( $term_inst ), true )
+		. ' predicate=' . var_export( bws_loop_item_is_post( $term_inst ), true )
 );
 
 echo "\n=== C7 - bws_get_loop_item_context(): shape, cache, and in_loop ===\n";
@@ -363,12 +363,10 @@ assert_same( 'C8.4 NO TERM-ARCHIVE READ - no loop and no id on an archive reads 
 $GLOBALS['stub_is_term_archive'] = false;
 $GLOBALS['stub_queried_object']  = null;
 
-// Mode 2b. A repeater row has no post identity, so this branch never reaches the gate at
-// all — which is what the row below holds. What the gate itself does with a `meta_row`
-// source is bws_is_source_usable()'s own PHPDoc (nothing here pins it, and the stub above
-// would agree with any answer). It is also the branch the falsy-id read exists for, so a
-// fix that refused falsy ids wholesale would blank it.
-assert_same( 'C8.5 a repeater ROW is untouched by the gate', 'Ada', bws_read_field( 'name', inst( array( 'name' => 'Ada' ) ), false ) );
+// A repeater row is not read here at all: the factory serves it as a `meta_row` source and
+// the L2 seam's row arm reads it. A falsy id inside a row is a chain that stepped out of
+// the row and found nothing, so the row's own key must NOT answer it ([I15]).
+assert_same( 'C8.5 a repeater ROW with no id reads nothing (the row is the factory\'s, not an inference here)', null, bws_read_field( 'name', inst( array( 'name' => 'Ada' ) ), false ) );
 
 // An explicit id is NOT gated here, deliberately: it arrives from a caller that has
 // already resolved and gated it (bws_resolve_field_values reads it off a source that
@@ -519,7 +517,7 @@ assert_same( 'C9.13 the reader itself answers the id on an agreeing one', 5, bws
 
 // The predicate the six render cores gate on must now pass a recognized product item,
 // or the classification would be right and every read still empty.
-assert_same( 'C9.14 a recognized object-shaped post item passes the render-core predicate', true, bws_loop_item_is_post_or_row( inst( (object) array( 'id' => 5, 'slug' => 'sample-post' ) ) ) );
+assert_same( 'C9.14 a recognized object-shaped post item passes the render-core predicate', true, bws_loop_item_is_post( inst( (object) array( 'id' => 5, 'slug' => 'sample-post' ) ) ) );
 assert_same( 'C9.15 and it reaches the post READ, rather than stopping at the classification', 'post5:name', bws_read_field( 'name', inst( (object) array( 'id' => 5, 'slug' => 'sample-post' ) ), false ) );
 assert_same( 'C9.16 the SOURCE GATE still applies to it - a refused post reads nothing', null, bws_read_field( 'name', inst( (object) array( 'id' => 6, 'slug' => 'gated-post' ) ), false ) );
 

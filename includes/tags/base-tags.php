@@ -648,13 +648,10 @@ function bws_base_text_resolve_value( array $options, $instance ): array {
 		);
 		$value    = $collected['value'];
 		$read_set = $collected['read_identities'];
-	} elseif ( 'meta_row' === $res['kind'] ) {
-		// REPEATER-ROW LIST: reads SOURCES, not ids (a row has no id).
-		//
-		// THE KIND TESTED IS THE WIRE'S ($res), NEVER THE RESOLVED BASE'S. `src(rows,…)`
-		// asks for rows; a $base of that kind means the query loop put us INSIDE a row,
-		// and the read must fall through to the post tail (bws_read_field()'s loop
-		// inference). Conflating them deletes a live path (fold-test-matrix.md §F9c).
+	} elseif ( bws_base_reads_rows( $res, $base ) ) {
+		// REPEATER-ROW LIST: reads SOURCES, not ids (a row has no id). Both the rows a
+		// chain asks for and the query loop's row a bare tag stands in;
+		// bws_base_reads_rows() owns which tags come here.
 		//
 		// bws_try_text_row_dispatch() owns the `use` fork, including the analog refusal
 		// (`use:title` on a row → ''). No link identity for a row (CONTEXT.md I12).
@@ -976,10 +973,9 @@ function bws_base_content_read_value( array $options, $instance ): array {
 			: ( $is_preview ? '' : bws_base_stated_fallback( $options, $instance ) );
 		return $out;
 	}
-	if ( 'meta_row' === $res['kind'] ) {
-		// REPEATER-ROW READ, collapsing: FIRST row of the unbounded fan.
-		//
-		// THE KIND TESTED IS THE WIRE'S ($res), NEVER THE BASE'S (see {{text}}; §F9c).
+	if ( bws_base_reads_rows( $res, $base ) ) {
+		// REPEATER-ROW READ, collapsing: FIRST row of the unbounded fan. Which tags come
+		// here is bws_base_reads_rows()'s answer.
 		//
 		// Without this branch a `rows` chain falls to the post route and reads the current
 		// post. A row has no content/excerpt, so analogs REFUSE and only use:key reads
@@ -990,6 +986,12 @@ function bws_base_content_read_value( array $options, $instance ): array {
 			1
 		);
 		$out['value'] = $found ? (string) $found[0] : '';
+		// A bare tag in a query loop's row states the fallback on a miss, as the post core
+		// it used to reach did; an empty `rows` chain prints nothing (callback PHPDoc,
+		// FW-196).
+		if ( '' === $out['value'] && 'render_time' === $res['kind'] && ! $is_preview ) {
+			$out['value'] = bws_base_stated_fallback( $options, $instance );
+		}
 		return $out;
 	}
 
@@ -1356,10 +1358,9 @@ function bws_base_image_resolve_value( array $options, $instance ): array {
 		$out['value'] = $read['ambient']['value'];
 		return $out;
 	}
-	if ( 'meta_row' === $res['kind'] ) {
+	if ( bws_base_reads_rows( $res, $base ) ) {
 		// REPEATER-ROW READ, collapsing: FIRST row of the unbounded fan (as {{content}}).
-		//
-		// THE KIND TESTED IS THE WIRE'S ($res), NEVER THE BASE'S (see {{text}}; §F9c).
+		// Which tags come here is bws_base_reads_rows()'s answer.
 		//
 		// RAW seam read: an ACF image sub-field is an ARRAY, which the string seam drops.
 		// The analog (`featured`) refuses on a row.

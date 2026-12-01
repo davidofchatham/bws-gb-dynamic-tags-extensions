@@ -400,8 +400,8 @@ function bws_pipeline_terms_to_sources( $raw ) {
  * repeater — records `parent_id` 0; the kind is what distinguishes those.
  *
  * The AMBIENT meta_row (a query loop's repeater row, bws_resolve_base_source step 2d)
- * carries NO provenance and is not meant to: GB Pro positions it and this coercer never
- * sees it. Those are the two axes that share the `meta_row` noun.
+ * never passes through here: GB Pro positions it. It carries the same four keys when the
+ * enclosing loop is known (bws_loop_row_provenance()), and none otherwise.
  *
  * @since 1.17.0
  * @since 1.21.0 The four provenance keys (FW-74).
@@ -549,9 +549,17 @@ function bws_resolve_base_source( array $options, $instance, $signals = null, ?s
 			return array( 'kind' => 'user', 'id' => $item_id );
 		}
 
-		// 2d. A repeater row (in a loop, no entity behind it) → meta_row.
+		// 2d. A repeater row (in a loop, no entity behind it) → meta_row. With the
+		//     row's provenance when the enclosing GB Pro loop is known
+		//     (bws_loop_row_provenance() owns when it is), the same shape a `rows` step
+		//     produces; without it, the row alone (its values still read, its fields'
+		//     formats unknown).
 		if ( is_array( $loop['loop_item'] ?? null ) ) {
-			return array( 'kind' => 'meta_row', 'row' => $loop['loop_item'] );
+			$row = array( 'kind' => 'meta_row', 'row' => $loop['loop_item'] );
+			if ( is_array( $loop['row_provenance'] ?? null ) ) {
+				$row += $loop['row_provenance'];
+			}
+			return $row;
 		}
 
 		// 2e. IN A LOOP, ITEM UNREADABLE — REFUSE ([I15]). Falling through to steps 3/4
@@ -671,7 +679,8 @@ function bws_first_post_id_from_sources( array $sources ) {
  * @return array { queried_kind:'term'|'post'|'user'|null, queried_id:int,
  *                 is_tax:bool, term_context_unresolved:bool,
  *                 query_context:''|'404'|'search'|'date'|'post_type_archive'|'latest_home',
- *                 query_payload:array, loop:array }
+ *                 query_payload:array, loop:array } `loop` is bws_get_loop_item_context()'s
+ *                 answer, plus `row_provenance` (array|null) when the item is a repeater row.
  */
 if ( ! function_exists( 'bws_capture_ambient_signals' ) ) {
 function bws_capture_ambient_signals( $instance ) {
@@ -744,6 +753,16 @@ function bws_capture_ambient_signals( $instance ) {
 	$loop = function_exists( 'bws_get_loop_item_context' )
 		? bws_get_loop_item_context( $instance )
 		: array( 'in_loop' => false, 'item_post_id' => false, 'loop_item' => null, 'item_kind' => '', 'item_id' => 0 );
+
+	// A repeater row: where it lives, when the enclosing GB Pro loop says (step 2d).
+	// `in_loop` already proved $instance->context is an array.
+	if ( ! empty( $loop['in_loop'] ) && is_array( $loop['loop_item'] ?? null ) && function_exists( 'bws_loop_row_provenance' ) ) {
+		$loop['row_provenance'] = bws_loop_row_provenance(
+			bws_innermost_enclosing_loop(),
+			$instance->context['generateblocks/queryType'] ?? null,
+			$instance->context['generateblocks/loopIndex'] ?? null
+		);
+	}
 
 	return array(
 		'queried_kind'            => $queried_kind,
