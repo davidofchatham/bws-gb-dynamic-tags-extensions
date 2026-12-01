@@ -104,6 +104,7 @@ strikethrough in the catalog rather than a quiet deletion, and hence the table b
 | Rows in Repeater Field | Starting from <lead> | `rows,<field>` | ✓ | ✓ | ✓, written `inherit;rows,<field>` |
 | Copy Previous Column's Source | action | a copy of the previous column's chain; never `same` | — | — | column 2+, while the previous chain is non-empty |
 | Specific Post / Specific Term | roots | `post,<ID>` / `term,<ID>`, the ID from the entity picker below | ✓ | ✓ | ✓ |
+| Media Item **[UNRELEASED]** | roots | `media,<ID>`, the ID from the media-library picker below; no step can be added after it | `{{image}}` only | `try_image` attempts only | ✗ |
 | Site | roots, last | `site` | ✓ | `{{join}}` ✓; a `try_` attempt only where its template sets `try_allow_site_slot` | ✓ |
 | *(a registered root)* | roots, or Integrations when flagged | its key | ✓ | ✓ | ✓ |
 
@@ -112,6 +113,8 @@ The group heading is "Starting from Current Context" on a base tag and in `try_`
 **The Specific Post / Specific Term selector is a capped browse list.** Each group (a taxonomy for a term, a post type for a post) lists at most 20 entries in the All view and 100 once a group is chosen, and a caution above the combobox says when entries are cut short; the Post Type / Taxonomy filter and search are how an author reaches the rest. The filter's options arrive inlined as `window.bwsEntityGroups`, so the control renders on mount without a REST call. A missing global falls back to the `groups` the browse response carries, while a present but empty one is trusted. The caps and the request contract live in `includes/rest/entity-lookup.php`, the control in `assets/js/entity-picker-control.js`.
 
 **The picker is `bws-entity-picker`, and it is NOT a `tagSpecificControls` type.** A root's argument is not an option key; it rides inside the chain value's position 0 (`post,<ID>`). So the control registers into `window.bwsRootArgControls`, keyed by name, and the chain step renderer mounts whichever control the selected root's row names in `arg.control` (`CurrentPost` and `TaxonomyTerm` declare `bws-entity-picker`). That makes a root argument render identically on a base tag, a `try_` attempt and a `{{join}}` field, from the one place a chain's root and steps are drawn.
+
+**The Media Item root's argument control is `bws-media-picker`, registered into the same `window.bwsRootArgControls`** (by `assets/js/image-tag-controls.js`, which also owns the fallback's `tagSpecificControls` use of the name). **[UNRELEASED]** Its value is the attachment id alone (the chain spells `media,<ID>`) and its media frame is not limited to images, because the media item read renders an audio or PDF attachment's own thumbnail. A root that offers no step is named in the fold config's `noStepRoots` (the editor reads the engine's `BWS_FOLD_NO_STEP_ROOTS`), and `offerableSteps()` offers nothing after it: kept apart from the parse-time `roots` kinds, whose entry would OFFER the steps the engine refuses.
 
 ### Chain step controls
 

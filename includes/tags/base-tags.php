@@ -55,6 +55,8 @@ function bws_register_base_tags(): void {
 	// Same control with the collapsing capability (ADR 0007), for content/permalink/image:
 	// the editor hides the per-step limit their render ignores.
 	$source_opt_fu  = bws_build_src_chain_option( array( 'takes_first_usable' => true ) );
+	// {{image}} alone offers the media root (SourceInterface::get_offering_families()).
+	$source_opt_img = bws_build_src_chain_option( array( 'takes_first_usable' => true, 'family' => 'image' ) );
 	// FANNING ADVISORY for the collapsing tags, at the end of the source group. The
 	// control (src-chain-control.js) owns when it shows; the COPY lives here. Not on the
 	// field note: fanning is the CHAIN's property, not a field's. Never serialized.
@@ -236,7 +238,7 @@ function bws_register_base_tags(): void {
 		// Canonical CONTROL order: source → format → link(none) → fallback. `as` is FORMAT:
 		// control-LATE, serialize-EARLY (the normalizer lifts it to the front).
 		'options'     => bws_prepare_registration_options( array_merge(
-			$source_opt_fu,
+			$source_opt_img,
 			$traversal_opts,
 			$fan_advisory,
 			array(

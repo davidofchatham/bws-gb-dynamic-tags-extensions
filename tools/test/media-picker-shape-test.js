@@ -48,5 +48,56 @@ eq( 'malformed media,abc → nothing', { id: '', url: '' }, shape.read( 'media,a
 console.log( 'MP3 — round trip' );
 eq( 'read(write(id)) gives the id back', '7', shape.read( shape.write( 7 ) ).id );
 
+console.log( 'MP4 — the media ROOT picker (FW-197)' );
+// A stubbed editor: the file registers a root-argument control under the name the root row declares,
+// and it writes the attachment id ALONE (the chain spells `media,<ID>`), unlike the fallback's `media,<ID>`.
+const frames = [];
+const ed = { window: {} };
+ed.window.window = ed.window;
+ed.window.wp = ed.wp = {
+	hooks: { addFilter: function () {} },
+	element: { createElement: function ( type, props ) { return { type: type, props: props || {}, children: Array.prototype.slice.call( arguments, 2 ) }; }, Fragment: 'F' },
+	components: { Button: 'Button', BaseControl: 'BaseControl' },
+	i18n: { __: function ( s ) { return s; } },
+	media: function ( opts ) {
+		const f = { opts: opts, handlers: {}, on: function ( ev, fn ) { f.handlers[ ev ] = fn; }, open: function () {},
+			state: function () { return { get: function () { return { first: function () { return { toJSON: function () { return { id: 57 }; } }; } }; } }; } };
+		frames.push( f );
+		return f;
+	}
+};
+vm.runInNewContext( fs.readFileSync( path.resolve( __dirname, '../../assets/js/image-tag-controls.js' ), 'utf8' ), ed );
+const RootPicker = ( ed.window.bwsRootArgControls || {} )[ 'bws-media-picker' ];
+eq( 'registered under the control name the media root declares', 'function', typeof RootPicker );
+
+// Components are plain functions of props, so rendering is calling them down the tree.
+function render( n ) {
+	if ( n && 'function' === typeof n.type ) { return render( n.type( n.props ) ); }
+	if ( n && n.children ) { n.children = n.children.map( render ); }
+	return n;
+}
+function findButton( node, label ) {
+	let hit = null;
+	( function walk( n ) {
+		if ( ! n || hit ) { return; }
+		if ( Array.isArray( n ) ) { n.forEach( walk ); return; }
+		if ( n.props && 'Button' === n.type && n.children.indexOf( label ) !== -1 ) { hit = n; return; }
+		( n.children || [] ).forEach( walk );
+	}( node ) );
+	return hit;
+}
+let wrote;
+const empty = render( ed.window.wp.element.createElement( RootPicker, { label: 'Media', value: '', onChange: function ( v ) { wrote = v; } } ) );
+const select = findButton( empty, 'Select Media' );
+eq( 'an empty root offers Select Media', true, !! select );
+select.props.onClick();
+eq( 'the frame is not limited to images (the item read renders audio and PDF thumbnails)', {}, frames[ 0 ].opts.library );
+frames[ 0 ].handlers.select();
+eq( 'picking writes the id alone', '57', wrote );
+const filled = render( ed.window.wp.element.createElement( RootPicker, { label: 'Media', value: '57', onChange: function ( v ) { wrote = v; } } ) );
+const remove = findButton( filled, 'Remove' );
+remove.props.onClick();
+eq( 'Remove clears the argument', '', wrote );
+
 console.log( failures ? '\n' + failures + ' FAILED' : '\nall passed' );
 process.exit( failures ? 1 : 0 );

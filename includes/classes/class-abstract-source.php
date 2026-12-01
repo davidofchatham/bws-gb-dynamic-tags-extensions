@@ -46,6 +46,16 @@ abstract class AbstractSource implements SourceInterface {
 	}
 
 	/**
+	 * Offered to every tag family unless a source narrows it (FW-197).
+	 *
+	 * @since Unreleased
+	 * @return string[]
+	 */
+	public function get_offering_families(): array {
+		return array();
+	}
+
+	/**
 	 * No root argument unless a source declares one (FW-39).
 	 *
 	 * NONE is the default for the same reason `false` is the default above: nearly every

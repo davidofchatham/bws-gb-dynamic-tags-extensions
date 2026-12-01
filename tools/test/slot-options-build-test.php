@@ -1214,6 +1214,53 @@ assert_same( 'readsOption is the base tag\'s own read control definition', bws_g
 assert_same( 'readsOption carries the slot-only "same" row label', true, is_string( $reads_opt['sameLabel'] ?? null ) && '' !== $reads_opt['sameLabel'] );
 assert_same( 'readsOption is absent on every other config', false, array_key_exists( 'readsOption', bws_build_fold_slot_options( $reads_args )['A']['fold'] ) );
 
+// ── Per-FAMILY offering: the media root (FW-197, ticket 02) ───────────────────────────
+//
+// A source declares which tag families offer it; the default is ALL, so every root above is
+// unchanged. `media` declares `image` only: offered on {{image}} and a try_image slot,
+// absent from {{text}}, a {{join}} field and a {{table}} column, yet it still RESOLVES
+// there when hand-written (traversal-pipeline-test.php pins that half).
+$media_arg = array( 'label' => 'Media', 'control' => 'bws-media-picker', 'argless' => 'refuse', 'kind' => 'post' );
+assert_same( 'the appender asked for no family does not offer media', false, in_array( 'media', $root_values( bws_registered_root_rows() ), true ) );
+assert_same( '...nor does it for `text`', false, in_array( 'media', $root_values( bws_registered_root_rows( 'text' ) ), true ) );
+assert_same( '...but it does for `image`', true, in_array( 'media', $root_values( bws_registered_root_rows( 'image' ) ), true ) );
+assert_same( '...carrying the media-library picker as its argument control', $media_arg, $row_arg( bws_registered_root_rows( 'image' ), 'media' ) );
+assert_same(
+	'every OTHER root is offered to every family, so asking for `image` adds media and removes nothing',
+	$root_values( bws_registered_root_rows() ),
+	array_values( array_diff( $root_values( bws_registered_root_rows( 'image' ) ), array( 'media' ) ) )
+);
+
+$image_base = bws_build_src_chain_option( array( 'family' => 'image' ) );
+assert_same( 'the base {{image}} root enum offers media', true, in_array( 'media', $root_values( $image_base['src']['fold']['srcRows'] ), true ) );
+assert_same( '...APPENDED after the built-ins (so defaultRoot stays `current`)', true, array_search( 'media', $root_values( $image_base['src']['fold']['srcRows'] ), true ) > array_search( 'site', $root_values( $image_base['src']['fold']['srcRows'] ), true ) );
+assert_same( '...and defaultRoot is untouched', 'current', $image_base['src']['fold']['defaultRoot'] );
+assert_same( 'a base tag built with no family does not (text, content, title...)', false, in_array( 'media', $root_values( bws_build_src_chain_option()['src']['fold']['srcRows'] ), true ) );
+
+$slot_srcs = static function ( array $args ) {
+	return bws_build_fold_slot_options( $args + array( 'max' => 2, 'base_read' => array(), 'base_key' => array(), 'noun' => 'attempt' ) )['A']['fold'];
+};
+$try_image = $slot_srcs( array( 'container' => 'try', 'family' => 'image' ) );
+assert_same( 'a try_image slot offers media', true, in_array( 'media', $root_values( $try_image['srcRows'] ), true ) );
+assert_same( '...at slot 2 and up too, behind `same`', true, in_array( 'media', $root_values( $try_image['srcRowsWithSame'] ), true ) );
+assert_same( 'a try_text slot does not', false, in_array( 'media', $root_values( $slot_srcs( array( 'container' => 'try', 'family' => 'text' ) )['srcRows'] ), true ) );
+assert_same( 'a try slot with no family does not', false, in_array( 'media', $root_values( $slot_srcs( array( 'container' => 'try' ) )['srcRows'] ), true ) );
+assert_same( 'a {{join}} field does not', false, in_array( 'media', $root_values( $slot_srcs( array( 'container' => 'join' ) )['srcRows'] ), true ) );
+assert_same( 'a {{table}} column does not', false, in_array( 'media', $root_values( $slot_srcs( array( 'container' => 'table' ) )['srcRows'] ), true ) );
+
+// A source that declares nothing is offered to EVERY family (the default is all).
+\BWS\DynamicTags\SourceRegistry::register_source( new BWS_Test_Offered_Source() );
+foreach ( array( '', 'text', 'image', 'join', 'table' ) as $fam ) {
+	assert_same( "an undeclared offering reaches family `{$fam}`", true, in_array( 'testroot', $root_values( bws_registered_root_rows( $fam ) ), true ) );
+}
+
+// The editor offers NO STEP after a media root: the vocabulary names the no-step roots.
+assert_same( 'the wire vocabulary names the roots no step may follow', BWS_FOLD_NO_STEP_ROOTS, bws_fold_wire_vocabulary()['noStepRoots'] ?? null );
+assert_same( '...and media is one', true, in_array( 'media', bws_fold_wire_vocabulary()['noStepRoots'] ?? array(), true ) );
+// `media` stays out of the parse-time kinds on purpose: that map feeds the editor's step
+// offer, and a kind there would offer steps the engine refuses.
+assert_same( 'media is NOT a parse-time root kind', false, isset( BWS_FOLD_PARSE_TIME_ROOT_KINDS['media'] ) );
+
 if ( $failures > 0 ) {
 	echo "FAILED: {$failures}/{$count}\n";
 	exit( 1 );

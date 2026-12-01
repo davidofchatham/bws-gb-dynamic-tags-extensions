@@ -505,7 +505,8 @@ function bws_build_try_preview_label( array $options, string $base_template, arr
 
 		// The walk's own gate: a slot it would skip for want of a key warns here. Asked
 		// FIRST, so a `fixed` a family does not serve warns about the key the walk wants.
-		if ( bws_try_slot_needs_key( $loop_cfg, $slot['use'] ) ) {
+		// The slot's source rides in too: a media-rooted slot reads the item, not a key.
+		if ( bws_try_slot_needs_key( $loop_cfg, $slot['use'], $slot['src'] ) ) {
 			if ( '' === $slot['key'] ) {
 				$slot_warnings[] = array( 'n' => $slot['n'], 'detail' => 'no key' );
 			}
@@ -820,7 +821,28 @@ function bws_preview_entity_resolvers(): array {
 	return array(
 		'term' => 'bws_get_validated_term',
 		'post' => 'get_post',
+		'media' => 'bws_preview_media_entity',
 	);
+}
+}
+
+/**
+ * A `media,<ID>` root's argument as the preview names it (FW-197): the attachment's title, else
+ * "Media #<ID>", so the segment reads "Media: Team photo" or "Media #5". An id that is no
+ * attachment resolves nothing (the root refuses it too), so it reads as unavailable.
+ *
+ * @since Unreleased
+ * @param int $id The root's argument.
+ * @return object|null An entity bws_preview_root_entity_segment() can name, or null.
+ */
+if ( ! function_exists( 'bws_preview_media_entity' ) ) {
+function bws_preview_media_entity( int $id ) {
+	$post = function_exists( 'get_post' ) ? get_post( $id ) : null;
+	if ( ! $post || 'attachment' !== ( $post->post_type ?? '' ) ) {
+		return null;
+	}
+	$title = trim( (string) ( $post->post_title ?? '' ) );
+	return '' !== $title ? $post : (object) array( 'segment' => 'Media #' . $id );
 }
 }
 
@@ -881,6 +903,10 @@ function bws_preview_root_entity_segment( string $root, string $arg, string $lab
 	// `name` is WP_Term's; a future kind (post) reads `post_title` instead — this
 	// function stays generic by trying both rather than branching on $root, so a third
 	// kind with either property needs no change here.
+	// An entity may name itself WHOLE (an untitled attachment: "Media #5", not "Media: #5").
+	if ( is_object( $entity ) && isset( $entity->segment ) ) {
+		return (string) $entity->segment;
+	}
 	$name = '';
 	if ( is_object( $entity ) ) {
 		$name = (string) ( $entity->name ?? $entity->post_title ?? '' );
@@ -1585,6 +1611,9 @@ function bws_build_preview_label( array $options, string $template ): string {
 	}
 	$key = $options['key'] ?? '';
 	$use = bws_use_effective( $template, $options );
+	// The media ITEM read (bws_base_image_resolve_value() owns it) ignores `use` and `key`, so the
+	// image label names neither and warns about no key.
+	$media_item = 'image' === $template && function_exists( 'bws_fold_chain_root' ) && 'media' === bws_fold_chain_root( $chain );
 	// Image `as` may carry a folded `,<size>` arg (as+size fold, FW-52) — read the
 	// bare return MODE for the exclusion test. Datetime/other `as` has no size fold.
 	$as       = ( 'image' === $template && function_exists( 'bws_parse_as_option' ) )
@@ -1639,7 +1668,7 @@ function bws_build_preview_label( array $options, string $template ): string {
 		$missing[] = 'meta key';
 	} elseif ( 'content' === $template && 'key' === $use && '' === $key ) {
 		$missing[] = 'meta key';
-	} elseif ( 'image' === $template && 'featured' !== $use && '' === $key ) {
+	} elseif ( 'image' === $template && ! $media_item && 'featured' !== $use && '' === $key ) {
 		$missing[] = 'meta key';
 	} elseif ( 'email' === $template && '' === $key ) {
 		$missing[] = 'field key'; // Email key-required in every source (no analog), unless fixed.
@@ -1730,9 +1759,11 @@ function bws_build_preview_label( array $options, string $template ): string {
 			break;
 		case 'image':
 			$suffix     = 'alt' === $as ? ' Alt Text' : ' Caption';
-			$field_part = 'featured' === $use
+			$field_part = $media_item
+				? 'Image' . $suffix
+				: ( 'featured' === $use
 				? 'Image' . $suffix . ': Featured'
-				: 'Image' . $suffix . ": '" . $key . "'";
+				: 'Image' . $suffix . ": '" . $key . "'" );
 			break;
 		case 'title':
 			$field_part = 'Title';
