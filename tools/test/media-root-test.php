@@ -61,6 +61,8 @@ function bws_handle_media_fallback( $fallback, $mode, $size, $options, $instance
 	return '' === (string) $fallback ? '' : 'FALLBACK(' . $fallback . ')';
 }
 function bws_is_source_usable( array $source ) { return true; }
+// §4 reaches the ambient capture (a slot with no source of its own): no query, no loop.
+function bws_capture_ambient_signals( $instance ) { return array( 'queried_kind' => null, 'queried_id' => 0, 'is_tax' => false, 'loop' => array( 'in_loop' => false, 'item_post_id' => false, 'loop_item' => null ) ); }
 
 $pass = 0;
 $fail = 0;
@@ -127,6 +129,30 @@ eq( 'non-image with a thumbnail renders the thumbnail (id)', '12', item( 21, arr
 eq( 'non-image without a thumbnail states the fallback', 'FALLBACK(55)', item( 20, array( 'fallback' => 55 ) ) );
 eq( 'non-image without a thumbnail, no fallback, is empty', '', item( 20, array() ) );
 eq( 'a non-attachment id never reads, states the fallback', 'FALLBACK(55)', item( 5, array( 'fallback' => 55 ) ) );
+
+// â”€â”€ 4. try_image slots: the REAL walk over the REAL image resolve seam (decision 6) â”€â”€â”€â”€â”€
+// A media-rooted slot reads the item at every position; its `use`/`key` (stated, carried or
+// `use(same)`) are never consulted. The gate half is try-slot-loop-test.php Â§L10.
+require_once __DIR__ . '/../../includes/helpers/try-slot-loop.php';
+require_once __DIR__ . '/../../includes/helpers/registration-helpers.php';
+require_once __DIR__ . '/../../includes/tags/base-tags.php';
+
+const CFG_IMAGE = array( 'per_slot_key' => true, 'per_slot_use' => true, 'no_key_uses' => array( 'featured' ), 'default_use' => 'key', 'collapse' => true );
+function try_image( array $slots ): string {
+	$opts = array();
+	foreach ( array_values( $slots ) as $i => $wire ) {
+		$opts[ array( 'A', 'B', 'C', 'D', 'E' )[ $i ] ] = $wire;
+	}
+	return bws_try_run_attempts( $opts, null, CFG_IMAGE, 'bws_base_image_resolve_value' )['value'];
+}
+$item12 = 'https://example.test/img-12-full.jpg';
+
+eq( 'slot 1 media, no read stated', $item12, try_image( array( 'src(media,12)' ) ) );
+eq( 'slot 2 media after a refusing slot 1, no read stated', $item12, try_image( array( 'src(media,999)', 'src(media,12)' ) ) );
+eq( 'slot 2 media with use(same)', $item12, try_image( array( 'src(media,999)', 'src(media,12);use(same)' ) ) );
+eq( 'slot 2 media with use(key), no key', $item12, try_image( array( 'src(media,999)', 'src(media,12);use(key)' ) ) );
+eq( 'slot 2 media with use(featured)', $item12, try_image( array( 'src(media,999)', 'src(media,12);use(featured)' ) ) );
+eq( 'slot 3 media after a keyed slot 1: the carried key is not consulted', $item12, try_image( array( 'key(photo)', 'src(media,999)', 'src(media,12)' ) ) );
 
 echo "media-root: $pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

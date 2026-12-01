@@ -708,5 +708,80 @@ eq(
 	bws_try_run_attempts( slots( 'key(one)' ), null, CFG_KEYED, recorder( array( array( 'value' => '', 'link_id' => 11, 'link_type' => 'post' ) ), $calls ) )
 );
 
+// â”€â”€ Â§L10 â€” a media-rooted slot reads the item at every position (FW-197, decision 6) â”€â”€
+// `media,<ID>` IS the image: `use` and `key` are not consulted, so the per-slot read gate
+// must not skip a media slot for want of a key, whatever `use` it states or carries.
+// What the resolver then does with a media-rooted attempt is media-root-test.php Â§4's.
+
+const CFG_IMAGE = array(
+	'per_slot_key' => true,
+	'per_slot_use' => true,
+	'no_key_uses'  => array( 'featured' ),
+	'default_use'  => 'key',
+	'collapse'     => true,
+);
+
+$calls = array();
+eq(
+	'L10.1 slot 1 `src(media,12)` with no read at all reaches the resolver',
+	array( 'value' => 'img', 'link_id' => 0, 'link_type' => 'post' ),
+	bws_try_run_attempts( slots( 'src(media,12)' ), null, CFG_IMAGE, recorder( array( 'img' ), $calls ) )
+);
+eq( 'L10.1 it resolved with the media root on the wire', array( 'media,12' ), srcs( $calls ) );
+
+$calls = array();
+eq(
+	'L10.2 slot 2 media after an empty slot 1 with a key: reached, whatever the carry',
+	array( 'value' => 'img', 'link_id' => 0, 'link_type' => 'post' ),
+	bws_try_run_attempts( slots( 'key(photo)', 'src(media,12)' ), null, CFG_IMAGE, recorder( array( '', 'img' ), $calls ) )
+);
+eq( 'L10.2 both attempts resolved, the second rooted at media', array( 'media,12' ), array_slice( srcs( $calls ), 1 ) );
+
+$calls = array();
+eq(
+	'L10.3 slot 2 media after a keyless media slot 1: both reached (nothing to carry, nothing to skip)',
+	array( 'value' => 'img', 'link_id' => 0, 'link_type' => 'post' ),
+	bws_try_run_attempts( slots( 'src(media,5)', 'src(media,12)' ), null, CFG_IMAGE, recorder( array( '', 'img' ), $calls ) )
+);
+eq( 'L10.3 the walk resolved both media roots', array( 'media,5', 'media,12' ), srcs( $calls ) );
+
+$calls = array();
+eq(
+	'L10.4 `use(same)` on a media slot with nothing to carry: reached',
+	array( 'value' => 'img', 'link_id' => 0, 'link_type' => 'post' ),
+	bws_try_run_attempts( slots( 'src(media,5);use(same)', 'src(media,12);use(same)' ), null, CFG_IMAGE, recorder( array( '', 'img' ), $calls ) )
+);
+eq( 'L10.4 both resolved', array( 'media,5', 'media,12' ), srcs( $calls ) );
+
+$calls = array();
+eq(
+	'L10.5 `use(key)` with no key on a media slot: reached (the read is not consulted)',
+	array( 'value' => 'img', 'link_id' => 0, 'link_type' => 'post' ),
+	bws_try_run_attempts( slots( 'src(media,12);use(key)' ), null, CFG_IMAGE, recorder( array( 'img' ), $calls ) )
+);
+
+$calls = array();
+eq(
+	'L10.6 `use(featured)` on a media slot: reached (it never needed a key)',
+	array( 'value' => 'img', 'link_id' => 0, 'link_type' => 'post' ),
+	bws_try_run_attempts( slots( 'src(media,12);use(featured)' ), null, CFG_IMAGE, recorder( array( 'img' ), $calls ) )
+);
+
+$calls = array();
+eq(
+	'L10.7 the gate is the media root\'s alone: a keyless non-media slot is still skipped',
+	array( 'value' => 'img', 'link_id' => 0, 'link_type' => 'post' ),
+	bws_try_run_attempts( slots( 'src(post,9)', 'src(media,12)' ), null, CFG_IMAGE, recorder( array( 'img' ), $calls ) )
+);
+eq( 'L10.7 only the media slot reached the resolver', array( 'media,12' ), srcs( $calls ) );
+
+$calls = array();
+bws_try_run_attempts( slots( 'key(photo)', 'src(media,12)', 'src(post,9)' ), null, CFG_IMAGE, recorder( array( '', '', 'img' ), $calls ) );
+eq(
+	'L10.8 a media slot between two others leaves the carry-over unchanged for the next slot',
+	array( 'photo', 'key' ),
+	array( $calls[2]['key'] ?? null, $calls[2]['use'] ?? null )
+);
+
 echo $fails ? "\n{$fails} FAILURE(S)\n" : "\nALL PASS\n";
 exit( $fails ? 1 : 0 );

@@ -2195,5 +2195,18 @@ $flat = bws_fold_slot_struct( 1, array( 'key' => 'x', 'use' => 'published' ), 't
 check( 'P22.6 flagged: no folded A and a tag-level key is an empty slot 1, not a recovered read', null === $flat['read'] && array() === $flat['chain'], var_export( $flat, true ) );
 check( 'P22.7 flagged: an absent slot 2 is absent', null === bws_fold_slot_struct( 2, array( 'key' => 'x' ), 'try', false, null, true ), '' );
 
+// â”€â”€ P23 â€” a media-rooted slot at the seam (FW-197, decision 6) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// The seam hands the media root on whole and stays out of the read: a media slot states no
+// carry-over of its own, so the slot after it carries what the slot before it left.
+$m_carry = bws_fold_empty_carry( 'key' );
+$m_skip  = '';
+$m_flat  = array();
+foreach ( array( 'key(photo)', 'src(media,12)', 'src(media,13);use(same)', 'src(post,9)' ) as $m_wire ) {
+	$m_flat[] = bws_fold_slot_chain_options( bws_fold_slot_struct( 1, array( 'A' => $m_wire ), 'try', true ), $m_carry, false, $m_skip );
+}
+check( 'P23.1 a media slot hands `media,<ID>` on as its source', 'media,12' === ( $m_flat[1]['src'] ?? null ), json_encode( $m_flat[1] ?? null ) );
+check( 'P23.2 `use(same)` on a media slot still resolves (it borrows, the read ignores it)', 'media,13' === ( $m_flat[2]['src'] ?? null ), json_encode( $m_flat[2] ?? null ) );
+check( 'P23.3 the slot after media carries the pre-media key and use, unchanged', 'photo' === ( $m_flat[3]['key'] ?? null ) && 'key' === ( $m_flat[3]['use'] ?? null ), json_encode( $m_flat[3] ?? null ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail > 0 ? 1 : 0 );
