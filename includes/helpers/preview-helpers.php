@@ -366,6 +366,28 @@ function bws_join_preview_format( string $format, array $parts ): string {
 }
 
 /**
+ * An image tag's `fallback` as the preview shows it (FW-197).
+ *
+ * The stored value is an attachment reference (`media,<ID>`, or a bare id from before), so the
+ * preview names the attachment, as a pinned `post,<ID>` source is named: its title, else
+ * "Media #<ID>". A legacy URL, or anything that is no reference, stays as typed.
+ *
+ * @since Unreleased
+ * @param mixed $fallback The stored `fallback` value.
+ * @return string Display text, unescaped like every other fallback the label prints.
+ */
+if ( ! function_exists( 'bws_preview_image_fallback' ) ) {
+function bws_preview_image_fallback( $fallback ): string {
+	$id = function_exists( 'bws_media_fallback_id' ) ? bws_media_fallback_id( $fallback, false ) : 0;
+	if ( ! $id ) {
+		return (string) $fallback;
+	}
+	$title = function_exists( 'get_the_title' ) ? get_the_title( $id ) : '';
+	return '' !== $title ? $title : 'Media #' . $id;
+}
+}
+
+/**
  * Build a structured editor preview label for a try_ tag's slot fallback chain.
  *
  * Walks slots 1-5, applies carry-forward (slot ≥2 empty fields resolve `same` against the prior slot's
@@ -389,6 +411,9 @@ function bws_build_try_preview_label( array $options, string $base_template, arr
 		? bws_parse_as_option( $options )['mode']
 		: ( $options['as'] ?? '' );
 	$fallback = $options['fallback'] ?? $options['fallback_text'] ?? '';
+	if ( 'image' === $base_template ) {
+		$fallback = bws_preview_image_fallback( $fallback );
+	}
 
 	// Image excluded for output-attribute modes (bracket string breaks attribute).
 	if ( 'image' === $base_template && ! in_array( $as, [ 'alt', 'caption' ], true ) ) {
@@ -1566,6 +1591,9 @@ function bws_build_preview_label( array $options, string $template ): string {
 		? bws_parse_as_option( $options )['mode']
 		: ( $options['as'] ?? '' );
 	$fallback = $options['fallback'] ?? '';
+	if ( 'image' === $template ) {
+		$fallback = bws_preview_image_fallback( $fallback );
+	}
 
 	// Image excluded for output-attribute modes (bracket string silently breaks the element).
 	if ( 'image' === $template && ! in_array( $as, [ 'alt', 'caption' ], true ) ) {

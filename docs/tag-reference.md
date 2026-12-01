@@ -954,7 +954,7 @@ order).
 | Applicable tags | Option type | Notes |
 |---|---|---|
 | `text`, `content`, `title`, `datetime_single`, `datetime_range` | Text field | |
-| `image` | Media library selector → image ID (see `custom-image-controls.md`) | |
+| `image` | Media library selector → `media,<ID>` **[UNRELEASED]** (see `custom-image-controls.md`) | The stored value is `media,<ID>`, the one shape the picker writes and the only one authored by hand. A bare attachment ID (what the picker wrote through 1.21) and a URL (before 1.7.3) still render, forever, and the picker opens an old tag with its image shown. A `media,` value that is not `media,<digits>` reads nothing and is not retried as a URL. The `post,<ID>` form and a chain are not accepted in the fallback. The reader is `bws_media_fallback_id()`'s PHPDoc. The editor preview names the attachment, its title else `Media #<ID>`. |
 | `email` | Text field → a fallback **email address** | Validated with `is_email()` + wrapped like a real address (not arbitrary text). Fires only when no valid address resolves. |
 | `phone` | Text field → a fallback **phone number** | Normalized + wrapped like a real number (length-gated, not arbitrary text). Fires only when no valid number resolves. |
 | `permalink` | TBD — can be text field initially | Add page/post selector? |
@@ -1024,7 +1024,7 @@ Control order `source → format → fallback` (no `link` group on `image`; `for
 | 3 | source | | `key` | shown when `use` unset [in single-slot tags] or `use:key` — **`key` required** in key-mode |
 | 4 | format | Return As | `as` | folded return-mode + size (`bws-as-size` composite): `url,<size>` / `id` / `alt` / `title` / `caption`. Size sub-slot shown/serialized only under `url`. **Always serialized** (see [§`as` serialization opt-out + `as`+`size` fold](#as-serialization-opt-out--assize-fold-image-try_image)) |
 | — | format | Image Size | *(sub-slot of `as`)* | Rendered by the same composite under Return As when it is `url`; folds into the `as` value (`as:url,medium`). Not a separate option key as of v1.16.0. |
-| 6 | fallback | | `[fallback option]` | media picker → image ID; see [Fallback group](#fallback-group) + `custom-image-controls.md` |
+| 6 | fallback | | `[fallback option]` | media picker → `media,<ID>` (a bare image ID or a URL still reads); see [Fallback group](#fallback-group) + `custom-image-controls.md` |
 
 ---
 

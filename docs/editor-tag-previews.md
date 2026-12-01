@@ -32,7 +32,7 @@ Not on front end — gated by `$instance->context['bwsEditorPreview']`, injected
 [⚠ {warning}]                        — misconfigured: replaces entire preview
 ```
 
-Fallback appended when set: ` (fallback: “{value}”)`.
+Fallback appended when set: ` (fallback: “{value}”)`. **[UNRELEASED]** On `image` and `try_image` (which preview only under `as:alt` and `as:caption`) the value is an attachment, stored as `media,<ID>` or as a bare ID from before, and the preview names it the way a pinned `post,<ID>` source is named: its title, else `Media #<ID>`. A legacy URL, or any value that names no attachment, shows as typed; the preview never looks a URL up. The seam is `bws_preview_image_fallback()`.
 
 The label stands in for an empty read of a configured source, so it shows both the read target and the fallback that would replace it on the front end. This is the case for a pinned post or term (`src:post,<id>`, `src:term,<id>`), a repeater row and a related post. A read that resolves shows its value, with the fallback unused. A tag with no `src` that reads empty shows the bare fallback text in the editor, with no label. Measured 2026-11-17 on `{{text}}` and `{{datetime}}`; the other families are unmeasured. `{{image}}` in an output-attribute mode shows no label either (see the Accepted hole note below).
 
@@ -281,6 +281,7 @@ Like every label here it is built only when the tag reads empty, so a `key` whos
 | `{{datetime_single as:time\|src:ref\|ref:event_date}}` | `[Time like “2:20 PM” from Ref 'event_date']` |
 | `{{datetime_range as:date\|src:ref\|ref:event}}` | `[Date Range like “April 24 – April 25” from Ref 'event']` |
 | `{{text src:ref\|ref:rel_post\|key:body_text\|fallback:Untitled}}` | `['body_text' from Ref 'rel_post' (fallback: “Untitled”)]` |
+| `{{image use:featured\|as:alt\|fallback:media,77}}` **[UNRELEASED]** | `[Image Alt Text: Featured (fallback: “Team photo”)]` (the attachment's title; `Media #77` when untitled; a bare `fallback:77` previews the same) |
 
 ## try_ tag previews
 
