@@ -1315,6 +1315,7 @@ function bws_base_permalink_callback( $options, $block, $instance ): string {
  * srcTerm              → bws_term_custom_image_core() (first usable term)
  * post + use unset     → bws_custom_image_core()
  * post + use:featured  → bws_featured_image_core()
+ * media,<ID> root      → bws_media_item_image_core() (`use` and `key` unconsulted)
  *
  * `use:featured` is hidden in the editor when srcTerm is set (terms have no
  * featured image), so that branch is unreachable in normal usage.
@@ -1403,9 +1404,15 @@ function bws_base_image_resolve_value( array $options, $instance ): array {
 	$out['value'] = bws_base_post_first_usable(
 		$base,
 		$options,
-		static fn( $post_id ) => 'featured' === $use
-			? bws_featured_image_core( $post_id, $options, $instance )
-			: bws_custom_image_core( $post_id, $options, $instance )
+		static function ( $post_id ) use ( $use, $res, $options, $instance ) {
+			// A media root IS the image: the item read, `use` and `key` unconsulted.
+			if ( 'media' === $res['root'] ) {
+				return bws_media_item_image_core( $post_id, $options, $instance );
+			}
+			return 'featured' === $use
+				? bws_featured_image_core( $post_id, $options, $instance )
+				: bws_custom_image_core( $post_id, $options, $instance );
+		}
 	);
 	return $out;
 }
