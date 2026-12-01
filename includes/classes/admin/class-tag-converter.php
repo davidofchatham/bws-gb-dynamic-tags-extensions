@@ -407,7 +407,15 @@ class TagConverter {
 		}
 
 		if ( $string === $stored ) {
-			return null === $refused ? $verdict : array( 'status' => 'declined', 'reason' => $refused ) + $verdict;
+			if ( null !== $refused ) {
+				return array( 'status' => 'declined', 'reason' => $refused ) + $verdict;
+			}
+
+			// A skip the entries only reveal by changing nothing: asked LAST, so a tag with another
+			// migration pending is the conversion it is and the run, which rewrites it, agrees.
+			$skip = function_exists( 'bws_image_fallback_skip_reason' ) ? bws_image_fallback_skip_reason( $stored ) : '';
+
+			return '' === $skip ? $verdict : array( 'status' => 'skipped', 'reason' => $skip ) + $verdict;
 		}
 
 		$exempt = $chained && function_exists( 'bws_modifier_argless_rewrite' ) && bws_modifier_argless_rewrite( $stored );
