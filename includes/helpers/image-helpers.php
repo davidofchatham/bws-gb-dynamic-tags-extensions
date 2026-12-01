@@ -365,6 +365,20 @@ function bws_get_attachment_id_from_url( $url ) {
 }
 
 /**
+ * Whether a `fallback` value is in the `media…` shape, well formed or not: THE one test of that
+ * shape, so the reader, the migration and its skip report cannot disagree about it.
+ *
+ * @since Unreleased
+ * @param mixed $fallback The stored `fallback` value.
+ * @return bool
+ */
+if ( ! function_exists( 'bws_fallback_is_media_shape' ) ) {
+function bws_fallback_is_media_shape( $fallback ): bool {
+	return is_string( $fallback ) && 0 === strpos( $fallback, 'media' );
+}
+}
+
+/**
  * Read a `fallback` value into an attachment id.
  *
  * THE reader for the three shapes the option can hold: `media,<ID>` (what the picker writes,
@@ -381,7 +395,7 @@ function bws_get_attachment_id_from_url( $url ) {
  */
 if ( ! function_exists( 'bws_media_fallback_id' ) ) {
 function bws_media_fallback_id( $fallback, $resolve_urls = true ) {
-	if ( is_string( $fallback ) && 0 === strpos( $fallback, 'media' ) ) {
+	if ( bws_fallback_is_media_shape( $fallback ) ) {
 		return preg_match( '/^media,(\d+)$/', $fallback, $m ) ? absint( $m[1] ) : 0;
 	}
 	if ( is_numeric( $fallback ) ) {

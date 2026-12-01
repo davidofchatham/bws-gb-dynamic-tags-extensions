@@ -78,7 +78,7 @@ if ( ! defined( 'BWS_TRY_TAG_LEVEL_READ_KEYS' ) ) {
  * @return bool False for a family with no per-slot read axis at all.
  */
 function bws_try_slot_needs_key( array $cfg, string $use, string $src = '' ): bool {
-	if ( '' !== $src && 'media' === bws_fold_chain_root( bws_fold_parse_chain( $src ) ) ) {
+	if ( '' !== $src && in_array( bws_fold_chain_root( bws_fold_parse_chain( $src ) ), BWS_FOLD_FIXED_READ_ROOTS, true ) ) {
 		return false;
 	}
 	$per_slot_use = ! empty( $cfg['per_slot_use'] );

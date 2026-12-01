@@ -1613,7 +1613,7 @@ function bws_build_preview_label( array $options, string $template ): string {
 	$use = bws_use_effective( $template, $options );
 	// The media ITEM read (bws_base_image_resolve_value() owns it) ignores `use` and `key`, so the
 	// image label names neither and warns about no key.
-	$media_item = 'image' === $template && function_exists( 'bws_fold_chain_root' ) && 'media' === bws_fold_chain_root( $chain );
+	$media_item = 'image' === $template && function_exists( 'bws_fold_chain_root' ) && in_array( bws_fold_chain_root( $chain ), BWS_FOLD_FIXED_READ_ROOTS, true );
 	// Image `as` may carry a folded `,<size>` arg (as+size fold, FW-52) — read the
 	// bare return MODE for the exclusion test. Datetime/other `as` has no size fold.
 	$as       = ( 'image' === $template && function_exists( 'bws_parse_as_option' ) )

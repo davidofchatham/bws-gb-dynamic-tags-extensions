@@ -1277,7 +1277,7 @@ function bws_migrate_image_fallback_to_media( string $tag_string ): string {
 
 	// Already the new shape, or a malformed one: bws_media_fallback_id() reads `media…` as a
 	// whole and never falls through to the URL lookup, so neither is ours to touch.
-	if ( '' === $raw || 0 === strpos( $raw, 'media' ) ) {
+	if ( '' === $raw || bws_fallback_is_media_shape( $raw ) ) {
 		return $tag_string;
 	}
 
@@ -1315,7 +1315,7 @@ function bws_image_fallback_skip_reason( string $tag_string ): string {
 	}
 
 	$raw = trim( (string) $options['fallback'] );
-	if ( '' === $raw || is_numeric( $raw ) || 0 === strpos( $raw, 'media' ) ) {
+	if ( '' === $raw || is_numeric( $raw ) || bws_fallback_is_media_shape( $raw ) ) {
 		return '';
 	}
 

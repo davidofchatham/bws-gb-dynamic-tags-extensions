@@ -34,8 +34,8 @@ class Media extends AbstractSource {
 	}
 
 	/**
-	 * Offered in the editor, on {{image}} and try_image slots only (FW-197). The argument is
-	 * an attachment id and the media-library picker is the control that fills it.
+	 * Offered in the editor (FW-197), in the tag families get_offering_families() names. The
+	 * argument is an attachment id and the media-library picker is the control that fills it.
 	 *
 	 * @since Unreleased
 	 * @return bool
