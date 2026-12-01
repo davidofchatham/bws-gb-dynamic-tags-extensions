@@ -364,6 +364,8 @@ class TagTemplateRegistry {
 				? bws_build_fold_slot_options(
 					[
 						'container'       => 'try',
+						// The base tag asking, for the per-family root offering (media is image's).
+						'family'          => (string) $tpl['key'],
 						'combining'       => bws_fold_is_combining( 'try' ),
 						'per_slot_use'    => $per_slot_use,
 						'flat_per_slot_use' => self::try_flat_era_per_slot_use( $tpl ),

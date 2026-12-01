@@ -141,6 +141,9 @@
 			offer: c.offer || [],
 			// Root token → parse-time resolved kind (only `site` has one).
 			roots: c.roots || {},
+			// Roots no step may follow (the engine refuses one): the editor offers none after them.
+			// A separate list from `roots`, whose kind would OFFER steps. See bws_fold_wire_vocabulary().
+			noStepRoots: c.noStepRoots || [],
 			// The heading over the first-step steps, when a container's lead root is not
 			// the ambient entity (table: "Starting from Tag Source"). '' = rootMenu's own.
 			stepGroup: c.stepGroup || '',
@@ -1053,6 +1056,10 @@
 		function offerableSteps( idx, keep ) {
 			var kind = kindAt( idx );
 			var rows = offerRows( conf );
+			// Nothing follows a no-step root, but a step already stored there is still shown as stored.
+			if ( idx + offset > 0 && lineage[ 0 ] && -1 !== conf.noStepRoots.indexOf( lineage[ 0 ].slug ) ) {
+				return rows.filter( function ( row ) { return !! keep && row.value === keep; } );
+			}
 			if ( ! kind ) {
 				return rows;
 			}

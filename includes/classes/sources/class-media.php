@@ -34,6 +34,28 @@ class Media extends AbstractSource {
 	}
 
 	/**
+	 * Offered in the editor, on {{image}} and try_image slots only (FW-197). The argument is
+	 * an attachment id and the media-library picker is the control that fills it.
+	 *
+	 * @since Unreleased
+	 * @return bool
+	 */
+	public function is_selectable_root(): bool {
+		return true;
+	}
+
+	/**
+	 * Only the image family reads a media item as itself; every other tag would offer a root
+	 * that reads the attachment as a post, which the hand-written wire still does.
+	 *
+	 * @since Unreleased
+	 * @return string[]
+	 */
+	public function get_offering_families(): array {
+		return array( 'image' );
+	}
+
+	/**
 	 * No ambient meaning: bare `media` is refused at the factory seam (ROOT_ARGLESS_REFUSE)
 	 * before this runs, and nothing else asks.
 	 *

@@ -73,4 +73,20 @@ A slot rooted at `media` reads the media item whatever `use` it states, carries 
 
 **Measured result** (testbed, 2026-12-01, build `7306f23`): all eight rows printed their expected value, through `render-tag` on `/matrix-media-root/` and on `/matrix-post-meta/` (the same eight in both, so the ambient post changes nothing) and as the visible blocks on `/matrix-media-root/`, fetched cache-busted after an lsphp recycle. MR5.4 and MR5.6 are the rows the per-slot key gate used to skip; the red-before-fix half is the harness pin `try-slot-loop-test.php` §L10, and the testbed was not run against the pre-fix build.
 
-Not covered here: the editor (the root is not offered yet), the fallback's own shape (`fallback:media,<ID>`), which has its own ticket and rows.
+Not covered here: the fallback's own shape (`fallback:media,<ID>`), which has its own ticket and rows. The editor is MRE below.
+
+## MRE — the editor offering (EDITOR rows: no harness renders a control)
+
+Measured in the testbed editor, on a page whose blocks carry the tags below. The pure half is `slot-options-build-test.php` (which families get the row), `slot-fold-repeater-test.js` (no step after the root, the control mounted by name), `media-picker-shape-test.js` (the picker's write) and `preview-label-test.php` (the label).
+
+| Row | Do | Expected |
+|---|---|---|
+| MRE1 | open the Source menu on `{{image}}` | a **Media Item** row is offered |
+| MRE2 | open it on `{{text}}`, `{{content}}`, `{{title}}`, a `{{join}}` field and a `{{table}}` column | no Media Item row |
+| MRE3 | open a `try_image` attempt's Source menu; then `try_text`'s | Media Item on the first, not the second |
+| MRE4 | pick Media Item on `{{image}}` | a Select Media button, a "will be skipped until one is selected" warning, no Add step |
+| MRE5 | press Select Media, pick the PDF (`fixture-brochure`) and then an image | the library offers every attachment type; the tag reads `src:media,<ID>`; the picture or the attachment's name shows with Change and Remove |
+| MRE6 | with a media root filled, look for Add step | none |
+| MRE7 | the editor preview of `{{image src:media,900003\|as:alt}}`, then `src:media,900006`, then an unknown id | `Image Alt Text from Media: Fixture Photo`; the PDF's title likewise; `media <id> (not available)` |
+| MRE8 | a `try_image` attempt rooted at a media item with `use` left at Field and no key | no "no key" warning on the preview |
+| MRE9 | `bws render-tag` each example in the `image` `src` AI-syntax hint (`src:media,57` against a real attachment id) | renders the attachment, as the hint says |

@@ -131,6 +131,12 @@ foreach ( array(
 	require_once $root . '/' . $rel;
 }
 
+// The root menu is the registry's, so the per-family roots (media) reach the definitions this harness reads.
+if ( ! function_exists( 'bws_registration_logging_enabled' ) ) {
+	function bws_registration_logging_enabled() { return false; }
+}
+\BWS\DynamicTags\SourceRegistry::init();
+
 function register_real_tree(): void {
 	GenerateBlocks_Register_Dynamic_Tag::$tags = array();
 	bws_register_base_tags();
@@ -188,7 +194,10 @@ function with_slot_folds( array $def ): array {
 
 /** The roots and steps a source chain offers, off an option's fold config. */
 function chain_slugs( array $option ): array {
-	return array_merge( array( 'current' ), array_keys( $option['fold']['roots'] ?? array() ), array_keys( $option['fold']['steps'] ?? array() ) );
+	// The roots a chain offers are its menu rows (`srcRows`), which carry the per-family ones the parse-time
+	// `roots` kinds do not (media); `roots` stays for the kinds a menu does not list.
+	$menu = array_diff( array_map( fn( $r ) => (string) $r['value'], $option['fold']['srcRows'] ?? array() ), array( 'same', 'inherit' ) );
+	return array_merge( array( 'current' ), array_keys( $option['fold']['roots'] ?? array() ), $menu, array_keys( $option['fold']['steps'] ?? array() ) );
 }
 
 /**
@@ -561,12 +570,12 @@ echo "2b. REVIEWED VOCABULARY: a hinted option's values are the ones its hint wa
 // in the commit), then update the list below. Updating the list without the re-read defeats it.
 
 const REVIEWED_VOCABULARY = array(
-	'src'    => array( 'current', 'parent', 'post', 'refs', 'rows', 'site', 'term', 'terms' ),
+	'src'    => array( 'current', 'media', 'parent', 'post', 'refs', 'rows', 'site', 'term', 'terms' ),
 	'use'    => array( '', 'excerpt', 'featured', 'fixed', 'key', 'modified', 'now', 'published', 'title' ),
 	'fixed'  => array(),
 	// A and B (table and the try_ tags) pin the reads a slot offers and the roots and steps of its chain.
-	'A'      => array( '', 'content', 'current', 'excerpt', 'featured', 'fixed', 'key', 'parent', 'post', 'refs', 'rows', 'site', 'term', 'terms', 'title' ),
-	'B'      => array( 'content', 'current', 'excerpt', 'featured', 'fixed', 'key', 'parent', 'post', 'refs', 'rows', 'site', 'term', 'terms', 'title' ),
+	'A'      => array( '', 'content', 'current', 'excerpt', 'featured', 'fixed', 'key', 'media', 'parent', 'post', 'refs', 'rows', 'site', 'term', 'terms', 'title' ),
+	'B'      => array( 'content', 'current', 'excerpt', 'featured', 'fixed', 'key', 'media', 'parent', 'post', 'refs', 'rows', 'site', 'term', 'terms', 'title' ),
 	'linkTo' => array( '', 'key', 'permalink' ),
 );
 
