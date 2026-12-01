@@ -56,4 +56,19 @@ The attachments are the pinned ids `manifest.php` seeds: `fixture-photo` 900003 
 
 All rows were measured against the build that carries the root; the previous build (`a0568df`) has no `media` source, so its `src:media,<ID>` is an unknown source and was not measured (reasoned from the code only).
 
-Not covered here: the editor (the root is not offered yet), `try_image` slots, and the fallback's own shape (`fallback:media,<ID>`), which have their own tickets and rows.
+## MR5 — `try_image` slots read the item at every position
+
+A slot rooted at `media` reads the media item whatever `use` it states, carries or borrows (`use(same)`); the per-slot key gate does not skip it. The pure half is `try-slot-loop-test.php` §L10, `slot-fold-test.php` §P23 and `media-root-test.php` §4. `fold-test-matrix.md` §F26 points here.
+
+| Row | Tag | Expected |
+|---|---|---|
+| MR5.1 | `{{try_image A:src(media,900003)\|as:id}}` | `900003` |
+| MR5.2 | `{{try_image A:src(media,999999)\|B:src(media,900004)\|as:id}}` | `900004` |
+| MR5.3 | `{{try_image A:src(media,999999)\|B:src(media,900004);use(same)\|as:id}}` | `900004` |
+| MR5.4 | `{{try_image A:src(media,999999)\|B:src(media,900004);use(key)\|as:id}}` | `900004`: no key, and the slot is not skipped |
+| MR5.5 | `{{try_image A:src(media,999999)\|B:src(media,900004);use(featured)\|as:id}}` | `900004` |
+| MR5.6 | `{{try_image A:key(no_such_field)\|B:src(media,999999)\|C:src(media,900004)\|as:id}}` | `900004`: the key slot A carried is not consulted |
+| MR5.7 | `{{try_image A:src(media,900003)\|B:src(media,900004)\|as:id}}` | `900003`: first usable wins |
+| MR5.8 | `{{try_image A:src(media,999999)\|B:src(media,999998)\|as:id\|fallback:900005}}` | `900005`, the stated fallback |
+
+Not covered here: the editor (the root is not offered yet), the fallback's own shape (`fallback:media,<ID>`), which has its own ticket and rows.

@@ -2254,6 +2254,17 @@ function bws_fixture_page_content_matrix_media_root() {
 		bws_fixture_gb_row( 'MR4.4 a permalink tag on a media root is the attachment page (-> ends .../fixture-photo/)', '{{permalink src:media,900003}}' ),
 	) );
 
+	$sections[] = bws_fixture_gb_section( 'Media root MR5 - try_image slots read the media item at every position (FW-197, decision 6)', array(
+		bws_fixture_gb_row( 'MR5.1 slot A media, no read stated (-> 900003)', '{{try_image A:src(media,900003)|as:id}}' ),
+		bws_fixture_gb_row( 'MR5.2 slot B media after a refusing slot A (-> 900004)', '{{try_image A:src(media,999999)|B:src(media,900004)|as:id}}' ),
+		bws_fixture_gb_row( 'MR5.3 slot B media with use(same) (-> 900004)', '{{try_image A:src(media,999999)|B:src(media,900004);use(same)|as:id}}' ),
+		bws_fixture_gb_row( 'MR5.4 slot B media with use(key) and no key (-> 900004)', '{{try_image A:src(media,999999)|B:src(media,900004);use(key)|as:id}}' ),
+		bws_fixture_gb_row( 'MR5.5 slot B media with use(featured) (-> 900004)', '{{try_image A:src(media,999999)|B:src(media,900004);use(featured)|as:id}}' ),
+		bws_fixture_gb_row( 'MR5.6 slot C media after a keyed slot A that misses: the carried key is not consulted (-> 900004)', '{{try_image A:key(no_such_field)|B:src(media,999999)|C:src(media,900004)|as:id}}' ),
+		bws_fixture_gb_row( 'MR5.7 first usable wins: slot A media beats slot B media (-> 900003)', '{{try_image A:src(media,900003)|B:src(media,900004)|as:id}}' ),
+		bws_fixture_gb_row( 'MR5.8 every media slot resolves nothing: the stated fallback (-> 900005)', '{{try_image A:src(media,999999)|B:src(media,999998)|as:id|fallback:900005}}' ),
+	) );
+
 	return implode( "\n\n", $sections );
 }
 
