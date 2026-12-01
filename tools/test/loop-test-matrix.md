@@ -197,6 +197,7 @@ A tag in a GB Pro `post_meta` or `option` query loop cannot tell from the item w
 | LR1.6 | `{{content use:key\|key:description\|fallback:(no description)}}` | `Field engineer`, then `(no description)` — a bare loop-row content read keeps its fallback (FW-196 is the `src:rows` case) | **PASS** |
 | LR1.7 | `{{text src:refs,lead_ref\|use:title\|fallback:(no lead)}}` | `Jane Partner`, then `(no lead)` | **PASS** |
 | LR1.8 | `{{content src:refs,lead_ref\|use:key\|key:role\|fallback:(no lead)}}` | `(no lead)` on both rows. Before: row 2 printed its OWN role, `Training` — a chain that stepped out of the row and found nothing answered from the row ([I15]) | **PASS** |
+| LR1.9 | `{{datetime_single key:next_call}}` (a date-time sub-field, `d/m/Y g:i a`) | `05/03/2031 2:30 pm`, then `23/11/2031 9:15 am`: the date and time in the field's format | **PASS** |
 | LR2.1–2.2 | the same reads in a loop whose `meta_key_id` names `/matrix-post-meta/` | `Alice Adams` `04/03/2030`, then `Bob Brown` `22/11/2030`; the format is looked up on THAT post, not the page. Before: `April 3, 2030` | **PASS** |
 | LR3.1–3.2 | `offset: 1` | `Dev Patel`, `23/11/2031` alone — the stored row is `loopIndex − 1 + offset` | **PASS** |
 | LR3.3–3.4 | one row per page, `offset: 1`, page 1 | `Dev Patel`, `23/11/2031` | **PASS** |

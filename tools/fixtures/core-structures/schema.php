@@ -594,6 +594,16 @@ function bws_fixture_core_structures_register_acf() {
 							'return_format'  => 'd/m/Y',
 							'display_format' => 'd/m/Y',
 						),
+						// The TIMED row target (loop-test-matrix.md §LR1.9): day-first, so
+						// a parse without the format reads row 1's date as the wrong month.
+						array(
+							'key'            => 'field_bwsfx_team_next_call',
+							'name'           => 'next_call',
+							'label'          => 'Next Call (d/m/Y g:i a)',
+							'type'           => 'date_time_picker',
+							'return_format'  => 'd/m/Y g:i a',
+							'display_format' => 'd/m/Y g:i a',
+						),
 					),
 				),
 			),

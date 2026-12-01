@@ -2230,6 +2230,7 @@ function bws_fixture_page_content_matrix_loop_rows() {
 				'LR1.6 a content field, and its fallback on the row that has none (-> Field engineer, then (no description))' => '{{content use:key|key:description|fallback:(no description)}}',
 				'LR1.7 a chain stepping OUT of the row to a related staff member; row 2 has none and prints the fallback, never its own role (-> Jane Partner, then (no lead))' => '{{text src:refs,lead_ref|use:title|fallback:(no lead)}}',
 				'LR1.8 the same step-out read through content, whose staff member carries no role (-> (no lead), then (no lead); before FW-194 row 2 printed its own role, Training)' => '{{content src:refs,lead_ref|use:key|key:role|fallback:(no lead)}}',
+				'LR1.9 a timed d/m/Y sub-field shows its date and time (-> 5 March 2031 at 2:30 pm, then 23 November 2031 at 9:15 am, each in that field format)' => '{{datetime_single key:next_call}}',
 			) ),
 			'lr1-this-page',
 			'post_meta'
