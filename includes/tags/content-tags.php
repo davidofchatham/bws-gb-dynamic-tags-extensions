@@ -35,11 +35,8 @@ function bws_post_content_core( $post_id, $options, $instance ) {
 
 	// --- Custom field branch ---
 	if ( 'custom_field' === $type ) {
-		// See bws_loop_item_is_post(): this bail is skipped only when the loop
-		// item is one the field read below can serve without a post id.
-		$read_may_serve = bws_loop_item_is_post( $instance );
-
-		if ( ! $post_id && ! $read_may_serve ) {
+		// No id, no read, inside a query loop too (bws_read_field()).
+		if ( ! $post_id ) {
 			return '' !== $fallback
 				? bws_gb_tag_output( $fallback, $options, $instance )
 				: '';
@@ -183,10 +180,8 @@ function bws_post_permalink_core( $post_id, $options, $instance ) {
 function bws_post_custom_text_core( $post_id, $options, $instance ) {
 	$fallback = sanitize_text_field( $options['fallback'] ?? '' );
 
-	// See bws_loop_item_is_post(): a post, not `in_loop`.
-	$read_may_serve = bws_loop_item_is_post( $instance );
-
-	if ( ! $post_id && ! $read_may_serve ) {
+	// No id, no read, inside a query loop too (bws_read_field()).
+	if ( ! $post_id ) {
 		return '' !== $fallback
 			? bws_gb_tag_output( $fallback, $options, $instance )
 			: '';

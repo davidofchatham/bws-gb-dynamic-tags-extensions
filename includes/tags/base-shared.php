@@ -1118,18 +1118,18 @@ const BWS_BASE_WIRE_KINDS_ALWAYS_SERVED = array( 'post', 'render_time', 'term' )
  * printed the page's own title. `site` is deliberately absent: the base families return
  * their site read before reading this answer, and {{table}} lists `site` in its own $serves.
  *
- * NOT at bws_base_post_id_from_source() / bws_base_post_first_usable(): refusing there
- * can only return a falsy id, and a falsy id does not stop (below).
+ * NOT at bws_base_post_id_from_source() / bws_base_post_first_usable(): those step off
+ * the factory's base, so a chain whose own steps were dropped still lands on the base's
+ * post there.
  *
  * Each arm: no read, its own empty path, stated fallback fires. Refusing ≠ reading
  * nothing — [I15] ("an ambient read must be SPELLED, never reached by fallback"). The
- * arms' catch-all does the SINGULAR read, and with no id bws_read_field() falls back to
- * the query-loop item — a plausible value from an entity the wire never named, worse
- * than empty.
+ * arms' catch-all does the SINGULAR read off that base, the ambient entity — a plausible
+ * value from an entity the wire never named, worse than empty.
  *
- * So the test runs AFTER THE FACTORY, above the core: the cores' falsy-id loop-item read
- * is load-bearing for repeater rows, where ABSENT legitimately means the row; the core
- * can't tell absence from refusal.
+ * So the test runs AFTER THE FACTORY, above the cores. The cores themselves read nothing
+ * on a falsy id, inside a query loop too (bws_read_field()); they cannot tell a
+ * refusal from a chain that reached nothing, and need not.
  *
  * NO defined()/function_exists() GUARD, here or at any call site: traversal-pipeline.php
  * loads first, and a guard would make the refusal vanish silently, returning the wrong
@@ -1339,8 +1339,9 @@ function bws_base_term_ids_from_source( array $base, array $options, bool $ignor
  * The collapsing callbacks' POST route: the unbounded fan arrives gated
  * (bws_is_source_usable owns the criterion); bws_read_bounded_sources() at n = 1 reads the
  * FIRST source only, even if empty. Does NOT search past an empty field — selection is
- * field-independent (ADR 0007). An EMPTY fan still does the single falsy-id read (the
- * cores' repeater-row semantics), so the reader always runs once.
+ * field-independent (ADR 0007). An EMPTY fan still calls the reader once, with a falsy
+ * id: the post cores read nothing on one, inside a query loop too, and state the tag's
+ * fallback from there ({{content}}'s shell states none of its own).
  *
  * @since 1.18.0
  * @param array    $base    Base resolved source.
@@ -1687,8 +1688,8 @@ function bws_base_ambient_analog( string $tag, array $base, array $options, $ins
 			);
 
 		case 'query_context':
-			// Entity-LESS kind: claimed for EVERY tag — falling through hands a query-context
-			// base to a falsy-id post read, the leak this kind exists to stop. Identity still
+			// Entity-LESS kind: claimed for EVERY tag — the post route has no entity to read
+			// for a query-context base, and the context itself is the value. Identity still
 			// derived: the owner returns null for this kind → the no-wrap pair.
 			$identity = bws_source_link_identity( $base );
 			return array(

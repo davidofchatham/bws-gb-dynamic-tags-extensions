@@ -544,17 +544,15 @@ function bws_loop_item_url_key( string $url ): string {
  * wrong; `item_kind` + `item_id` are what carry the entity.
  *
  * IT IS ALSO UNGATED — a bare identity, carrying no claim that the viewer may read the
- * post it names. Code about to READ off it wants bws_loop_item_gated_post_id(); this
- * key is what that helper is derived FROM. Three things read it: that helper, then
- * bws_resolve_base_source(), whose own route is gated one layer down by
- * bws_run_traversal, and a debug probe that only REPORTS the identity and never reads a
- * field off it. loop-item-classify-test.php §C8.7 is a tree-wide census that fails by
- * name when a fourth appears, because a consumer forgetting to gate reads an
- * unreadable post's meta.
+ * post it names. Code about to READ off it goes through the source factory
+ * (bws_resolve_base_source()), whose route bws_run_traversal gates. Two things read it:
+ * that factory, and a debug probe that only REPORTS the identity and never reads a field
+ * off it. loop-item-classify-test.php §C8.7 is a tree-wide census that fails by name when
+ * a third appears, because a consumer that skips the gate reads an unreadable post's meta.
  *
  * `in_loop` MEANS "AN ITEM IS PRESENT" AND NOTHING MORE — not that a field read can
- * be served from it. A caller about to skip its own "no entity, give up" bail wants
- * bws_loop_item_is_post(), which is that question and owns its own answer.
+ * be served from it. No read is served from the item without an id: the factory names
+ * the item's entity, and a falsy id reads nothing (bws_read_field()).
  *
  * Result cached on $instance->context['bws/loopItemEntity'] so callers paying for
  * `get_post()` / `get_term()` / `get_userdata()` only do so once per block render;
@@ -623,139 +621,28 @@ function bws_get_loop_item_context( $instance ): array {
 }
 
 /**
- * Is the query loop's item one a FIELD READ can serve with no post id of its own?
- *
- * TRUE for exactly one item kind, `post`, and that is not a list of things that happen
- * to work: it is bws_read_field()'s loop branch stated as a predicate. That branch reads
- * a post's meta when the item is a POST and serves nothing else. A caller about to skip
- * its own "no entity, give up" bail because a read might still succeed is asking THIS,
- * and only this.
- *
- * A repeater ROW is not served here: the source factory turns it into a `meta_row`
- * source (step 2d), and the base families read it through their row arms
- * (bws_base_reads_rows()). A falsy post id inside a row is therefore a chain that stepped
- * out of the row and found nothing, and reading the row's own key there would answer from
- * an entity the wire never named ([I15]).
- *
- * NOT `in_loop`, which is true for a TERM, a USER, a ROW and an unrecognized item too, and
- * every one of those reaches a post-meta read that cannot serve it. Nothing after
- * bws_read_field()'s loop branch answers such an item today, but this predicate is the
- * guard, not that absence: a read added there would answer with a plausible value from
- * an entity the wire never named ([I15]).
- *
- * A term or user item is not "no loop" either, and callers must not read this as
- * saying so. It means the entity was resolved ABOVE the field read — by the source
- * factory, onto the term or user arm — so a post-meta read has no business running.
- *
- * @since 1.19.0 As bws_loop_item_is_post_or_row().
- * @since Unreleased Renamed from bws_loop_item_is_post_or_row(); a row does not qualify.
- * @param mixed $instance Block instance (WP_Block) or anything else.
- * @return bool True when the loop item is a post.
- */
-if ( ! function_exists( 'bws_loop_item_is_post' ) ) {
-function bws_loop_item_is_post( $instance ): bool {
-	return 'post' === bws_get_loop_item_context( $instance )['item_kind'];
-}
-}
-
-/**
- * The query loop item's post id, GATED — or false when it may not be read.
- *
- * THE SAME GATE A CHAIN-RESOLVED SOURCE PASSES, applied to the entity a loop item
- * names. bws_is_source_usable() (source-usable.php) owns the axis and states it; this
- * function owns nothing but the decision to apply it here, and deliberately does not
- * restate what it decides. `item_post_id` on the context is the UNGATED identity and
- * stays that way; a caller about to READ off a loop item wants this instead.
- *
- * WHY IT EXISTS. Two things answer "which entity does this tag read":
- * bws_resolve_base_source() turns a loop item into a {kind:post} source and
- * bws_run_traversal gates it, while bws_read_field() reads `item_post_id` through to a
- * meta read. Without the gate here, a draft, a private post and a TRASHED one all
- * render their meta inside a query loop.
- *
- * THE FACTORY ROUTE DOES NOT SHARE THIS, DELIBERATELY, and must not be "unified"
- * with it. Both call bws_is_source_usable(), so the criterion is single-owned; what
- * differs is the LAYER, and a refusal costs a different thing at each. At the factory
- * a refused post is removed from the FAN, which changes WHICH ARM RUNS — a post-kind
- * source that becomes nothing there falls into the meta_row / fallthrough territory
- * the repeater-row rendering depends on (tools/test/fold-test-matrix.md §F9c, whose
- * own note says that fallthrough "is the only thing that renders these rows at all").
- * Here the arm is already chosen and a refusal only stops the read.
- *
- * REFUSING IS A HARD STOP AT THE CALL SITE, not a skipped branch — bws_read_field()'s
- * loop branch states why, beside the return that does it.
- *
- * NO function_exists() GUARD on the gate, deliberately. source-usable.php is
- * required one line before this file in the plugin bootstrap, so a guard defends a
- * state that cannot occur — and if it ever could, the guard would make the refusal
- * disappear silently and hand back the unreadable post's value again. That is the
- * defect, not a degradation of it. Same posture, and the same reasoning, as
- * bws_base_read_refused().
- *
- * @since 1.19.0
- * @param mixed $instance Block instance (WP_Block) or anything else.
- * @return int|false The post id when the gate passes; false otherwise.
- */
-if ( ! function_exists( 'bws_loop_item_gated_post_id' ) ) {
-function bws_loop_item_gated_post_id( $instance ) {
-	$post_id = bws_get_loop_item_context( $instance )['item_post_id'];
-	if ( ! $post_id ) {
-		return false;
-	}
-	return bws_is_source_usable( array( 'kind' => 'post', 'id' => (int) $post_id ) )
-		? (int) $post_id
-		: false;
-}
-}
-
-/**
  * Read a meta/ACF field for a post-like context.
  *
  * Routes through GenerateBlocks_Meta_Handler so GB Pro's ACF integration fires
  * via the generateblocks_get_meta_pre_value filter. Falls back to raw WP meta
  * functions if Meta_Handler unavailable.
  *
- * Branching order:
- *  1. The query loop's post (no explicit id)          → read post meta on it, or STOP
- *                                                       when the source gate refuses it
- *  2. $post_id > 0 (explicit caller-resolved target)  → read post meta on that id
- *  3. null
+ * Reads post meta on `$post_id` when it is a positive id, and nothing otherwise.
  *
- * NO REPEATER-ROW BRANCH. A query loop's row reaches a read through the source factory
- * (step 2d, a `meta_row` source) and the L2 seam's row arm, never by inference here — so
- * a falsy id inside a row reads nothing rather than the row's own key
- * (bws_loop_item_is_post()).
- *
- * (An explicit id still wins over the loop branches: they are skipped when one is given.)
- * There is no site/options-page branch: a site read is the L2 seam's site arm.
- *
- * NO TERM-ARCHIVE BRANCH. A term archive reaches a term read through the source factory
- * (bws_resolve_base_source()), never by inference here — so a falsy id on an archive
- * page reads nothing rather than the queried term's meta.
- *
- * BEING IN A LOOP IS NOT ITSELF A BRANCH HERE. A loop item may be a TERM, a USER or a
- * ROW, in which case `in_loop` is true and branch 1 does not fire — the read falls past
- * it, exactly as it should: the entity such an item names is resolved ABOVE this
- * function, by the source factory, and reaches the term/user/row reader arms rather than
- * a post-meta read. This note exists so the fallthrough is not read as a hole.
- *
- * A LOOP POST THE SOURCE GATE REFUSES STOPS THE READ AT BRANCH 1 — it returns there
- * rather than falling through, and returning null is the point rather than a shortcut.
- * bws_loop_item_gated_post_id() owns the decision to apply the gate here and owns why
- * the factory route does not share it; bws_is_source_usable() owns the criterion itself.
- *
- * INVARIANT: An explicit `$post_id` passed by the caller always wins over loop-item
- * inference. Try-loop `src:ref` slots resolve a target post via `bws_resolve_post_by_source()`
- * and pass that id here; if loop-item inference were allowed to override it, the slot would
- * silently read from the page entity instead of the resolved ref target — breaking
- * fall-through across slots inside any GB query loop.
+ * NO ID, NO READ — whatever the query loop's item is. The loop's own entity reaches a
+ * read through the source factory (bws_resolve_base_source(), step 2), which hands it on
+ * as an explicit id that bws_run_traversal has gated. A falsy id here is a chain that
+ * reached nothing, and answering it from the loop post, a repeater row or a queried term
+ * would be a plausible value from an entity the wire never named ([I15]).
+ * There is no site/options-page branch either: a site read is the L2 seam's site arm.
  *
  * @since 1.7.0
+ * @since Unreleased No loop-item read: a falsy id reads nothing inside a loop too.
  * @param string         $key         Meta/ACF field key.
- * @param mixed          $instance    Block instance (WP_Block) — used for context cache.
+ * @param mixed          $instance    Unused; kept for callers.
  * @param int|false      $post_id     Resolved post ID, or false.
  * @param bool           $single_only When true (default) coerce arrays/objects to ''. Pass false to preserve raw ACF arrays (e.g. image fields).
- * @return mixed Field value, '' on miss from Meta_Handler, or null when no context resolved.
+ * @return mixed Field value, '' on miss from Meta_Handler, or null when there is no id.
  */
 if ( ! function_exists( 'bws_read_field' ) ) {
 function bws_read_field( string $key, $instance, $post_id, bool $single_only = true ) {
@@ -764,22 +651,6 @@ function bws_read_field( string $key, $instance, $post_id, bool $single_only = t
 	// since plugins like Pie Calendar legitimately store data in _-prefixed keys.
 	if ( bws_field_key_disallowed( $key ) ) {
 		return null;
-	}
-
-	// Which shape did the query loop hand us?
-	// Explicit $post_id (e.g. resolved via src:relationship step) always wins — caller has already
-	// done entity resolution and the loop item is irrelevant to that target.
-	$has_explicit_post_id = ( is_int( $post_id ) && $post_id > 0 )
-		|| ( is_numeric( $post_id ) && (int) $post_id > 0 );
-
-	$loop = bws_get_loop_item_context( $instance );
-	// A loop post — read its meta, if it may be read at all. THE REFUSAL RETURNS, it does
-	// not fall through: a merely-skipped branch walks on into whatever read follows.
-	if ( $loop['in_loop'] && ! $has_explicit_post_id && $loop['item_post_id'] ) {
-		$gated = bws_loop_item_gated_post_id( $instance );
-		return $gated
-			? bws_meta_handler_read( $gated, $key, $single_only, 'get_post_meta' )
-			: null;
 	}
 
 	// Normal post context.
@@ -799,22 +670,16 @@ function bws_read_field( string $key, $instance, $post_id, bool $single_only = t
  *
  * The post twin of bws_meta_handler_read_preserving_arrays(), whose PHPDoc owns
  * the two-pass rule and why its order is not load-bearing. This one reads through
- * bws_read_field() instead, for that function's post-context inference.
+ * bws_read_field() instead.
  *
- * TWO CALLERS, AND THE SECOND ONE IS WHY THIS IS A FUNCTION RATHER THAN A LINE
- * INSIDE THE SEAM. The L2 seam's post arm (bws_read_resolved_source_value()) reads
- * through it, and so does bws_get_meta_image_data(), which cannot enter through the
- * seam: bws_custom_image_core() calls it with NO post id at all whenever the block
- * stands in a loop item (its $read_may_serve branch), a shape the seam's post arm does
- * not serve — its own guard comment owns why. Routing the getter through the seam
- * would blank every repeater-row image read. Both callers therefore share this: one
- * owner for the read, not two copies.
+ * TWO CALLERS: the L2 seam's post arm (bws_read_resolved_source_value()) and
+ * bws_get_meta_image_data(). One owner for the read, not two copies.
  *
  * @since 1.21.0
  * @param string    $key      Meta/ACF field key.
- * @param mixed     $instance Block instance (WP_Block) — bws_read_field context cache.
+ * @param mixed     $instance Passed through to bws_read_field().
  * @param int|false $post_id  Resolved post ID, or false.
- * @return mixed Field value with arrays preserved, '' on miss, null when no context resolved.
+ * @return mixed Field value with arrays preserved, '' on miss, null when there is no id.
  */
 if ( ! function_exists( 'bws_read_field_preserving_arrays' ) ) {
 function bws_read_field_preserving_arrays( string $key, $instance, $post_id ) {
@@ -879,8 +744,7 @@ function bws_read_term_field( string $key, int $term_id, bool $single_only = tru
  * and every hop; bws_is_source_usable() owns the criterion), so a caller hands this
  * function a source that came out of the traversal engine. Two sources do not, and
  * neither needs it: an ambient term (existence is a term's whole gate), and an entity-less
- * post, which is answered '' here and read by bws_read_field() instead, behind
- * bws_loop_item_gated_post_id().
+ * post, which reads nothing.
  *
  * A key GenerateBlocks disallows reads '' on the site arm and on every entity arm. A
  * `meta_row` carries the row it was already read from, so its key is not checked here.
@@ -891,7 +755,7 @@ function bws_read_term_field( string $key, int $term_id, bool $single_only = tru
  * @since 1.21.0
  * @param array  $source   One resolved source ({kind,id}|{kind:site}|{kind:meta_row,row}).
  * @param string $key      Field key.
- * @param object $instance GB instance (bws_read_field context cache).
+ * @param object $instance GB instance.
  * @return mixed Raw value, '' on miss.
  */
 if ( ! function_exists( 'bws_read_resolved_source_value' ) ) {
@@ -922,13 +786,8 @@ function bws_read_resolved_source_value( array $source, string $key, $instance )
 			return bws_meta_handler_read( $user_id, $key, true, 'get_user_meta' );
 
 		case 'post':
-			// Explicit id → explicit-wins → bypasses bws_read_field's own loop/term
-			// inference. Factory already resolved the row.
 			// GUARD id 0: a {kind:post,id:0} means the factory found NO current post.
-			// bws_read_field treats a passed 0 as NOT explicit (guard requires >0), so
-			// it would re-run its own loop/term inference and could read a context the
-			// factory rejected (the two layers fight). Reading a field off post 0 is
-			// meaningless → return '' directly.
+			// Reading a field off post 0 is meaningless → return '' directly.
 			$post_source_id = (int) ( $source['id'] ?? 0 );
 			if ( $post_source_id <= 0 ) {
 				return '';

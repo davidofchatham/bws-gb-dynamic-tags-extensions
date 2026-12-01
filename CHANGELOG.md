@@ -34,6 +34,7 @@ All notable changes to this project are documented in this file. The format is b
 ### Removed
 
 - **The Keep / Suppress / Disable setting for deprecated tags is gone.** It saved a choice that nothing read, so it never changed what a deprecated tag did. The Deprecated Tags section now lists the tags with and without a migration path and points to the Migration Tool, and a fresh install no longer stores the setting. Nothing changes for your content.
+- **For plugin developers: `bws_loop_item_is_post_or_row()` is removed.** No tag needs to ask it any more, because a field read with no post ID now reads nothing inside a query loop too. `bws_read_field()` called with no post ID returns `null` inside a loop, where it used to read the loop's post.
 
 ### Fixed
 
@@ -49,7 +50,7 @@ All notable changes to this project are documented in this file. The format is b
 - **Keyboard focus stays in the tag dialog when you add or remove a slot or a source step.** Pressing Add or Remove with the keyboard on a `{{join}}` field, a `{{table}}` column, a `try_` attempt, or a source step removed the button you were on, and focus fell to the page behind the dialog, so the next Tab started from the top of the editor. After Add, focus now moves into the new slot or step. After Remove, it moves to the slot or step that took the removed one's place, or to the one before it when the last was removed. ([#166](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/166))
 - **Dates inside a GB Pro repeater query loop read and print in their field's return format.** A date sub-field read inside a loop over a post's or the options page's repeater was parsed without its format, so a day-first value such as `05/03/2031` printed as May 3, 2031, and every row date printed in the default date format. It now parses and prints in the field's own format, as a `src:rows` source already did, including in a loop that reads another post's repeater, one with an offset, and one nested inside a term or post loop.
 - **`{{text use:fixed}}` prints inside a GB Pro repeater query loop.** It printed nothing on every row.
-- **A source that steps out of a repeater loop row and finds nothing prints the fallback.** `{{content}}` or `{{image}}` reading a related post's field from a row with no related post, such as `src:refs,lead_ref`, printed the row's own field of that name instead.
+- **A source that finds nothing inside a query loop prints the fallback, not the loop item's own field.** `{{content}}` or `{{image}}` reading a field through a related post the item does not have, such as `{{content src:refs,lead_ref|use:key|key:main_line}}`, printed the item's own field of that name (`main_line`, or the image) and skipped the fallback. This happened in a post query loop, where `try_content` and `try_image` did it too, and in a GB Pro repeater loop, where it was the row's own field. They now print the fallback, or nothing. ([#175](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/175))
 
 ## [1.25.0] — 2026-11-16
 

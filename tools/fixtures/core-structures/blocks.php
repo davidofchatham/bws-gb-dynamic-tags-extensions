@@ -880,18 +880,14 @@ function bws_fixture_page_content_matrix_post_meta() {
 		bws_fixture_gb_row( 'F11a.10 CONTROL for F11a.8/.9 on this seam (-> the page number, tel:-wrapped)', '{{phone key:main_line}}' ),
 	) );
 
-	// F11c - IN A QUERY LOOP, and it is the ONLY place the root-door guard is observable.
-	//
-	// Found by mutation: removing the text arm's guard leaves every F11a row green. Off
-	// loop the singular cores return before reading anything (! $post_id && ! $read_may_serve),
-	// so the arm guard and the core's guard produce the same empty output. The guard earns
-	// its place only where the core would have gone on to read something - a loop item the
-	// read can be served from (bws_loop_item_is_post() is that question). F11a still
-	// pins the unknown-STEP door, which IS observable off loop; the two doors simply need
-	// different rows.
+	// F11c - the root door IN A QUERY LOOP. F11c.2/.3 catch the source factory resolving an
+	// unregistered or inert `src` token to the loop item (they print the item's own number).
+	// They do not catch the text arm's guard: the cores read nothing on a falsy id inside a
+	// loop too, so they render empty with or without it (fold-test-matrix.md §F11c, both
+	// measured). F11a pins the unknown-STEP door, which IS observable.
 	//
 	// Loop over `staff`, so each item's ambient entity carries values of its own.
-	$sections[] = bws_fixture_gb_section( 'Fold F11c - the root door in a QUERY LOOP (where the arm guard is observable at all)', array(
+	$sections[] = bws_fixture_gb_section( 'Fold F11c - the root door in a QUERY LOOP', array(
 		bws_fixture_gb_query_loop(
 			array( 'post_type' => 'staff', 'posts_per_page' => 2, 'orderby' => 'title', 'order' => 'ASC' ),
 			'F11c.1 CONTROL - a bare tag in a loop reads the loop ITEM, and must go on doing so (-> each item\'s own number): {{text use:key|key:main_line}}',
@@ -903,7 +899,7 @@ function bws_fixture_page_content_matrix_post_meta() {
 		bws_fixture_gb_query_loop_blocks(
 			array( 'post_type' => 'staff', 'posts_per_page' => 2, 'orderby' => 'title', 'order' => 'ASC' ),
 			bws_fixture_gb_empty_row(
-				'F11c.2 THE ROW THAT FAILS IF THE ARM GUARD GOES - unregistered token inside a query loop (-> EMPTY; was this item\'s own number)',
+				'F11c.2 unregistered token inside a query loop (-> EMPTY, never this item\'s own number)',
 				'{{text src:currnet|use:key|key:main_line}}'
 			),
 			'f11c2-loop-unregistered'
@@ -911,7 +907,7 @@ function bws_fixture_page_content_matrix_post_meta() {
 		bws_fixture_gb_query_loop_blocks(
 			array( 'post_type' => 'staff', 'posts_per_page' => 2, 'orderby' => 'title', 'order' => 'ASC' ),
 			bws_fixture_gb_empty_row(
-				'F11c.3 registered-but-inert token, same door, same exposure (-> EMPTY)',
+				'F11c.3 registered-but-inert token, same door (-> EMPTY)',
 				'{{text src:related_post|use:key|key:main_line}}'
 			),
 			'f11c3-loop-inert'
@@ -2010,6 +2006,33 @@ function bws_fixture_page_content_matrix_loops() {
 			array( 'post_type' => 'staff', 'posts_per_page' => 2, 'orderby' => 'title', 'order' => 'ASC' ),
 			'QL6.1 (expect September 20, 2030 6:00 PM on BOTH items - the options page, never the looped staff post): {{datetime_single src:site|key:org_party_datetime}}',
 			'ql6-1-site-datetime-in-post-loop'
+		),
+	) );
+
+	// QL7 — a chain that reaches NOTHING inside a post loop prints its fallback, never the
+	// looped post's own field. Tom reports to Jane and Jane reports to no one, so
+	// `refs,reports_to` is empty on Jane and Jane's own number on Tom: a leak prints Jane's
+	// number on HER row too. Tom carries the only staff feature_image, and the second-degree
+	// chain is empty on both items, so a leaked image is Tom's own photo on his row.
+	$ql7_mgr = 'src:refs,reports_to|use:key|key:main_line';
+	$ql7_img = 'src:refs,reports_to;refs,reports_to|use:key|key:feature_image|as:url';
+	$sections[] = bws_fixture_gb_section( 'Loops QL7 - a source chain that reaches nothing inside a POST query loop', array(
+		bws_fixture_gb_query_loop_blocks(
+			array(
+				'post_type'      => array( 'staff' ),
+				'post_name__in'  => array( 'jane-partner', 'tom-associate' ),
+				'posts_per_page' => 2,
+				'orderby'        => 'title',
+				'order'          => 'ASC',
+			),
+			bws_fixture_gb_row( 'QL7.1 CONTROL - the loop item (-> Jane Partner, then Tom Associate)', '{{title}}' )
+				. "\n\n" . bws_fixture_gb_empty_row( 'QL7.2 the manager\'s number (-> EMPTY under Jane, who reports to no one; (555) 200-3000 under Tom. Jane\'s own (555) 200-3000 under Jane is the leak)', '{{content ' . $ql7_mgr . '}}' )
+				. "\n\n" . bws_fixture_gb_row( 'QL7.3 the same with a fallback (-> (no manager) under Jane; (555) 200-3000 under Tom)', '{{content ' . $ql7_mgr . '|fallback:(no manager)}}' )
+				. "\n\n" . bws_fixture_gb_empty_row( 'QL7.4 the manager\'s manager\'s photo URL (-> EMPTY on both; Tom\'s own photo under Tom is the leak)', '{{image ' . $ql7_img . '}}' )
+				. "\n\n" . bws_fixture_gb_empty_row( 'QL7.5 try_content, the same read as QL7.2 (-> EMPTY under Jane; (555) 200-3000 under Tom)', '{{try_content ' . $ql7_mgr . '}}' )
+				. "\n\n" . bws_fixture_gb_empty_row( 'QL7.6 try_image, the same read as QL7.4 (-> EMPTY on both)', '{{try_image ' . $ql7_img . '}}' )
+				. "\n\n" . bws_fixture_gb_empty_row( 'QL7.7 CONTROL - the text tag, which never leaked (-> EMPTY under Jane; (555) 200-3000 under Tom)', '{{text ' . $ql7_mgr . '}}' ),
+			'ql7-empty-chain-in-post-loop'
 		),
 	) );
 	return implode( "\n\n", $sections );
