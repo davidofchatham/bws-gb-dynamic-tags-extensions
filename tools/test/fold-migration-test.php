@@ -1054,11 +1054,16 @@ preg_match( '/const BWS_MODIFIER_SKIP_REASONS = array\((.*?)\);/s', $dep_src, $c
 preg_match_all( "/'([a-z_]+)'/", $const_m[1] ?? '', $listed_m );
 $listed = $listed_m[1] ?? array();
 
-// Every `return '…';` in the two bodies that name one — the modifier rules, and the tag-string reader
-// that also names the old datetime tags' end-only range — which is every value a caller can meet.
+// Every reason in the three bodies that name one — the modifier rules, the tag-string reader
+// that also names the old datetime tags' end-only range, and the image fallback's — which is
+// every value a caller can meet.
 preg_match( '/function bws_modifier_skip_reason\(.*?\n\}/s', $dep_src, $fn_m );
 preg_match( '/function bws_modifier_skip_reason_for_tag\(.*?\n\}/s', $dep_src, $fn_tag_m );
+preg_match( '/function bws_image_fallback_skip_reason\(.*?\n\}/s', $dep_src, $fn_img_m );
 preg_match_all( "/return '([a-z_]+)';/", ( $fn_m[0] ?? '' ) . ( $fn_tag_m[0] ?? '' ), $returned_m );
+// The image fallback's reason is a ternary arm, not a `return '…';` line.
+preg_match_all( "/\? '' : '([a-z_]+)'/", $fn_img_m[0] ?? '', $returned_img_m );
+$returned_m[1] = array_merge( $returned_m[1] ?? array(), $returned_img_m[1] ?? array() );
 $returned = array_values( array_filter( $returned_m[1] ?? array() ) );
 
 check(

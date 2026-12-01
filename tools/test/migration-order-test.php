@@ -116,11 +116,15 @@ function entry_role( array $e ): string {
 			'bws_migrate_related_post_src'      => 'related_src',
 			'bws_migrate_image_as_size_fold'    => 'size_fold',
 			'bws_migrate_image_as_bare_url'     => 'bare_url',
+			'bws_migrate_image_fallback_to_media' => 'fallback_media',
 			'bws_migrate_base_src_chain'        => 'base_chain',
 			'bws_migrate_join_format_escape'    => 'join_escape',
 			'bws_migrate_src_chain_slots'       => 'slot_fold',
 		);
 		return $by_callback[ $cb ] ?? '';
+	}
+	if ( in_array( 'fallback_url', $e['match_any_options'] ?? array(), true ) ) {
+		return 'fallback_rename';
 	}
 	if ( in_array( 'src_1', $e['match_any_options'] ?? array(), true ) ) {
 		return 'slot_rename';
@@ -186,7 +190,7 @@ foreach ( $by_tag as $entries ) {
 		$present[ entry_role( $e ) ] = true;
 	}
 }
-foreach ( array( 'slot_rename', 'rel_to_ref', 'related_src', 'size_fold', 'bare_url', 'base_chain', 'join_escape', 'slot_fold' ) as $role ) {
+foreach ( array( 'slot_rename', 'rel_to_ref', 'related_src', 'size_fold', 'bare_url', 'fallback_rename', 'fallback_media', 'base_chain', 'join_escape', 'slot_fold' ) as $role ) {
 	assert_eq( "role found: {$role}", true, isset( $present[ $role ] ) );
 }
 
@@ -196,6 +200,7 @@ echo "\nO2 — the order each registration-block comment states\n";
 // [ A, B, tags that MUST be among those checked, a phrase from the comment it pins ]
 $pairs = array(
 	array( 'size_fold', 'bare_url', array( 'image', 'term_image', 'try_image' ), 'REGISTERED AFTER THE FOLD' ),
+	array( 'fallback_rename', 'fallback_media', array( 'image', 'try_image' ), 'REGISTERED AFTER the `fallback_url`' ),
 	array( 'slot_rename', 'related_src', array( 'try_text', 'try_image' ), 'AFTER the try_ slot-key renames' ),
 	array( 'related_src', 'slot_fold', array( 'try_text', 'try_image' ), 'BEFORE the fold entry (which consumes flat `N-src`' ),
 	array( 'rel_to_ref', 'slot_fold', array( 'try_text', 'try_image' ), 'BEFORE the fold entry: `rel` is NOT in BWS_FOLD_FLAT_AXES' ),
