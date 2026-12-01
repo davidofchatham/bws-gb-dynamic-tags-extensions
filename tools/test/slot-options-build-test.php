@@ -1214,7 +1214,7 @@ assert_same( 'readsOption is the base tag\'s own read control definition', bws_g
 assert_same( 'readsOption carries the slot-only "same" row label', true, is_string( $reads_opt['sameLabel'] ?? null ) && '' !== $reads_opt['sameLabel'] );
 assert_same( 'readsOption is absent on every other config', false, array_key_exists( 'readsOption', bws_build_fold_slot_options( $reads_args )['A']['fold'] ) );
 
-// ── Per-FAMILY offering: the media root (FW-197, ticket 02) ───────────────────────────
+// ── Per-FAMILY offering: the media root (FW-197) ───────────────────────────
 //
 // A source declares which tag families offer it; the default is ALL, so every root above is
 // unchanged. `media` declares `image` only: offered on {{image}} and a try_image slot,

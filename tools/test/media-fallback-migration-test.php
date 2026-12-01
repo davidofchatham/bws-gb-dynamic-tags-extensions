@@ -1,6 +1,6 @@
 <?php
 /**
- * Standalone harness for the image `fallback` → `media,<ID>` migration (FW-197, ticket 06).
+ * Standalone harness for the image `fallback` → `media,<ID>` migration (FW-197).
  *
  * Loads the REAL files and the REAL registration pass. Owns what the entry DOES:
  *

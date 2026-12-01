@@ -329,7 +329,7 @@ check(
 );
 
 // ===========================================================================
-echo "\n§C4 the image fallback → media,<ID> (FW-197, ticket 06)\n";
+echo "\n§C4 the image fallback → media,<ID> (FW-197)\n";
 // ===========================================================================
 // One resolvable URL in the stub media library; every other URL names no attachment.
 $live = 'https://site.test/wp-content/uploads/hero.jpg';

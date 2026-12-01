@@ -323,7 +323,7 @@ if ( $dt_page instanceof WP_Post ) {
 }
 
 // ---------------------------------------------------------------------------
-// 4c. IMAGE FALLBACK → media (FW-197, ticket 06) — `{{image}}` stored with its `fallback` as a bare
+// 4c. IMAGE FALLBACK → media (FW-197) — `{{image}}` stored with its `fallback` as a bare
 // attachment id (1.7.3 on) or as a URL (before that). Three throwaway posts, one shape each, created
 // here and deleted below rather than seeded: no page carries these shapes, and a blueprint page
 // would enter the page-snapshot set. Expected: the bare id and the URL that names an attachment
