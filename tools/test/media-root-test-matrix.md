@@ -28,11 +28,11 @@ The attachments are the pinned ids `manifest.php` seeds: `fixture-photo` 900003 
 | MR2.2 | `{{image src:media,900007\|as:url}}` | the `fixture-photo-alice.png` URL |
 | MR2.3 | `{{image src:media,900007\|as:alt}}` | `Alice photo alt text` |
 | MR2.4 | `{{image src:media,900008\|as:id\|fallback:900005}}` | `900005`: no thumbnail, so the fallback |
-| MR2.5 | `{{image src:media,900006\|as:id\|fallback:900005}}` | **measure** (spec decision 5): the PDF carries no `_thumbnail_id`, so `900005` by construction |
-| MR2.6 | `{{image src:media,900006\|as:url\|fallback:900005}}` | **measure**: the `fixture-photo-bob.png` URL by construction |
-| MR2.7 | `{{image src:media,900006\|as:alt\|fallback:900005}}` | **measure**: `Bob photo alt text` by construction |
+| MR2.5 | `{{image src:media,900006\|as:id\|fallback:900005}}` | `900005` (measured, spec decision 5): the PDF carries no `_thumbnail_id`, so the fallback shows |
+| MR2.6 | `{{image src:media,900006\|as:url\|fallback:900005}}` | the `fixture-photo-bob.png` URL (measured) |
+| MR2.7 | `{{image src:media,900006\|as:alt\|fallback:900005}}` | `Bob photo alt text` (measured) |
 
-**Measured result** (record here, and in [tag-reference §`image`](../../docs/tag-reference.md#image), at the first run): _not yet measured_. A PDF's generated page previews live in attachment metadata, not `_thumbnail_id`; the fixture file is a stub, so no preview exists either way.
+**Measured result** (testbed, 2026-12-01, build `409df11`; also recorded in [tag-reference §`image`](../../docs/tag-reference.md#image)): every row above printed its expected value, on the page and through `render-tag`. The PDF (`fixture-brochure`, 900006) renders nothing of its own: with no stated fallback `as:id` and `as:url` print empty and `as:alt` prints the single-space alt pad, and with `fallback:900005` every mode reads the fallback (`as:id` 900005, `as:url` the Bob URL, `as:alt` and `as:caption` Bob's). Audio with a thumbnail (900007) reads the thumbnail; audio without one (900008) reads the fallback, or prints empty with none. A PDF's generated page previews live in attachment metadata, not `_thumbnail_id`, and the fixture file is a stub with none, so a real PDF with generated previews was NOT measured. One aside, `as:title` on a media root that misses reads the fallback attachment through the fallback reader, which has no title mode, so it prints the fallback's URL (the known `as:title` drift, FW-197 build notes), not the title.
 
 ## MR3 — what resolves nothing states the fallback (`900005`)
 
@@ -54,7 +54,24 @@ The attachments are the pinned ids `manifest.php` seeds: `fixture-photo` 900003 
 | MR4.3 | `{{text src:media,900003;parent\|use:title}}` | **EMPTY**: the no-steps rule holds on every tag |
 | MR4.4 | `{{permalink src:media,900003}}` | the attachment page, ending `/fixture-photo/` |
 
-Not covered here: the editor (the root is not offered yet), `try_image` slots, and the fallback's own shape (`fallback:media,<ID>`), which have their own tickets and rows.
+All rows were measured against the build that carries the root; the previous build (`a0568df`) has no `media` source, so its `src:media,<ID>` is an unknown source and was not measured (reasoned from the code only).
+
+## MR5 — `try_image` slots read the item at every position
+
+A slot rooted at `media` reads the media item whatever `use` it states, carries or borrows (`use(same)`); the per-slot key gate does not skip it. The pure half is `try-slot-loop-test.php` §L10, `slot-fold-test.php` §P23 and `media-root-test.php` §4. `fold-test-matrix.md` §F26 points here.
+
+| Row | Tag | Expected |
+|---|---|---|
+| MR5.1 | `{{try_image A:src(media,900003)\|as:id}}` | `900003` |
+| MR5.2 | `{{try_image A:src(media,999999)\|B:src(media,900004)\|as:id}}` | `900004` |
+| MR5.3 | `{{try_image A:src(media,999999)\|B:src(media,900004);use(same)\|as:id}}` | `900004` |
+| MR5.4 | `{{try_image A:src(media,999999)\|B:src(media,900004);use(key)\|as:id}}` | `900004`: no key, and the slot is not skipped |
+| MR5.5 | `{{try_image A:src(media,999999)\|B:src(media,900004);use(featured)\|as:id}}` | `900004` |
+| MR5.6 | `{{try_image A:key(no_such_field)\|B:src(media,999999)\|C:src(media,900004)\|as:id}}` | `900004`: the key slot A carried is not consulted |
+| MR5.7 | `{{try_image A:src(media,900003)\|B:src(media,900004)\|as:id}}` | `900003`: first usable wins |
+| MR5.8 | `{{try_image A:src(media,999999)\|B:src(media,999998)\|as:id\|fallback:900005}}` | `900005`, the stated fallback |
+
+Not covered here: the fallback's own shape (`fallback:media,<ID>`), which has its own ticket and rows. The editor is MRE below.
 
 ## MRE — the editor offering (EDITOR rows: no harness renders a control)
 

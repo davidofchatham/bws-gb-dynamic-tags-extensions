@@ -1134,6 +1134,10 @@ Visible rows carry the same ids as this table. A term ARCHIVE as the ambient con
 
 **Verified live** (`render-tag` and an anonymous front-end fetch, 2026-10-23, blueprint v32): every row above reads its Expected value. **Not measured here:** `{{table}}` columns, the editor's step row and Limit suppression, and `try_`/`join` slots off a term-archive root.
 
+## §F26 — a media-rooted `try_image` slot (FW-197, ticket 04)
+
+A slot rooted at `media,<ID>` reads the item at every slot position and never consults its `use`/`key`, stated, carried or borrowed with `use(same)`; the per-slot key gate does not skip it, and the slots around it carry over as before. The rows are [`media-root-test-matrix.md`](media-root-test-matrix.md) MR5.1 to MR5.8, visible on `/matrix-media-root/`; the pure pins are `try-slot-loop-test.php` §L10 and `slot-fold-test.php` §P23.
+
 ## Fail triage
 
 1. **A §F1/§F2/§F8 pair diverges** → the fold seam or the compiler. Run `slot-fold-test.php` +
