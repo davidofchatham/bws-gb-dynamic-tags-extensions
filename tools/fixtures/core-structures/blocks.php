@@ -2236,6 +2236,16 @@ function bws_fixture_page_content_matrix_media_root() {
 		bws_fixture_gb_row( 'MR2.5 the PDF, as:id: measured, recorded in the matrix (-> 900005 when the PDF has no thumbnail of its own)', '{{image src:media,900006|as:id|fallback:900005}}' ),
 		bws_fixture_gb_row( 'MR2.6 the PDF, as:url: measured, recorded in the matrix (-> the bob photo URL when it has none)', '{{image src:media,900006|as:url|fallback:900005}}' ),
 		bws_fixture_gb_row( 'MR2.7 the PDF, as:alt: measured, recorded in the matrix (-> Bob photo alt text when it has none)', '{{image src:media,900006|as:alt|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR2.8 audio WITH a thumbnail, as:title (-> Alice Photo, the thumbnail title)', '{{image src:media,900007|as:title}}' ),
+		bws_fixture_gb_row( 'MR2.9 audio with a thumbnail, as:caption (-> Alice photo caption)', '{{image src:media,900007|as:caption}}' ),
+		bws_fixture_gb_empty_row( 'MR2.10a the PDF, as:title, no fallback stated (-> EMPTY)', '{{image src:media,900006|as:title}}' ),
+		bws_fixture_gb_empty_row( 'MR2.10b the PDF, as:caption, no fallback stated (-> EMPTY)', '{{image src:media,900006|as:caption}}' ),
+		bws_fixture_gb_row( 'MR2.11 the PDF, as:caption with the fallback (-> Bob photo caption, the fallback caption)', '{{image src:media,900006|as:caption|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR2.12 the PDF, as:title with the fallback (-> the bob photo URL, NOT a title: the fallback reader has no title mode, the known as:title drift, #179)', '{{image src:media,900006|as:title|fallback:900005}}' ),
+		bws_fixture_gb_empty_row( 'MR2.13a audio WITHOUT a thumbnail, as:title, no fallback stated (-> EMPTY)', '{{image src:media,900008|as:title}}' ),
+		bws_fixture_gb_empty_row( 'MR2.13b audio without a thumbnail, as:caption, no fallback stated (-> EMPTY)', '{{image src:media,900008|as:caption}}' ),
+		bws_fixture_gb_row( 'MR2.13c audio without a thumbnail, as:caption with the fallback (-> Bob photo caption)', '{{image src:media,900008|as:caption|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR2.13d audio without a thumbnail, as:title with the fallback (-> the bob photo URL, the same fallback-reader drift as MR2.12)', '{{image src:media,900008|as:title|fallback:900005}}' ),
 	) );
 
 	$sections[] = bws_fixture_gb_section( 'Media root MR3 - what resolves nothing states the fallback (900005)', array(
