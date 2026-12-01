@@ -783,16 +783,6 @@ Progress: Merged 2026-11-23 as PR #168 (tickets 01 to 06 done, the release-gate 
 
 Blocked by: —  •  Interacts with: FW-81 (closed; built the tag-level form this replaces and the Migration Tool rewrite this retargets; the mount rewrite stays tag-level on the old `try_` tags), FW-24 (a datetime read in `{{join}}` / `{{table}}` slots stays there), FW-192 (the old `try_` datetime tags whose rewrite target this changes)
 
-#### FW-197 — A specific image as the primary source: the `media,<ID>` root
-
-A `media,<ID>` chain root lets `{{image}}` and `try_image` read one chosen attachment as the primary image, where today only the fallback can name one. The fallback takes the same `media,<ID>` shape in place of a bare attachment id.
-
-Detail home: `.scratch/media-root/spec.md` (grilling 2026-12-01)
-
-Progress: Design settled 2026-12-01; not started.
-
-Blocked by: —  •  Interacts with: FW-39 (closed; the root-argument seam this reuses), FW-80 (a second image read that is not `featured`), FW-198 (attachment meta, left out of this read)
-
 #### FW-198 — Attachment custom meta on the image tags
 
 `{{image}}` and `try_image` cannot read a custom meta field stored on an attachment: their `use`/`key` group finds which image to read, and under a `media,<ID>` root (FW-197) it is hidden. Reaching attachment meta there needs a rethink of what `use` and `as` mean on the image tags.
@@ -801,7 +791,7 @@ Detail home: this row; the FW-197 grilling (2026-12-01) that split it out
 
 Progress: Not started. `{{text src:media,<ID>|key:…}}` already reads attachment meta when written by hand, so the gap is the image tags only.
 
-Blocked by: decision:what `use`/`as` mean on the image tags  •  Interacts with: FW-197, FW-80
+Blocked by: decision:what `use`/`as` mean on the image tags  •  Interacts with: FW-197 (closed), FW-80
 
 ### Testing & infrastructure
 
@@ -1237,7 +1227,7 @@ Progress: Not definite (user, 2026-08-18) — filed to give it a tracked home, n
 
 Open: Whether a `try_` slot ≥2 forces its analog with an explicit token; the value `featured`/`logo`/`avatar` render under (a relabelled `featured` entry vs a neutral `default`). FW-197 adds a second image read that is not `featured`: under a `media,<ID>` root the image tags read the attachment itself and take no `use` at all. The site logo's explicit `use:featured` is untouched by FW-197.
 
-Blocked by: decision:whether analogs unify at all  •  Interacts with: FW-20, FW-13, FW-57 (closed), FW-34, FW-81 (closed), FW-143, FW-197
+Blocked by: decision:whether analogs unify at all  •  Interacts with: FW-20, FW-13, FW-57 (closed), FW-34, FW-81 (closed), FW-143, FW-197 (closed)
 
 #### FW-134 — Pie Calendar event meta is invisible to the field picker
 
@@ -1440,6 +1430,7 @@ Append-only ledger of closed, shipped, or cut work — both `FW-N` items deleted
 | FW-191 | Whether a stated fallback is link-wrapped depended on which code path emitted it | Shipped **[UNRELEASED]**. One rule for every tag that takes `linkTo`: the stated fallback links to the entity the tag read when its reads reduce to exactly one linkable entity, and prints plain for none, repeater rows, or two or more. `try_` tags reduce over every attempt's reads together, so attempts on different sources print plain. `{{join}}`'s tag-level fallback stays plain, including under any future per-slot linking (FW-120). No toggle | CHANGELOG `[Unreleased]`; `bws_sole_link_identity()` PHPDoc (owns the rule); CONTEXT.md [I12]; `tools/test/traversal-pipeline-test.php` §FW-85; `tools/test/try-slot-loop-test.php` §L9; `tools/test/text-test-matrix.md` §T11 (T11.6 to T11.11); build record: `docs/design-history/fallback-link-wrap-fw191.md` |
 | FW-195 | Where a date-only value is anchored: noon, midnight, or a carried date-only flag | Shipped **[UNRELEASED]** ([PR #173](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/pull/173)). A date-only value anchors at its day's first instant in site time, not noon, and the per-side `has_time` flag keeps that anchor off the page: `bws_datetime_side_shows_time()` is the one rule both displays read, so a range pairing a date-only side with a timed one no longer prints `12:00 PM` for the date-only side. Interacts with FW-27, FW-35 and FW-194 (which narrowed the value-shape fallback this item kept to a row with no enclosing-loop entry) | CHANGELOG Unreleased; `bws_datetime_side_shows_time()` + `bws_parse_combined_date_time()` PHPDoc; `datetime-test-matrix.md` §D14; build record `docs/design-history/fw195-date-only-anchor.md` |
 | FW-194 | A query-loop repeater row is a source the per-source reader cannot serve | Shipped **[UNRELEASED]** ([PR #174](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/pull/174)). While GB Pro renders a `post_meta` or `option` repeater loop, the plugin records the loop's repeater, parent and offset (`includes/helpers/enclosing-loops.php`, on `generateblocks_looper_render_loop_items` at 9 and 11), and a bare tag in a row reads a `meta_row` source carrying the provenance a `rows` chain row carries, through each family's row arm (`bws_base_reads_rows()`). A loop-row date parses and prints in its field's return format. Removed: `bws_read_field()`'s repeater-row branch, datetime's value-read exception (FW-3 D5), and `bws_resolve_acf_object_id()`; `bws_loop_item_is_post_or_row()` became `bws_loop_item_is_post()`. FW-195's value-shape date-only guess remains only for a row with no enclosing-loop entry. The `src:rows` content fallback question it surfaced is FW-196; build record [`design-history/fw194-loop-row-source.md`](design-history/fw194-loop-row-source.md) |
+| FW-197 | A specific image as the primary source: the `media,<ID>` root | Shipped **[UNRELEASED]**. `media,<ID>` is a declaring chain root on the root-argument seam FW-39 built (`Sources\Media`): it resolves a post-kind item, refuses a non-attachment id, a bare `media` and any step after it on every tag, and the image tags read the item itself (an image attachment renders itself, a non-image one its own thumbnail, else the fallback; `use` and `key` are ignored). The source contract gained an offering-families method, so the editor offers Media Item on `{{image}}` and `try_image` only, picks the item through `bws-media-picker`, hides the `use`/`key` group under it and strips the stored pair on a switch. The image fallback takes `media,<ID>` too; a bare id and a URL keep rendering forever and the Migration Tool rewrites them (an unresolvable URL is reported as skipped). Found on the way: a media-rooted `try_image` slot was skipped by the per-slot key gate. Left open: `as:title` falls to the URL (#179), a slot reading `src(same)` over a media root still draws its Field group (a known edge), and attachment meta on the image tags is FW-198 | CHANGELOG Unreleased; `docs/design-history/media-root.md`; `Sources\Media` PHPDoc; `media-root-test.php`, `media-fallback-test.php`, `media-fallback-migration-test.php`; `tools/test/media-root-test-matrix.md` |
 | #21 | Editor preview: resolve-then-label | Closed 2026-05-19 (commit 9f4fa96), shipped v1.6.2 | Resolve-then-label on all base/modifier/try/datetime callbacks; CHANGELOG v1.6.2 |
 | #26 | Derive try_ slot option DEFS from base builders | Closed 2026-06-26 | `bws_build_slot_traversal_options`; option-DEFINITION derivation only, never the resolve loop |
 | C1 (#2) | Consolidate field extraction logic | Closed 2026-05-01, shipped v1.6.0 | `bws_read_field()`/`bws_read_term_field()` in `content-helpers.php`; CHANGELOG v1.6.0 |
