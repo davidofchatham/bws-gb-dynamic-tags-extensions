@@ -1221,6 +1221,82 @@ if ( $p4_ready ) {
 	$check( 'P4 gate: another Author-role user reads NOTHING in a REST request', '' === $p4_as_oth, 'out=' . var_export( $p4_as_oth, true ) );
 }
 
+// ---------------------------------------------------------------------------
+// SELF-EXCERPT RE-ENTRY (#180) — opening an Element that holds `{{content use:excerpt}}`.
+// ---------------------------------------------------------------------------
+// A REST edit read computes `content.rendered`, and an excerpt read on a post with NO manual
+// excerpt makes WordPress generate one by rendering that post's own blocks (wp_trim_excerpt ->
+// excerpt_remove_blocks -> render_block), which holds the same tag, which reads the excerpt
+// again. Nothing on that path touches ContentProcessor's stack, so before the guard it ran
+// until PHP died and the editor showed the critical-error page.
+//
+// WHAT IS COUNTED, NOT MEMORY. Measured: the loop costs about 0.15 MB per level on top of a CLI
+// baseline already near 235 MB, so a memory limit is a poor instrument here (it also died at
+// 768M). `get_the_excerpt` entries at priority 1 run BEFORE wp_trim_excerpt, so each level of
+// the loop is exactly one count; the counter throws past 25 so a regression FAILS by name
+// instead of exhausting memory and taking the whole run with it.
+//
+// Element 'bws-fixture-context-header' carries C-C2.7 (`use:excerpt|fallback`) and has no
+// manual excerpt, which is the whole trigger.
+if ( ! post_type_exists( 'gp_elements' ) ) {
+	echo "\n[SKIP] self-excerpt re-entry — gp_elements not registered (GP Premium inactive)\n";
+} else {
+	$ex_element = get_page_by_path( 'bws-fixture-context-header', OBJECT, 'gp_elements' );
+	$check( 'the context-header Element exists to read', $ex_element instanceof WP_Post );
+
+	if ( $ex_element instanceof WP_Post ) {
+		$ex_calls = 0;
+		$ex_count = static function ( $excerpt ) use ( &$ex_calls ) {
+			if ( ++$ex_calls > 25 ) {
+				throw new RuntimeException( 'get_the_excerpt re-entered more than 25 times' );
+			}
+			return $excerpt;
+		};
+		$ex_prev_user = get_current_user_id();
+		$ex_admins    = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) );
+		wp_set_current_user( (int) ( $ex_admins[0] ?? 0 ) );
+
+		add_filter( 'get_the_excerpt', $ex_count, 1 );
+		$ex_status = 0;
+		$ex_thrown = '';
+		try {
+			$ex_request = new WP_REST_Request( 'GET', '/wp/v2/gp_elements/' . $ex_element->ID );
+			$ex_request->set_param( 'context', 'edit' );
+			$ex_status = rest_do_request( $ex_request )->get_status();
+		} catch ( Throwable $ex_e ) {
+			$ex_thrown = $ex_e->getMessage();
+		}
+		remove_filter( 'get_the_excerpt', $ex_count, 1 );
+		wp_set_current_user( $ex_prev_user );
+
+		$check(
+			'a REST edit read of an Element holding {{content use:excerpt}} returns, without the excerpt read re-entering past the counter\'s limit',
+			'' === $ex_thrown && 200 === $ex_status,
+			'status=' . $ex_status . ' excerpt_reads=' . $ex_calls . ( '' !== $ex_thrown ? ' thrown=' . $ex_thrown : '' )
+		);
+
+		// A BLOCKED READ IS AN EMPTY READ, and prints nothing: no fallback either, which is
+		// not this guard's doing (content-test-matrix.md CT10 has the measurement). The refusal is forced by holding the AMBIENT post's
+		// own key on the stack, which is the state the nested read of a generated excerpt is in.
+		// The ambient post is read back with get_the_ID(), not assumed: the REST read above
+		// leaves the Element as the current post, so the page this file was run against is not it.
+		// The control reads the same tag under an unrelated key, so the empty answers below
+		// cannot be an excerpt that was empty anyway.
+		$ex_cp   = '\\BWS\\DynamicTags\\Content\\ContentProcessor';
+		$ex_read = static fn( $tag ) => $ex_cp::guard(
+			'excerpt:' . get_the_ID(),
+			static fn() => GenerateBlocks_Register_Dynamic_Tag::replace_tags( $tag, array(), $instance )
+		);
+		$ex_free = $ex_cp::guard(
+			'excerpt:0',
+			static fn() => GenerateBlocks_Register_Dynamic_Tag::replace_tags( '{{content use:excerpt|fallback:Blocked fallback}}', array(), $instance )
+		);
+		$ex_bare = $ex_read( '{{content use:excerpt}}' );
+		$check( 'control: the same excerpt read under an unrelated key prints an excerpt, not the fallback', '' !== trim( (string) $ex_free ) && false === strpos( (string) $ex_free, 'Blocked fallback' ), 'out=' . var_export( substr( (string) $ex_free, 0, 120 ), true ) );
+		$check( 'a refused bare {{content use:excerpt}} prints nothing', '' === trim( (string) $ex_bare ), 'out=' . var_export( substr( (string) $ex_bare, 0, 120 ), true ) );
+	}
+}
+
 /* ---------------------------------------------------------------------------
  * PAGE SNAPSHOTS + the dependency-version record.
  *

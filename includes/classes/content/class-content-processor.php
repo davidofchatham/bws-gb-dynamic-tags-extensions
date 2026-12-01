@@ -115,6 +115,42 @@ class ContentProcessor {
 	}
 
 	/**
+	 * Run $fn with $cache_key on the stack, or return $blocked when the guard refuses it.
+	 *
+	 * For work that can re-enter its own tag without passing through render(): an excerpt
+	 * read makes WordPress render the post's own blocks (wp_trim_excerpt ->
+	 * excerpt_remove_blocks -> render_block), and a `{{content use:excerpt}}` among them
+	 * reads the excerpt again. The key must name the WORK, not just the entity
+	 * (`excerpt:<id>`): a render of `post:<id>` and an excerpt read of the same post are
+	 * different work, and sharing a key would blank a manual excerpt read while that post's
+	 * content renders. Refusal is the can_process() rule, so the depth cap counts these
+	 * keys too.
+	 *
+	 * The pop sits in `finally`, so a throw cannot leave the key behind and refuse every
+	 * later read of that entity for the rest of the request.
+	 *
+	 * @since Unreleased
+	 *
+	 * @param string   $cache_key Stack-identifying key. See class docblock.
+	 * @param callable $fn        The guarded work.
+	 * @param mixed    $blocked   Returned, without running $fn, when the guard refuses.
+	 * @return mixed $fn's return value, or $blocked.
+	 */
+	public static function guard( string $cache_key, callable $fn, $blocked = '' ) {
+		if ( ! self::can_process( $cache_key ) ) {
+			\bws_content_debug( 'Recursion blocked for cache_key=' . $cache_key );
+			return $blocked;
+		}
+
+		self::start( $cache_key );
+		try {
+			return $fn();
+		} finally {
+			self::end( $cache_key );
+		}
+	}
+
+	/**
 	 * Whether memory_get_usage / memory_limit is below the configured threshold.
 	 *
 	 * Threshold filterable via bws_content_memory_threshold (default 0.80).

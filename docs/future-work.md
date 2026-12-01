@@ -793,6 +793,18 @@ Progress: Not started. `{{text src:media,<ID>|key:…}}` already reads attachmen
 
 Blocked by: decision:what `use`/`as` mean on the image tags  •  Interacts with: FW-197 (closed), FW-80
 
+#### FW-199 — A distinct editor preview state for a tag that reads its own generated excerpt
+
+When `{{content use:excerpt}}` (or a `try_content` excerpt slot) sits inside the post whose excerpt it reads, and that post has no manual excerpt, the read can never print a meaningful value: the excerpt would be built from the tag's own output. The editor shows the tag's ordinary empty or fallback state, which reads as a broken or unreachable source when the source is valid. It needs its own state in the editor tag configuration preview, beside the [inert-chain warning](editor-tag-previews.md#inert-chain-warning-a-source-that-cannot-resolve) and not folded into it.
+
+Detail home: this row; the #180 grilling (2026-12-01); the guard it builds on is `ContentProcessor::guard()` ([`post-content-processing-reference.md`](post-content-processing-reference.md#recursion-protection))
+
+Progress: The crash is fixed and the nested read counts as empty (#180). Decided in that grilling: the trigger is the READ-TIME condition, an excerpt read that targets the post being rendered where that post has no manual excerpt, not a static scan of the stored tag. A static check would flag posts with a manual excerpt, which read fine, and would miss a `src:ref` hop back to the same post.
+
+Open: The state's wording, and where the read-time fact reaches the preview builder, since the preview is built where resolution already ran (`bws_build_preview_label()`, owned by `docs/editor-tag-previews.md`).
+
+Blocked by: —  •  Interacts with: the inert-chain warning in `docs/editor-tag-previews.md`
+
 ### Testing & infrastructure
 
 #### FW-96 — Dependency replay over the harvest corpus

@@ -2202,6 +2202,24 @@ function bws_fixture_page_content_matrix_repeaters() {
 }
 
 /**
+ * Page content: matrix-self-excerpt (page-matrix-self-excerpt), content-test-matrix.md CT10.
+ *
+ * Every row reads THIS page's excerpt from inside this page's own content, and the page
+ * carries no manual excerpt, so WordPress builds the excerpt by rendering the page's blocks
+ * and each tag re-enters itself (#180). Before the guard this page's front end died on the
+ * first row. Kept to a few rows on purpose: the generated excerpt is made of the page's whole
+ * text, so every added row lengthens every other row's expected string. No `seeded_post_id`
+ * lookup: the rows read the ambient page.
+ */
+function bws_fixture_page_content_matrix_self_excerpt() {
+	return bws_fixture_gb_section( 'Self excerpt CT10 - a page reading its own generated excerpt (#180)', array(
+		bws_fixture_gb_row( 'CT10.1 bare use:excerpt (-> the heading above, as a paragraph: measured, the generated excerpt is only that)', '{{content use:excerpt}}' ),
+		bws_fixture_gb_row( 'CT10.2 use:excerpt with a fallback (-> the same heading: the outer read has a value, so the fallback does not show)', '{{content use:excerpt|fallback:No excerpt available}}' ),
+		bws_fixture_gb_row( 'CT10.3 try_content, slot A reads the excerpt (-> the same heading)', '{{try_content A:use(excerpt)}}' ),
+	) );
+}
+
+/**
  * Page content: matrix-media-root (page-matrix-media-root), media-root-test-matrix.md.
  *
  * Split axis is WHAT THE ROOT NAMES (FW-197): `src:media,<ID>` against an image attachment,
@@ -3540,6 +3558,7 @@ function bws_fixture_build_page_content( $builder ) {
 		'matrix_repeaters'     => 'bws_fixture_page_content_matrix_repeaters',
 		'matrix_loop_rows'     => 'bws_fixture_page_content_matrix_loop_rows',
 		'matrix_media_root'    => 'bws_fixture_page_content_matrix_media_root',
+		'matrix_self_excerpt'  => 'bws_fixture_page_content_matrix_self_excerpt',
 		'matrix_links'         => 'bws_fixture_page_content_matrix_links',
 		'matrix_table'         => 'bws_fixture_page_content_matrix_table',
 		'matrix_datetime'      => 'bws_fixture_page_content_matrix_datetime',
