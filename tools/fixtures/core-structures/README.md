@@ -24,6 +24,7 @@ manual matrices assume:
   product corpus on its own `matrix-products` page: three WooCommerce products, the loop that
   once refused them and the ordinary-post-query control beside it; see §Product corpus below;
   manifest v21, v22)
+- [`tools/test/media-root-test-matrix.md`](../../test/media-root-test-matrix.md) (added FW-197 — `{{image src:media,<ID>}}` on its own `matrix-media-root` page, over three non-image and image attachments v58 seeds, pinned ids 900006 to 900008; manifest v58)
 - [`tools/test/context-test-matrix.md`](../../test/context-test-matrix.md) §C-PROD (added
   FW-100 — a product OUTSIDE any loop, carried in one product's own description; see §Product
   corpus below; manifest v22)

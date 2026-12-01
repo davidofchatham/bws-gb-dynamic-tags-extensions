@@ -1252,6 +1252,77 @@ function bws_migrate_image_as_bare_url( string $tag_string ): string {
 }
 
 /**
+ * Migration transform_callback: rewrite an image tag's `fallback` to the picker's `media,<ID>`.
+ *
+ * Moves the two older shapes, a bare attachment id (written since 1.7.3) and a URL (before
+ * that), to the one the picker writes now. bws_media_fallback_id() is the one reader of all
+ * three shapes, so what this rewrites is exactly what the renderer would resolve: the output
+ * is the same image, spelled the new way. A value that names no attachment is left whole
+ * (bws_image_fallback_skip_reason() reports the URL case). The reader accepts the old shapes
+ * forever, so a tag this never touches still renders.
+ *
+ * TAG-LEVEL `fallback` ONLY: the try_ attempt walk strips it, so there is no per-slot one.
+ * A bare id is rewritten without checking the attachment exists (no query, and a missing one
+ * renders nothing either way).
+ *
+ * @since Unreleased
+ * @param string $tag_string Raw tag string.
+ * @return string Rewritten tag string (unchanged when nothing resolves).
+ */
+function bws_migrate_image_fallback_to_media( string $tag_string ): string {
+	$reg = 'BWS\DynamicTags\MigrationRegistry';
+	[ $tag_name, $options ] = $reg::parse_tag_string( $tag_string );
+
+	$raw = isset( $options['fallback'] ) ? trim( (string) $options['fallback'] ) : '';
+
+	// Already the new shape, or a malformed one: bws_media_fallback_id() reads `media…` as a
+	// whole and never falls through to the URL lookup, so neither is ours to touch.
+	if ( '' === $raw || bws_fallback_is_media_shape( $raw ) ) {
+		return $tag_string;
+	}
+
+	$id = bws_media_fallback_id( $raw );
+	if ( ! $id ) {
+		return $tag_string;
+	}
+
+	$options['fallback'] = 'media,' . $id;
+
+	return $reg::format_tag_string( $tag_name, $options );
+}
+
+/**
+ * Why this image tag's `fallback` is NOT migrated: a URL that names no attachment, or ''.
+ *
+ * The one shape bws_migrate_image_fallback_to_media() cannot express. It is a skip and not a
+ * decline: the tag is unchanged, renders what it renders today, and nothing for the author to
+ * confirm (the ownership channel's job). TagConverter::classify_tag() asks this only for a tag
+ * the entries would otherwise leave whole, so a tag with another migration pending is
+ * reported as that conversion and the run, which rewrites it, agrees.
+ *
+ * "A URL" here is any value that is not a number and not `media…`: the same split the rewrite
+ * makes, resolved by the same reader.
+ *
+ * @since Unreleased
+ * @param string $tag_string The tag string as stored in post content.
+ * @return string 'unresolvable_fallback_url' (a member of BWS_MODIFIER_SKIP_REASONS), or ''.
+ */
+function bws_image_fallback_skip_reason( string $tag_string ): string {
+	[ $tag_name, $options ] = \BWS\DynamicTags\MigrationRegistry::parse_tag_string( $tag_string );
+
+	if ( ! in_array( $tag_name, array( 'image', 'try_image' ), true ) || ! isset( $options['fallback'] ) ) {
+		return '';
+	}
+
+	$raw = trim( (string) $options['fallback'] );
+	if ( '' === $raw || is_numeric( $raw ) || bws_fallback_is_media_shape( $raw ) ) {
+		return '';
+	}
+
+	return bws_media_fallback_id( $raw ) ? '' : 'unresolvable_fallback_url';
+}
+
+/**
  * The N×M suffix → current base/modifier tag map, and the target for one old tag.
  *
  * Derived from the `<family>_<suffix>` suffix rather than listed per tag: the families
@@ -1599,7 +1670,8 @@ function bws_modifier_root_facts( string $root ): array {
 }
 
 /**
- * The SKIP reasons a modifier → base conversion can decline for — closed set.
+ * The SKIP reasons a modifier → base conversion can decline for — closed set. Also the old
+ * datetime tags' end-only range and the image fallback URL that names no attachment.
  *
  * Kept as data so the scan report and its census read one list. Separate from the
  * OWNERSHIP decline reasons on purpose: a decline has an author action and gates the
@@ -1613,6 +1685,7 @@ const BWS_MODIFIER_SKIP_REASONS = array(
 	'bare_arg_root',
 	'unusable_id',
 	'range_without_start',
+	'unresolvable_fallback_url',
 );
 
 /**
@@ -1701,6 +1774,8 @@ function bws_modifier_skip_report_lines(): array {
 		'unusable_id'       => __( '%1$s names a term or post that is not a plain ID number, which the replacement tag cannot carry. These tags are unchanged and still render what they render today.', 'generateblocks' ),
 		/* translators: %1$s: tag name. */
 		'range_without_start' => __( '%1$s names an end but no start, so it prints only its fallback today, and the replacement tag would read it differently. Add a start by hand to convert it. These tags are unchanged and still render what they render today.', 'generateblocks' ),
+		/* translators: %1$s: tag name. */
+		'unresolvable_fallback_url' => __( '%1$s names its fallback image by a web address that matches no file in this site\'s media library, so it cannot be converted. Pick the image again to replace it. These tags are unchanged and still render what they render today.', 'generateblocks' ),
 	);
 }
 
@@ -2547,6 +2622,29 @@ function bws_register_option_migrations(): void {
 			'label'               => sprintf(
 				/* translators: %s: tag name */
 				__( '{{%s}}: add the default size to as (as:url,full)', 'generateblocks' ),
+				$tag
+			),
+		) );
+	}
+
+	// image / try_image: `fallback` → the picker's `media,<ID>` (FW-197). Rules and the one
+	// shape left alone: bws_migrate_image_fallback_to_media(), bws_image_fallback_skip_reason().
+	// Keyed on the `fallback` KEY because the stored value is an open set (any id, any URL), which
+	// `match_option_values` cannot list; a match is not a promise of change, and the scan reports
+	// only what classify_tag() says the run rewrites. REGISTERED AFTER the `fallback_url`
+	// rename above, so a pre-1.6 URL is renamed and rewritten in one run (migration-order-test.php §O2).
+	// `term_image` is not listed: it reaches `image` through the modifier → base migration, and
+	// this entry then runs on the result.
+	foreach ( array( 'image', 'try_image' ) as $tag ) {
+		$reg::register( array(
+			'type'               => 'option',
+			'match_tag'          => $tag,
+			'match_any_options'  => array( 'fallback' ),
+			'new_tag'            => $tag,
+			'transform_callback' => 'bws_migrate_image_fallback_to_media',
+			'label'              => sprintf(
+				/* translators: %s: tag name */
+				__( '{{%s}}: fallback image → media,<ID>', 'generateblocks' ),
 				$tag
 			),
 		) );

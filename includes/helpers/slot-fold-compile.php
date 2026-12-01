@@ -153,6 +153,34 @@ const BWS_FOLD_PARSE_TIME_ROOT_KINDS = array(
 );
 
 /**
+ * Roots that take NO step after them (FW-197): `media,<ID>` is the item, so `media,<ID>;…`
+ * resolves nothing, on every tag. Enforced at the one compile (bws_fold_chain_to_steps());
+ * what the editor offers after such a root is the control's own business.
+ *
+ * @since Unreleased
+ */
+const BWS_FOLD_NO_STEP_ROOTS = array( 'media' );
+
+/**
+ * Roots whose item IS the read (FW-197): the `use`/`key` group does nothing under one, so the
+ * editor hides it and strips it when the root switches to one (the base tag's `show_if` is
+ * built from this list; the slot control and the source chain control read it off the wire
+ * vocabulary). What the render does with a stray `use`/`key` there is the media read's own
+ * business (bws_media_item_image_core()).
+ *
+ * @since Unreleased
+ */
+const BWS_FOLD_FIXED_READ_ROOTS = array( 'media' );
+
+/**
+ * The engine step a no-step root's chain compiles to when steps follow it. Not a step the
+ * engine knows, so the engine yields nothing (an unknown type is refused, never dropped).
+ *
+ * @since Unreleased
+ */
+const BWS_FOLD_REFUSED_STEP = array( 'type' => 'refused' );
+
+/**
  * The root slug that means "the PARENT's resolved source".
  *
  * Non-positional and resolution-level, true whether or not the parent fans — a different
@@ -450,6 +478,12 @@ function bws_fold_chain_root_arg( array $chain ): string {
 function bws_fold_chain_to_steps( array $chain, bool $ignore_limits = false ): array {
 	$steps = array();
 
+	// A no-step root (BWS_FOLD_NO_STEP_ROOTS) with anything after it REFUSES: one refused
+	// step, not an empty list, because an empty list reads as "the root itself".
+	if ( in_array( bws_fold_chain_root( $chain ), BWS_FOLD_NO_STEP_ROOTS, true ) && count( $chain ) > 1 ) {
+		return array( BWS_FOLD_REFUSED_STEP );
+	}
+
 	foreach ( array_values( $chain ) as $i => $step ) {
 		$slug = (string) ( $step['slug'] ?? '' );
 		if ( '' === $slug ) {
@@ -705,6 +739,12 @@ function bws_wrapper_ref_steps( array $options, bool $ignore_limits = false ): a
 	foreach ( bws_field_values_assemble_steps( $options, $ignore_limits ) as $step ) {
 		// A step that can leave a POST: `refs`, and a kind-preserving one (`parent`), which
 		// would otherwise be dropped here and let an empty hop fall back to the ambient post.
+		// The refused step (a no-step root with steps after it) must reach the wrapper, or the
+		// wrapper would read the bare root.
+		if ( BWS_FOLD_REFUSED_STEP === $step ) {
+			$leading[] = $step;
+			break;
+		}
 		$produces = BWS_FOLD_STEP_KINDS[ $step['type'] ?? '' ] ?? '';
 		if ( 'post' !== $produces && BWS_FOLD_KIND_SETTLES_AT_RENDER !== $produces ) {
 			break;

@@ -163,6 +163,7 @@ function bws_ai_syntax_hints(): array {
 			'use' => "Leave use out for the full content of what src names; use:excerpt prints the excerpt. The output is block-level markup (paragraphs, headings), so put the tag in a div or other block container, not inside a paragraph or heading. Example: {{content use:excerpt}}.",
 		),
 		'image'     => array(
+			'src' => "Where the tag reads from; leave it out for the current context. Steps join with semicolons; a step's argument follows a comma. src:parent is the parent, src:post,42 is post 42, src:terms,category the post's categories, src:refs,related_posts the posts in that relationship, src:rows,team;refs,person each repeater row's linked post. src:media,57 is media library item 57 itself (no step may follow; use does nothing).",
 			'use' => "Set use:featured to print the featured image of what src names; with src:site it is the site logo. It prints the image address; as:alt, as:id, as:title or as:caption print that instead. Examples: {{image use:featured}}, {{image src:parent|use:featured|as:alt}}.",
 		),
 		'datetime'  => array(

@@ -48,6 +48,10 @@
 <p class="gb-text">T8.26 image with NO key and no fallback -> EMPTY on all seven:</p>
 <p class="gb-text">T8.27 image with NO key WITH a stated fallback -> the fallback attachment id on all seven: 900004</p>
 <p class="gb-text">T8.28 try_image, attempt A misses and B hits, WITH a stated fallback -> the fixture photo id on the author archive (the fallback does not end the walk), the fallback id on the other six: 900003</p>
+<p class="gb-text">T8.29 image, a keyed miss WITH fallback:media,&lt;ID> -> the SAME fallback attachment id as T8.22 on all seven: 900004</p>
+<p class="gb-text">T8.30 try_image, every attempt misses, WITH fallback:media,&lt;ID> -> the SAME id as T8.25 on all seven: 900004</p>
+<p class="gb-text">T8.31 image, fallback:media,&lt;ID> naming no attachment (999999) -> EMPTY on all seven; the raw value never prints:</p>
+<p class="gb-text">T8.32 image, a malformed fallback:media,abc -> EMPTY on all seven; it is not read as a URL either:</p>
 <p class="gb-text">T4.3 image, ACF array-format term field -> the fixture photo attachment id on the TERM archive, EMPTY on the other six:</p>
 <p class="gb-text">T4.4 image, ACF URL-format term field -> SAME id as T4.3 on the term archive:</p>
 <p class="gb-text">T4.5 image, ACF ID-format term field -> SAME id as T4.3 on the term archive:</p>

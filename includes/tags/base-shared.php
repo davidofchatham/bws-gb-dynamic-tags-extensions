@@ -75,17 +75,25 @@ function bws_base_source_option(): array {
  *
  * @since 1.17.0
  * @since 1.20.0 Rows carry a declared root `arg` (FW-39).
+ * @since Unreleased `$family` filters by SourceInterface::get_offering_families() (FW-197).
+ * @param string $family The asking tag family (`image`, `text`, `join`, `table`; a try_ slot asks as
+ *                       its base tag). A source that narrows its offering is listed only to the
+ *                       families it names; '' names none.
  * @return array[] `{ value, label }` rows, plus `arg` where the root declares one and
  *                 `integration` where another plugin registered it, in
  *                 registration order. Empty when the registry is absent (a harness
  *                 loading this file alone) or nothing has opted in.
  */
-function bws_registered_root_rows(): array {
+function bws_registered_root_rows( string $family = '' ): array {
 	if ( ! class_exists( '\BWS\DynamicTags\SourceRegistry' ) ) {
 		return array();
 	}
 	$rows = array();
 	foreach ( \BWS\DynamicTags\SourceRegistry::get_selectable_roots() as $key => $source ) {
+		$families = $source->get_offering_families();
+		if ( array() !== $families && ! in_array( $family, $families, true ) ) {
+			continue;
+		}
 		$row = array(
 			'value' => (string) $key,
 			'label' => $source->get_source_label(),
@@ -264,6 +272,10 @@ function bws_fold_wire_vocabulary(): array {
 		'steps'       => $steps,
 		'settles'     => defined( 'BWS_FOLD_KIND_SETTLES_AT_RENDER' ) ? BWS_FOLD_KIND_SETTLES_AT_RENDER : '',
 		'roots'       => defined( 'BWS_FOLD_PARSE_TIME_ROOT_KINDS' ) ? BWS_FOLD_PARSE_TIME_ROOT_KINDS : array(),
+		// Roots no step may follow (BWS_FOLD_NO_STEP_ROOTS): the editor offers none after one.
+		'noStepRoots' => defined( 'BWS_FOLD_NO_STEP_ROOTS' ) ? BWS_FOLD_NO_STEP_ROOTS : array(),
+		// Roots whose item IS the read (BWS_FOLD_FIXED_READ_ROOTS): the editor hides `use`/`key` under one.
+		'fixedReadRoots' => defined( 'BWS_FOLD_FIXED_READ_ROOTS' ) ? BWS_FOLD_FIXED_READ_ROOTS : array(),
 		'retiredSrc'  => defined( 'BWS_FOLD_RETIRED_SRC_TOKENS' ) ? BWS_FOLD_RETIRED_SRC_TOKENS : array(),
 		// The number counts ITEMS READ, not results shown (ADR 0007): an item with an
 		// empty field keeps its place, so the copy must not promise output. This label is
@@ -327,6 +339,8 @@ function bws_fold_step_offer( array $steps, array $vocab ): array {
  *     @type bool  $takes_first_usable The template's collapsing capability (ADR 0007):
  *                             the step renderer suppresses the limit control
  *                             where it is set. Default false.
+ *     @type string $family    The tag family asking, for the per-family root offering
+ *                             (bws_registered_root_rows()). Default '' = none.
  * }
  * @return array Single-entry array keyed 'src'.
  */
@@ -360,7 +374,7 @@ function bws_build_src_chain_option( array $args = array() ): array {
 		}
 	}
 	// Registered roots append AFTER the built-ins (see bws_registered_root_rows()).
-	$root_rows = array_merge( $root_rows, bws_registered_root_rows() );
+	$root_rows = array_merge( $root_rows, bws_registered_root_rows( (string) ( $args['family'] ?? '' ) ) );
 
 	$source_opt['src']['type'] = 'bws-src-chain';
 	$source_opt['src']['fold'] = array(
@@ -689,6 +703,9 @@ function bws_build_slot_read_rows( int $n, array $base_read, bool $allow_same = 
  * @since 1.22.0 The `table` container leads its root enum with `inherit` and ships `stepGroup`.
  * @param array $args {
  *     @type string $container       'join' | 'table' | 'try' (required).
+ *     @type string $family          The tag family asking, for the per-family root offering
+ *                                   (bws_registered_root_rows()): a try_ template passes its base
+ *                                   tag's key. Default '' = none.
  *     @type array  $base_read       Base read definition (e.g. bws_get_text_field_options()['use']).
  *     @type array  $base_key        Base field-key definition (…['key']).
  *     @type array  $base_fixed      Base fixed-text definition (…['fixed']). Omitted
@@ -767,7 +784,7 @@ function bws_build_fold_slot_options( array $args ): array {
 	$src_rows            = $respell( bws_build_slot_src_rows( 1, $base_src, $allow_site ) );
 	$src_rows_with_same  = $respell( bws_build_slot_src_rows( 2, $base_src, $allow_site ) );
 	// Registered roots (see bws_registered_root_rows()); ungated by `$allow_site`.
-	$registered_roots    = bws_registered_root_rows();
+	$registered_roots    = bws_registered_root_rows( (string) ( $args['family'] ?? '' ) );
 	$src_rows            = array_merge( $src_rows, $registered_roots );
 	$src_rows_with_same  = array_merge( $src_rows_with_same, $registered_roots );
 

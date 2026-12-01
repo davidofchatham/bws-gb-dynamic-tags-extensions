@@ -63,6 +63,22 @@ if ( ! function_exists( 'add_filter' ) ) {
 	function add_filter() {}
 }
 
+// The media library the image fallback's URL lookup reads (§C4): one attachment.
+if ( ! function_exists( 'home_url' ) ) {
+	function home_url() { return 'https://site.test'; }
+}
+if ( ! function_exists( 'wp_parse_url' ) ) {
+	function wp_parse_url( $url, $component = -1 ) { return parse_url( $url, $component ); }
+}
+if ( ! function_exists( 'absint' ) ) {
+	function absint( $n ) { return abs( (int) $n ); }
+}
+if ( ! function_exists( 'attachment_url_to_postid' ) ) {
+	function attachment_url_to_postid( $url ) {
+		return 'https://site.test/wp-content/uploads/hero.jpg' === $url ? 42 : 0;
+	}
+}
+
 // Nothing is held by another plugin: ownership is converter-ownership-test.php's business.
 function bws_gb_tag_name_collisions(): array { return array(); }
 function bws_gb_registered_tags_now(): array { return array(); }
@@ -310,6 +326,43 @@ check(
 	'C3.8 a skipped end-only range still gets its old name\'s option repair',
 	'{{datetime_range src:post,3|endKey:e}}' === TagConverter::migrate_string( '{{datetime_range source:post,3|endKey:e}}' )['content'],
 	TagConverter::migrate_string( '{{datetime_range source:post,3|endKey:e}}' )['content']
+);
+
+// ===========================================================================
+echo "\n§C4 the image fallback → media,<ID> (FW-197)\n";
+// ===========================================================================
+// One resolvable URL in the stub media library; every other URL names no attachment.
+$live = 'https://site.test/wp-content/uploads/hero.jpg';
+$dead = 'https://site.test/wp-content/uploads/gone.jpg';
+
+foreach ( array(
+	'C4.1 a bare id converts'                     => array( '{{image fallback:55}}', '{{image fallback:media,55}}' ),
+	'C4.2 a resolvable URL converts'              => array( "{{try_image fallback:{$live}}}", '{{try_image fallback:media,42}}' ),
+	'C4.3 media,<ID> is unchanged'                => array( '{{image fallback:media,55}}', null ),
+	'C4.4 an unresolvable URL is left whole'      => array( "{{image fallback:{$dead}}}", null ),
+	'C4.5 a dead URL beside another migration is that conversion, URL left in place' => array(
+		"{{image as:url|fallback:{$dead}}}",
+		"{{image as:url,full|fallback:{$dead}}}",
+	),
+) as $label => list( $in, $want ) ) {
+	$verdict = TagConverter::classify_tag( explode( ' ', trim( $in, '{}' ) )[0], $in );
+	$ran     = TagConverter::migrate_string( $in )['content'];
+	compare_verdict( $in, 'C4' );
+	check( "{$label}: the run writes " . ( $want ?? 'nothing' ), $ran === ( $want ?? $in ), $ran );
+	if ( null !== $want ) {
+		check( "{$label}: verdict is convert", 'convert' === $verdict['status'], json_encode( $verdict ) );
+	}
+}
+$dead_verdict = TagConverter::classify_tag( 'image', "{{image fallback:{$dead}}}" );
+check(
+	'C4.6 the unresolvable URL is SKIPPED with the image reason, not declined',
+	'skipped' === $dead_verdict['status'] && 'unresolvable_fallback_url' === $dead_verdict['reason'],
+	json_encode( $dead_verdict )
+);
+check(
+	'C4.7 a convertible fallback and a resolved one are never skipped',
+	'convert' === TagConverter::classify_tag( 'image', '{{image fallback:55}}' )['status']
+		&& 'unchanged' === TagConverter::classify_tag( 'image', '{{image fallback:media,55}}' )['status']
 );
 
 echo "\n§C2 census\n";

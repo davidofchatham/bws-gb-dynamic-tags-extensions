@@ -121,6 +121,44 @@ function bws_custom_image_core( $post_id, $options, $instance ) {
 }
 
 /**
+ * Media item core: what `{{image}}` renders for a `media,<ID>` root (FW-197).
+ *
+ * The item IS the read, so `use` and `key` are never consulted: an image attachment renders
+ * itself, and a non-image attachment (audio and video can carry one) renders its own
+ * thumbnail, if it has one. `as` picks the datum of whichever image that is. Any miss states
+ * the fallback. The attachment is verified here as well as by the root, so a caller that
+ * reaches this with a non-attachment id reads nothing.
+ *
+ * @since Unreleased
+ * @param int    $attachment_id The attachment the root resolved.
+ * @param array  $options       Tag options (as, fallback).
+ * @param object $instance      Block instance.
+ * @return string
+ */
+function bws_media_item_image_core( $attachment_id, $options, $instance ) {
+	$as   = bws_parse_as_option( $options );
+	$item = get_post( $attachment_id );
+
+	if ( $item && 'attachment' === $item->post_type ) {
+		$image_id = wp_attachment_is_image( $item->ID ) ? (int) $item->ID : (int) get_post_thumbnail_id( $item->ID );
+		$image    = $image_id ? get_post( $image_id ) : null;
+
+		if ( $image && 'attachment' === $image->post_type ) {
+			// bws_get_attachment_data() has no `title` mode (it falls to the URL), so the title is read here.
+			$result = 'title' === $as['mode']
+				? (string) $image->post_title
+				: bws_get_attachment_data( $image->ID, $as['mode'], $as['size'] );
+
+			if ( ! empty( $result ) ) {
+				return bws_gb_tag_output( $result, $options, $instance );
+			}
+		}
+	}
+
+	return bws_image_stated_fallback( $options, $instance );
+}
+
+/**
  * Repeater-ROW custom image core — the `meta_row` sibling of bws_custom_image_core() (FW-74).
  *
  * Takes the whole RESOLVED SOURCE rather than an entity id, for the reason

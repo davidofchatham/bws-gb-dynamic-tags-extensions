@@ -196,9 +196,11 @@
 	 * @param {string[]} flatAxes    Flat option names the chain replaces.
 	 * @param {string}   defaultRoot The root an absent `src` spells (PHP-derived). A
 	 *                               chain that is only this root is written as ABSENCE.
+	 * @param {string[]} fixedReadRoots Roots whose item IS the read: committing one strips
+	 *                               `use` and `key` (BWS_FOLD_FIXED_READ_ROOTS).
 	 * @return {Object} The next extraTagParams.
 	 */
-	function convertUpdate( state, key, chain, flatAxes, defaultRoot ) {
+	function convertUpdate( state, key, chain, flatAxes, defaultRoot, fixedReadRoots ) {
 		var upd  = Object.assign( {}, state );
 
 		// THE LIMIT IS DECIDED BEFORE THE WIRE IS EMITTED, because it now lives INSIDE the
@@ -246,6 +248,14 @@
 			delete upd[ axis ];
 		} );
 
+		// A root whose item IS the read leaves `use`/`key` with nothing to do, and their
+		// controls are hidden, so they are stripped here: switching away then shows the tag's
+		// normal default (absent), not a stale pick the author can no longer see (FW-197).
+		if ( ( fixedReadRoots || [] ).indexOf( rootToken( chain ) ) !== -1 ) {
+			delete upd.use;
+			delete upd.key;
+		}
+
 		if ( ! wire ) {
 			return upd;
 		}
@@ -270,7 +280,7 @@
 
 		/** Commit a chain — the whole rule lives in convertUpdate(). */
 		function writeChain( next ) {
-			setState( convertUpdate( state, key, next, conf.flatAxes, conf.defaultRoot ) );
+			setState( convertUpdate( state, key, next, conf.flatAxes, conf.defaultRoot, conf.fixedReadRoots ) );
 		}
 
 		var stepNodes = repeater.chainSteps( {

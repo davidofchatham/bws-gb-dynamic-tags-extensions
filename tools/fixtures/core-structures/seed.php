@@ -303,13 +303,32 @@ foreach ( ( $manifest['attachments'] ?? array() ) as $slug => $def ) {
 		$existing = array();
 	}
 
+	// A DB seeded before v58 auto-numbered its posts into this pinned id. A holder this manifest
+	// owns (a fixture post by type and name, or one carrying the slug meta) is deleted here and
+	// re-created by section 4; any other holder is left for the guard below to stop on.
+	$holder = get_post( $pinned_id );
+	if ( $holder && 'attachment' !== $holder->post_type ) {
+		$owned = (bool) get_post_meta( $pinned_id, '_bws_fixture_slug', true );
+		foreach ( $manifest['posts'] as $post_def ) {
+			$owned = $owned || ( $post_def['post_type'] === $holder->post_type && $post_def['post_name'] === $holder->post_name );
+		}
+		if ( $owned ) {
+			wp_delete_post( $pinned_id, true );
+		}
+	}
+
 	// Build a deterministic solid-color PNG (GD) or fall back to a 1x1 PNG.
 	$hex   = ltrim( (string) ( $def['color'] ?? '4a90d9' ), '#' );
 	$r     = hexdec( substr( $hex, 0, 2 ) );
 	$g     = hexdec( substr( $hex, 2, 2 ) );
 	$b     = hexdec( substr( $hex, 4, 2 ) );
 	$png   = '';
-	if ( function_exists( 'imagecreatetruecolor' ) ) {
+	if ( ! empty( $def['mime'] ) ) {
+		// A NON-IMAGE attachment (v58, FW-197): a few bytes under its own mime type. No image
+		// metadata is generated for it below, so what it renders is only what its own
+		// `thumbnail` gives.
+		$png = (string) ( $def['bytes'] ?? 'fixture' );
+	} elseif ( function_exists( 'imagecreatetruecolor' ) ) {
 		$img = imagecreatetruecolor( 320, 200 );
 		imagefill( $img, 0, 0, imagecolorallocate( $img, $r, $g, $b ) );
 		ob_start();
@@ -337,7 +356,7 @@ foreach ( ( $manifest['attachments'] ?? array() ) as $slug => $def ) {
 	}
 
 	$attach_args = array(
-		'post_mime_type' => 'image/png',
+		'post_mime_type' => $def['mime'] ?? 'image/png',
 		'post_title'     => $def['title'] ?? $slug,
 		'post_excerpt'   => $def['caption'] ?? '', // caption.
 		'post_status'    => 'inherit',
@@ -357,9 +376,18 @@ foreach ( ( $manifest['attachments'] ?? array() ) as $slug => $def ) {
 
 	update_post_meta( $att_id, '_bws_fixture_slug', $slug );
 	update_post_meta( $att_id, '_wp_attachment_image_alt', $def['alt'] ?? '' );
-	wp_update_attachment_metadata( $att_id, wp_generate_attachment_metadata( $att_id, $filepath ) );
+	if ( empty( $def['mime'] ) ) {
+		wp_update_attachment_metadata( $att_id, wp_generate_attachment_metadata( $att_id, $filepath ) );
+	}
 
 	$attachment_ids[ $slug ] = $att_id;
+}
+// A non-image attachment's own thumbnail (v58, FW-197), a slug of another attachment: audio and
+// video attachments carry theirs as `_thumbnail_id`.
+foreach ( ( $manifest['attachments'] ?? array() ) as $slug => $def ) {
+	if ( ! empty( $def['thumbnail'] ) && isset( $attachment_ids[ $def['thumbnail'] ] ) ) {
+		update_post_meta( $attachment_ids[ $slug ], '_thumbnail_id', $attachment_ids[ $def['thumbnail'] ] );
+	}
 }
 $log( 'attachments: ' . count( $attachment_ids ) . ' upserted' );
 

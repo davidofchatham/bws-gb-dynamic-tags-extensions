@@ -53,6 +53,7 @@ A source path is where a tag starts, plus any steps it takes from there.
 | Post | One post you pick | Searchable picker of every post you can see in the admin, grouped by post type |
 | Term | One term you pick | Same picker, grouped by taxonomy |
 | Site | Site-wide data: site name, URL, logo, option fields | Option fields must be on the allowed-options list |
+| Media Item **[UNRELEASED]** | One media library item you pick, an image or any other attachment | Offered on `image` and `try_image` only, and no step can follow it. An image prints itself, in any return option; another attachment prints its own thumbnail if it has one, otherwise the fallback. The Image Field choice and key do not apply to it |
 | Added by another plugin or your theme | Whatever that source points to | See [Extending](#extending) |
 
 #### Steps

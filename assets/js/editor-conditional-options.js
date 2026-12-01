@@ -23,6 +23,9 @@
  *   'in:v1,v2,...'    — other option equals any value in the comma-separated list
  *   'not_in:v1,v2,..' — other option equals none of the values in the list
  *   'chain_fans'      — other option holds a SOURCE CHAIN that steps (see below)
+ *   'not_chain_root:r1,r2' — other option's SOURCE CHAIN has a ROOT outside the list
+ *                       (`media,57` and a bare `media` both root at `media`; a chain
+ *                       that leads with a step has no root, so it passes)
  *   ['a', 'b', ...]   — ANY entry passes (OR). Entries are full conditions, not
  *                       only literals, so one key can carry a literal and a
  *                       predicate together: [ 'ref', 'chain_fans' ]
@@ -79,6 +82,26 @@
 	}
 
 	/**
+	 * Whether a `src` value's ROOT is one of a comma-separated list: `media,57` and a bare
+	 * `media` both have the root `media`. A value that is not chain wire IS its own root token.
+	 * A chain that leads with a step has no root ('').
+	 *
+	 * @param {*}      raw  The `src` option value.
+	 * @param {string} list Comma-separated root tokens.
+	 * @return {boolean}
+	 */
+	function chainRootIn( raw, list ) {
+		var api   = window.bwsSlotFold;
+		var value = String( ( raw === null || raw === undefined ) ? '' : raw ).trim();
+		var root  = value;
+		if ( api && 'function' === typeof api.chainIsWire && api.chainIsWire( value ) ) {
+			var chain = api.parseChain( value );
+			root = ( chain && ! chain.error && 'function' === typeof api.chainRoot ) ? api.chainRoot( chain ) : '';
+		}
+		return '' !== root && -1 !== list.split( ',' ).indexOf( root );
+	}
+
+	/**
 	 * Whether a presence flag holds one of its OFF spellings ('0', or 'false' in any
 	 * case), so `empty` / `not_empty` agree with the render. Mirrors bws_flag_is_on();
 	 * its PHPDoc owns the rule. Flag keys only: a text option holding '0' stays non-empty.
@@ -126,6 +149,9 @@
 		}
 		if ( condValue === 'chain_fans' ) {
 			return srcChainFans( current );
+		}
+		if ( String( condValue ).indexOf( 'not_chain_root:' ) === 0 ) {
+			return ! chainRootIn( current, condValue.substring( 15 ) );
 		}
 		if ( String( condValue ).indexOf( 'not:' ) === 0 ) {
 			return String( current ) !== String( condValue.substring( 4 ) );

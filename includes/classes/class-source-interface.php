@@ -107,6 +107,21 @@ interface SourceInterface {
 	public function is_selectable_root(): bool;
 
 	/**
+	 * The tag FAMILIES whose root menu offers this root (FW-197).
+	 *
+	 * Narrows the DROPDOWN ONLY, on top of is_selectable_root(), and for the same reason that
+	 * flag does not gate resolution: a hand-written root resolves on every tag whichever way
+	 * this answers. A family is a base tag's name (`image`, `text`) or a container's (`join`,
+	 * `table`); a try_ slot is asked as its base tag. The empty array, the default, means
+	 * EVERY family, so a source that never heard of this method is unchanged. No integrator
+	 * API beyond a class override until one asks.
+	 *
+	 * @since Unreleased
+	 * @return string[] Family names, or an empty array for all.
+	 */
+	public function get_offering_families(): array;
+
+	/**
 	 * This root's ARGUMENT, if it takes one (FW-39).
 	 *
 	 * A root that names an entity needs an author to say WHICH — `term,34`, `post,1692`.

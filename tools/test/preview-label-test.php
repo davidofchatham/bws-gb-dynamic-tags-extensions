@@ -112,10 +112,27 @@ if ( ! function_exists( 'bws_get_validated_term' ) ) {
 if ( ! function_exists( 'get_post' ) ) {
 	function get_post( $id ) {
 		if ( 1692 === (int) $id ) {
-			return (object) [ 'ID' => 1692, 'post_title' => 'Hello world!' ];
+			return (object) [ 'ID' => 1692, 'post_title' => 'Hello world!', 'post_type' => 'post' ];
+		}
+		// Attachments (the `media` root): 77 is titled, 5 is not; 1692 above is a post, not one.
+		if ( 77 === (int) $id ) {
+			return (object) [ 'ID' => 77, 'post_title' => 'Team photo', 'post_type' => 'attachment' ];
+		}
+		if ( 5 === (int) $id ) {
+			return (object) [ 'ID' => 5, 'post_title' => '', 'post_type' => 'attachment' ];
 		}
 		return null;
 	}
+}
+
+// The image fallback preview names an attachment through the shape reader (FW-197), and
+// get_the_title for its title: attachment 77 is "Team photo", every other id is untitled.
+require __DIR__ . '/../../includes/helpers/image-helpers.php';
+if ( ! function_exists( 'get_the_title' ) ) {
+	function get_the_title( $id ) { return 77 === (int) $id ? 'Team photo' : ''; }
+}
+if ( ! function_exists( 'absint' ) ) {
+	function absint( $v ) { return abs( (int) $v ); }
 }
 
 // The join preview walks slots through the FOLDED-SLOT seam (FW-56/57) rather than its
@@ -649,6 +666,14 @@ check(
 	bws_build_preview_label( [ 'use' => 'featured', 'as' => 'alt' ], 'image' ),
 	'[Image Alt Text: Featured]'
 );
+// Image fallback (FW-197): both stored shapes name the attachment, title else "Media #<ID>";
+// a legacy URL stays as typed (no lookup in the preview).
+check( 'image fallback media,<ID> → title',   bws_build_preview_label( [ 'use' => 'featured', 'as' => 'alt', 'fallback' => 'media,77' ], 'image' ), '[Image Alt Text: Featured (fallback: “Team photo”)]' );
+check( 'image fallback bare id → title',      bws_build_preview_label( [ 'use' => 'featured', 'as' => 'alt', 'fallback' => '77' ], 'image' ),       '[Image Alt Text: Featured (fallback: “Team photo”)]' );
+check( 'image fallback untitled → Media #ID', bws_build_preview_label( [ 'use' => 'featured', 'as' => 'alt', 'fallback' => 'media,5' ], 'image' ),  '[Image Alt Text: Featured (fallback: “Media #5”)]' );
+check( 'image fallback URL stays raw',        bws_build_preview_label( [ 'use' => 'featured', 'as' => 'alt', 'fallback' => 'https://x.test/a.jpg' ], 'image' ), '[Image Alt Text: Featured (fallback: “https://x.test/a.jpg”)]' );
+check( 'text fallback "77" is NOT an attachment', bws_build_preview_label( [ 'key' => 'sku', 'fallback' => '77' ], 'text' ), "['sku' (fallback: “77”)]" );
+check( 'try_image fallback media,<ID> → title', try_preview( [ 'A' => 'use(featured)', 'as' => 'alt', 'fallback' => 'media,77' ], 'image' ), '[Try Image Alt Text: Featured (fallback: “Team photo”)]' );
 // Link wrap composes over the assembled label.
 check(
 	'text + link wrap',
@@ -728,6 +753,16 @@ check(
 	bws_build_preview_label( [ 'src' => 'post', 'key' => 'sku' ], 'text' ),
 	'[⚠ Post: nothing selected]'
 );
+
+// The `media` root (FW-197): named as `post,<ID>` is, by the attachment's title; an untitled one
+// reads "Media #<ID>". An id that is no attachment resolves nothing, so it reads unavailable.
+check( 'media root, titled → "Media: <title>"', bws_build_preview_label( [ 'src' => 'media,77', 'as' => 'alt' ], 'image' ), '[Image Alt Text from Media: Team photo]' );
+check( 'media root, untitled → "Media #<ID>"', bws_build_preview_label( [ 'src' => 'media,5', 'as' => 'alt' ], 'image' ), '[Image Alt Text from Media #5]' );
+check( 'media root naming a POST → "(not available)"', bws_build_preview_label( [ 'src' => 'media,1692', 'as' => 'alt' ], 'image' ), '[Image Alt Text from media 1692 (not available)]' );
+check( 'media root, no such id → "(not available)"', bws_build_preview_label( [ 'src' => 'media,999', 'as' => 'alt' ], 'image' ), '[Image Alt Text from media 999 (not available)]' );
+check( 'bare `src:media` is flagged INERT, as bare `post` is', bws_build_preview_label( [ 'src' => 'media', 'as' => 'alt' ], 'image' ), '[⚠ Media: nothing selected]' );
+check( 'a try_image slot rooted at media previews with no warning (a slot names no root)', try_preview( [ 'A' => 'src(media,77)', 'as' => 'alt' ], 'image' ), '[Try Image Alt Text]' );
+check( 'a media slot carrying `use:key` and no key is NOT warned "no key" (the walk reads the item, not a key)', try_preview( [ 'A' => 'src(media,77);use(key)', 'as' => 'alt' ], 'image' ), '[Try Image Alt Text]' );
 
 // The pure namer, directly, with an INJECTED fake resolver (D20) — the reason the
 // production caller supplies `get_term` rather than this function calling it by name.

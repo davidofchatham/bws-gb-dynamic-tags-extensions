@@ -334,6 +334,38 @@ function limitVisible( state ) {
 	);
 } );
 
+// ── A media root hides the `use`/`key` group (FW-197, spec 12) ──────────────
+//
+// The root's item IS the read, so `use` and `key` have nothing to do. The rule asks
+// the ROOT of `src`, which a literal compare cannot: `media,57` is chain wire. Shapes
+// are the registered `{{image}}` ones (base-tags.php).
+console.log( '\nmedia root — use/key hidden under it\n' );
+const MEDIA_HIDE = 'not_chain_root:media';
+const IMAGE_OPTIONS = {
+	src: PLAIN,
+	use: { type: 'select', show_if: { srcTermIn: 'empty', src: MEDIA_HIDE } },
+	key: { type: 'text', show_if: { use: 'not:featured', src: MEDIA_HIDE } }
+};
+function imageVisible( name, state ) {
+	return null !== applyFilters( { key: name, type: 'text' }, IMAGE_OPTIONS, { state: state, setState: function () {} } );
+}
+[
+	[ 'bare tag', {}, true ],
+	[ 'src:current', { src: 'current' }, true ],
+	[ 'src:site', { src: 'site' }, true ],
+	[ 'src:post,12', { src: 'post,12' }, true ],
+	[ 'src:post,12;refs,x (a media-looking arg is not the root)', { src: 'post,12;refs,media' }, true ],
+	[ 'src:media,57', { src: 'media,57' }, false ],
+	[ 'src:media (picked, no item yet: bare token)', { src: 'media' }, false ],
+	[ 'src:media,57 beats a stale use:key', { src: 'media,57', use: 'key', key: 'x' }, false ]
+].forEach( function ( row ) {
+	check( 'use ' + ( row[ 2 ] ? 'shows' : 'hides' ) + ' — ' + row[ 0 ], imageVisible( 'use', row[ 1 ] ) === row[ 2 ], 'state = ' + JSON.stringify( row[ 1 ] ) );
+	check( 'key ' + ( row[ 2 ] ? 'shows' : 'hides' ) + ' — ' + row[ 0 ], imageVisible( 'key', row[ 1 ] ) === row[ 2 ], 'state = ' + JSON.stringify( row[ 1 ] ) );
+} );
+check( 'a chain that LEADS with a step has no root, so not_chain_root passes it',
+	null !== applyFilters( { key: 'x', type: 'text' }, { src: PLAIN, x: { type: 'text', show_if: { src: MEDIA_HIDE } } }, { state: { src: 'refs,media' }, setState: function () {} } ),
+	'refs,media' );
+
 // An ARRAY condition entry is a full condition, not only a literal — which is what
 // lets one key carry `[ 'ref', 'chain_fans' ]` at all, since show_if_any is keyed BY
 // OPTION and two rules about `src` cannot be two entries. The literal half must keep
@@ -449,6 +481,22 @@ rooted = srcChain.convertUpdate( {}, 'src', [ st( 'current' ), st( 'terms', 'dep
 check( 'a default root with a step behind it is written in full', 'current;terms,department,limit(1)' === rooted.src, JSON.stringify( rooted.src ) );
 rooted = srcChain.convertUpdate( {}, 'src', [ st( 'site' ) ], AXES, 'current' );
 check( 'a NON-default root is written', 'site' === rooted.src, JSON.stringify( rooted.src ) );
+
+// A switch TO a fixed-read root (media) strips `use` and `key`; every other root leaves them,
+// and a switch AWAY leaves them absent, which is the tag's normal default (FW-197, spec 13).
+const FIXED = [ 'media' ];
+const picked = { src: 'current', use: 'key', key: 'hero', as: 'url,full' };
+rooted = srcChain.convertUpdate( picked, 'src', [ st( 'media', '57' ) ], AXES, 'current', FIXED );
+check( 'switching TO media strips use and key', JSON.stringify( [ 'use' in rooted, 'key' in rooted ] ), '[false,false]' );
+check( '...keeps the rest of the tag and writes the root', [ rooted.src, rooted.as ].join( '|' ), 'media,57|url,full' );
+rooted = srcChain.convertUpdate( picked, 'src', [ st( 'media', null ) ], AXES, 'current', FIXED );
+check( 'a root picked before its item is chosen strips too', JSON.stringify( [ 'use' in rooted, 'key' in rooted, rooted.src ] ), '[false,false,"media"]' );
+rooted = srcChain.convertUpdate( picked, 'src', [ st( 'post', '12' ) ], AXES, 'current', FIXED );
+check( 'any other root leaves use and key alone', [ rooted.use, rooted.key ].join( '|' ), 'key|hero' );
+rooted = srcChain.convertUpdate( { src: 'media,57' }, 'src', [ st( 'current' ) ], AXES, 'current', FIXED );
+check( 'switching AWAY from media writes no use or key (the normal default)', JSON.stringify( [ 'use' in rooted, 'key' in rooted, 'src' in rooted ] ), '[false,false,false]' );
+rooted = srcChain.convertUpdate( picked, 'src', [ st( 'media', '57' ) ], AXES, 'current' );
+check( 'a config naming no fixed-read root strips nothing', [ rooted.use, rooted.key ].join( '|' ), 'key|hero' );
 // The other half of the round trip: what the control SHOWS for a stored value. Kept
 // separate from chainFromOptions(), which is the twin of the PHP reader and must stay
 // byte-faithful to it — the default root is a display decision, not a wire one.

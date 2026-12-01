@@ -55,6 +55,8 @@ function bws_register_base_tags(): void {
 	// Same control with the collapsing capability (ADR 0007), for content/permalink/image:
 	// the editor hides the per-step limit their render ignores.
 	$source_opt_fu  = bws_build_src_chain_option( array( 'takes_first_usable' => true ) );
+	// {{image}} alone offers the media root (SourceInterface::get_offering_families()).
+	$source_opt_img = bws_build_src_chain_option( array( 'takes_first_usable' => true, 'family' => 'image' ) );
 	// FANNING ADVISORY for the collapsing tags, at the end of the source group. The
 	// control (src-chain-control.js) owns when it shows; the COPY lives here. Not on the
 	// field note: fanning is the CHAIN's property, not a field's. Never serialized.
@@ -236,20 +238,27 @@ function bws_register_base_tags(): void {
 		// Canonical CONTROL order: source → format → link(none) → fallback. `as` is FORMAT:
 		// control-LATE, serialize-EARLY (the normalizer lifts it to the front).
 		'options'     => bws_prepare_registration_options( array_merge(
-			$source_opt_fu,
+			$source_opt_img,
 			$traversal_opts,
 			$fan_advisory,
 			array(
 				// use/key from the image FIELD LEAF; both show_if are the caller's overlay.
 				'use'      => array_merge(
 					$image_field['use'],
-					array( 'show_if' => array( 'srcTermIn' => 'empty' ) )
+					array( 'show_if' => array(
+						'srcTermIn' => 'empty',
+						// Hidden under a root whose item IS the read (a media item).
+						'src'       => 'not_chain_root:' . implode( ',', BWS_FOLD_FIXED_READ_ROOTS ),
+					) )
 				),
 				'key'      => array_merge(
 					$image_field['key'],
 					array(
-						// Hidden for use:featured (under src:site → site logo).
-						'show_if' => array( 'use' => 'not:featured' ),
+						// Hidden for use:featured (under src:site → site logo), and under a fixed-read root.
+						'show_if' => array(
+							'use' => 'not:featured',
+							'src' => 'not_chain_root:' . implode( ',', BWS_FOLD_FIXED_READ_ROOTS ),
+						),
 					)
 				),
 				// `default` IS the always-serialize mechanism — never drop it: GB seeds
@@ -1315,6 +1324,7 @@ function bws_base_permalink_callback( $options, $block, $instance ): string {
  * srcTerm              → bws_term_custom_image_core() (first usable term)
  * post + use unset     → bws_custom_image_core()
  * post + use:featured  → bws_featured_image_core()
+ * media,<ID> root      → bws_media_item_image_core() (`use` and `key` unconsulted)
  *
  * `use:featured` is hidden in the editor when srcTerm is set (terms have no
  * featured image), so that branch is unreachable in normal usage.
@@ -1403,9 +1413,15 @@ function bws_base_image_resolve_value( array $options, $instance ): array {
 	$out['value'] = bws_base_post_first_usable(
 		$base,
 		$options,
-		static fn( $post_id ) => 'featured' === $use
-			? bws_featured_image_core( $post_id, $options, $instance )
-			: bws_custom_image_core( $post_id, $options, $instance )
+		static function ( $post_id ) use ( $use, $res, $options, $instance ) {
+			// A media root IS the image: the item read, `use` and `key` unconsulted.
+			if ( 'media' === $res['root'] ) {
+				return bws_media_item_image_core( $post_id, $options, $instance );
+			}
+			return 'featured' === $use
+				? bws_featured_image_core( $post_id, $options, $instance )
+				: bws_custom_image_core( $post_id, $options, $instance );
+		}
 	);
 	return $out;
 }

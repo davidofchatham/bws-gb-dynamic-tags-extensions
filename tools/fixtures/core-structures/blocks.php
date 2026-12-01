@@ -2202,6 +2202,83 @@ function bws_fixture_page_content_matrix_repeaters() {
 }
 
 /**
+ * Page content: matrix-media-root (page-matrix-media-root), media-root-test-matrix.md.
+ *
+ * Split axis is WHAT THE ROOT NAMES (FW-197): `src:media,<ID>` against an image attachment,
+ * a non-image attachment with and without a thumbnail of its own, and the four ways it
+ * resolves nothing, then the same root on a tag that is not `{{image}}`. The attachments
+ * are the pinned ids manifest.php seeds (900003 fixture-photo; 900004 alice; 900005 bob;
+ * 900006 a PDF; 900007 an audio file carrying alice's photo as its thumbnail; 900008 an
+ * audio file with none). Every refusal row states the SAME fallback (bob's photo, 900005),
+ * so "the root resolved nothing" prints a value and cannot read as a missing fixture.
+ */
+function bws_fixture_page_content_matrix_media_root() {
+	$sections = array();
+	$self_id  = function_exists( 'bws_fixture_seeded_post_id' ) ? (int) bws_fixture_seeded_post_id( 'matrix-media-root', 'page' ) : 0;
+
+	$sections[] = bws_fixture_gb_section( 'Media root MR1 - an image attachment renders itself', array(
+		bws_fixture_gb_row( 'MR1.1 as:url, the default size (-> the fixture-photo URL, .../fixture-photo.png)', '{{image src:media,900003|as:url}}' ),
+		bws_fixture_gb_row( 'MR1.2 as:url,thumbnail, the size rides the same slot (-> the 150x150 file, .../fixture-photo-150x150.png)', '{{image src:media,900003|as:url,thumbnail}}' ),
+		bws_fixture_gb_row( 'MR1.3 as:id (-> 900003)', '{{image src:media,900003|as:id}}' ),
+		bws_fixture_gb_row( 'MR1.4 as:alt (-> Fixture photo alt text)', '{{image src:media,900003|as:alt}}' ),
+		bws_fixture_gb_row( 'MR1.5 as:title (-> Fixture Photo)', '{{image src:media,900003|as:title}}' ),
+		bws_fixture_gb_row( 'MR1.6 as:caption (-> Fixture photo caption)', '{{image src:media,900003|as:caption}}' ),
+		bws_fixture_gb_row( 'MR1.7 use and key are ignored: a hand-written use:key with a key that names a field changes nothing (-> 900003)', '{{image src:media,900003|use:key|key:feature_image|as:id}}' ),
+		bws_fixture_gb_row( 'MR1.8 use:featured is ignored too (-> 900003)', '{{image src:media,900003|use:featured|as:id}}' ),
+		bws_fixture_gb_row( 'MR1.9 the item beats the page: this page has no featured image and the read is still the item (-> 900004)', '{{image src:media,900004|as:id}}' ),
+	) );
+
+	$sections[] = bws_fixture_gb_section( 'Media root MR2 - a non-image attachment renders its own thumbnail, else the fallback', array(
+		bws_fixture_gb_row( 'MR2.1 audio WITH a thumbnail, as:id (-> 900004, the thumbnail alice)', '{{image src:media,900007|as:id}}' ),
+		bws_fixture_gb_row( 'MR2.2 audio with a thumbnail, as:url (-> the alice photo URL)', '{{image src:media,900007|as:url}}' ),
+		bws_fixture_gb_row( 'MR2.3 audio with a thumbnail, as:alt (-> Alice photo alt text)', '{{image src:media,900007|as:alt}}' ),
+		bws_fixture_gb_row( 'MR2.4 audio WITHOUT a thumbnail, as:id (-> 900005, the stated fallback)', '{{image src:media,900008|as:id|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR2.5 the PDF, as:id: measured, recorded in the matrix (-> 900005 when the PDF has no thumbnail of its own)', '{{image src:media,900006|as:id|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR2.6 the PDF, as:url: measured, recorded in the matrix (-> the bob photo URL when it has none)', '{{image src:media,900006|as:url|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR2.7 the PDF, as:alt: measured, recorded in the matrix (-> Bob photo alt text when it has none)', '{{image src:media,900006|as:alt|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR2.8 audio WITH a thumbnail, as:title (-> Alice Photo, the thumbnail title)', '{{image src:media,900007|as:title}}' ),
+		bws_fixture_gb_row( 'MR2.9 audio with a thumbnail, as:caption (-> Alice photo caption)', '{{image src:media,900007|as:caption}}' ),
+		bws_fixture_gb_empty_row( 'MR2.10a the PDF, as:title, no fallback stated (-> EMPTY)', '{{image src:media,900006|as:title}}' ),
+		bws_fixture_gb_empty_row( 'MR2.10b the PDF, as:caption, no fallback stated (-> EMPTY)', '{{image src:media,900006|as:caption}}' ),
+		bws_fixture_gb_row( 'MR2.11 the PDF, as:caption with the fallback (-> Bob photo caption, the fallback caption)', '{{image src:media,900006|as:caption|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR2.12 the PDF, as:title with the fallback (-> the bob photo URL, NOT a title: the fallback reader has no title mode, the known as:title drift, #179)', '{{image src:media,900006|as:title|fallback:900005}}' ),
+		bws_fixture_gb_empty_row( 'MR2.13a audio WITHOUT a thumbnail, as:title, no fallback stated (-> EMPTY)', '{{image src:media,900008|as:title}}' ),
+		bws_fixture_gb_empty_row( 'MR2.13b audio without a thumbnail, as:caption, no fallback stated (-> EMPTY)', '{{image src:media,900008|as:caption}}' ),
+		bws_fixture_gb_row( 'MR2.13c audio without a thumbnail, as:caption with the fallback (-> Bob photo caption)', '{{image src:media,900008|as:caption|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR2.13d audio without a thumbnail, as:title with the fallback (-> the bob photo URL, the same fallback-reader drift as MR2.12)', '{{image src:media,900008|as:title|fallback:900005}}' ),
+	) );
+
+	$sections[] = bws_fixture_gb_section( 'Media root MR3 - what resolves nothing states the fallback (900005)', array(
+		bws_fixture_gb_row( 'MR3.1 a non-attachment id, this page itself (-> 900005)', '{{image src:media,' . $self_id . '|as:id|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR3.2 an id nothing has (-> 900005)', '{{image src:media,999999|as:id|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR3.3 a bare media (-> 900005), never this page or its featured image', '{{image src:media|as:id|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR3.4 a step after the root, parent (-> 900005)', '{{image src:media,900003;parent|as:id|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR3.5 a step after the root, refs (-> 900005)', '{{image src:media,900003;refs,feature_image|as:id|fallback:900005}}' ),
+		bws_fixture_gb_row( 'MR3.6 a step after the root, terms (-> 900005)', '{{image src:media,900003;terms,department|as:id|fallback:900005}}' ),
+	) );
+
+	$sections[] = bws_fixture_gb_section( 'Media root MR4 - the other image roots keep their reads, and the root resolves on any tag', array(
+		bws_fixture_gb_empty_row( 'MR4.1 src:post,<attachment> keeps the featured-image read: an attachment has none (-> EMPTY)', '{{image src:post,900003|use:featured|as:id}}' ),
+		bws_fixture_gb_row( 'MR4.2 a text tag on a media root reads the item as a post (-> Fixture Photo)', '{{text src:media,900003|use:title}}' ),
+		bws_fixture_gb_empty_row( 'MR4.3 a text tag with a step after the root resolves nothing, on every tag (-> EMPTY)', '{{text src:media,900003;parent|use:title}}' ),
+		bws_fixture_gb_row( 'MR4.4 a permalink tag on a media root is the attachment page (-> ends .../fixture-photo/)', '{{permalink src:media,900003}}' ),
+	) );
+
+	$sections[] = bws_fixture_gb_section( 'Media root MR5 - try_image slots read the media item at every position (FW-197, decision 6)', array(
+		bws_fixture_gb_row( 'MR5.1 slot A media, no read stated (-> 900003)', '{{try_image A:src(media,900003)|as:id}}' ),
+		bws_fixture_gb_row( 'MR5.2 slot B media after a refusing slot A (-> 900004)', '{{try_image A:src(media,999999)|B:src(media,900004)|as:id}}' ),
+		bws_fixture_gb_row( 'MR5.3 slot B media with use(same) (-> 900004)', '{{try_image A:src(media,999999)|B:src(media,900004);use(same)|as:id}}' ),
+		bws_fixture_gb_row( 'MR5.4 slot B media with use(key) and no key (-> 900004)', '{{try_image A:src(media,999999)|B:src(media,900004);use(key)|as:id}}' ),
+		bws_fixture_gb_row( 'MR5.5 slot B media with use(featured) (-> 900004)', '{{try_image A:src(media,999999)|B:src(media,900004);use(featured)|as:id}}' ),
+		bws_fixture_gb_row( 'MR5.6 slot C media after a keyed slot A that misses: the carried key is not consulted (-> 900004)', '{{try_image A:key(no_such_field)|B:src(media,999999)|C:src(media,900004)|as:id}}' ),
+		bws_fixture_gb_row( 'MR5.7 first usable wins: slot A media beats slot B media (-> 900003)', '{{try_image A:src(media,900003)|B:src(media,900004)|as:id}}' ),
+		bws_fixture_gb_row( 'MR5.8 every media slot resolves nothing: the stated fallback (-> 900005)', '{{try_image A:src(media,999999)|B:src(media,999998)|as:id|fallback:900005}}' ),
+	) );
+
+	return implode( "\n\n", $sections );
+}
+
+/**
  * Page content: matrix-loop-rows (page-matrix-loop-rows), loop-test-matrix.md §LR.
  *
  * Split axis is the LOOP a repeater row arrives through (FW-194): GB Pro repeater query
@@ -3462,6 +3539,7 @@ function bws_fixture_build_page_content( $builder ) {
 		'matrix_pinned_roots'  => 'bws_fixture_page_content_matrix_pinned_roots',
 		'matrix_repeaters'     => 'bws_fixture_page_content_matrix_repeaters',
 		'matrix_loop_rows'     => 'bws_fixture_page_content_matrix_loop_rows',
+		'matrix_media_root'    => 'bws_fixture_page_content_matrix_media_root',
 		'matrix_links'         => 'bws_fixture_page_content_matrix_links',
 		'matrix_table'         => 'bws_fixture_page_content_matrix_table',
 		'matrix_datetime'      => 'bws_fixture_page_content_matrix_datetime',
@@ -3645,6 +3723,24 @@ function bws_fixture_element_content_context_header() {
 			bws_fixture_gb_row(
 				'T8.28 try_image, attempt A misses and B hits, WITH a stated fallback -> the fixture photo id on the author archive (the fallback does not end the walk), the fallback id on the other six',
 				"{{try_image A:key(author_photo_missing)|B:key(author_photo_array)|as:id|fallback:{$fallback_att_id}}}"
+			),
+			// T8.29..T8.32 — the stated fallback in the `media,<ID>` shape (FW-197). T8.22 and T8.25
+			// are the bare-id twins that stay valid forever; 29 and 30 must print what those print.
+			bws_fixture_gb_row(
+				'T8.29 image, a keyed miss WITH fallback:media,<ID> -> the SAME fallback attachment id as T8.22 on all seven',
+				"{{image key:author_photo_missing|as:id|fallback:media,{$fallback_att_id}}}"
+			),
+			bws_fixture_gb_row(
+				'T8.30 try_image, every attempt misses, WITH fallback:media,<ID> -> the SAME id as T8.25 on all seven',
+				"{{try_image A:key(author_photo_missing)|as:id|fallback:media,{$fallback_att_id}}}"
+			),
+			bws_fixture_gb_empty_row(
+				'T8.31 image, fallback:media,<ID> naming no attachment (999999) -> EMPTY on all seven; the raw value never prints',
+				'{{image as:id|fallback:media,999999}}'
+			),
+			bws_fixture_gb_empty_row(
+				'T8.32 image, a malformed fallback:media,abc -> EMPTY on all seven; it is not read as a URL either',
+				'{{image as:id|fallback:media,abc}}'
 			),
 			// T4.3..T4.7 — the term archive's keyed {{image}} read (#143). Text-matrix T4 owns
 			// the expectations; same placement reason as T8.13: outside the archive loop, so the

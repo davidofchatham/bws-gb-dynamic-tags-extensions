@@ -323,6 +323,96 @@ if ( $dt_page instanceof WP_Post ) {
 }
 
 // ---------------------------------------------------------------------------
+// 4c. IMAGE FALLBACK → media (FW-197) — `{{image}}` stored with its `fallback` as a bare
+// attachment id (1.7.3 on) or as a URL (before that). Three throwaway posts, one shape each, created
+// here and deleted below rather than seeded: no page carries these shapes, and a blueprint page
+// would enter the page-snapshot set. Expected: the bare id and the URL that names an attachment
+// both convert to `fallback:media,<ID>` and print the same image afterwards; the URL that names
+// none is SKIPPED with `unresolvable_fallback_url`, left byte for byte on the page, and still
+// prints what it printed. Ids come from the pinned attachments (`fixture-photo-bob` 900005,
+// `fixture-photo-alice` 900004), so a drift in the manifest fails here by name.
+// ---------------------------------------------------------------------------
+$fb_alice_url = (string) wp_get_attachment_url( 900004 );
+$check( 'the attachment the URL case points at exists (900004)', '' !== $fb_alice_url, 'url=' . var_export( $fb_alice_url, true ) );
+
+// `key:` names a field no post has, so the read always misses and what prints is the fallback.
+$fb_cases = array(
+	'bare id'          => array( 'was' => '900005', 'tag' => '{{image key:bws_vm_no_such_field|as:id|fallback:900005}}', 'to' => 'media,900005', 'out' => '900005' ),
+	'resolving URL'    => array( 'was' => $fb_alice_url, 'tag' => '{{image key:bws_vm_no_such_field|as:id|fallback:' . $fb_alice_url . '}}', 'to' => 'media,900004', 'out' => '900004' ),
+	'dead URL'         => array( 'tag' => '{{image key:bws_vm_no_such_field|as:id|fallback:https://example.com/bws-vm-nothing-here.png}}', 'to' => null, 'out' => '' ),
+);
+$fb_ids = array();
+foreach ( $fb_cases as $name => $case ) {
+	$fb_ids[ $name ] = (int) wp_insert_post( array(
+		'post_title'   => 'bws-vm image fallback: ' . $name,
+		'post_name'    => 'bws-vm-image-fallback-' . sanitize_title( $name ),
+		'post_status'  => 'publish',
+		'post_type'    => 'post',
+		'post_content' => "<!-- wp:paragraph -->\n<p>" . $case['tag'] . "</p>\n<!-- /wp:paragraph -->",
+	) );
+	$check( "created the {$name} post", $fb_ids[ $name ] > 0 );
+}
+
+// BEFORE: each case prints through the reader that accepts the old shapes, so this is the render the
+// run must not move. The dead URL prints nothing, which is why its row below also checks the scan.
+foreach ( $fb_cases as $name => $case ) {
+	$fb_cases[ $name ]['before'] = $render( $case['tag'] );
+	$check( "{$name}: renders before the run", $case['out'] === $fb_cases[ $name ]['before'], 'out=' . var_export( $fb_cases[ $name ]['before'], true ) . ' expected=' . var_export( $case['out'], true ) );
+}
+
+// REPORT.
+$fb_scan = static function ( int $id ) {
+	foreach ( \BWS\DynamicTags\Admin\TagConverter::scan() as $r ) {
+		if ( 'widget' !== ( $r['kind'] ?? 'post' ) && (int) $r['post_id'] === $id ) {
+			return $r;
+		}
+	}
+	return null;
+};
+foreach ( $fb_cases as $name => $case ) {
+	$r      = $fb_scan( $fb_ids[ $name ] );
+	$labels = $r ? wp_list_pluck( (array) $r['option_migrations'], 'label' ) : array();
+	$fires  = (bool) array_filter( $labels, static fn( $l ) => false !== strpos( $l, 'fallback image' ) );
+	$skips  = $r ? array_values( array_filter( (array) $r['deprecated_tags'], static fn( $d ) => 'skipped' === $d['status'] ) ) : array();
+	if ( null !== $case['to'] ) {
+		$check( "{$name}: the scan lists the fallback conversion", $fires && array() === $skips, 'labels=' . implode( ' | ', $labels ) . ' skips=' . wp_json_encode( $skips ) );
+	} else {
+		$check(
+			"{$name}: the scan lists it as skipped (unresolvable_fallback_url) and lists no conversion",
+			! $fires && 1 === count( $skips ) && 'unresolvable_fallback_url' === $skips[0]['reason'] && 'image' === $skips[0]['tag'],
+			'labels=' . implode( ' | ', $labels ) . ' skips=' . wp_json_encode( $skips )
+		);
+	}
+}
+
+// RUN.
+foreach ( $fb_cases as $name => $case ) {
+	$res   = \BWS\DynamicTags\Admin\TagConverter::migrate_post( $fb_ids[ $name ] );
+	$after = get_post( $fb_ids[ $name ] )->post_content;
+	if ( null !== $case['to'] ) {
+		$new = str_replace( 'fallback:' . $case['was'], 'fallback:' . $case['to'], $case['tag'] );
+		$check( "{$name}: the run rewrote it to {$case['to']}", ! empty( $res['changed'] ) && false !== strpos( $after, $new ), 'after=' . $after );
+		$check( "{$name}: prints the same image after the run", $render( $new ) === $case['before'], 'before=' . var_export( $case['before'], true ) . ' after=' . var_export( $render( $new ), true ) );
+	} else {
+		$check( "{$name}: the run left it on the page byte for byte", false !== strpos( $after, $case['tag'] ) && empty( $res['changed'] ), 'result=' . wp_json_encode( $res ) . ' after=' . $after );
+		$check( "{$name}: prints what it printed before", $render( $case['tag'] ) === $case['before'] );
+	}
+}
+
+// REPORT/RUN AGREEMENT: a second scan has nothing left to convert on any of the three, and still lists the dead URL.
+foreach ( $fb_cases as $name => $case ) {
+	$r      = $fb_scan( $fb_ids[ $name ] );
+	$fires  = $r && array_filter( wp_list_pluck( (array) $r['option_migrations'], 'label' ), static fn( $l ) => false !== strpos( $l, 'fallback image' ) );
+	$skips  = $r ? array_filter( (array) $r['deprecated_tags'], static fn( $d ) => 'skipped' === $d['status'] ) : array();
+	$check( "{$name}: a second scan has nothing to convert", ! $fires );
+	$check( "{$name}: a second scan " . ( null === $case['to'] ? 'still lists it as skipped' : 'lists no skip' ), null === $case['to'] ? 1 === count( $skips ) : 0 === count( $skips ) );
+}
+
+foreach ( $fb_ids as $id ) {
+	wp_delete_post( $id, true );
+}
+
+// ---------------------------------------------------------------------------
 // 5. REACH — asserted, not merely stated. scan() reaches two stores: the POSTS table and, since
 // FW-73, the `widget_block` option (one row per instance, `kind: widget`). Any OTHER option
 // is out of reach: it is neither reported nor rewritten, and once the prefix is retired it

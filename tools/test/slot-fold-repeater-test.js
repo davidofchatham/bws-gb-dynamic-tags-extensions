@@ -1957,5 +1957,101 @@ check( 'focus: step Remove is skipped when focus looks for a first control', key
 
 global.window.bwsFocusAfter.request = realFocusRequest;
 
+// =========================================================================
+// MEDIA ROOT (FW-197): a no-step root with the media-library picker as its argument
+// =========================================================================
+// The root declares `bws-media-picker` and ships in `noStepRoots`; the control looks the
+// picker up by that NAME (window.bwsRootArgControls) and offers no step after it, filled
+// or not. `media` is deliberately absent from `roots` (the parse-time kinds): a kind there
+// would offer the steps the engine refuses, so the suppression is its own vocabulary key.
+console.log( '\nmedia root (FW-197)' );
+
+const MEDIA_ARG = { label: 'Media', control: 'bws-media-picker', argless: 'refuse', kind: 'post' };
+const MEDIA_CONF = rep.foldConfig( { fold: Object.assign( {}, CHAIN_FOLD, {
+	roots: { site: 'site', term: 'term', post: 'post' },
+	noStepRoots: [ 'media' ],
+	srcRows: [
+		{ value: 'current', label: 'Current' },
+		{ value: 'post', label: 'Post', arg: { label: 'Post', control: 'bws-entity-picker', argless: 'refuse', kind: 'post' } },
+		{ value: 'media', label: 'Media Item', arg: MEDIA_ARG }
+	]
+} ) } );
+const MEDIA_PICKER_STUB = {};
+function renderMedia( chain ) {
+	const prior = global.window.bwsRootArgControls;
+	global.window.bwsRootArgControls = { 'bws-media-picker': MEDIA_PICKER_STUB };
+	try {
+		return rep.chainSteps( {
+			conf: MEDIA_CONF, chain: chain, onChange: function () {}, sameOnEmpty: false, slotNoun: 'attempt',
+			stepContext: function () { return { state: {}, setState: function () {} }; }
+		} );
+	} finally {
+		if ( prior === undefined ) { delete global.window.bwsRootArgControls; } else { global.window.bwsRootArgControls = prior; }
+	}
+}
+check( 'foldConfig carries the no-step roots', JSON.stringify( MEDIA_CONF.noStepRoots ), '["media"]' );
+check( 'foldConfig defaults it to none', JSON.stringify( rep.foldConfig( { fold: CHAIN_FOLD } ).noStepRoots ), '[]' );
+
+const mediaEmpty = renderMedia( [ rep.step( 'media', null ) ] );
+const mediaPicker = pickerIn( mediaEmpty, MEDIA_PICKER_STUB );
+check( 'the media root mounts the control it DECLARES (the media-library picker)', !! mediaPicker, true );
+check( '...handed the row\'s own label', mediaPicker && mediaPicker.props.label, 'Media' );
+check( 'an empty media root is warned', hasKey( mediaEmpty, 'rootargwarn' ), true );
+check( '...and offers no Add step', hasKey( mediaEmpty, 'addstep' ), false );
+
+const mediaFilled = renderMedia( [ rep.step( 'media', '57' ) ] );
+check( 'a filled media root carries its attachment id to the picker', pickerIn( mediaFilled, MEDIA_PICKER_STUB ).props.value, '57' );
+check( '...is not warned', hasKey( mediaFilled, 'rootargwarn' ), false );
+check( '...and STILL offers no Add step: no step may follow a media root', hasKey( mediaFilled, 'addstep' ), false );
+// Contrast: the same config's `post` root, filled, still offers Add step (the suppression is the media root's alone).
+const postFilled = renderMedia( [ rep.step( 'post', '12' ) ] );
+check( 'a filled post root on the same config still offers Add step', hasKey( postFilled, 'addstep' ), true );
+
+// ── A media root hides the slot's Field group and strips its read (FW-197, spec 12/13) ──
+// The item IS the read, so a `try_image` slot rooted at media offers no Field select and no
+// field picker; switching TO media drops the slot's read, switching away leaves it absent
+// (slot 1's default field, a later slot's carry-over).
+console.log( '\nmedia root: slot Field group' );
+const TRY_IMAGE_CONF = rep.foldConfig( { fold: Object.assign( {}, MEDIA_CONF_FOLD(), {
+	readRows: [ { value: 'key', label: 'Field' }, { value: 'featured', label: 'Featured Image' } ],
+	readRowsWithSame: [ { value: 'same', label: 'Same as Previous' }, { value: 'key', label: 'Field' }, { value: 'featured', label: 'Featured Image' } ],
+	readLabel: 'Image Field',
+	defaultRead: 'key',
+	keyOption: { label: 'Field Key' },
+	fixedReadRoots: [ 'media' ]
+} ) } );
+function MEDIA_CONF_FOLD() {
+	return Object.assign( {}, CHAIN_FOLD, {
+		roots: { site: 'site' },
+		noStepRoots: [ 'media' ],
+		srcRows: [
+			{ value: 'current', label: 'Current' },
+			{ value: 'media', label: 'Media Item', arg: MEDIA_ARG }
+		]
+	} );
+}
+check( 'foldConfig carries the fixed-read roots', JSON.stringify( TRY_IMAGE_CONF.fixedReadRoots ), '["media"]' );
+check( '...and defaults them to none', JSON.stringify( rep.foldConfig( { fold: CHAIN_FOLD } ).fixedReadRoots ), '[]' );
+global.window.bwsRootArgControls = { 'bws-media-picker': MEDIA_PICKER_STUB };
+const readGroups = function ( state, key ) { return keyedNodes( renderSlotKey( TRY_IMAGE_CONF, key || 'A', state ), 'readgroup' ).length; };
+check( 'a non-media slot shows the Field group', readGroups( { A: 'src(current);key(hero)', B: 'src(same)' } ), 1 );
+check( 'a media-rooted slot 1 hides it', readGroups( { A: 'src(media,57)', B: 'src(same)' } ), 0 );
+check( '...and a media-rooted slot 2 hides it', readGroups( { A: 'key(hero)', B: 'src(media,57)' }, 'B' ), 0 );
+check( '...an empty media root too (picked, no item yet)', readGroups( { A: 'src(media)', B: 'src(same)' } ), 0 );
+check( 'a slot 2 that is NOT media keeps it beside a media slot 1', readGroups( { A: 'src(media,57)', B: 'src(current)' }, 'B' ), 1 );
+let mediaWrote = null;
+const toMedia = function ( state, key ) {
+	const tree = renderSlotKey( TRY_IMAGE_CONF, key || 'A', state, function ( s ) { mediaWrote = s; } );
+	selectsIn( tree )[ 0 ].onChange( 'media' );
+	return mediaWrote;
+};
+check( 'switching a slot TO media strips its read', toMedia( { A: 'src(current);key(hero)', B: 'src(same)' } ).A, 'src(media)' );
+check( '...the other slots are untouched', toMedia( { A: 'src(current);key(hero)', B: 'src(same)' } ).B, 'src(same)' );
+check( '...a slot 2 too', toMedia( { A: 'key(a)', B: 'src(current);key(hero)' }, 'B' ).B, 'src(media)' );
+let awayWrote = null;
+selectsIn( renderSlotKey( TRY_IMAGE_CONF, 'A', { A: 'src(media,57)', B: 'src(same)' }, function ( s ) { awayWrote = s; } ) )[ 0 ].onChange( 'current' );
+check( 'switching AWAY from media writes no read (the container\'s normal default)', awayWrote && awayWrote.A, void 0 );
+delete global.window.bwsRootArgControls;
+
 console.log( '\n' + ( total - fail ) + '/' + total + ' passed' );
 process.exit( fail ? 1 : 0 );

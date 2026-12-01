@@ -141,6 +141,12 @@
 			offer: c.offer || [],
 			// Root token → parse-time resolved kind (only `site` has one).
 			roots: c.roots || {},
+			// Roots no step may follow (the engine refuses one): the editor offers none after them.
+			// A separate list from `roots`, whose kind would OFFER steps. See bws_fold_wire_vocabulary().
+			noStepRoots: c.noStepRoots || [],
+			// Roots whose item IS the read: the slot's Field group is hidden under one, and a
+			// switch to one strips the slot's read. See BWS_FOLD_FIXED_READ_ROOTS.
+			fixedReadRoots: c.fixedReadRoots || [],
 			// The heading over the first-step steps, when a container's lead root is not
 			// the ambient entity (table: "Starting from Tag Source"). '' = rootMenu's own.
 			stepGroup: c.stepGroup || '',
@@ -1053,6 +1059,10 @@
 		function offerableSteps( idx, keep ) {
 			var kind = kindAt( idx );
 			var rows = offerRows( conf );
+			// Nothing follows a no-step root, but a step already stored there is still shown as stored.
+			if ( idx + offset > 0 && lineage[ 0 ] && -1 !== conf.noStepRoots.indexOf( lineage[ 0 ].slug ) ) {
+				return rows.filter( function ( row ) { return !! keep && row.value === keep; } );
+			}
 			if ( ! kind ) {
 				return rows;
 			}
@@ -1490,11 +1500,21 @@
 			setState( upd );
 		}
 
+		/** Whether a chain's ROOT is one whose item IS the read (conf.fixedReadRoots). */
+		function fixedRead( chain ) {
+			return !! ( chain && chain[ 0 ] ) && -1 !== conf.fixedReadRoots.indexOf( fold.chainRoot( chain ) );
+		}
+
 		/** Write the chain, preserving every other axis of the slot. */
 		function writeChain( chain ) {
 			var next = Object.assign( {}, slot );
 			// A table column writes its path root: a step picked first lands as `inherit;<step>`.
 			next.chain = parentChain ? columnChain( chain, ordinal, state, conf ) : stripDefaultRoot( chain, ordinal, conf );
+			// A root whose item IS the read leaves the slot's read with nothing to do: strip it,
+			// so switching away shows the container's normal default (FW-197).
+			if ( fixedRead( chain ) ) {
+				next.read = null;
+			}
 			write( next );
 		}
 
@@ -1634,7 +1654,7 @@
 		// read, which a selecting container already resolves by carry-forward.
 		var read = slot.read;
 		var keyOnly = ! conf.readRows.length && !! conf.keyOption;
-		if ( conf.readRows.length || keyOnly ) {
+		if ( ( conf.readRows.length || keyOnly ) && ! fixedRead( chain ) ) {
 			// Mirrors chainSteps' `implied` (line ~610): an absent read spells slot 1's
 			// stripped default in a selecting container, `same` on a later slot, and
 			// stays blank in a combining container (whose own unset row already sits at

@@ -32,7 +32,7 @@ Not on front end — gated by `$instance->context['bwsEditorPreview']`, injected
 [⚠ {warning}]                        — misconfigured: replaces entire preview
 ```
 
-Fallback appended when set: ` (fallback: “{value}”)`.
+Fallback appended when set: ` (fallback: “{value}”)`. **[UNRELEASED]** On `image` and `try_image` (which preview only under `as:alt` and `as:caption`) the value is an attachment, stored as `media,<ID>` or as a bare ID from before, and the preview names it the way a pinned `post,<ID>` source is named: its title, else `Media #<ID>`. A legacy URL, or any value that names no attachment, shows as typed; the preview never looks a URL up. The seam is `bws_preview_image_fallback()`.
 
 The label stands in for an empty read of a configured source, so it shows both the read target and the fallback that would replace it on the front end. This is the case for a pinned post or term (`src:post,<id>`, `src:term,<id>`), a repeater row and a related post. A read that resolves shows its value, with the fallback unused. A tag with no `src` that reads empty shows the bare fallback text in the editor, with no label. Measured 2026-11-17 on `{{text}}` and `{{datetime}}`; the other families are unmeasured. `{{image}}` in an output-attribute mode shows no label either (see the Accepted hole note below).
 
@@ -51,6 +51,7 @@ Space-joined segments. The `→` separator precedes the term-step segment only.
 | `srcTermIn:X` set | `→ {taxonomy singular label} Term` (live `get_taxonomy()->labels->singular_name`; fallback: `{tax} Term`) |
 | `srcTermIn` set with empty value (legacy `srcTerm` without `tax`) | *(triggers warning — see below)* |
 | `src` names a REGISTERED SOURCE as the chain's root (1.17.0, [#83]) | That source's `get_source_label()` — e.g. `External Post`, yielding `… from External Post`. **Author terms, never the token.** Independent of whether the source is currently OFFERED in the dropdown: the tag is stored, so the preview describes what it says. An UNREGISTERED token adds no segment and, since 1.17.0 ([#105]), raises the inert-chain warning instead — it resolves to nothing, and previewing it as a bare tag hid the likeliest hand-authored fault there is. **The keys the ROOT ENUM refuses are refused here too**, though they ARE registered sources and a bare lookup would name every one: `post`/`term` are internal spellings of the ambient entity — BARE, neither reaches this row at all, since both are also declaring roots (1.20.0, FW-39) and the inert-chain warning above already fires for them; the four retired traversal-substitute tokens are excluded for a different reason, being what the `related_post` migration exists to remove from wire. This is the whole editor experience for such a tag — a source resolving from request state cannot resolve in the editor, and the prefix-keyed modifier map is keyed on TAG NAME so it can never fire for a base tag (a closed one-entry list since 1.21.0, and nothing mints the prefix it holds — **[WITHDRAWN FAMILY]**, and the clause holds all the harder for it) |
+| `src:media,<ID>` **[UNRELEASED]** (`{{image}}`; a `try_image` slot names no root, as no slot does) | The attachment's title, by the same namer as `post,<ID>`: `Media: Team photo`, or `Media #5` when it has no title. An id that is no attachment reads `media 1692 (not available)`, as a missing one does. The image label then names neither a `use` nor a key (`Image Alt Text from Media: Team photo`), because the media item read ignores both, and it never warns "No meta key set". |
 | `src` names a SPECIFIC entity root — `term,<ID>` or `post,<ID>` (1.20.0, FW-39) | The selected entity's own name, not the root's label — `Term: News`, `Post: Hello world!` — read through an INJECTED resolver (`get_term`/`get_post` in production) so the pure harness holds this behaviour with a fake one. A deleted entity reads `term 34 (not available)` / `post 1692 (not available)`; a non-numeric argument (hand-wire only) falls back to the bare token. See [`docs/tag-reference.md`](tag-reference.md#src-option-values) for the wire and [`CONTEXT.md`](../CONTEXT.md) for the root-argument model. |
 | `src` unset, no `terms` step | *(omit — no `from` clause)* |
 
@@ -146,7 +147,7 @@ Checked **before** the missing-input pass, which it replaces: listing the other 
 | Unknown step slug, any position (first one named) | `⚠ Unknown source step 'bogus'` | `B unknown source step 'bogus'` |
 | Unregistered root token | `⚠ Unknown source 'currnet'` | `B unknown source 'currnet'` |
 | Retired source token (`BWS_FOLD_RETIRED_SRC_TOKENS`) | `⚠ Source 'related_post' is no longer supported — run the Tag Converter` | `B source no longer supported — run the Tag Converter` |
-| A DECLARING root with no argument (1.20.0, FW-39) — e.g. bare `src:term` or `src:post`, hand-wire only | `⚠ Term: nothing selected` / `⚠ Post: nothing selected` | `B nothing selected` |
+| A DECLARING root with no argument (1.20.0, FW-39) — e.g. bare `src:term`, `src:post` or `src:media` (**[UNRELEASED]**), hand-wire only | `⚠ Term: nothing selected` / `⚠ Post: nothing selected` / `⚠ Media: nothing selected` | `B nothing selected` |
 
 A root outranks a step behind it: the factory consumes the root first, so a chain with both
 fails there, and naming the step would send the author past the fault. On a slot the inert
@@ -281,6 +282,7 @@ Like every label here it is built only when the tag reads empty, so a `key` whos
 | `{{datetime_single as:time\|src:ref\|ref:event_date}}` | `[Time like “2:20 PM” from Ref 'event_date']` |
 | `{{datetime_range as:date\|src:ref\|ref:event}}` | `[Date Range like “April 24 – April 25” from Ref 'event']` |
 | `{{text src:ref\|ref:rel_post\|key:body_text\|fallback:Untitled}}` | `['body_text' from Ref 'rel_post' (fallback: “Untitled”)]` |
+| `{{image use:featured\|as:alt\|fallback:media,77}}` **[UNRELEASED]** | `[Image Alt Text: Featured (fallback: “Team photo”)]` (the attachment's title; `Media #77` when untitled; a bare `fallback:77` previews the same) |
 
 ## try_ tag previews
 
@@ -307,6 +309,7 @@ Like every label here it is built only when the tag reads empty, so a `key` whos
 | `try_email` / `try_phone` configured | n/a | `[Try Email: 'contact_email']` / `[Try Phone: 'tel']`; a fixed attempt reads `[Try Email: “info@example.com”]`, and one with nothing typed warns `⚠ Try: A fixed email not entered` / `fixed phone number not entered` |
 | `try_email` / `try_phone` empty key | n/a | `[⚠ Try: A no key]` (a key read needs one; `fixed` is the only no-key read) |
 | Fixed-text attempt (FW-141 03) | `[Try “Varsity”]`; beside a field attempt `[Try 'nickname', “Team”]` — the author's text in curly quotes, as on `{{text}}` and a join slot | n/a |
+| `try_image` attempt rooted at a media item (**[UNRELEASED]**), whatever its `use` and key | `[Try Image Alt Text]`; no `no key`, because the media item read needs none | n/a |
 | Fixed-text attempt, no text entered (`use(fixed)`) | `[⚠ Try: A fixed text not entered]` — no key is asked for | n/a |
 | All slots empty | `[⚠ Try: no slots configured]` | same |
 | Per-slot warnings | `[⚠ Try: A, C misconfigured]` | same |

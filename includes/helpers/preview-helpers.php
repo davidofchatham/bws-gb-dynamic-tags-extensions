@@ -366,6 +366,28 @@ function bws_join_preview_format( string $format, array $parts ): string {
 }
 
 /**
+ * An image tag's `fallback` as the preview shows it (FW-197).
+ *
+ * The stored value is an attachment reference (`media,<ID>`, or a bare id from before), so the
+ * preview names the attachment, as a pinned `post,<ID>` source is named: its title, else
+ * "Media #<ID>". A legacy URL, or anything that is no reference, stays as typed.
+ *
+ * @since Unreleased
+ * @param mixed $fallback The stored `fallback` value.
+ * @return string Display text, unescaped like every other fallback the label prints.
+ */
+if ( ! function_exists( 'bws_preview_image_fallback' ) ) {
+function bws_preview_image_fallback( $fallback ): string {
+	$id = function_exists( 'bws_media_fallback_id' ) ? bws_media_fallback_id( $fallback, false ) : 0;
+	if ( ! $id ) {
+		return (string) $fallback;
+	}
+	$title = function_exists( 'get_the_title' ) ? get_the_title( $id ) : '';
+	return '' !== $title ? $title : 'Media #' . $id;
+}
+}
+
+/**
  * Build a structured editor preview label for a try_ tag's slot fallback chain.
  *
  * Walks slots 1-5, applies carry-forward (slot ≥2 empty fields resolve `same` against the prior slot's
@@ -389,6 +411,9 @@ function bws_build_try_preview_label( array $options, string $base_template, arr
 		? bws_parse_as_option( $options )['mode']
 		: ( $options['as'] ?? '' );
 	$fallback = $options['fallback'] ?? $options['fallback_text'] ?? '';
+	if ( 'image' === $base_template ) {
+		$fallback = bws_preview_image_fallback( $fallback );
+	}
 
 	// Image excluded for output-attribute modes (bracket string breaks attribute).
 	if ( 'image' === $base_template && ! in_array( $as, [ 'alt', 'caption' ], true ) ) {
@@ -480,7 +505,8 @@ function bws_build_try_preview_label( array $options, string $base_template, arr
 
 		// The walk's own gate: a slot it would skip for want of a key warns here. Asked
 		// FIRST, so a `fixed` a family does not serve warns about the key the walk wants.
-		if ( bws_try_slot_needs_key( $loop_cfg, $slot['use'] ) ) {
+		// The slot's source rides in too: a media-rooted slot reads the item, not a key.
+		if ( bws_try_slot_needs_key( $loop_cfg, $slot['use'], $slot['src'] ) ) {
 			if ( '' === $slot['key'] ) {
 				$slot_warnings[] = array( 'n' => $slot['n'], 'detail' => 'no key' );
 			}
@@ -795,7 +821,28 @@ function bws_preview_entity_resolvers(): array {
 	return array(
 		'term' => 'bws_get_validated_term',
 		'post' => 'get_post',
+		'media' => 'bws_preview_media_entity',
 	);
+}
+}
+
+/**
+ * A `media,<ID>` root's argument as the preview names it (FW-197): the attachment's title, else
+ * "Media #<ID>", so the segment reads "Media: Team photo" or "Media #5". An id that is no
+ * attachment resolves nothing (the root refuses it too), so it reads as unavailable.
+ *
+ * @since Unreleased
+ * @param int $id The root's argument.
+ * @return object|null An entity bws_preview_root_entity_segment() can name, or null.
+ */
+if ( ! function_exists( 'bws_preview_media_entity' ) ) {
+function bws_preview_media_entity( int $id ) {
+	$post = function_exists( 'get_post' ) ? get_post( $id ) : null;
+	if ( ! $post || 'attachment' !== ( $post->post_type ?? '' ) ) {
+		return null;
+	}
+	$title = trim( (string) ( $post->post_title ?? '' ) );
+	return '' !== $title ? $post : (object) array( 'segment' => 'Media #' . $id );
 }
 }
 
@@ -856,6 +903,10 @@ function bws_preview_root_entity_segment( string $root, string $arg, string $lab
 	// `name` is WP_Term's; a future kind (post) reads `post_title` instead — this
 	// function stays generic by trying both rather than branching on $root, so a third
 	// kind with either property needs no change here.
+	// An entity may name itself WHOLE (an untitled attachment: "Media #5", not "Media: #5").
+	if ( is_object( $entity ) && isset( $entity->segment ) ) {
+		return (string) $entity->segment;
+	}
 	$name = '';
 	if ( is_object( $entity ) ) {
 		$name = (string) ( $entity->name ?? $entity->post_title ?? '' );
@@ -1560,12 +1611,18 @@ function bws_build_preview_label( array $options, string $template ): string {
 	}
 	$key = $options['key'] ?? '';
 	$use = bws_use_effective( $template, $options );
+	// The media ITEM read (bws_base_image_resolve_value() owns it) ignores `use` and `key`, so the
+	// image label names neither and warns about no key.
+	$media_item = 'image' === $template && function_exists( 'bws_fold_chain_root' ) && in_array( bws_fold_chain_root( $chain ), BWS_FOLD_FIXED_READ_ROOTS, true );
 	// Image `as` may carry a folded `,<size>` arg (as+size fold, FW-52) — read the
 	// bare return MODE for the exclusion test. Datetime/other `as` has no size fold.
 	$as       = ( 'image' === $template && function_exists( 'bws_parse_as_option' ) )
 		? bws_parse_as_option( $options )['mode']
 		: ( $options['as'] ?? '' );
 	$fallback = $options['fallback'] ?? '';
+	if ( 'image' === $template ) {
+		$fallback = bws_preview_image_fallback( $fallback );
+	}
 
 	// Image excluded for output-attribute modes (bracket string silently breaks the element).
 	if ( 'image' === $template && ! in_array( $as, [ 'alt', 'caption' ], true ) ) {
@@ -1611,7 +1668,7 @@ function bws_build_preview_label( array $options, string $template ): string {
 		$missing[] = 'meta key';
 	} elseif ( 'content' === $template && 'key' === $use && '' === $key ) {
 		$missing[] = 'meta key';
-	} elseif ( 'image' === $template && 'featured' !== $use && '' === $key ) {
+	} elseif ( 'image' === $template && ! $media_item && 'featured' !== $use && '' === $key ) {
 		$missing[] = 'meta key';
 	} elseif ( 'email' === $template && '' === $key ) {
 		$missing[] = 'field key'; // Email key-required in every source (no analog), unless fixed.
@@ -1702,9 +1759,11 @@ function bws_build_preview_label( array $options, string $template ): string {
 			break;
 		case 'image':
 			$suffix     = 'alt' === $as ? ' Alt Text' : ' Caption';
-			$field_part = 'featured' === $use
+			$field_part = $media_item
+				? 'Image' . $suffix
+				: ( 'featured' === $use
 				? 'Image' . $suffix . ': Featured'
-				: 'Image' . $suffix . ": '" . $key . "'";
+				: 'Image' . $suffix . ": '" . $key . "'" );
 			break;
 		case 'title':
 			$field_part = 'Title';
