@@ -60,6 +60,7 @@ Traversal selector on every base tag. Serializes as `src:<value>` in the tag str
 | `site` | Site-wide data (no entity) — an implicit-mode tag resolves the site analog, `key` reads an option. See [§Site Source](#site-source-srcsite). | Implemented (v1.9.0, Stage A) |
 | `term,<ID>` | **Specific term root** (1.20.0, FW-39). Roots the chain at ONE specific term, whatever the page is about. `<ID>` is required — a bare `term` resolves nothing (see below). Steps run off it like any other root (`term,34;refs,rel` is legal; `terms` is refused — no term→term edge). | Implemented |
 | `post,<ID>` | **Specific post root** (1.20.0, FW-39). Roots the chain at ONE specific post, whatever the page is about. `<ID>` is required — a bare `post` resolves nothing (see below); it would be `current` under another name. Authoring-only: unlike `term`, `post` has no legacy modifier family to stay compatible with (no `post_*` tags exist), so there is no converter/migration half. | Implemented |
+| `media,<ID>` | **Media item root** (Unreleased, FW-197). Roots the chain at ONE attachment. `<ID>` is required and must name an attachment: a bare `media`, a non-attachment id and a missing id all resolve nothing. **No step may follow it**: `media,<ID>;…` resolves nothing on every tag (the compile refuses it, `BWS_FOLD_NO_STEP_ROOTS`). It resolves wherever it is written, on any tag: `{{text src:media,12\|key:photo_credit}}` reads the attachment's meta like any post's. `{{image}}` and `try_image` read the item itself, see [§`image`](#image). | Implemented (resolving half; the editor does not offer it yet) |
 | *(a registered source key)* | Whatever that source's `resolve_id()` returns — post or term per its context type. Resolves whether or not the source is OFFERED (below). | Implemented |
 
 See [§Source control](editor-controls.md#source-control--per-slot-ui-and-serialization) for label/UI details and the per-slot serialization mechanics; the option keys themselves are [§Source group](#source-group).
@@ -290,6 +291,7 @@ PHP entity resolvers used by base tag callbacks. Not surfaced directly in tag na
 |---|---|---|
 | `CurrentPost` | post | the resolved starting entity in post context (`src:''` / `src:current`) |
 | `TaxonomyTerm` | term | the `term` chain root's target: `term,<ID>` resolves to that term. It has no ambient answer; the term a term archive is about comes from the factory's own ambient capture, not this class (it was the `term_` family's base until FW-129 removed the family in v1.21.0) |
+| `Media` | post | the `media` chain root's target: `media,<ID>` resolves to that attachment, as a post. No ambient answer |
 | *(external source class)* | post or term | External source, registered via `SourceRegistry::register_source()` |
 
 **A source resolves a STARTING entity; it never traverses.** Since 1.14.0 the relationship hop
@@ -1012,6 +1014,8 @@ The source's URL analog — post URL / term URL / site `home_url()`. Output is a
 ## `image`
 
 A media field: the source's **featured image / site logo** analog (`use:featured`) or a keyed image field. Returns a URL, alt text, caption, or attachment ID per `as`. URL output is nonsensical to wrap, so **no** link-wrap; image-linking deferred. Single-result. GB type `'cross-source'`; picker title `'Image Fields'`.
+
+**The media item read (Unreleased, FW-197).** Under a `media,<ID>` root the item IS the read: `use` and `key` are ignored (a hand-written one changes nothing), and `as` picks the datum of the image the item stands for. An image attachment is that image. A non-image attachment (audio and video can carry a thumbnail) renders its own thumbnail, `as` reading the thumbnail's datum. An item with no image, or a mode with nothing to say (`as:alt` on an image with no alt text), shows the stated fallback. `as:title` is the image's media title; elsewhere the `title` mode is not implemented in `bws_get_attachment_data()` and falls to the URL (an open drift, see the FW-197 build notes). `src:post,<attachment ID>` and `refs` to attachments keep the featured-image read. What a PDF, an audio file with a thumbnail and one without render for each `as` mode is recorded in [`media-root-test-matrix.md`](../tools/test/media-root-test-matrix.md) §MR2 once measured on the testbed (not yet measured).
 
 **Tag-specific options:**
 

@@ -15,7 +15,7 @@
 
 return array(
 	'blueprint' => 'core-structures',
-	'version'   => 57, // 57: a TIMED `team_members` sub-field `next_call` on the matrix-loop-rows rows (§LR1.9).
+	'version'   => 58, // 58: MEDIA ROOT (FW-197) - three more attachments, the first NON-IMAGE ones (a PDF, an audio file with a thumbnail, an audio file without; ids 900006 to 900008, new manifest keys `mime`, `bytes` and `thumbnail` on an attachment), and a new `matrix-media-root` page (builder `matrix_media_root`, media-root-test-matrix.md) reading `src:media,<ID>`. Additive; no existing row names any of them. 57: a TIMED `team_members` sub-field `next_call` on the matrix-loop-rows rows (§LR1.9).
 	                   // 56: LOOP-ROW SOURCES (FW-194) - a new `matrix-loop-rows` page (builder `matrix_loop_rows`, loop-test-matrix.md §LR) carrying its own two `team_members` rows, and an options-page repeater `org_holidays` (new field in the site-settings group, two rows). Its rows are GB Pro repeater query loops in every shape the enclosing-loops record handles: on this page, on matrix-post-meta by id, an `option` loop, an offset, one row per page, nested in a GBQE term loop and in a post loop, each reading date sub-fields whose return format now reaches the read. Additive; no existing row names the page or the field, and matrix-post-meta's F9c.8 label moves with its output. 55: DATE-ONLY BESIDE A TIMED SIDE (FW-195) - a new date-only `event_day` field on page-matrix-post-meta, on event_datetime's day, and D14 on the datetime page: ranges pairing a date-only side with a timed one, same day and different days, in both orders. Additive; the datetime page's snapshot moves, and D10.6's label. 54: REPRODUCIBLE SEED (env FW-27) - each attachment gets a pinned `id` (900001 to 900005), and seed.php dates every post and product the manifest leaves undated by its manifest position, and writes post content only after every post exists (a first seed had skipped the rows naming a later post). No row is added or removed; list order, publish dates and the ids `as:id` rows print move. 53: try_ FALLBACK LINK rows (FW-191 ticket 04) - LK.31 to LK.36 on matrix-links, `try_text` and `try_datetime` whose every attempt reads a field no entity carries, so each prints its stated fallback: linked when every attempt read the same one entity (two fields of one post, a slot that resolved nothing beside a pinned post), plain for this page then the site, and for a slot that read two staff posts. Additive; reads only state v27 already seeds. 52: DATETIME FALLBACK LINK rows (FW-191 ticket 03) - LK.21 to LK.30 on matrix-links, `{{datetime}}` and the two old date tags reading a `missing_dt_field` no entity carries, so each prints its stated fallback: linked when the read reached one entity (pinned post, pinned term, one related post, no src, src:site), plain for a fan of two, repeater rows and a now-only read; D9.66's label moves from unlinked to linked. Additive; reads only state v27 already seeds. 51: FALLBACK LINK rows (FW-191 ticket 02) - LK.11 to LK.20 on matrix-links, `{{text}}` reading a `nickname` no entity carries, so each prints its stated fallback: linked when the read reached one entity (pinned post, pinned term, one related post, one srcTermIn term, no src, src:site, newTab), plain for a fan of two, repeater rows and an empty URL field. Additive; reads only state v27 already seeds. 50: DATETIME try_ per-slot reads (FW-193) - D12 rewritten per slot (the read rides each attempt as key(...) / use(...), a slot with no read reuses the previous one) plus D12.13 to D12.24, and F5.8 / F5.9 in the per-slot form. 49: DATETIME read-control notices (FW-81) — D6.5 on the datetime page, four rows to open in the editor: a key entry no read takes, a third `+` field, a key entry past the most reads, and a clean range beside them. 48: DATETIME try_ (FW-81) — D12 on the datetime page, twelve rows of `try_datetime` (the first attempt that reads wins, a range, a `+` join, a verb, the fallback once, the link following the winner, and the two old try_ forms as twins), and F5.8/F5.9 on matrix-post-meta, the twins of F5.4/F5.5. Additive; those two pages' snapshots move, no other page's. 47: DATETIME verbs (FW-81) — D11, the `use` read list: `published`, `modified` and `now` alone, mixed with a field in each order, on a term and the site (where a post verb prints the fallback), and the mismatch and old-tag cases. `page-matrix-post-meta` PINS its published and modified dates (new `post_modified` manifest key; the seed writes it last, because every reseed's wp_update_post would otherwise move it to now), the only way a visible row can state a post date. The page's own snapshot moves, and so does matrix-datetime's. 46: DATETIME page, one time display (FW-81, #164) — D10, fifty-two rows in sixteen cases, each case rendered through the old single tag, the old range tag and the merged tag, so a case that splits by tag is the defect; plus the expectation labels of the rows whose output the unification changed (D8.4, D8.6, D9.14, D9.15, D9.21, D9.30, D9.32) and D9.54/D9.56, which now tell the range family apart by reading BOTH entries of a `key:a;b` instead of by the meridiem case. Additive rows; the page's snapshot moves, and so does matrix-post-meta's. 45: DATETIME page, ten rows more (GH #163) — D9.58 to D9.67, a pinned post and a pinned term each given a `fallback` and an empty read (plus two value-wins controls, a `linkTo` row and a no-fallback row), so the stated fallback is pinned on a visible block. Additive; the page's snapshot moves, no other page's. 44: DATETIME page, four rows more (FW-81) — D9.54 to D9.57, an old datetime tag and its `try_` twin each given the key spelling of the OTHER family, so the fixed family is pinned on a visible block. Additive; the page's snapshot moves, no other page's. 43: DATETIME page (FW-81) — `page-matrix-datetime`, a new `matrix_datetime` builder carrying the merged `{{datetime}}` rows (datetime-test-matrix.md D9), each pinned to matrix-post-meta's fields by id, so no data of its own. Additive; no existing row names it and no existing page moves. 42: FEATURED-IMAGE pair (try_ hint ticket 06) — `page-matrix-featured` carries the seeded `fixture-photo` as its featured image (new `thumbnail` manifest key, an attachment slug) and `page-matrix-featured-child` is its child with none, so `use(featured)` has a value to read on a page, on its parent, and nowhere (the child alone). Before this no seeded post had a featured image, so every `use(featured)` row could only render empty and a bare-versus-stated `use` could not be told apart for `try_image`. Neither page carries a builder, so neither is a snapshot page. Additive; no existing row names either. 41: CORE-BLOCK KINDS, `core/freeform` leaves the built-in map and the settings baseline's `core_blocks` — the editor never saves a Classic block with `<!-- wp:freeform -->` delimiters (measured in the block editor 2026-11-02), so editor-made Classic content parses with no block name and no setting reaches it. `matrix-core-blocks` loses CB7.29, CB7.32 and CB7.35 (the delimited form); CB7.36 and CB7.37 (undelimited, printed literally) stay as the control (core-block-test-matrix.md N4). The page's snapshot moves, no other page's.
 	                   // 40: CORE-BLOCK KINDS, container / unrestricted / navigation-link / freeform — the settings baseline `core_blocks` gains `core/group`, `core/html`, `core/navigation-link` and `core/freeform`, and `matrix-core-blocks` gains CB7.24 onward (a group around a not-enabled core/image and around an enabled paragraph, core/html, navigation-link inside core/navigation, the Classic block in both stored forms). No new entity; the page's snapshot moves, no other page's (core-block-test-matrix.md CB7).
 	                   // 39: CORE-BLOCK KINDS, text-holding blocks — the settings baseline `core_blocks` gains `core/verse`, `core/preformatted`, `core/code`, `core/pullquote`, `core/details`, `core/file` and `core/read-more`, and `matrix-core-blocks` gains CB7 (the text, content and table tags in each, the link wrap in file and read-more); the unselected controls CB1.6, CB1.7 and the CB6.4 survey row move from verse/preformatted to `core/image` (the tag in its caption). No new entity; the page's snapshot moves, no other page's (core-block-test-matrix.md CB7).
@@ -162,6 +162,33 @@ return array(
 			'caption'  => 'Bob photo caption',
 			'color'    => '4ad97a',
 			'filename' => 'fixture-photo-bob.png',
+		),
+		// NON-IMAGE attachments (v58, FW-197, media-root-test-matrix.md): what `{{image src:media,<ID>}}`
+		// renders for an item that is not itself an image. `mime` makes the seeder write `bytes` as
+		// the file and skip image metadata; `thumbnail` names another attachment's slug, set as the
+		// item's own `_thumbnail_id`. The episode borrows Alice's photo, a distinct one from the
+		// page's own, so the row says WHICH image came back.
+		'fixture-brochure'     => array(
+			'id'       => 900006,
+			'title'    => 'Fixture Brochure',
+			'mime'     => 'application/pdf',
+			'bytes'    => "%PDF-1.4
+%%EOF
+",
+			'filename' => 'fixture-brochure.pdf',
+		),
+		'fixture-episode'      => array(
+			'id'        => 900007,
+			'title'     => 'Fixture Episode',
+			'mime'      => 'audio/mpeg',
+			'filename'  => 'fixture-episode.mp3',
+			'thumbnail' => 'fixture-photo-alice',
+		),
+		'fixture-episode-bare' => array(
+			'id'       => 900008,
+			'title'    => 'Fixture Episode Bare',
+			'mime'     => 'audio/mpeg',
+			'filename' => 'fixture-episode-bare.mp3',
 		),
 	),
 
@@ -629,6 +656,16 @@ return array(
 			'post_name'       => 'matrix-repeaters',
 			'post_title'      => 'Matrix: Nested Repeaters',
 			'content_builder' => 'matrix_repeaters',
+		),
+
+		// MEDIA ROOT page (v58, FW-197, media-root-test-matrix.md): `{{image src:media,<ID>}}`
+		// against the attachments above, so it seeds no data of its own. Its own page: a new
+		// concern, and matrix-post-meta is saturated. Additive; no existing row names it.
+		'page-matrix-media-root' => array(
+			'post_type'       => 'page',
+			'post_name'       => 'matrix-media-root',
+			'post_title'      => 'Matrix: Media Root',
+			'content_builder' => 'matrix_media_root',
 		),
 
 		// TABLE PRESENTATION page (v31): `{{table}}` rows over the `team_members` repeater

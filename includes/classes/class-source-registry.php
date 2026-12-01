@@ -234,6 +234,7 @@ class SourceRegistry {
 		self::register_source( new Sources\SecondRelatedPost() );
 		self::register_source( new Sources\PostTermRelatedPost() );
 		self::register_source( new Sources\TaxonomyTerm() );
+		self::register_source( new Sources\Media() );
 		// Term → Rel. Post: new standalone source (Pattern B).
 		self::register_source( new Sources\TermRelatedPost() );
 

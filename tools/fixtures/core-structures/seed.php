@@ -309,7 +309,12 @@ foreach ( ( $manifest['attachments'] ?? array() ) as $slug => $def ) {
 	$g     = hexdec( substr( $hex, 2, 2 ) );
 	$b     = hexdec( substr( $hex, 4, 2 ) );
 	$png   = '';
-	if ( function_exists( 'imagecreatetruecolor' ) ) {
+	if ( ! empty( $def['mime'] ) ) {
+		// A NON-IMAGE attachment (v58, FW-197): a few bytes under its own mime type. No image
+		// metadata is generated for it below, so what it renders is only what its own
+		// `thumbnail` gives.
+		$png = (string) ( $def['bytes'] ?? 'fixture' );
+	} elseif ( function_exists( 'imagecreatetruecolor' ) ) {
 		$img = imagecreatetruecolor( 320, 200 );
 		imagefill( $img, 0, 0, imagecolorallocate( $img, $r, $g, $b ) );
 		ob_start();
@@ -337,7 +342,7 @@ foreach ( ( $manifest['attachments'] ?? array() ) as $slug => $def ) {
 	}
 
 	$attach_args = array(
-		'post_mime_type' => 'image/png',
+		'post_mime_type' => $def['mime'] ?? 'image/png',
 		'post_title'     => $def['title'] ?? $slug,
 		'post_excerpt'   => $def['caption'] ?? '', // caption.
 		'post_status'    => 'inherit',
@@ -357,9 +362,18 @@ foreach ( ( $manifest['attachments'] ?? array() ) as $slug => $def ) {
 
 	update_post_meta( $att_id, '_bws_fixture_slug', $slug );
 	update_post_meta( $att_id, '_wp_attachment_image_alt', $def['alt'] ?? '' );
-	wp_update_attachment_metadata( $att_id, wp_generate_attachment_metadata( $att_id, $filepath ) );
+	if ( empty( $def['mime'] ) ) {
+		wp_update_attachment_metadata( $att_id, wp_generate_attachment_metadata( $att_id, $filepath ) );
+	}
 
 	$attachment_ids[ $slug ] = $att_id;
+}
+// A non-image attachment's own thumbnail (v58, FW-197), a slug of another attachment: audio and
+// video attachments carry theirs as `_thumbnail_id`.
+foreach ( ( $manifest['attachments'] ?? array() ) as $slug => $def ) {
+	if ( ! empty( $def['thumbnail'] ) && isset( $attachment_ids[ $def['thumbnail'] ] ) ) {
+		update_post_meta( $attachment_ids[ $slug ], '_thumbnail_id', $attachment_ids[ $def['thumbnail'] ] );
+	}
 }
 $log( 'attachments: ' . count( $attachment_ids ) . ' upserted' );
 
