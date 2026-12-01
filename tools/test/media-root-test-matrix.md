@@ -71,4 +71,6 @@ A slot rooted at `media` reads the media item whatever `use` it states, carries 
 | MR5.7 | `{{try_image A:src(media,900003)\|B:src(media,900004)\|as:id}}` | `900003`: first usable wins |
 | MR5.8 | `{{try_image A:src(media,999999)\|B:src(media,999998)\|as:id\|fallback:900005}}` | `900005`, the stated fallback |
 
+**Measured result** (testbed, 2026-12-01, build `7306f23`): all eight rows printed their expected value, through `render-tag` on `/matrix-media-root/` and on `/matrix-post-meta/` (the same eight in both, so the ambient post changes nothing) and as the visible blocks on `/matrix-media-root/`, fetched cache-busted after an lsphp recycle. MR5.4 and MR5.6 are the rows the per-slot key gate used to skip; the red-before-fix half is the harness pin `try-slot-loop-test.php` §L10, and the testbed was not run against the pre-fix build.
+
 Not covered here: the editor (the root is not offered yet), the fallback's own shape (`fallback:media,<ID>`), which has its own ticket and rows.
