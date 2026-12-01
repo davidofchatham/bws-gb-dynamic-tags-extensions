@@ -648,7 +648,7 @@ function bws_get_loop_item_context( $instance ): array {
  * factory, onto the term or user arm — so a post-meta read has no business running.
  *
  * @since 1.19.0 As bws_loop_item_is_post_or_row().
- * @since Unreleased Renamed; a repeater row no longer qualifies (FW-194).
+ * @since Unreleased Renamed from bws_loop_item_is_post_or_row(); a row does not qualify.
  * @param mixed $instance Block instance (WP_Block) or anything else.
  * @return bool True when the loop item is a post.
  */
@@ -981,14 +981,12 @@ function bws_read_resolved_source( array $source, string $key, $instance ): stri
  * up needs the source shape widened (see bws_pipeline_rows_to_sources()).
  *
  * @since Unreleased
- * @param array  $source   One resolved source.
- * @param string $key      Field key (a sub-field's name, for a row).
- * @param object $instance GB instance (unused since the loop row carries its own provenance;
- *                         kept for the callers' signature).
+ * @param array  $source One resolved source.
+ * @param string $key    Field key (a sub-field's name, for a row).
  * @return string|null Return format, or null.
  */
 if ( ! function_exists( 'bws_read_resolved_source_return_format' ) ) {
-function bws_read_resolved_source_return_format( array $source, string $key, $instance ): ?string {
+function bws_read_resolved_source_return_format( array $source, string $key ): ?string {
 	if ( '' === $key || ! function_exists( 'get_field_object' ) ) {
 		return null;
 	}

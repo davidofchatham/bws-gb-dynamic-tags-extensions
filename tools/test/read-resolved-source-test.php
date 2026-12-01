@@ -325,8 +325,8 @@ if ( ! function_exists( 'get_field_object' ) ) {
 	}
 }
 
-function fmt_read( array $source, string $key, $instance = null ) {
-	return bws_read_resolved_source_return_format( $source, $key, $instance );
+function fmt_read( array $source, string $key ) {
+	return bws_read_resolved_source_return_format( $source, $key );
 }
 function row_src( string $parent_kind, int $parent_id, string $repeater = 'team' ): array {
 	return array(

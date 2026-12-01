@@ -512,7 +512,7 @@ rather than an empty one, so a single green row proves very little.
 | F9b.12 | `{{try_text A:src(refs,related_staff;terms,department);use(title)\|B:key(role)}}` | `Captain` — an inexpressible chain still skips at the SEAM, which #103 did not touch (#104 dissolves it) |
 | F9b.13 | `{{try_text use:title}}` / `{{try_title}}` / `{{try_content}}` on `/author/fixture-author/` | **RENDER-TAG ONLY, stated exception** (an author ARCHIVE is the ambient context and has no page content to hang a fixture row on — the same exception text T4 takes for a term archive). EMPTY, all three — the [I6] parity defect is deliberately still open here. The `user` row exists in the arm table and is `branchable`; no template carries a user function yet, so the dispatcher's fn-absent fallthrough sends it to the post arm exactly as the token arms did. **#108 is what flips these three**, with its own replay run whose expected diff is exactly these rows |
 
-## §F9c — the query loop's repeater row, the flat ACF shape (the loop fallthrough)
+## §F9c — the query loop's repeater row, the flat ACF shape
 
 **`meta_row` names ONE resolved-source kind, and a slot can arrive at it two ways.** The two need
 opposite answers, which is the whole content of this section:
@@ -523,11 +523,9 @@ opposite answers, which is the whole content of this section:
   (`BWS_TRAVERSAL_STEP_INPUT_KINDS['rows']` accepts `meta_row`) and is what F9c.4 exercises.
 - **Off the AMBIENT CONTEXT** — the wire is silent (`src:current`), the chain kind is `render_time`, and
   the factory comes back with a `meta_row` because the tag is standing inside a GB Pro repeater
-  loop. The author asked for *here*. **Read the row the loop stands on**: since FW-194 a bare tag
-  (wire `render_time`) with a `meta_row` base takes the family's row arm, reading the row through
-  the L2 seam with the provenance the enclosing loop supplies (`bws_base_reads_rows()` owns which
-  tags go there). Before FW-194 it continued to the post arm, which resolved no id, and
-  `bws_read_field()` handed back `$loop_item[$key]`; that branch is gone.
+  loop. The author asked for *here*. **Read the row the loop stands on**: a bare tag takes the
+  family's row arm (`bws_base_reads_rows()` owns which tags go there), reading the row through the
+  L2 seam with whatever provenance the enclosing loop supplies.
 
 The two routes still need OPPOSITE handling where the wire states a chain: `src(rows,…)` from inside
 a row is a nested read, and `src(refs,…)` from inside a row steps OUT of it (F9c.5/F9c.6), which
@@ -543,12 +541,12 @@ seeded `team_members` repeater.
 | # | Tag | Expected |
 |---|---|---|
 | F9c.1 | `{{text key:name}}` | `Alice Adams` / `Bob Brown`, one per repeater row — the BASE tag's own path, which is a control rather than the subject |
-| F9c.2 | `{{try_text A:key(name)}}` | the SAME two names. This is the `try_` fallthrough |
-| F9c.3 | `{{try_text A:key(nope)\|B:key(role)}}` | `Engineering` / `Operations` — the attempt chain still advances inside a row: slot 1 takes the fallthrough and finds nothing, slot 2 takes it and hits |
-| F9c.4 | `{{try_text A:src(rows,team_members);use(key);key(name)\|B:key(role)}}` | `Engineering` / `Operations` — **the row where both arrival routes meet and stay apart.** Slot 1 states a repeater source ON THE WIRE while STANDING IN a repeater row: since FW-74 that is a REAL attempt at a NESTED `team_members`, which no row carries, so it finds nothing. Slot 2's silent wire takes the fallthrough and resolves. **The output did not move when the arm landed; the reason did** — it used to pass because slot 1 was refused as a chain kind |
+| F9c.2 | `{{try_text A:key(name)}}` | the SAME two names. This is the `try_` read of the loop's row |
+| F9c.3 | `{{try_text A:key(nope)\|B:key(role)}}` | `Engineering` / `Operations` — the attempt chain still advances inside a row: slot 1 reads the row and finds nothing, slot 2 reads it and hits |
+| F9c.4 | `{{try_text A:src(rows,team_members);use(key);key(name)\|B:key(role)}}` | `Engineering` / `Operations` — **the row where both arrival routes meet and stay apart.** Slot 1 states a repeater source ON THE WIRE while STANDING IN a repeater row: since FW-74 that is a REAL attempt at a NESTED `team_members`, which no row carries, so it finds nothing. Slot 2's silent wire reads the loop's row and resolves. **The output did not move when the arm landed; the reason did** — it used to pass because slot 1 was refused as a chain kind |
 | F9c.5 | `{{try_text A:src(refs,lead_ref);use(title)}}` | `Jane Partner`, then EMPTY — a relationship sub-field still hops out of the row. Row 2 leaves `lead_ref` blank, and GB hides the empty block, so only one row shows |
 | F9c.6 | `{{text src:refs,lead_ref\|use:title}}` | `Jane Partner`, then EMPTY — F9c.5's BASE twin, **and the only row in this section that a conflated branch breaks.** Added with FW-74 because nothing here failed for it: a chained base tag inside a row follows the WIRE (`post`), so a branch dispatching on the resolved BASE (`meta_row`) filters the chain's post output to rows, finds none, and this hop disappears |
-| F9c.7 | `{{image key:photo\|as:url}}` | the alice photo URL, then the bob one, one per row — the image family's half of the fallthrough, added with its row arm (ticket 05). A CONTROL of the same shape as F9c.1: it had no rendered coverage until the photo sub-fields existed |
+| F9c.7 | `{{image key:photo\|as:url}}` | the alice photo URL, then the bob one, one per row — the image family's half, added with its row arm (ticket 05). A CONTROL of the same shape as F9c.1: it had no rendered coverage until the photo sub-fields existed |
 | F9c.8 | `{{datetime_single key:contract_start}}` | `2029-03-04`, then `2030-06-10`, one per row — the datetime family's half, added with its row arm (ticket 06). Since FW-194 the row carries its provenance, so the field's `Y-m-d` return format reaches the display, as for §F9.5m's chain rows; before, it printed `March 4, 2029`, then `June 10, 2030`. The loop shapes FW-194 covers (another post, an option loop, an offset, nesting) are `loop-test-matrix.md` §LR. The mutation notes below predate FW-194 and describe the post-arm fallthrough it removed |
 
 > **F9c.4's REASON WAS REWRITTEN WHEN FW-74 LANDED** (1.21.0), in the arm's own commit, exactly as the note that stood here required. Slot 1 makes a real attempt at a nested repeater now and finds none; the output never moved, so nothing went red — which is why this was a note rather than a test. **The GENUINE nested repeater is now §F23**, on its own page with its own fixture state (blueprint v26). That is where "a nested read works" is measured; F9c.4 keeps the job it has always had, which is that the two arrival routes meet on one page and stay apart.

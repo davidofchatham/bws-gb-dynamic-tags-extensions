@@ -268,11 +268,11 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
 
     // Get primary field value and format
     $date_value  = $read_value( $date_field );
-    $date_format = bws_read_resolved_source_return_format( $target, (string) $date_field, $instance );
+    $date_format = bws_read_resolved_source_return_format( $target, (string) $date_field );
 
     // Get time field value and format
     $time_value  = $read_value( $time_field );
-    $time_format = bws_read_resolved_source_return_format( $target, (string) $time_field, $instance );
+    $time_format = bws_read_resolved_source_return_format( $target, (string) $time_field );
 
     $utils = bws_format_utils();
 

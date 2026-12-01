@@ -1014,7 +1014,7 @@ echo "\nQ — a repeater row's parse: the field's return format, else the value'
 function bws_read_resolved_source( array $source, string $key, $instance ) {
 	return (string) ( $source['row'][ $key ] ?? '' );
 }
-function bws_read_resolved_source_return_format( array $source, string $key, $instance ): ?string {
+function bws_read_resolved_source_return_format( array $source, string $key ): ?string {
 	return $source['formats'][ $key ] ?? null;
 }
 $row_parse = static function ( string $value, ?string $format = null ) {
