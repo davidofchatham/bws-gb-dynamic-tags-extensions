@@ -793,7 +793,7 @@ Progress: Not started. `{{text src:media,<ID>|key:…}}` already reads attachmen
 
 Blocked by: decision:what `use`/`as` mean on the image tags  •  Interacts with: FW-197 (closed), FW-80
 
-#### FW-199 — A distinct editor preview state for a tag that reads its own generated excerpt
+#### FW-199 — A tag that reads its own generated excerpt: a distinct editor preview state, and the `use:excerpt` fallback gap
 
 When `{{content use:excerpt}}` (or a `try_content` excerpt slot) sits inside the post whose excerpt it reads, and that post has no manual excerpt, the read can never print a meaningful value: the excerpt would be built from the tag's own output. The editor shows the tag's ordinary empty or fallback state, which reads as a broken or unreachable source when the source is valid. It needs its own state in the editor tag configuration preview, beside the [inert-chain warning](editor-tag-previews.md#inert-chain-warning-a-source-that-cannot-resolve) and not folded into it.
 
@@ -801,7 +801,9 @@ Detail home: this row; the #180 grilling (2026-12-01); the guard it builds on is
 
 Progress: The crash is fixed and the nested read counts as empty (#180). Decided in that grilling: the trigger is the READ-TIME condition, an excerpt read that targets the post being rendered where that post has no manual excerpt, not a static scan of the stored tag. A static check would flag posts with a manual excerpt, which read fine, and would miss a `src:ref` hop back to the same post.
 
-Open: The state's wording, and where the read-time fact reaches the preview builder, since the preview is built where resolution already ran (`bws_build_preview_label()`, owned by `docs/editor-tag-previews.md`).
+Also in this row, decided to be sorted out together with it: a `{{content use:excerpt|fallback:...}}` post read that comes back empty prints no fallback, while `{{content fallback:...}}` does, because `bws_post_excerpt_core()` states none. It is the same family of states as the self-reading read (a refused read is one of them), so the rule for what an empty excerpt read prints, on the page and in the preview, is decided once. Measured 2026-12-01, rows in `tools/test/content-test-matrix.md` CT10; whether the gap is intended is undecided.
+
+Open: What an empty or refused `use:excerpt` read prints, with or without a fallback. The state's wording, and where the read-time fact reaches the preview builder, since the preview is built where resolution already ran (`bws_build_preview_label()`, owned by `docs/editor-tag-previews.md`).
 
 Blocked by: —  •  Interacts with: the inert-chain warning in `docs/editor-tag-previews.md`
 
