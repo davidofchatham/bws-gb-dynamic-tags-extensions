@@ -303,6 +303,20 @@ foreach ( ( $manifest['attachments'] ?? array() ) as $slug => $def ) {
 		$existing = array();
 	}
 
+	// A DB seeded before v58 auto-numbered its posts into this pinned id. A holder this manifest
+	// owns (a fixture post by type and name, or one carrying the slug meta) is deleted here and
+	// re-created by section 4; any other holder is left for the guard below to stop on.
+	$holder = get_post( $pinned_id );
+	if ( $holder && 'attachment' !== $holder->post_type ) {
+		$owned = (bool) get_post_meta( $pinned_id, '_bws_fixture_slug', true );
+		foreach ( $manifest['posts'] as $post_def ) {
+			$owned = $owned || ( $post_def['post_type'] === $holder->post_type && $post_def['post_name'] === $holder->post_name );
+		}
+		if ( $owned ) {
+			wp_delete_post( $pinned_id, true );
+		}
+	}
+
 	// Build a deterministic solid-color PNG (GD) or fall back to a 1x1 PNG.
 	$hex   = ltrim( (string) ( $def['color'] ?? '4a90d9' ), '#' );
 	$r     = hexdec( substr( $hex, 0, 2 ) );
