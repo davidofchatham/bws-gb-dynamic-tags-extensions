@@ -791,7 +791,17 @@ Detail home: `.scratch/media-root/spec.md` (grilling 2026-12-01)
 
 Progress: Design settled 2026-12-01; not started.
 
-Blocked by: —  •  Interacts with: FW-39 (closed; the root-argument seam this reuses), FW-80 (a second analog that is not `featured`)
+Blocked by: —  •  Interacts with: FW-39 (closed; the root-argument seam this reuses), FW-80 (a second image read that is not `featured`), FW-198 (attachment meta, left out of this read)
+
+#### FW-198 — Attachment custom meta on the image tags
+
+`{{image}}` and `try_image` cannot read a custom meta field stored on an attachment: their `use`/`key` group finds which image to read, and under a `media,<ID>` root (FW-197) it is hidden. Reaching attachment meta there needs a rethink of what `use` and `as` mean on the image tags.
+
+Detail home: this row; the FW-197 grilling (2026-12-01) that split it out
+
+Progress: Not started. `{{text src:media,<ID>|key:…}}` already reads attachment meta when written by hand, so the gap is the image tags only.
+
+Blocked by: decision:what `use`/`as` mean on the image tags  •  Interacts with: FW-197, FW-80
 
 ### Testing & infrastructure
 
@@ -1225,7 +1235,7 @@ Detail home: `.scratch/plans/combined-option-controls.md` §Source-analog resolu
 
 Progress: Not definite (user, 2026-08-18) — filed to give it a tracked home, not to commit to it. `use:default` has zero production occurrences, so no deprecation row is due yet. The rename depends on the fold's anti-drift obligation (a slot's read enum is derived from the base tag's read definition), not the other way around, so it costs the fold nothing whenever it lands.
 
-Open: Whether a `try_` slot ≥2 forces its analog with an explicit token; the value `featured`/`logo`/`avatar` render under (a relabelled `featured` entry vs a neutral `default`). FW-197 adds a second analog that is not `featured`: an image tag's implicit read of an attachment is the attachment itself, with `featured` kept as a distinct explicit read, so a rename to `default` would have to keep the two apart. The site logo's explicit `use:featured` is untouched by FW-197.
+Open: Whether a `try_` slot ≥2 forces its analog with an explicit token; the value `featured`/`logo`/`avatar` render under (a relabelled `featured` entry vs a neutral `default`). FW-197 adds a second image read that is not `featured`: under a `media,<ID>` root the image tags read the attachment itself and take no `use` at all. The site logo's explicit `use:featured` is untouched by FW-197.
 
 Blocked by: decision:whether analogs unify at all  •  Interacts with: FW-20, FW-13, FW-57 (closed), FW-34, FW-81 (closed), FW-143, FW-197
 
