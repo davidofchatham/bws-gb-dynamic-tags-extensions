@@ -761,8 +761,8 @@ check( 'media root, untitled → "Media #<ID>"', bws_build_preview_label( [ 'src
 check( 'media root naming a POST → "(not available)"', bws_build_preview_label( [ 'src' => 'media,1692', 'as' => 'alt' ], 'image' ), '[Image Alt Text from media 1692 (not available)]' );
 check( 'media root, no such id → "(not available)"', bws_build_preview_label( [ 'src' => 'media,999', 'as' => 'alt' ], 'image' ), '[Image Alt Text from media 999 (not available)]' );
 check( 'bare `src:media` is flagged INERT, as bare `post` is', bws_build_preview_label( [ 'src' => 'media', 'as' => 'alt' ], 'image' ), '[⚠ Media: nothing selected]' );
-check( 'media root on a try_image slot names the same way', try_preview( [ 'A' => 'src(media,77)', 'as' => 'alt' ], 'image' ), '[Try Image Alt Text: from Media: Team photo]' );
-check( 'a media slot carrying `use:key` and no key is NOT warned "no key" (the walk reads the item, not a key)', try_preview( [ 'A' => 'src(media,77);use(key)', 'as' => 'alt' ], 'image' ), '[Try Image Alt Text: from Media: Team photo]' );
+check( 'a try_image slot rooted at media previews with no warning (a slot names no root)', try_preview( [ 'A' => 'src(media,77)', 'as' => 'alt' ], 'image' ), '[Try Image Alt Text]' );
+check( 'a media slot carrying `use:key` and no key is NOT warned "no key" (the walk reads the item, not a key)', try_preview( [ 'A' => 'src(media,77);use(key)', 'as' => 'alt' ], 'image' ), '[Try Image Alt Text]' );
 
 // The pure namer, directly, with an INJECTED fake resolver (D20) — the reason the
 // production caller supplies `get_term` rather than this function calling it by name.

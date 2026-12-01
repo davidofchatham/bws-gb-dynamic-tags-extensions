@@ -309,6 +309,7 @@ Like every label here it is built only when the tag reads empty, so a `key` whos
 | `try_email` / `try_phone` configured | n/a | `[Try Email: 'contact_email']` / `[Try Phone: 'tel']`; a fixed attempt reads `[Try Email: “info@example.com”]`, and one with nothing typed warns `⚠ Try: A fixed email not entered` / `fixed phone number not entered` |
 | `try_email` / `try_phone` empty key | n/a | `[⚠ Try: A no key]` (a key read needs one; `fixed` is the only no-key read) |
 | Fixed-text attempt (FW-141 03) | `[Try “Varsity”]`; beside a field attempt `[Try 'nickname', “Team”]` — the author's text in curly quotes, as on `{{text}}` and a join slot | n/a |
+| `try_image` attempt rooted at a media item (**[UNRELEASED]**), whatever its `use` and key | `[Try Image Alt Text]`; no `no key`, because the media item read needs none | n/a |
 | Fixed-text attempt, no text entered (`use(fixed)`) | `[⚠ Try: A fixed text not entered]` — no key is asked for | n/a |
 | All slots empty | `[⚠ Try: no slots configured]` | same |
 | Per-slot warnings | `[⚠ Try: A, C misconfigured]` | same |
