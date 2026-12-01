@@ -1399,8 +1399,7 @@ function bws_base_image_resolve_value( array $options, $instance ): array {
 	}
 
 	// POST route: first usable image off the whole fan — same rule as the term
-	// route (ADR 0007). The helper keeps today's single falsy-id read on an
-	// empty fan.
+	// route (ADR 0007).
 	$out['value'] = bws_base_post_first_usable(
 		$base,
 		$options,

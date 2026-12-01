@@ -145,6 +145,32 @@
 </li>
 </ol></div>
 </div>
+<div>
+<h2 class="wp-block-heading">Loops QL7 &#8211; a source chain that reaches nothing inside a POST query loop</h2>
+<div><ol >
+<li class="gb-loop-item post-ID staff type-staff status-publish hentry">
+<p class="gb-text">QL7.1 CONTROL &#8211; the loop item (-> Jane Partner, then Tom Associate): Jane Partner</p>
+<p class="gb-text">QL7.2 the manager&#8217;s number (-> EMPTY under Jane, who reports to no one; (555) 200-3000 under Tom. Jane&#8217;s own (555) 200-3000 under Jane is the leak):</p>
+<div class="gb-text">QL7.3 the same with a fallback (-> (no manager) under Jane; (555) 200-3000 under Tom): <p>(no manager)</p></div>
+<p class="gb-text">QL7.4 the manager&#8217;s manager&#8217;s photo URL (-> EMPTY on both; Tom&#8217;s own photo under Tom is the leak):</p>
+<p class="gb-text">QL7.5 try_content, the same read as QL7.2 (-> EMPTY under Jane; (555) 200-3000 under Tom):</p>
+<p class="gb-text">QL7.6 try_image, the same read as QL7.4 (-> EMPTY on both):</p>
+<p class="gb-text">QL7.7 CONTROL &#8211; the text tag, which never leaked (-> EMPTY under Jane; (555) 200-3000 under Tom):</p>
+</li>
+<li class="gb-loop-item post-ID staff type-staff status-publish hentry">
+<p class="gb-text">QL7.1 CONTROL &#8211; the loop item (-> Jane Partner, then Tom Associate): Tom Associate</p>
+<p class="gb-text">QL7.2 the manager&#8217;s number (-> EMPTY under Jane, who reports to no one; (555) 200-3000 under Tom. Jane&#8217;s own (555) 200-3000 under Jane is the leak):</p>
+<div class="gb-text"><p>(555) 200-3000</p></div>
+<div class="gb-text">QL7.3 the same with a fallback (-> (no manager) under Jane; (555) 200-3000 under Tom): <p>(555) 200-3000</p></div>
+<p class="gb-text">QL7.4 the manager&#8217;s manager&#8217;s photo URL (-> EMPTY on both; Tom&#8217;s own photo under Tom is the leak):</p>
+<p class="gb-text">QL7.5 try_content, the same read as QL7.2 (-> EMPTY under Jane; (555) 200-3000 under Tom):</p>
+<div class="gb-text"><p>(555) 200-3000</p></div>
+<p class="gb-text">QL7.6 try_image, the same read as QL7.4 (-> EMPTY on both):</p>
+<p class="gb-text">QL7.7 CONTROL &#8211; the text tag, which never leaked (-> EMPTY under Jane; (555) 200-3000 under Tom):</p>
+<p class="gb-text">(555) 200-3000</p>
+</li>
+</ol></div>
+</div>
 		</div>
 			</div>
 </article>

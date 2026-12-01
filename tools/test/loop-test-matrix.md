@@ -47,7 +47,7 @@ repeater rows. **WooCommerce product loops are that shape already, and they are 
 the refusal rather than a future case** — `docs/future-work.md` FW-100 carries the measured item
 shape and what a fixture for it would need.
 
-**One consequence of the recognition is NOT reachable from this page, and that is why it went unnoticed for a pass.** A term or user item makes `in_loop` true with no post behind it, and the render sites that skipped their own "no entity" bail on that flag reached a post-meta read which could not serve it; that read then fell to the field read's term-archive fallback and returned the SURROUNDING archive's meta. Reproducing it needed a non-post loop rendered on a term archive at once, and no fixture page is an archive. Measured through `do_blocks()`/`replace_tags()` on `/department/support/` instead (2026-08-26): a USER loop returned `October 5, 2030` — that department's `event_date` — from `{{datetime_single key:event_date}}`. The predicate those sites now gate on is `bws_loop_item_is_post()`, pinned in `loop-item-classify-test.php` §C6.
+**One consequence of the recognition is NOT reachable from this page, and that is why it went unnoticed for a pass.** A term or user item makes `in_loop` true with no post behind it, and the render sites that skipped their own "no entity" bail on that flag reached a post-meta read which could not serve it; that read then fell to the field read's term-archive fallback and returned the SURROUNDING archive's meta. Reproducing it needed a non-post loop rendered on a term archive at once, and no fixture page is an archive. Measured through `do_blocks()`/`replace_tags()` on `/department/support/` instead (2026-08-26): a USER loop returned `October 5, 2030` — that department's `event_date` — from `{{datetime_single key:event_date}}`. Since #175 no render site skips that bail at all: a field read with no id reads nothing whatever the item is, pinned in `loop-item-classify-test.php` §C8.
 
 Baselines captured 2026-08-25, flipped 2026-08-26, against GenerateBlocks 2.4.1 / GB Pro 2.7.0 /
 GB Query Enhancements 1.3.0 (the set `env-versions.php` records).
@@ -149,6 +149,22 @@ A tag that names its own source must not be answered by the loop item. The rows 
 |---|---|---|---|
 | QL6.1 | `{{datetime_single src:site\|key:org_party_datetime}}`, in a staff post loop on `/matrix-loops/` | see §D5.8 | **PASS** |
 | QL6.2 | the same tag, in a `duty_roster` repeater loop on `/matrix-repeaters/` | see §D5.9 | **PASS** |
+
+## QL7 — a source chain that reaches NOTHING inside a POST query loop (#175)
+
+A chain the wire spells and that finds nothing prints the fallback, or nothing, and never the looped post's own field ([I15]). The loop is over Jane Partner and Tom Associate. Tom reports to Jane and Jane reports to no one, so `refs,reports_to` is empty on Jane's row, and a leak prints Jane's own number there, which is the same text Tom's row correctly shows. Tom carries the only staff `feature_image`, and the second-degree chain `refs,reports_to;refs,reports_to` is empty on both rows, so a leaked image is Tom's own photo on his row.
+
+Before the fix (measured 2026-12-01 through `render-tag --loop-item=` on Tom): `{{content}}` and `try_content` printed the item's own `main_line`, a stated fallback did not print, and `{{image}}` and `try_image` printed the item's own photo URL. `{{text}}` and the datetime tags printed nothing; they are not where the leak was.
+
+| # | Tag (on `/matrix-loops/`; `M` = `src:refs,reports_to\|use:key\|key:main_line`, `I` = `src:refs,reports_to;refs,reports_to\|use:key\|key:feature_image\|as:url`) | Expected | Status |
+|---|---|---|---|
+| QL7.1 | `{{title}}` | `Jane Partner`, then `Tom Associate`: the control | **PASS** |
+| QL7.2 | `{{content M}}` | EMPTY under Jane, `(555) 200-3000` under Tom. Before: `(555) 200-3000` under both | **PASS** |
+| QL7.3 | `{{content M\|fallback:(no manager)}}` | `(no manager)` under Jane, `(555) 200-3000` under Tom | **PASS** |
+| QL7.4 | `{{image I}}` | EMPTY on both. Before: Tom's photo URL under Tom | **PASS** |
+| QL7.5 | `{{try_content M}}` | as QL7.2 | **PASS** |
+| QL7.6 | `{{try_image I}}` | as QL7.4 | **PASS** |
+| QL7.7 | `{{text M}}` | EMPTY under Jane, `(555) 200-3000` under Tom: the control that never leaked | **PASS** |
 
 ## QLP — a query loop over WooCommerce PRODUCTS: the object-shaped item that names a post (FW-100)
 

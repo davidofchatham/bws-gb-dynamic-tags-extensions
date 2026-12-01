@@ -695,18 +695,9 @@ had.
 | F11a.9 | `{{email src:currnet\|key:contact_email}}` | EMPTY — as F11a.8. Its own row rather than a sibling of it, because the two families differ in how they wrap a value and a shared row would hide one |
 | F11a.10 | `{{phone key:main_line}}` | the page's own number, `tel:`-wrapped — the CONTROL for F11a.8/.9 on this seam |
 
-### §F11c — IN A QUERY LOOP, which is the only place the root-door guard is observable
+### §F11c — the root door IN A QUERY LOOP
 
-**§F11a CANNOT catch a regression in the unregistered-root guard, and finding that out cost a
-mutation.** Removing the text arm's guard entirely leaves every §F11a row green: off-loop, the
-singular cores return before reading anything (`! $post_id && ! $read_may_serve`), so the arm guard and
-the core's guard produce the same empty output. The guard earns its place only where the core would
-have gone on to read something — a query-loop item the read can be served from
-(`bws_loop_item_is_post()` is that question).
-
-That asymmetry is not a defect in §F11a; those rows pin the unknown-STEP door, which IS observable
-off-loop (removing the title arm's guard makes §F11a.6 render `Jane Partner`). It just means the two
-doors need different rows, and only one of them was written first.
+**No row here catches a regression in the unregistered-root guard.** A falsy id reads nothing inside a loop too (`bws_read_field()`), so the core's stop and the arm guard produce the same empty output here as off-loop. Measured 2026-12-01: with the text arm's refusal disabled, §F11c.2 and §F11c.3 both render EMPTY. The rows stay as the visible statement of the expected output; the guard is still the arms' rule (`bws_base_read_refused()`), and §F11a still pins the unknown-STEP door, which IS observable off-loop (removing the title arm's guard makes §F11a.6 render `Jane Partner`).
 
 Loop is over the `staff` post type, so each item's ambient entity is a staff member with values of
 its own. Jane's `main_line` is `(555) 200-3000`. `render-tag` reaches these with
@@ -715,9 +706,9 @@ its own. Jane's `main_line` is `(555) 200-3000`. `render-tag` reaches these with
 | # | Tag (inside the loop) | Expected |
 |---|---|---|
 | F11c.1 | `{{text use:key\|key:main_line}}` | the ITEM's number — the CONTROL. A bare tag in a loop reads the loop item, and must go on doing so |
-| F11c.2 | `{{text src:currnet\|use:key\|key:main_line}}` | EMPTY. **This is the row that fails if the arm guard goes** (*was*, and is again without it, this item's own number) |
-| F11c.3 | `{{text src:related_post\|use:key\|key:main_line}}` | EMPTY — the registered-but-inert token, same door, same exposure |
-| F11c.4 | `{{title src:currnet}}` | EMPTY. `{{title}}`'s core has a plain falsy-id guard and no loop read, so this row is green either way — kept as the stated NEGATIVE, so a reader does not mistake it for coverage |
+| F11c.2 | `{{text src:currnet\|use:key\|key:main_line}}` | EMPTY, never this item's own number |
+| F11c.3 | `{{text src:related_post\|use:key\|key:main_line}}` | EMPTY — the registered-but-inert token, same door |
+| F11c.4 | `{{title src:currnet}}` | EMPTY |
 
 ### §F11b — the stated fallback fires, and the other two containers do not blank
 
@@ -966,7 +957,7 @@ The staff ids come from `wp post list --post_type=staff --post_status=publish,dr
 | F18.1c | administrator, **in the EDITOR** | same tag as F18.1b | `Dana`, `Paul`, `Grace` | THE DIVERGENCE ROW, and it is EXPECTED rather than a defect. The gate ends in `current_user_can( 'read_post' )`, so an editor preview shows an administrator values a logged-out visitor's front end does not — the same viewer-relative behaviour 1.18.0 accepted for the chain route (§F17.2), reached through the loop instead. Trash is refused in BOTH surfaces, which is what separates "this viewer may read it" from "this content resolves for nobody". A run finding the editor and the front end disagreeing on draft or private has measured the design, not a bug |
 | F18.3 | both | `{{try_text A:key(name_first)}}` | as F18.1 / F18.1b | The `try_` family reaches the same read through the loop fallthrough (a slot stating no source of its own), so it must blank with it. A `try_` arm that kept rendering here would mean the fallthrough had grown its own ungated read |
 
-> **The repeater-row path must NOT move, and §F9c is what says so.** A GB Pro repeater row has no post behind it, so the loop branch it uses never reaches the gate at all — what the gate would do with a `meta_row` source is `bws_is_source_usable()`'s own PHPDoc, and no row here pins it. A fix that refused falsy ids wholesale would blank every §F9c row, which is the failure to check for first if this section and that one ever go red together.
+> **The repeater-row path must NOT move, and §F9c is what says so.** A GB Pro repeater row has no post behind it; the factory hands it on as a `meta_row` source, which the row arms read. What the gate would do with a `meta_row` source is `bws_is_source_usable()`'s own PHPDoc, and no row here pins it.
 
 ## §F19 — the `try_` query-context arm (1.19.0 FW-9)
 

@@ -463,8 +463,8 @@ if ( $gate_page instanceof WP_Post ) {
 	// would leave room for Paul alone.
 	$admin_limited   = $render( '{{text src:refs,gate_staff|use:key|key:name_first|limit:2|sep:, }}' );
 
-	// The second caller: a query-loop item reaches the same function through
-	// bws_loop_item_gated_post_id(), not through a chain. Same fake instance shape
+	// The query-loop route: the factory hands the loop item on as a post source and the
+	// traversal gates it, the same function a chain reaches. Same fake instance shape
 	// `bws render-tag --loop-item=` builds.
 	wp_set_current_user( 0 );
 	$loop_instance          = new stdClass();

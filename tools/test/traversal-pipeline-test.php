@@ -1901,17 +1901,13 @@ eq(
 // ── THE SIXTH CONSUMER IS NOT A CONSTRUCTION REFUSAL, AND ASSUMING IT WAS IS THE
 //    MISTAKE THIS ROW EXISTS TO STOP ───────────────────────────────────────────
 //
-// "The singular cores' falsy-id guard refuses by construction" reads true and is not:
-// bws_read_field() does not stop at a falsy id, it falls back to a query-loop item it can
-// be served from (bws_read_field()'s own docblock owns which shapes those are; a TERM or
-// USER item is not one of them). So consumer 3 handing the arm
-// `false` is only half the story — a core called with it still reads an ambient entity,
-// which is the very defect, arriving one layer lower.
+// "The singular cores' falsy-id guard refuses by construction" covers only a chain that
+// reached nothing. A chain refused for an unknown STEP need not arrive as a falsy id: the
+// arms' singular read steps off the factory's base, the ambient entity, so a core could be
+// handed a real id and read the wrong entity.
 //
-// That is why the refusal is caught ABOVE the core, by bws_base_read_refused(), and why
-// absence and refusal have to part company there: the loop-item read beneath that guard is
-// load-bearing for the repeater-row path, where an absent source legitimately
-// DOES mean the row. The core cannot tell the two apart, so it must not be asked to.
+// That is why the refusal is caught ABOVE the core, by bws_base_read_refused(); the axis
+// is that function's PHPDoc.
 eq(
 	'the arms refuse a factory refusal BEFORE any core sees it',
 	true,

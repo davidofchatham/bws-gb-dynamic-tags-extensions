@@ -156,19 +156,13 @@ function bws_get_attachment_data( $attachment_id, $return_type = 'url', $size = 
  * @param string $meta_key    Meta key.
  * @param string $return_type Type of data to return.
  * @param string $size        Image size.
- * @param object $instance    Block instance (for loop-item context detection).
+ * @param object $instance    Block instance.
  * @return string Requested data.
  */
 if ( ! function_exists( 'bws_get_meta_image_data' ) ) {
 function bws_get_meta_image_data( $post_id, $meta_key, $return_type = 'url', $size = 'full', $instance = null ) {
-	// "A READ MAY STILL SUCCEED WITH NO POST ID" — a loop post, never `in_loop`
-	// (bws_loop_item_is_post()). The read below is bws_read_field_preserving_arrays(),
-	// whose passes are bws_read_field(), which serves that item kind and nothing else; a
-	// TERM, USER or ROW item belongs to the factory's term/user/row arms, never to a post
-	// read.
-	$read_may_serve = bws_loop_item_is_post( $instance );
-
-	if ( ! $read_may_serve && ( ! $post_id || ! get_post( $post_id ) ) ) {
+	// No id, no read, inside a query loop too (bws_read_field()).
+	if ( ! $post_id || ! get_post( $post_id ) ) {
 		return '';
 	}
 

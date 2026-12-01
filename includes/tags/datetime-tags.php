@@ -485,10 +485,10 @@ function bws_get_datetime_template_options(): array {
 /**
  * Core datetime single logic.
  *
- * INVARIANT: a source with no entity id is not a hard bail when the query-loop item is a
- * post (bws_loop_item_is_post() owns that question; an item merely being PRESENT is not
- * it). A query loop's repeater row arrives as a `meta_row` source (the factory's step
- * 2d), which carries its own row and counts as something to read (below).
+ * INVARIANT: a source with no entity id reads no field, inside a query loop too: the
+ * loop's own entity arrives as the source (the factory's step 2). A query loop's repeater
+ * row arrives as a `meta_row` source (step 2d), which carries its own row and counts as
+ * something to read (below).
  *
  * A read with no date, or `as:time`, is a TIME display and goes to
  * bws_format_time_display(), the same function the range core calls. A verb read
@@ -505,9 +505,6 @@ function bws_get_datetime_template_options(): array {
  * @return string
  */
 function bws_datetime_single_core( array $source, $options, $instance ) {
-	// A post, never bare `in_loop`: a TERM or USER loop item belongs to its own source
-	// kind, never to a post read.
-	$read_may_serve = bws_loop_item_is_post( $instance );
 	// `meta_row` counts as having something to read for the same reason `site` does:
 	// the source carries its own store (the row array) instead of an entity id.
 	$has_entity= 'site' === $source['kind'] || 'meta_row' === $source['kind'] || ! empty( $source['id'] );
@@ -515,7 +512,7 @@ function bws_datetime_single_core( array $source, $options, $instance ) {
 	// A verb read (`now`, `published`, `modified`) reads no field, so the entity gate above
 	// is about the field read only.
 	$verb = $options['verb'] ?? '';
-	if ( '' === $verb && ! $has_entity && ! $read_may_serve ) {
+	if ( '' === $verb && ! $has_entity ) {
 		return bws_handle_date_time_fallback( $options, $instance );
 	}
 
@@ -574,9 +571,8 @@ function bws_datetime_single_core( array $source, $options, $instance ) {
  * @return string
  */
 function bws_datetime_range_core( array $source, $options, $instance ) {
-	// Same predicate as the single core above, same reason — and the same `meta_row` term.
-	$read_may_serve = bws_loop_item_is_post( $instance );
-	$has_entity     = 'site' === $source['kind'] || 'meta_row' === $source['kind'] || ! empty( $source['id'] );
+	// Same entity gate as the single core above, same `meta_row` term.
+	$has_entity = 'site' === $source['kind'] || 'meta_row' === $source['kind'] || ! empty( $source['id'] );
 
 	$start_verb       = $options['start_verb'] ?? '';
 	$end_verb         = $options['end_verb'] ?? '';
@@ -587,12 +583,11 @@ function bws_datetime_range_core( array $source, $options, $instance ) {
 
 	// One side's read: a verb's moment, a field read (only where the entity gate lets it
 	// read), or null for a side that names nothing.
-	$may_read_fields = $has_entity || $read_may_serve;
-	$read_side       = static function ( $verb, $field, $time, $context, $inherit ) use ( $source, $options, $instance, $may_read_fields ) {
+	$read_side = static function ( $verb, $field, $time, $context, $inherit ) use ( $source, $options, $instance, $has_entity ) {
 		if ( '' !== $verb ) {
 			return bws_datetime_verb_result( $verb, $source );
 		}
-		if ( ! $may_read_fields || ( '' === $field && '' === $time ) ) {
+		if ( ! $has_entity || ( '' === $field && '' === $time ) ) {
 			return null;
 		}
 		return bws_parse_combined_date_time( $source, $field, $time, $context, $inherit, $options, $instance );
