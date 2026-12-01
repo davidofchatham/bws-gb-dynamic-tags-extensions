@@ -783,6 +783,16 @@ Progress: Merged 2026-11-23 as PR #168 (tickets 01 to 06 done, the release-gate 
 
 Blocked by: —  •  Interacts with: FW-81 (closed; built the tag-level form this replaces and the Migration Tool rewrite this retargets; the mount rewrite stays tag-level on the old `try_` tags), FW-24 (a datetime read in `{{join}}` / `{{table}}` slots stays there), FW-192 (the old `try_` datetime tags whose rewrite target this changes)
 
+#### FW-197 — A specific image as the primary source: the `media,<ID>` root
+
+A `media,<ID>` chain root lets `{{image}}` and `try_image` read one chosen attachment as the primary image, where today only the fallback can name one. The fallback takes the same `media,<ID>` shape in place of a bare attachment id.
+
+Detail home: `.scratch/media-root/spec.md` (grilling 2026-12-01)
+
+Progress: Design settled 2026-12-01; not started.
+
+Blocked by: —  •  Interacts with: FW-39 (closed; the root-argument seam this reuses), FW-80 (a second analog that is not `featured`)
+
 ### Testing & infrastructure
 
 #### FW-96 — Dependency replay over the harvest corpus
@@ -1215,9 +1225,9 @@ Detail home: `.scratch/plans/combined-option-controls.md` §Source-analog resolu
 
 Progress: Not definite (user, 2026-08-18) — filed to give it a tracked home, not to commit to it. `use:default` has zero production occurrences, so no deprecation row is due yet. The rename depends on the fold's anti-drift obligation (a slot's read enum is derived from the base tag's read definition), not the other way around, so it costs the fold nothing whenever it lands.
 
-Open: Whether a `try_` slot ≥2 forces its analog with an explicit token; the value `featured`/`logo`/`avatar` render under (a relabelled `featured` entry vs a neutral `default`).
+Open: Whether a `try_` slot ≥2 forces its analog with an explicit token; the value `featured`/`logo`/`avatar` render under (a relabelled `featured` entry vs a neutral `default`). FW-197 adds a second analog that is not `featured`: an image tag's implicit read of an attachment is the attachment itself, with `featured` kept as a distinct explicit read, so a rename to `default` would have to keep the two apart. The site logo's explicit `use:featured` is untouched by FW-197.
 
-Blocked by: decision:whether analogs unify at all  •  Interacts with: FW-20, FW-13, FW-57 (closed), FW-34, FW-81 (closed), FW-143
+Blocked by: decision:whether analogs unify at all  •  Interacts with: FW-20, FW-13, FW-57 (closed), FW-34, FW-81 (closed), FW-143, FW-197
 
 #### FW-134 — Pie Calendar event meta is invisible to the field picker
 
