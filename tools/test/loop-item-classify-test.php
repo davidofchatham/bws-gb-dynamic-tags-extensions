@@ -274,9 +274,8 @@ assert_same( 'C5.4 a WP_Term is taken on its class - WordPress built it, so its 
 
 echo "\n=== C6 - bws_loop_item_is_post(): the predicate six render sites gate on ===\n";
 
-// The two TRUE kinds are bws_read_field()'s loop branch stated as a predicate: it reads
-// a post's meta for a POST item and $loop_item[$key] for a ROW, and serves nothing else.
-// What a FALSE costs is not visible from here — it is the render core's bail, a rendered
+// The one TRUE kind is bws_read_field()'s loop branch stated as a predicate: it reads
+// a post's meta for a POST item and serves nothing else. What a FALSE costs is not visible from here — it is the render core's bail, a rendered
 // read measured on the testbed rather than here.
 assert_same( 'C6.1 a post item', true, bws_loop_item_is_post( inst( new WP_Post( 5 ) ) ) );
 assert_same( 'C6.2 a numeric post item', true, bws_loop_item_is_post( inst( 5 ) ) );

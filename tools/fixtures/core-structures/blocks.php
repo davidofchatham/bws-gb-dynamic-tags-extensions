@@ -164,14 +164,12 @@ function bws_fixture_gb_query_loop_blocks( array $query, $inner_blocks, $seed, $
  *
  * The ONLY fixture whose loop is on repeater rows, and it cannot be substituted. An item
  * here is a bare ACF sub-field ARRAY with no `ID` key, so `bws_get_loop_item_context()`
- * reports `in_loop` with `item_post_id` FALSE — no post entity to bind. That is what makes
- * the loop-fallthrough branch fire: the source factory resolves a `meta_row`, no post id
- * comes out of it, and the core fn reads the value off `$loop_item[$key]` instead.
+ * reports `in_loop` with `item_post_id` FALSE — no post entity to bind. The source factory
+ * resolves a `meta_row`, and the family's row arm reads the value off that row.
  *
  * A `WP_Query` loop (bws_fixture_gb_query_loop) CANNOT stand in for this: its items are
- * WP_Post objects, so a post id always resolves and the branch never runs. Neither can
- * `wp bws render-tag --loop-item=<post_id>`, which takes a post id by construction. So
- * this is the one place the branch is observable at all, on any tag family.
+ * WP_Post objects, so a post id always resolves and no row source is built. Neither can
+ * `wp bws render-tag --loop-item=<post_id>`, which takes a post id by construction.
  *
  * `meta_key_id` empty = read the repeater off the CURRENT post, which is the page these
  * rows are seeded onto. `posts_per_page` is the string '-1' because GB Pro compares it
@@ -1079,9 +1077,8 @@ function bws_fixture_page_content_matrix_post_meta() {
 	// since FW-74 the row arm consumes them — a NESTED repeater, read from the row
 	// the loop is standing in. Off the AMBIENT CONTEXT (silent wire, standing inside
 	// a repeater row) the author asked for "here", and refusing would blank an
-	// ordinary tag — so it continues to the post arm, resolves no id, and the core fn
-	// reads $loop_item[$key] instead. F9c.4 is the row where both meet on one page and
-	// stay apart, and the arm landing did not move its output: what moved is WHY.
+	// ordinary tag — so the row arm reads that row too (bws_base_reads_rows()). F9c.4 is
+	// the row where both meet on one page and stay apart.
 	//
 	// (2) The gate that keeps (1) working is `'current' === $last_src` — a literal
 	// FLAT-TOKEN test, of exactly the kind #104 replaces when the seam starts handing
@@ -2306,7 +2303,7 @@ function bws_fixture_page_content_matrix_loop_rows() {
 				. "\n\n" . bws_fixture_gb_query_loop_blocks(
 					$team(),
 					$item( 'lr5', array(
-						'LR5.2 inside each term, the repeater on THIS page, as GB Pro reads it (-> Carmen Diaz 05/03/2031, then Dev Patel 23/11/2031, under each term)' => '{{text key:name}} {{datetime_single key:review_dmy}}',
+						'LR5.2 inside each term, the repeater on THIS page (-> Carmen Diaz 05/03/2031, then Dev Patel 23/11/2031, under each term)' => '{{text key:name}} {{datetime_single key:review_dmy}}',
 					) ),
 					'lr5-inner-repeater',
 					'post_meta'

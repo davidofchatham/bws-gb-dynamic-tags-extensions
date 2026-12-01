@@ -2,26 +2,20 @@
 /**
  * Enclosing loops: the GB Pro repeater loops currently rendering around this point.
  *
- * A GB Pro repeater loop hands each item a fresh block context that holds the row's
- * values and nothing about where the row lives: not the repeater's name, not the post or
- * options page it belongs to, not its stored index. Those are on the Query block's own
- * settings, which reach `generateblocks_looper_render_loop_items` and no further. Pro
- * renders every item inside its own callback on that filter at priority 10, so a callback
- * at 9 can record the loop and one at 11 can drop it, and every tag in between can read
- * where its row lives. The list behaves as a stack: loops nest, and the innermost is
- * always the last entry.
+ * A tag inside a repeater loop's item cannot tell from the item where its row lives: which
+ * repeater, which post or options page, which stored row. The loop's own settings say, so
+ * this records them on `generateblocks_looper_render_loop_items` before the items render
+ * and drops them after (the two registrations in hooks.php). The list behaves as a stack:
+ * loops nest, and the innermost is always the last entry.
  *
- * ONLY PRO'S TWO REPEATER TYPES ARE RECORDED (`post_meta`, `option`). A core `WP_Query`
- * loop renders its items BEFORE the filter runs (GenerateBlocks core, `class-looper.php`),
- * so no bracket on the filter can enclose every loop type, and this list makes no claim
- * about them. What keeps an outer repeater's entry off another loop's row is the guard in
- * bws_loop_row_provenance(): the entry's type must equal the block's own
- * `generateblocks/queryType`.
+ * ONLY THE TWO REPEATER TYPES ARE RECORDED (`post_meta`, `option`). A core `WP_Query` loop
+ * renders its items BEFORE the filter runs (GenerateBlocks core, `class-looper.php`), so no
+ * bracket on the filter can enclose every loop type, and this list makes no claim about
+ * them. bws_loop_row_provenance() owns when an entry describes a row.
  *
- * DEPENDS ON PRO RENDERING ITS ITEMS AT PRIORITY 10 of that filter (the registration in
- * hooks.php). If that moves, the entry is missing or wrong-typed when a row renders, the
- * guard declines it, and the row is served from its values with no provenance (its
- * format is then unknown): degraded, never a wrong row.
+ * DEPENDS ON THE ITEMS RENDERING BETWEEN THOSE TWO CALLBACKS. If that stops holding, the
+ * row is served from its values with no provenance (its format is then unknown): degraded,
+ * never a wrong row.
  *
  * Per request, in memory, no WordPress state written.
  *
@@ -61,9 +55,8 @@ function bws_enclosing_loops( ?array $replace = null ): array {
 /**
  * Build one loop's entry from the Query's settings (PURE).
  *
- * The parent is resolved the way GB Pro resolves `meta_key_id`: empty, `0`, null or
- * `current` means the current post at the moment the loop starts, anything else its
- * absolute integer. An `option` loop's parent is the site (ACF's `'option'`).
+ * Parent from `meta_key_id`: empty, `0`, null or `current` means the current post at the
+ * moment the loop starts, anything else its absolute integer. An `option` loop's parent is the site (ACF's `'option'`).
  *
  * @since Unreleased
  * @param mixed $query_type      The loop's query type.
@@ -100,7 +93,7 @@ function bws_enclosing_loop_entry( $query_type, array $args, int $current_post_i
 
 /**
  * `generateblocks_looper_render_loop_items` at priority 9: record a repeater loop before
- * Pro renders its items. Returns the output untouched.
+ * its items render. Returns the output untouched.
  *
  * @since Unreleased
  * @param string $output     The looper output so far.
@@ -168,13 +161,13 @@ function bws_innermost_enclosing_loop(): ?array {
  *  - the entry's type EQUALS the block's own `generateblocks/queryType`. A different
  *    type means the entry is not this row's loop: a row of another plugin's loop nested
  *    inside a repeater, or an entry left behind by a render that threw before priority 11;
- *  - the type is one of Pro's repeater types;
+ *  - the type is one of the recorded repeater types;
  *  - the repeater name is non-empty and has no `.` (a dot path names a nested repeater by
  *    a fixed row, which the format lookup cannot walk);
  *  - `loopIndex` is a positive integer.
  *
- * `index` is the row's position in the STORED repeater: `loopIndex` is 1-based and counts
- * pages but not the query's `offset`, which Pro slices off before the loop runs.
+ * `index` is the row's position in the STORED repeater: the 1-based `loopIndex` less one,
+ * plus the query's `offset`.
  *
  * @since Unreleased
  * @param array|null $entry      bws_innermost_enclosing_loop().

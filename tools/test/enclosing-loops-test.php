@@ -66,7 +66,7 @@ assert_same( 'E1.5 leave returns the output untouched', 'OUT', bws_enclosing_loo
 assert_same( 'E1.6 after leave, nothing encloses', null, bws_innermost_enclosing_loop() );
 assert_same( 'E1.7 a row with no enclosing loop is told nothing', null, row_told( 'post_meta', 1 ) );
 
-echo "\n=== E2 - meta_key_id resolution, as GB Pro resolves it ===\n";
+echo "\n=== E2 - meta_key_id resolution ===\n";
 
 $GLOBALS['stub_the_id'] = 7;
 foreach ( array( 'current' => 'current', 'null' => null, '0' => '0', 'int 0' => 0 ) as $label => $target ) {

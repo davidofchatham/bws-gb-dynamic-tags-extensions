@@ -485,11 +485,10 @@ function bws_get_datetime_template_options(): array {
 /**
  * Core datetime single logic.
  *
- * INVARIANT: must not hard-bail on `! $post_id` when the query-loop item is one the
- * field read can still be served from — bws_loop_item_is_post() owns that
- * question, and an item merely being PRESENT is not it. A query loop's repeater row
- * is not that case: it arrives as a `meta_row` source (the factory's step 2d), which
- * carries its own row and counts as something to read (below).
+ * INVARIANT: a source with no entity id is not a hard bail when the query-loop item is a
+ * post (bws_loop_item_is_post() owns that question; an item merely being PRESENT is not
+ * it). A query loop's repeater row arrives as a `meta_row` source (the factory's step
+ * 2d), which carries its own row and counts as something to read (below).
  *
  * A read with no date, or `as:time`, is a TIME display and goes to
  * bws_format_time_display(), the same function the range core calls. A verb read
@@ -506,17 +505,12 @@ function bws_get_datetime_template_options(): array {
  * @return string
  */
 function bws_datetime_single_core( array $source, $options, $instance ) {
-	// The INVARIANT above is about loop posts, and this is the predicate that says
-	// so: a post, never bare `in_loop`. A TERM or USER loop item
-	// reaching the read below leaves it with no entity and no row, and it answers with
-	// the surrounding archive's term meta — measured 2026-08-26, and the reason this
-	// gate narrowed (bws_loop_item_is_post()).
+	// A post, never bare `in_loop`: a TERM or USER loop item belongs to its own source
+	// kind, never to a post read.
 	$read_may_serve = bws_loop_item_is_post( $instance );
 	// `meta_row` counts as having something to read for the same reason `site` does:
-	// the source carries its own store (the row array) instead of an entity id (FW-74).
-	// Only the `rows` ARM below hands this core such a source — a query loop's repeater
-	// row reaches here as a post source with a falsy id, and is what $read_may_serve is for.
-	$has_entity     = 'site' === $source['kind'] || 'meta_row' === $source['kind'] || ! empty( $source['id'] );
+	// the source carries its own store (the row array) instead of an entity id.
+	$has_entity= 'site' === $source['kind'] || 'meta_row' === $source['kind'] || ! empty( $source['id'] );
 
 	// A verb read (`now`, `published`, `modified`) reads no field, so the entity gate above
 	// is about the field read only.
@@ -563,9 +557,7 @@ function bws_datetime_single_core( array $source, $options, $instance ) {
 /**
  * Core datetime range logic.
  *
- * INVARIANT: must not hard-bail on `! $post_id` when the query-loop item is one the
- * field read can still be served from (see bws_datetime_single_core() for full
- * rationale). Bugfix v1.7.2, issue #22.
+ * INVARIANT: the entity gate of bws_datetime_single_core(), which states it.
  *
  * `as:time`, or a start with no date, is a TIME display and goes to
  * bws_format_time_display(), the same function the single core calls. A range with no
@@ -652,8 +644,8 @@ function bws_datetime_range_core( array $source, $options, $instance ) {
 
 /**
  * The resolved source for a term the datetime cores read, or the entity-less post source
- * when the term does not validate (the cores then take the fallback, or read a query-loop
- * item they can be served from). The term read is kind-dispatched inside
+ * when the term does not validate (the read then finds nothing and takes the fallback).
+ * The term read is kind-dispatched inside
  * bws_parse_combined_date_time(), with no object-id string smuggle (FW-3a).
  *
  * @since Unreleased
@@ -670,7 +662,7 @@ function bws_datetime_term_source( $term_id ): array {
 
 /**
  * The resolved source for a post id the datetime cores read (a non-numeric id is the
- * entity-less read, which a query-loop item may still serve).
+ * entity-less source).
  *
  * @since Unreleased
  * @param mixed $post_id A post id, or anything else for no entity.
@@ -1207,10 +1199,9 @@ function bws_base_datetime_resolve_value( array $options, $instance, ?bool $rang
 	}
 
 	if ( $read['refused'] ) {
-		// REFUSED (GH #75/#76/#109) — read nothing, and skip the core: a datetime core
-		// handed a falsy id does not stop, it reads a query-loop item it can be served
-		// from (bws_loop_item_is_post() is that question) and then the queried
-		// term. This arm's own empty path is the all-empty fallback below.
+		// REFUSED (GH #75/#76/#109) — read nothing, and skip the core, which takes no
+		// source that means "refused". This arm's own empty path is the all-empty fallback
+		// below.
 		$value = '';
 	} elseif ( null !== $ambient ) {
 		if ( 'term' === $ambient['link_type'] && $ambient['link_id'] ) {
@@ -1278,6 +1269,9 @@ function bws_base_datetime_resolve_value( array $options, $instance, ?bool $rang
 		);
 		$value    = $collected['value'];
 		$read_set = $collected['read_identities'];
+		if ( bws_base_row_states_fallback( $value, $res ) ) {
+			$value = bws_handle_date_time_fallback( $mapped, $instance );
+		}
 	} else {
 		// A missing helper must fatal, never fall back to get_the_ID() (CONTEXT.md I15).
 		$post_id   = bws_base_post_id_from_source( $base, $options );

@@ -181,7 +181,7 @@ The third item shape. It was the first one recognition REFUSED — every group a
 
 ## LR — a GB Pro REPEATER loop: the row is a source with provenance (FW-194)
 
-A GB Pro `post_meta` or `option` query loop hands each item the row's values and nothing about where the row lives. Since FW-194 the plugin records the loop's repeater, parent and offset while Pro renders it (`includes/helpers/enclosing-loops.php`), and a bare tag in a row reads a `meta_row` source carrying the same provenance a `src:rows,…` chain row carries. What that buys is visible on DATE sub-fields: the field's return format reaches the parse and the display, so a `d/m/Y` value is read as day-first and shown as itself. Before, the format was unknown, a day-first value of day 12 or less parsed month-first, and the date printed in the default format.
+A tag in a GB Pro `post_meta` or `option` query loop cannot tell from the item where its row lives. The plugin records the loop's repeater, parent and offset while its items render (`includes/helpers/enclosing-loops.php`), and a bare tag in a row reads a `meta_row` source carrying the same provenance a `src:rows,…` chain row carries. What that buys is visible on DATE sub-fields: the field's return format reaches the parse and the display, so a `d/m/Y` value is read as day-first and shown as itself. Before, the format was unknown, a day-first value of day 12 or less parsed month-first, and the date printed in the default format.
 
 **This group lives on `/matrix-loop-rows/`**, with its own two `team_members` rows (values distinct from `/matrix-post-meta/`'s, so a loop resolving the wrong parent prints the other page's dates) and the options-page repeater `org_holidays`. Each item renders several rows; the Expected column lists what each loop item prints, in order. The "before" outputs were MEASURED 2026-12-01 by rendering the same page with the pre-FW-194 code (GB 2.5.1, Pro 2.8.0, ACF Pro 6.8.11, GB Query Enhancements 1.5.0-beta.1).
 
@@ -202,5 +202,5 @@ A GB Pro `post_meta` or `option` query loop hands each item the row's values and
 | LR3.3–3.4 | one row per page, `offset: 1`, page 1 | `Dev Patel`, `23/11/2031` | **PASS** |
 | LR4.1–4.2 | an `option` loop over `org_holidays` | `Spring Holiday` `07/03/2031`, then `Founders Day` `15/07/2031`. Before: `July 3, 2031` for row 1 | **PASS** |
 | LR4.3 | the same with `offset: 1` | `Founders Day 15/07/2031` | **PASS** |
-| LR5.1–5.2 | this page's repeater loop NESTED in a GBQE term loop (Sales, Support) | under each term, `Carmen Diaz 05/03/2031` then `Dev Patel 23/11/2031` — the parent is the page's post, as GB Pro resolves `current` there | **PASS** |
+| LR5.1–5.2 | this page's repeater loop NESTED in a GBQE term loop (Sales, Support) | under each term, `Carmen Diaz 05/03/2031` then `Dev Patel 23/11/2031` — the parent is the page's post | **PASS** |
 | LR5.3–5.4 | a repeater loop NESTED in a post loop over this page and `/matrix-post-meta/` | each page's own rows: `Carmen Diaz 05/03/2031`, `Dev Patel 23/11/2031`, then `Alice Adams 04/03/2030`, `Bob Brown 22/11/2030` — the parent is each item's post | **PASS** |

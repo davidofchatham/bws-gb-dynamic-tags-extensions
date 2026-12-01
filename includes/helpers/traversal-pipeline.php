@@ -20,10 +20,12 @@
  *   array( 'kind' => 'user',       'id'  => 7 )        // entity kind — traversable
  *   array( 'kind' => 'meta_row',   'row' => array() )  // entity kind — traversable
  *                                                      // + provenance when a `rows`
- *                                                      // step produced it (1.21.0):
- *                                                      // parent_kind, parent_id,
- *                                                      // repeater, index — see
- *                                                      // bws_pipeline_rows_to_sources()
+ *                                                      // step produced it, or a query
+ *                                                      // loop's row has a known
+ *                                                      // enclosing loop: parent_kind,
+ *                                                      // parent_id, repeater, index
+ *                                                      // (bws_pipeline_rows_to_sources(),
+ *                                                      // bws_loop_row_provenance())
  *   array( 'kind' => 'site' )                          // terminal — namespace implicit
  *   array( 'kind' => 'unresolved' )                    // terminal — refusal, see below
  *
@@ -400,7 +402,7 @@ function bws_pipeline_terms_to_sources( $raw ) {
  * repeater — records `parent_id` 0; the kind is what distinguishes those.
  *
  * The AMBIENT meta_row (a query loop's repeater row, bws_resolve_base_source step 2d)
- * never passes through here: GB Pro positions it. It carries the same four keys when the
+ * never passes through here: the loop positions it. It carries the same four keys when the
  * enclosing loop is known (bws_loop_row_provenance()), and none otherwise.
  *
  * @since 1.17.0

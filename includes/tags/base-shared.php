@@ -1051,6 +1051,21 @@ function bws_base_reads_rows( array $res, array $base ): bool {
 }
 
 /**
+ * Whether a row arm that read nothing states the fallback into its own value.
+ *
+ * True for a bare tag in a query loop's row only: its fallback is part of the value, so
+ * the editor preview shows it too. An empty `rows` chain is left to its shell.
+ *
+ * @since Unreleased
+ * @param string $value The row arm's value.
+ * @param array  $res   The settled resolution (bws_base_read_source()'s `res`).
+ * @return bool True when the arm states the fallback.
+ */
+function bws_base_row_states_fallback( string $value, array $res ): bool {
+	return '' === $value && 'render_time' === ( $res['kind'] ?? '' );
+}
+
+/**
  * What this tag's source chain RESOLVES TO — the base callbacks' dispatch axis.
  *
  * Shim over bws_fold_src_resolution(). Every base arm asks this instead of comparing
