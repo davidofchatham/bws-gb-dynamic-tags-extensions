@@ -56,7 +56,7 @@ function sanitize_key( $k ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolo
 function wp_validate_boolean( $v ) { return (bool) $v; }
 function __( $s, $d = null ) { return $s; }
 function bws_gb_tag_output( $value, $options = array(), $instance = null ) { return $value; }
-// The stated fallback's render is ticket 05's: stand in with a marker so a fallback exit is visible.
+// The stated fallback's own render is not under test here: stand in with a marker so a fallback exit is visible.
 function bws_handle_media_fallback( $fallback, $mode, $size, $options, $instance ) {
 	return '' === (string) $fallback ? '' : 'FALLBACK(' . $fallback . ')';
 }
@@ -112,6 +112,23 @@ foreach ( array( 'media,12;refs,office', 'media,12;terms,category', 'media,12;ro
 }
 eq( 'post,<ID>;refs keeps its step (the rule is the media root\'s alone)', array( array( 'type' => 'refs', 'field' => 'office' ) ), bws_field_values_assemble_steps( array( 'src' => 'post,12;refs,office' ) ) );
 
+// A {{join}} field and a {{table}} column take the same refusal: both read through the one compile.
+// A join slot is resolved by bws_join_resolve_slot() over the text read; a table column's options
+// feed bws_field_values_assemble_steps() (bws_table_callback()). `media,12` is the positive control.
+require_once __DIR__ . '/../../includes/helpers/join-helpers.php';
+require_once __DIR__ . '/../../includes/helpers/table-helpers.php';
+require_once __DIR__ . '/../../includes/helpers/registration-helpers.php';
+require_once __DIR__ . '/../../includes/helpers/try-slot-loop.php';
+require_once __DIR__ . '/../../includes/tags/base-tags.php';
+require_once __DIR__ . '/../../includes/tags/table-tags.php';
+function bws_post_custom_text_core( $post_id, $options, $instance ) { return 'READ:' . $post_id; }
+eq( 'join slot, positive control: media,<ID> reads', 'READ:12', bws_join_resolve_slot( array( 'src' => 'media,12', 'key' => 'k' ), null ) );
+eq( 'join slot: media,<ID>;refs refuses', '', bws_join_resolve_slot( array( 'src' => 'media,12;refs,office', 'key' => 'k' ), null ) );
+$col_ok  = bws_table_columns( array( 'A' => 'src(media,12);key(k)' ) );
+$col_bad = bws_table_columns( array( 'A' => 'src(media,12;refs,office);key(k)' ) );
+eq( 'table column, positive control: media,<ID> compiles to no steps', array(), bws_field_values_assemble_steps( $col_ok[0]['opts'] ) );
+eq( 'table column: media,<ID>;refs yields the engine nothing', array(), bws_run_traversal( array( array( 'kind' => 'post', 'id' => 12 ) ), bws_field_values_assemble_steps( $col_bad[0]['opts'] ), function () { return array( 7 ); } ) );
+
 // ── 3. The media item read ─────────────────────────────────────────────────────────────
 function item( $id, array $options ) { return bws_media_item_image_core( $id, $options, null ); }
 
@@ -130,9 +147,9 @@ eq( 'non-image without a thumbnail states the fallback', 'FALLBACK(55)', item( 2
 eq( 'non-image without a thumbnail, no fallback, is empty', '', item( 20, array() ) );
 eq( 'a non-attachment id never reads, states the fallback', 'FALLBACK(55)', item( 5, array( 'fallback' => 55 ) ) );
 
-// â”€â”€ 4. try_image slots: the REAL walk over the REAL image resolve seam (decision 6) â”€â”€â”€â”€â”€
+// ── 4. try_image slots: the REAL walk over the REAL image resolve seam (decision 6) ─────
 // A media-rooted slot reads the item at every position; its `use`/`key` (stated, carried or
-// `use(same)`) are never consulted. The gate half is try-slot-loop-test.php Â§L10.
+// `use(same)`) are never consulted. The gate half is try-slot-loop-test.php §L10.
 require_once __DIR__ . '/../../includes/helpers/try-slot-loop.php';
 require_once __DIR__ . '/../../includes/helpers/registration-helpers.php';
 require_once __DIR__ . '/../../includes/tags/base-tags.php';
