@@ -362,11 +362,8 @@ function imageVisible( name, state ) {
 	check( 'use ' + ( row[ 2 ] ? 'shows' : 'hides' ) + ' — ' + row[ 0 ], imageVisible( 'use', row[ 1 ] ) === row[ 2 ], 'state = ' + JSON.stringify( row[ 1 ] ) );
 	check( 'key ' + ( row[ 2 ] ? 'shows' : 'hides' ) + ' — ' + row[ 0 ], imageVisible( 'key', row[ 1 ] ) === row[ 2 ], 'state = ' + JSON.stringify( row[ 1 ] ) );
 } );
-check( 'the positive predicate: chain_root names a root in a list',
-	null !== applyFilters( { key: 'x', type: 'text' }, { src: PLAIN, x: { type: 'text', show_if: { src: 'chain_root:media,site' } } }, { state: { src: 'site' }, setState: function () {} } ),
-	'chain_root:media,site vs src:site' );
-check( '...and a chain that LEADS with a step has no root to match',
-	null === applyFilters( { key: 'x', type: 'text' }, { src: PLAIN, x: { type: 'text', show_if: { src: 'chain_root:media' } } }, { state: { src: 'refs,media' }, setState: function () {} } ),
+check( 'a chain that LEADS with a step has no root, so not_chain_root passes it',
+	null !== applyFilters( { key: 'x', type: 'text' }, { src: PLAIN, x: { type: 'text', show_if: { src: MEDIA_HIDE } } }, { state: { src: 'refs,media' }, setState: function () {} } ),
 	'refs,media' );
 
 // An ARRAY condition entry is a full condition, not only a literal — which is what

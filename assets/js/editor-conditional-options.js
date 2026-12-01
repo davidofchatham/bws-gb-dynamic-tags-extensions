@@ -23,6 +23,9 @@
  *   'in:v1,v2,...'    — other option equals any value in the comma-separated list
  *   'not_in:v1,v2,..' — other option equals none of the values in the list
  *   'chain_fans'      — other option holds a SOURCE CHAIN that steps (see below)
+ *   'not_chain_root:r1,r2' — other option's SOURCE CHAIN has a ROOT outside the list
+ *                       (`media,57` and a bare `media` both root at `media`; a chain
+ *                       that leads with a step has no root, so it passes)
  *   ['a', 'b', ...]   — ANY entry passes (OR). Entries are full conditions, not
  *                       only literals, so one key can carry a literal and a
  *                       predicate together: [ 'ref', 'chain_fans' ]
@@ -146,9 +149,6 @@
 		}
 		if ( condValue === 'chain_fans' ) {
 			return srcChainFans( current );
-		}
-		if ( String( condValue ).indexOf( 'chain_root:' ) === 0 ) {
-			return chainRootIn( current, condValue.substring( 11 ) );
 		}
 		if ( String( condValue ).indexOf( 'not_chain_root:' ) === 0 ) {
 			return ! chainRootIn( current, condValue.substring( 15 ) );
