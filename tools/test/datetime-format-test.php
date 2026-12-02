@@ -812,6 +812,44 @@ assert_same( 'R12 same-day custom 24-hour: time range in the format\'s tokens (#
 	'August 12, 2030, 09:00–17:00',
 	bws_format_date_range( dt( '2030-08-12 09:00' ), dt( '2030-08-12 17:00' ), 'F j, Y H:i', $opts_plain )
 );
+// The Range Separator joins the two times of a same-day range and of an `as:time` read,
+// not only the two dates of a multi-day range.
+$opts_to = array( 'separator' => ' to ', 'omit_current_year' => true, 'hide_midnight' => true );
+assert_same( 'R12b same-day range: the separator joins the two times, meridiem still shared',
+	'August 12, 2030, 9:00 to 11:30 AM',
+	bws_format_date_range( dt( '2030-08-12 09:00' ), dt( '2030-08-12 11:30' ), 'F j, Y g:i A', $opts_to )
+);
+assert_same( 'R12c same-day range across the meridiem: the separator joins both full times',
+	'August 12, 2030, 9:00 AM to 5:00 PM',
+	bws_format_date_range( dt( '2030-08-12 09:00' ), dt( '2030-08-12 17:00' ), 'F j, Y g:i A', $opts_to )
+);
+assert_same( 'R12d `as:time` two-ended read: the separator joins the two times',
+	'9:00 to 11:30 AM',
+	bws_format_time_display( $u_dt( '2030-08-12 09:00', 'F j, Y g:i A' ), $u_dt( '2030-08-12 11:30', 'F j, Y g:i A' ), $opts_to )
+);
+assert_same( 'R12e no separator stated: the en dash, as before',
+	'9:00–11:30 AM',
+	bws_format_time_display( $u_dt( '2030-08-12 09:00', 'F j, Y g:i A' ), $u_dt( '2030-08-12 11:30', 'F j, Y g:i A' ), $opts_plain )
+);
+// The Date/Time Separator joins the date to the time of a same-day range, and the date to a
+// lone time when only one side shows one.
+$opts_at = array( 'separator' => '–', 'date_time_separator' => ' @ ', 'omit_current_year' => true, 'hide_midnight' => true );
+assert_same( 'R12f same-day range: the date/time separator joins the date to the time range',
+	'August 12, 2030 @ 9:00–11:30 AM',
+	bws_format_date_range( dt( '2030-08-12 09:00' ), dt( '2030-08-12 11:30' ), 'F j, Y g:i A', $opts_at )
+);
+assert_same( 'R12g same-day range, one side with a time: the date/time separator joins date and time',
+	'August 12, 2030 @ 5:00 PM',
+	bws_format_date_range( dt( '2030-08-12 00:00' ), dt( '2030-08-12 17:00' ), 'F j, Y g:i A', $opts_at, false, true )
+);
+assert_same( 'R12h no date/time separator stated: a comma and a space, as before',
+	'August 12, 2030, 9:00–11:30 AM',
+	bws_format_date_range( dt( '2030-08-12 09:00' ), dt( '2030-08-12 11:30' ), 'F j, Y g:i A', $opts_plain )
+);
+assert_same( 'R12i a combined format (separate date and time fields) already holds the separator: printed once',
+	'August 12, 2030 @ 9:00–11:30 AM',
+	bws_format_date_range( dt( '2030-08-12 09:00' ), dt( '2030-08-12 11:30' ), 'F j, Y @ g:i A', $opts_at )
+);
 
 // #126 — the all-day encoding, both routes through bws_format_date_range: same-day
 // reaches bws_format_time_range(), multi-day reaches bws_format_multi_day_range().

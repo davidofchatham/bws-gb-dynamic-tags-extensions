@@ -757,7 +757,7 @@ function bws_format_time_display( $start, $end, $options ) {
     $hide_midnight = ! empty( $options['hide_midnight'] );
 
     if ( $first && $second ) {
-        return bws_format_time_range( $first, $second, $hide_midnight, $time_format );
+        return bws_format_time_range( $first, $second, $hide_midnight, $time_format, $options['separator'] ?? '–' );
     }
 
     // One side alone is held to the sentinels bws_format_time_range() applies to that side of
@@ -854,7 +854,7 @@ function bws_format_date_range( $start_date, $end_date, $format, $options, $star
 
     // Same day with time range
     if ( $start_date->format( 'Y-m-d' ) === $end_date->format( 'Y-m-d' ) ) {
-        return bws_format_same_day_range( $start_date, $end_date, $format, $omit_current_year, $hide_midnight, $current_year, $utils, $start_has_time, $end_has_time );
+        return bws_format_same_day_range( $start_date, $end_date, $format, $omit_current_year, $hide_midnight, $current_year, $utils, $start_has_time, $end_has_time, $separator, ! empty( $options['date_time_separator'] ) ? $options['date_time_separator'] : ', ' );
     }
 
     // Different days - build smart range
@@ -908,11 +908,13 @@ function bws_format_single_date( $date, $format, $omit_current_year, $hide_midni
  * @param array $utils Utility functions
  * @param bool $start_has_time Whether the start side shows a time.
  * @param bool $end_has_time   Whether the end side shows a time.
+ * @param string $separator    Text between the two times: the tag's Range Separator.
+ * @param string $date_time_separator Text between the date and the time: the tag's Date/Time Separator.
  * @return string Formatted date range
- * @since Unreleased Per-side time flags (FW-195).
+ * @since Unreleased Per-side time flags (FW-195); `$separator`, `$date_time_separator`.
  */
 if ( ! function_exists( 'bws_format_same_day_range' ) ) {
-function bws_format_same_day_range( $start, $end, $format, $omit_current_year, $hide_midnight, $current_year, $utils, $start_has_time = true, $end_has_time = true ) {
+function bws_format_same_day_range( $start, $end, $format, $omit_current_year, $hide_midnight, $current_year, $utils, $start_has_time = true, $end_has_time = true, $separator = '–', $date_time_separator = ', ' ) {
     // Safety checks - must have valid dates
     if ( ! $start || ! is_a( $start, 'DateTime' ) || ! $end || ! is_a( $end, 'DateTime' ) ) {
         return '';
@@ -922,6 +924,13 @@ function bws_format_same_day_range( $start, $end, $format, $omit_current_year, $
 
     // Get date part without time
     $date_format = $utils['remove_time']( $format );
+
+    // A combined format built from separate fields carries the Date/Time Separator between
+    // its date and time tokens; the date part drops it so it is not printed twice.
+    $sep_core = trim( $date_time_separator );
+    if ( '' !== $sep_core ) {
+        $date_format = preg_replace( '/\s*' . preg_quote( $sep_core, '/' ) . '\s*$/', '', $date_format );
+    }
 
     // Remove year if current year
     if ( $omit_current_year && $start->format( 'Y' ) === $current_year ) {
@@ -938,17 +947,17 @@ function bws_format_same_day_range( $start, $end, $format, $omit_current_year, $
         if ( ! $only || ( $hide_midnight && in_array( $only->format( 'H:i' ), $no_time, true ) ) ) {
             return $date_part;
         }
-        return $date_part . ', ' . $only->format( $utils['extract_time']( $format ) );
+        return $date_part . $date_time_separator . $only->format( $utils['extract_time']( $format ) );
     }
 
     // Handle time range if applicable. The time part of the range renders in the
     // format's own time tokens (#25) — extract_time falls back to 'g:i A' when
     // the format carries no recognizable time pattern.
     if ( $has_time && $start->format( 'H:i' ) !== $end->format( 'H:i' ) ) {
-        $time_range = bws_format_time_range( $start, $end, $hide_midnight, $utils['extract_time']( $format ) );
+        $time_range = bws_format_time_range( $start, $end, $hide_midnight, $utils['extract_time']( $format ), $separator );
 
         if ( $time_range ) {
-            return trim( $date_part . ', ' . $time_range );
+            return trim( $date_part . $date_time_separator . $time_range );
         }
     }
 
@@ -992,10 +1001,12 @@ function bws_format_same_day_range( $start, $end, $format, $omit_current_year, $
  * @param DateTime $end End time
  * @param bool $hide_midnight Whether to hide a midnight/unset time.
  * @param string $time_format Time-only PHP date format for both sides.
+ * @param string $separator   Text between the two sides: the tag's Range Separator.
+ * @since Unreleased $separator param.
  * @return string Formatted time range
  */
 if ( ! function_exists( 'bws_format_time_range' ) ) {
-function bws_format_time_range( $start, $end, $hide_midnight, $time_format = 'g:i A' ) {
+function bws_format_time_range( $start, $end, $hide_midnight, $time_format = 'g:i A', $separator = '–' ) {
     // Safety checks - must have valid dates
     if ( ! $start || ! is_a( $start, 'DateTime' ) || ! $end || ! is_a( $end, 'DateTime' ) ) {
         return '';
@@ -1031,10 +1042,10 @@ function bws_format_time_range( $start, $end, $hide_midnight, $time_format = 'g:
     if ( $is_twelve_hour && $start->format( 'A' ) === $end->format( 'A' ) ) {
         // Shared meridiem: the start side sheds its meridiem token.
         $bare = trim( preg_replace( '/\s*[Aa]\s*/', ' ', $time_format ) );
-        return $start->format( $bare ) . '–' . $end->format( $time_format );
+        return $start->format( $bare ) . $separator . $end->format( $time_format );
     }
 
-    return $start->format( $time_format ) . '–' . $end->format( $time_format );
+    return $start->format( $time_format ) . $separator . $end->format( $time_format );
 }
 }
 
