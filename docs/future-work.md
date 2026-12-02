@@ -807,6 +807,18 @@ Open: What an empty or refused `use:excerpt` read prints, with or without a fall
 
 Blocked by: —  •  Interacts with: the inert-chain warning in `docs/editor-tag-previews.md`
 
+#### FW-200 — Links in control help text
+
+A control's `help` can't carry a link: GB passes the option's `help` string straight to WP's `TextControl`, `SelectControl` or `CheckboxControl`, which print a string as plain text. The first use would be the datetime Format help linking the PHP date format reference.
+
+Detail home: this row. The seam is `generateblocks.editor.tagSpecificControls`, which hands each option's element to our filters, and `rich()` in `assets/js/table-style-control.js` is the precedent (it already turns `*x*` in help into an element).
+
+Progress: Not started. Read from GB 2.5.1's built `text` bundle that a help string is not interpreted, and from our own controls that `help` accepts an element. Not measured in the editor.
+
+Open: The token syntax (`[text](url)` reads best, but `rich()` already owns `*x*`, so the two would fold into one parser). Where the parser lives (a shared `assets/js/` file with the table control switched to it). Links open in a new tab with `rel="noopener noreferrer"`, `http(s)` only, built as elements and never as HTML. Needs a test in the `editor-filter-chain-test.js` family and an `editor-controls.md` entry.
+
+Blocked by: —  •  Interacts with: FW-55 (help-text notes on free-text options), FW-90
+
 ### Testing & infrastructure
 
 #### FW-96 — Dependency replay over the harvest corpus
