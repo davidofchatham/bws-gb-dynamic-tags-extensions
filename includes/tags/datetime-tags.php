@@ -77,19 +77,21 @@ function bws_get_datetime_single_leading_options(): array {
 		'timeSep'          => array(
 			'type'        => 'text',
 			'label'       => __( 'Date/Time Separator', 'generateblocks' ),
-			'help'        => __( 'Text between the date and the time when they come from separate fields. Default is a comma and a space.', 'generateblocks' ),
+			'help'        => __( 'Text between the date and the time when they come from separate fields. Default is a comma and a space. Not used when Return As is Date Only or Time Only, or while a Format is set.', 'generateblocks' ),
 			'placeholder' => ', ',
-			'show_if'     => array( 'format' => 'empty', 'as' => 'not_in:date,time' ),
+			'disable_if'  => array( 'as' => 'in:date,time', 'format' => 'not_empty' ),
 		),
 		'showCurrentYear' => array(
-			'type'  => 'checkbox',
-			'label' => __( 'Show current year', 'generateblocks' ),
-			'help'  => __( 'Include the year even when it matches the current year. Ranges spanning two different years always show both years regardless of this setting.', 'generateblocks' ),
+			'type'       => 'checkbox',
+			'label'      => __( 'Show current year', 'generateblocks' ),
+			'help'       => __( 'Include the year even when it matches the current year. Ranges spanning two different years always show both years regardless of this setting. Not used when Return As is Time Only.', 'generateblocks' ),
+			'disable_if' => array( 'as' => 'time' ),
 		),
 		'showMidnight'    => array(
-			'type'  => 'checkbox',
-			'label' => __( 'Show time at midnight', 'generateblocks' ),
-			'help'  => __( 'Show the time component even when it marks the start or end of the day (12:00 AM, or 11:59 PM as a range end).', 'generateblocks' ),
+			'type'       => 'checkbox',
+			'label'      => __( 'Show time at midnight', 'generateblocks' ),
+			'help'       => __( 'Show the time component even when it marks the start or end of the day (12:00 AM, or 11:59 PM as a range end). Not used when Return As is Date Only.', 'generateblocks' ),
+			'disable_if' => array( 'as' => 'date' ),
 		),
 	);
 }
@@ -232,19 +234,21 @@ function bws_get_datetime_range_leading_options(): array {
 		'timeSep'         => array(
 			'type'        => 'text',
 			'label'       => __( 'Date/Time Separator', 'generateblocks' ),
-			'help'        => __( 'Text between the date and the time in a same-day range, or when they come from separate fields. Default is a comma and a space.', 'generateblocks' ),
+			'help'        => __( 'Text between the date and the time in a same-day range, or when they come from separate fields. Default is a comma and a space. Not used when Return As is Date Only or Time Only.', 'generateblocks' ),
 			'placeholder' => ', ',
-			'show_if'     => array( 'as' => 'not_in:date,time' ),
+			'disable_if'  => array( 'as' => 'in:date,time' ),
 		),
 		'showCurrentYear' => array(
-			'type'  => 'checkbox',
-			'label' => __( 'Show current year', 'generateblocks' ),
-			'help'  => __( 'Include the year even when it matches the current year. Ranges spanning two different years always show both years regardless of this setting.', 'generateblocks' ),
+			'type'       => 'checkbox',
+			'label'      => __( 'Show current year', 'generateblocks' ),
+			'help'       => __( 'Include the year even when it matches the current year. Ranges spanning two different years always show both years regardless of this setting. Not used when Return As is Time Only.', 'generateblocks' ),
+			'disable_if' => array( 'as' => 'time' ),
 		),
 		'showMidnight'    => array(
-			'type'  => 'checkbox',
-			'label' => __( 'Show time at midnight', 'generateblocks' ),
-			'help'  => __( 'Show the time component even when it marks the start or end of the day (12:00 AM, or 11:59 PM as a range end).', 'generateblocks' ),
+			'type'       => 'checkbox',
+			'label'      => __( 'Show time at midnight', 'generateblocks' ),
+			'help'       => __( 'Show the time component even when it marks the start or end of the day (12:00 AM, or 11:59 PM as a range end). Not used when Return As is Date Only.', 'generateblocks' ),
+			'disable_if' => array( 'as' => 'date' ),
 		),
 	);
 }

@@ -334,6 +334,56 @@ function limitVisible( state ) {
 	);
 } );
 
+// ── `disable_if` grays a control out and keeps it in place ───────────────────
+//
+// A control that was visible from the start but has no effect under another setting is
+// disabled, not hidden. Same condition syntax as show_if; ANY passing condition disables.
+// Shapes are the registered Date/Time ones (datetime-tags.php).
+console.log( '\ndisable_if — disabled, never removed\n' );
+const DISABLE_OPTIONS = {
+	as:              PLAIN,
+	format:          PLAIN,
+	timeSep:         { type: 'text', disable_if: { as: 'in:date,time', format: 'not_empty' } },
+	showCurrentYear: { type: 'checkbox', disable_if: { as: 'time' } },
+	showMidnight:    { type: 'checkbox', disable_if: { as: 'date' } },
+	hiddenToo:       { type: 'text', show_if: { as: 'not:date' }, disable_if: { as: 'date' } }
+};
+function disableState( name, state ) {
+	const el = applyFilters( { key: name, type: 'text', props: {} }, DISABLE_OPTIONS, { state: state, setState: function () {} } );
+	return null === el ? 'hidden' : ( el.props && el.props.disabled ? 'disabled' : 'enabled' );
+}
+[
+	// [ option, label, state, expected ]
+	[ 'showCurrentYear', 'bare tag', {}, 'enabled' ],
+	[ 'showCurrentYear', 'Date Only', { as: 'date' }, 'enabled' ],
+	[ 'showCurrentYear', 'Time Only', { as: 'time' }, 'disabled' ],
+	[ 'showMidnight', 'bare tag', {}, 'enabled' ],
+	[ 'showMidnight', 'Time Only', { as: 'time' }, 'enabled' ],
+	[ 'showMidnight', 'Date Only', { as: 'date' }, 'disabled' ],
+	[ 'timeSep', 'bare tag', {}, 'enabled' ],
+	[ 'timeSep', 'Date Only', { as: 'date' }, 'disabled' ],
+	[ 'timeSep', 'Time Only', { as: 'time' }, 'disabled' ],
+	[ 'timeSep', 'the second reason alone: a Format is set', { format: 'F j' }, 'disabled' ],
+	[ 'timeSep', 'both reasons', { as: 'time', format: 'g:i A' }, 'disabled' ],
+	[ 'hiddenToo', 'show_if hides it before disable_if is asked', { as: 'date' }, 'hidden' ],
+	[ 'hiddenToo', 'neither condition applies', { as: 'time' }, 'enabled' ]
+].forEach( function ( row ) {
+	check( row[ 0 ] + ' (' + row[ 1 ] + ') → ' + row[ 3 ], disableState( row[ 0 ], row[ 2 ] ) === row[ 3 ], 'state = ' + JSON.stringify( row[ 2 ] ) );
+} );
+
+// Disabling never clears the key: the filter neither writes state nor reads it back out.
+( function () {
+	const stored  = { as: 'time', showCurrentYear: true };
+	let   written = 0;
+	const el = applyFilters( { key: 'showCurrentYear', type: 'checkbox', props: { checked: true } }, DISABLE_OPTIONS, { state: stored, setState: function () { written++; } } );
+	check( 'a disabled control leaves its stored value alone and shows it checked',
+		true === el.props.disabled && true === el.props.checked && 0 === written && true === stored.showCurrentYear,
+		'disabled=' + el.props.disabled + ' checked=' + el.props.checked + ' setState calls=' + written );
+}() );
+check( 'a disabled control keeps its option key',
+	'showMidnight' === applyFilters( { key: 'showMidnight', type: 'checkbox', props: {} }, DISABLE_OPTIONS, { state: { as: 'date' }, setState: function () {} } ).key,
+	'key survives cloneElement' );
+
 // ── A media root hides the `use`/`key` group (FW-197, spec 12) ──────────────
 //
 // The root's item IS the read, so `use` and `key` have nothing to do. The rule asks

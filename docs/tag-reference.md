@@ -674,6 +674,8 @@ A constructor may legitimately place a group differently from another — the `t
 
 Multiple conditions in one `show_if` map are AND'd. Array-of-conditions per key is not implemented.
 
+**[UNRELEASED]** **`disable_if`** takes the same condition types and grays the control out instead of removing it. It is for a control that is visible from the start but has no effect under another setting (the Date/Time Separator and the two datetime checkboxes under Return As), where hiding it would make a control the author just saw disappear. A `disable_if` map lists reasons, so ANY passing condition disables, the opposite polarity of `show_if`. A control `show_if` hides is not also disabled. The stored value stays in the tag string while the control is disabled.
+
 ## Folded slot wire (multislot containers)
 
 **One option key per slot** (FW-56/57, v1.17.0). A multislot container registers keys `A`, `B`, … — each of type `bws-slot-fold` — and the whole slot lives in that key's **value**: its source chain, its field read, and its per-slot options. This replaces the six flat keys per slot (`{N}-src`/`ref`/`srcTermIn`/`use`/`key`/`limit`, slot 1 bare) the same containers registered through v1.16.x.
@@ -1082,9 +1084,9 @@ Format a date/datetime/time field (`datetime_single`) or a start–end **composi
 | format | Return As | `as` | 5 | 7 | Date and Time (the empty value, nothing stored); `date`; `time`; the default shows whichever parts the field holds (its help says so), and the empty Format field's placeholder shows the style for the chosen value |
 | format | Range Separator | `rangeSep` | — | 8 | separator between start and end values within one result |
 | format | Format | `format` | 6 | 9 | PHP format string; empty = auto |
-| format | Date/Time Separator | `timeSep` | 7 | 10 | shown when `as` ≠ `date` AND `as` ≠ `time`; on `datetime_single` also only while `format` is empty. Joins the date to the time of a same-day range and of a read from separate fields |
-| format | Show current year | `showCurrentYear` | 8 | 11 | checkbox, false by default; shown when `as` ≠ `time` |
-| format | Show time at midnight | `showMidnight` | 9 | 12 | checkbox, false by default; shown when `as` ≠ `date` |
+| format | Date/Time Separator | `timeSep` | 7 | 10 | **[UNRELEASED]** grayed out (disabled, not hidden) when Return As is Date Only or Time Only; on `datetime_single` also while `format` is set. Joins the date to the time of a same-day range and of a read from separate fields |
+| format | Show current year | `showCurrentYear` | 8 | 11 | checkbox, false by default; **[UNRELEASED]** grayed out when Return As is Time Only |
+| format | Show time at midnight | `showMidnight` | 9 | 12 | checkbox, false by default; **[UNRELEASED]** grayed out when Return As is Date Only |
 | link | Link To | `linkTo` | 10 | 13 | `permalink`; `key`; unset = no link |
 | link | URL Meta/Option Field Key | `linkKey` | 11 | 14 | shown when `linkTo:key` |
 | link | Open in new tab | `newTab` | 12 | 15 | checkbox; shown when `linkTo` not empty |

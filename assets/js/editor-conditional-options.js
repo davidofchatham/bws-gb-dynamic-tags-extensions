@@ -16,6 +16,19 @@
  *
  * Both properties may coexist; the element is shown only when both pass.
  *
+ * A control that is visible from the start but has no effect under some other setting
+ * is DISABLED, not hidden: hiding a control the author could see a moment ago reads as
+ * a loss, where a grayed one reads as "not in play right now". `disable_if` lists the
+ * reasons, so it is the opposite polarity of show_if: ANY condition that passes
+ * disables the control (OR), and it takes the same condition syntax below.
+ *
+ *   'showMidnight' => [
+ *       'type'       => 'checkbox',
+ *       'disable_if' => [ 'as' => 'date' ],                // nothing to apply it to
+ *   ]
+ *
+ * A control show_if has hidden is not disabled as well; show_if wins.
+ *
  * Condition value syntax (used in both show_if and show_if_any):
  *   'not_empty'       — other option has any non-empty value
  *   'empty'           — other option is blank/unset
@@ -117,6 +130,26 @@
 			&& 'string' === typeof value
 			&& ( '0' === value || 'false' === value.toLowerCase() );
 	}
+
+	/**
+	 * A disabled text or select input must LOOK disabled. WP's checkbox ships a disabled
+	 * look (`#f0f0f0` fill, `#ddd` border, `components/style.css`, WP 7.0) but its text
+	 * and select inputs ship none, so a disabled one blocks input yet reads as live.
+	 * These are the checkbox's own two values, scoped to GB's tag modal.
+	 */
+	function ensureDisabledStyle() {
+		if ( 'undefined' === typeof document || document.getElementById( 'bws-disabled-control-css' ) ) {
+			return;
+		}
+		var styleEl = document.createElement( 'style' );
+		styleEl.id  = 'bws-disabled-control-css';
+		styleEl.textContent =
+			'.gb-dynamic-tag-modal .components-text-control__input:disabled,' +
+			'.gb-dynamic-tag-modal .components-select-control__input:disabled{' +
+			'background:#f0f0f0;border-color:#ddd;cursor:default}';
+		document.head.appendChild( styleEl );
+	}
+	ensureDisabledStyle();
 
 	/**
 	 * Evaluate a single condition against the current state.
@@ -228,6 +261,19 @@
 			}
 			if ( ! anyPassed ) {
 				return null;
+			}
+		}
+
+		// Disable conditions: any one passing grays the control out. The stored value is
+		// kept, since disabling does not clear the key.
+		if ( optionConfig.disable_if && window.wp.element && window.wp.element.cloneElement ) {
+			var disableIf   = optionConfig.disable_if;
+			var disableKeys = Object.keys( disableIf );
+			var disabled    = disableKeys.some( function ( k ) {
+				return evaluateCondition( k, disableIf[ k ], state );
+			} );
+			if ( disabled ) {
+				return window.wp.element.cloneElement( element, { disabled: true } );
 			}
 		}
 
