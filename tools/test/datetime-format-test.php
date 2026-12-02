@@ -1072,5 +1072,121 @@ assert_same( 'Q4 no format: a value with a colon has a time', array( '2031-03-05
 $time_only = $row_parse( '14:30:00' );
 assert_same( 'Q5 no format: a time-shaped value is time-only', array( '14:30', true ), array( $time_only[0], $time_only[2] ) );
 
+// ===========================================================================
+echo "\nL — literal text in a format: a lettered Date/Time Separator, an escaped Format (FW-201)\n";
+// ===========================================================================
+// Tag options in, text out: the options normalize as the tag's do and run through the real
+// single or range core, over a repeater row standing in for the fixture's post meta (the
+// values are what ACF returns, in each field's return format). Expected values are the
+// testbed fixture's, read by hand: August 1, 2030 with a 9:00 am time, ending August 9 at
+// 11:30 am; August 12, 2030 9:00 AM to 5:00 PM. The year is never the current one here.
+if ( ! function_exists( 'bws_gb_tag_output' ) ) {
+	function bws_gb_tag_output( $value, $options = array(), $instance = null ) { return $value; }
+}
+$l_row     = array(
+	'event_start_date'   => 'August 1, 2030',
+	'event_end_date'     => 'August 9, 2030',
+	'event_time'         => '9:00 am',
+	'event_end_time'     => '11:30 am',
+	'event_datetime'     => 'August 12, 2030 9:00 AM',
+	'event_end_datetime' => 'August 12, 2030 5:00 PM',
+);
+$l_formats = array(
+	'event_start_date'   => 'F j, Y',
+	'event_end_date'     => 'F j, Y',
+	'event_time'         => 'g:i a',
+	'event_end_time'     => 'g:i a',
+	'event_datetime'     => 'F j, Y g:i A',
+	'event_end_datetime' => 'F j, Y g:i A',
+);
+$l_render = static function ( array $options ) use ( $l_row, $l_formats ): string {
+	$o      = bws_normalize_datetime_options( $options, null );
+	$source = array( 'kind' => 'meta_row', 'row' => $l_row, 'formats' => $l_formats );
+	return $o['is_range'] ? bws_datetime_range_core( $source, $o, null ) : bws_datetime_single_core( $source, $o, null );
+};
+
+assert_same( 'L1 escaped Format, Date Only: the escaped word before the time goes with it',
+	'August 12',
+	$l_render( array( 'key' => 'event_datetime', 'format' => 'F j \a\t g:i A', 'as' => 'date' ) )
+);
+assert_same( 'L2 lettered separator, single read: the separator prints as text',
+	'August 1, 2030 at 9:00 am',
+	$l_render( array( 'key' => 'event_start_date+event_time', 'timeSep' => ' at ' ) )
+);
+assert_same( 'L3 lettered separator, same-day range: the separator once, before the time range',
+	'August 1, 2030 at 9:00–11:30 am',
+	$l_render( array( 'key' => 'event_start_date+event_time;+event_end_time', 'timeSep' => ' at ' ) )
+);
+assert_same( 'L4 lettered separator, multi-day range: on both sides (a same-year start drops its year)',
+	'August 1 at 9:00 am–August 9, 2030 at 11:30 am',
+	$l_render( array( 'key' => 'event_start_date+event_time;event_end_date+event_end_time', 'timeSep' => ' at ' ) )
+);
+assert_same( 'L5 lettered separator, Date Only: the separator leaves with the time',
+	'August 1, 2030',
+	$l_render( array( 'key' => 'event_start_date+event_time', 'timeSep' => ' at ', 'as' => 'date' ) )
+);
+assert_same( 'L6 lettered separator, Time Only: the time alone',
+	'9:00 am',
+	$l_render( array( 'key' => 'event_start_date+event_time', 'timeSep' => ' at ', 'as' => 'time' ) )
+);
+assert_same( 'L7 a separator whose letters are year codes (` on `)',
+	'August 1, 2030 on 9:00 am',
+	$l_render( array( 'key' => 'event_start_date+event_time', 'timeSep' => ' on ' ) )
+);
+assert_same( 'L8 a backslash in the separator prints as a backslash (plain text, not an escape)',
+	'August 1, 2030 \a\t 9:00 am',
+	$l_render( array( 'key' => 'event_start_date+event_time', 'timeSep' => ' \a\t ' ) )
+);
+assert_same( 'L9 guard: the default separator is unchanged',
+	'August 1, 2030, 9:00 am',
+	$l_render( array( 'key' => 'event_start_date+event_time' ) )
+);
+assert_same( 'L10 guard: a same-day range from two combined fields joins by concatenation, as before',
+	'August 12, 2030 at 9:00 AM–5:00 PM',
+	$l_render( array( 'key' => 'event_datetime;event_end_datetime', 'timeSep' => ' at ' ) )
+);
+assert_same( 'L11 escaped Format as written',
+	'August 12 at 9:00 AM',
+	$l_render( array( 'key' => 'event_datetime', 'format' => 'F j \a\t g:i A' ) )
+);
+assert_same( 'L12 escaped Format, Date Only: escaped words between kept codes stay',
+	'Monday the 12th of August',
+	$l_render( array( 'key' => 'event_datetime', 'format' => 'l \t\h\e jS \o\f F, g:i A', 'as' => 'date' ) )
+);
+assert_same( 'L13 escaped Format, Time Only: escaped words around the date go with it',
+	'9:00 AM',
+	$l_render( array( 'key' => 'event_datetime', 'format' => 'l \t\h\e jS \o\f F, g:i A', 'as' => 'time' ) )
+);
+assert_same( 'L14 an escaped letter is not a time code: the time is still added to a date-only Format',
+	'August 12 a 9:00 AM',
+	$l_render( array( 'key' => 'event_datetime', 'format' => 'F j \a' ) )
+);
+assert_same( 'L14a an escaped letter is not a date code: the date is still added to a time-only Format',
+	'August 12, 2030 9:00 AM on',
+	$l_render( array( 'key' => 'event_datetime', 'format' => 'g:i A \o\n' ) )
+);
+assert_same( 'L14c the time half of a format is its time codes only (the timezone stays with the date part, as before)',
+	'August 12, 2030 UTC, 9:00 AM',
+	bws_format_date_range( dt( '2030-08-12 09:00' ), dt( '2030-08-12 17:00' ), 'F j, Y g:i A T', array(), true, false )
+);
+assert_same( 'L14b escaped plain text prints as typed, a multibyte dash and a backslash included',
+	'at – \ 9',
+	( new DateTime( '2030-08-01 09:00' ) )->format( bws_date_format_escape_text( 'at – \ ' ) . 'G' )
+);
+// Year omission and the midnight rule, straight through the formatters (the fixture rows
+// above are never in the current year, and none is at midnight).
+assert_same( 'L15 current-year omission keeps the separator as the joiner',
+	'April 10 at 9:00 am',
+	bws_format_single_date_time( dt( "{$cy}-04-10 09:00" ), 'F j, Y \a\t g:i a', array( 'omit_current_year' => true ) )
+);
+assert_same( 'L16 a hidden midnight time takes the separator with it',
+	'April 10, 2030',
+	bws_format_single_date_time( dt( '2030-04-10 00:00' ), 'F j, Y \a\t g:i a', array( 'hide_midnight' => true ) )
+);
+assert_same( 'L17 a shared meridiem drops from the start side only, escaped text kept on the end',
+	'9:00–11:30 am ET',
+	bws_format_time_range( dt( '2030-08-01 09:00' ), dt( '2030-08-01 11:30' ), false, 'g:i a \E\T' )
+);
+
 echo "\n" . ( $failures ? "FAILED {$failures}/{$count}\n" : "PASSED {$count}/{$count}\n" );
 exit( $failures ? 1 : 0 );

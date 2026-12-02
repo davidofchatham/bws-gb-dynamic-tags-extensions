@@ -30,9 +30,140 @@ if ( ! defined( 'ABSPATH' ) ) {
 // ===============================================
 
 /**
- * Format utilities collection
+ * Every letter PHP's date() reads as a format code.
+ *
+ * @since Unreleased
+ */
+if ( ! defined( 'BWS_DATE_FORMAT_CODES' ) ) {
+    define( 'BWS_DATE_FORMAT_CODES', 'dDjlNSwzWFmMntLoXxYyaABgGhHisuveIOPpTZcrU' );
+}
+
+/**
+ * A PHP date format split into its parts: each format code on its own, and the literal
+ * text between codes as one run. THE one reader of a format's grammar; every format
+ * helper asks it, so a backslash-escaped letter (`\a\t` prints "at") is text everywhere.
+ *
+ * Each part is `array( 'code' => bool, 'raw' => string )`, where `raw` is the part as it
+ * stands in the format, escapes included, so joining every `raw` gives the format back.
+ *
+ * @since Unreleased
+ * @param string $format A PHP date format.
+ * @return array[] The parts, in order.
+ */
+if ( ! function_exists( 'bws_date_format_parts' ) ) {
+function bws_date_format_parts( $format ) {
+    $codes = BWS_DATE_FORMAT_CODES;
+    $parts = array();
+    $len   = strlen( (string) $format );
+
+    for ( $i = 0; $i < $len; $i++ ) {
+        $c = $format[ $i ];
+        if ( '\\' === $c ) {
+            $c .= $i + 1 < $len ? $format[ ++$i ] : '';
+        } elseif ( false !== strpos( $codes, $c ) ) {
+            $parts[] = array( 'code' => true, 'raw' => $c );
+            continue;
+        }
+        $last = count( $parts ) - 1;
+        if ( $last >= 0 && ! $parts[ $last ]['code'] ) {
+            $parts[ $last ]['raw'] .= $c;
+        } else {
+            $parts[] = array( 'code' => false, 'raw' => $c );
+        }
+    }
+
+    return $parts;
+}
+}
+
+/**
+ * Plain text made safe to place inside a PHP date format: every letter and backslash
+ * escaped, so it prints as typed. The inverse of what bws_date_format_parts() reads as text.
+ *
+ * @since Unreleased
+ * @param string $text Plain text, e.g. a Date/Time Separator.
+ * @return string
+ */
+if ( ! function_exists( 'bws_date_format_escape_text' ) ) {
+function bws_date_format_escape_text( $text ) {
+    return preg_replace( '/[A-Za-z\\\\]/', '\\\\$0', (string) $text );
+}
+}
+
+/**
+ * Whether a PHP date format uses any of the given codes. An escaped letter is text, never a code.
+ *
+ * @since Unreleased
+ * @param string $format A PHP date format.
+ * @param string $codes  The codes to look for, e.g. `'Aa'`.
+ * @return bool
+ */
+if ( ! function_exists( 'bws_date_format_has_code' ) ) {
+function bws_date_format_has_code( $format, $codes ) {
+    foreach ( bws_date_format_parts( $format ) as $part ) {
+        if ( $part['code'] && false !== strpos( $codes, $part['raw'] ) ) {
+            return true;
+        }
+    }
+    return false;
+}
+}
+
+/**
+ * A PHP date format with the given codes removed, and the literal text that belonged to them.
+ *
+ * THE rule for what goes with a removed code: a literal run touching a removed code goes,
+ * unless it is the run right after a removed stretch that sits between two kept codes,
+ * which stays as the joiner. So `F j, Y g:i A` without its time is `F j, Y`, without its
+ * year is `F j g:i A`, and the separator in `F j, Y \a\t g:i A` leaves with the time. A run
+ * between two kept codes always stays, and so does a format with no codes to remove.
+ *
+ * @since Unreleased
+ * @param string $format A PHP date format.
+ * @param string $codes  The codes to remove, e.g. `'Yy'`.
+ * @return string The format, trimmed of outer whitespace.
+ */
+if ( ! function_exists( 'bws_date_format_remove_codes' ) ) {
+function bws_date_format_remove_codes( $format, $codes ) {
+    $parts = bws_date_format_parts( $format );
+    $n     = count( $parts );
+    $kept  = static function ( $k ) use ( $parts, $codes ) {
+        return false === strpos( $codes, $parts[ $k ]['raw'] );
+    };
+
+    $out = '';
+    foreach ( $parts as $k => $part ) {
+        if ( $part['code'] ) {
+            $out .= $kept( $k ) ? $part['raw'] : '';
+            continue;
+        }
+        // Runs and codes alternate, so a run's neighbours are codes or nothing.
+        $prev_kept = $k > 0 ? $kept( $k - 1 ) : null;
+        $next_kept = $k < $n - 1 ? $kept( $k + 1 ) : null;
+
+        $keep = false !== $prev_kept && false !== $next_kept;
+        if ( false === $prev_kept && true === $next_kept ) {
+            // The run after a removed stretch: the joiner when a kept code comes before it.
+            for ( $j = $k - 1; $j >= 0; $j-- ) {
+                if ( $parts[ $j ]['code'] && $kept( $j ) ) {
+                    $keep = true;
+                    break;
+                }
+            }
+        }
+        $out .= $keep ? $part['raw'] : '';
+    }
+
+    return trim( $out );
+}
+}
+
+/**
+ * Format utilities collection. Every helper reads the format through
+ * bws_date_format_parts(), so escaped text is never taken for a code.
  *
  * @since 3.0.0
+ * @since Unreleased Escape-aware: the helpers ask bws_date_format_parts().
  * @return array Collection of utility functions
  */
 if ( ! function_exists( 'bws_format_utils' ) ) {
@@ -40,116 +171,44 @@ function bws_format_utils() {
     static $utils = null;
 
     if ( null === $utils ) {
+        $time_codes = 'GHghisuAa';
+        $date_codes = 'dDjlNSwzWFmMnYyLo';
+
         $utils = [
-            'has_time' => function( $format ) {
-                return false !== strpbrk( $format, 'GHghisuAa' );
+            'has_time' => function( $format ) use ( $time_codes ) {
+                return bws_date_format_has_code( $format, $time_codes );
             },
-            'has_date' => function( $format ) {
-                return false !== strpbrk( $format, 'dDjlNSwzWFmMnYyLo' );
+            'has_date' => function( $format ) use ( $date_codes ) {
+                return bws_date_format_has_code( $format, $date_codes );
             },
             'clean_format' => function( $format ) {
                 return trim( preg_replace( '/\s+/', ' ', $format ) );
             },
-            'extract_time' => function( $format ) {
-                if ( preg_match( '/[GH]:[i](?::[s])?/', $format, $matches ) ) {
-                    return $matches[0]; // 24-hour format
-                }
-                if ( preg_match( '/[gh]:[i](?::[s])?\s*[Aa]/', $format, $matches ) ) {
-                    return $matches[0]; // 12-hour format
-                }
-                return 'g:i A'; // Default fallback
+            // The format's time codes and the text between them, or 'g:i A' when it has none.
+            'extract_time' => function( $format ) use ( $time_codes ) {
+                $other_codes = str_replace( str_split( $time_codes ), '', BWS_DATE_FORMAT_CODES );
+                return bws_date_format_has_code( $format, $time_codes )
+                    ? bws_date_format_remove_codes( $format, $other_codes )
+                    : 'g:i A';
             },
-            'remove_time' => function( $format ) {
-                // Remove common time patterns
-                $patterns = [
-                    '/\s*[GH]:[i](?::[s])?\s*/',     // 24-hour time
-                    '/\s*[gh]:[i](?::[s])?\s*[Aa]\s*/', // 12-hour time with AM/PM
-                    '/\s*[GHgh]\s*/',                // Standalone hour
-                    '/\s*[is]\s*/',                  // Standalone minute/second
-                    '/\s*[Aa]\s*/',                  // Standalone AM/PM
-                ];
-
-                foreach ( $patterns as $pattern ) {
-                    $format = preg_replace( $pattern, ' ', $format );
-                }
-
-                $format = preg_replace( '/\s+/', ' ', $format );
-
-                // Clean up trailing comma/separator that was before the time
-                $format = preg_replace( '/,\s*$/', '', $format );
-                $format = preg_replace( '/\s*–\s*$/', '', $format );
-
-                return trim( $format );
+            'remove_time' => function( $format ) use ( $time_codes ) {
+                return bws_date_format_remove_codes( $format, $time_codes );
             },
             'remove_year' => function( $format ) {
-                // Drop the year token (Y/y) wherever it sits in the format, not
-                // just before a comma or at the end. A datetime format like
-                // "F j, Y g:i A" has the year mid-string followed by a space and
-                // the time, which the old comma/end-anchored patterns missed —
-                // leaving the year in consolidated range output (e.g.
-                // "April 1, 2026 3:27 PM–30").
-                //
-                // Strategy: remove the year token plus one adjacent separator
-                // (leading ", " / " " or, if year is first, a trailing one),
-                // then normalise leftover punctuation/whitespace.
-                $format = preg_replace( '/,\s*[Yy]\b/', '', $format );   // ", Y" → ""  (e.g. "F j, Y g:i" → "F j g:i")
-                $format = preg_replace( '/\s+[Yy]\b/', '', $format );    // " Y"  → ""  (e.g. "j Y" → "j")
-                $format = preg_replace( '/^[Yy]\b[,\s\-\/]*/', '', $format ); // leading "Y, " / "Y " / "Y-" → ""
-
-                // Normalise: collapse doubled separators left behind.
-                $format = preg_replace( '/\s+/', ' ', $format );
-                $format = preg_replace( '/,\s*,/', ',', $format );
-                $format = preg_replace( '/^\s*,\s*/', '', $format );
-                $format = preg_replace( '/,\s*$/', '', $format );
-
-                return trim( $format );
+                return bws_date_format_remove_codes( $format, 'Yy' );
             },
-            'remove_time' => function( $format ) {
-                // Remove common time patterns
-                $patterns = [
-                    '/\s*[GH]:[i](?::[s])?\s*/',     // 24-hour time
-                    '/\s*[gh]:[i](?::[s])?\s*[Aa]\s*/', // 12-hour time with AM/PM
-                    '/\s*[GHgh]\s*/',                // Standalone hour
-                    '/\s*[is]\s*/',                  // Standalone minute/second
-                    '/\s*[Aa]\s*/',                  // Standalone AM/PM
-                ];
-
-                foreach ( $patterns as $pattern ) {
-                    $format = preg_replace( $pattern, ' ', $format );
-                }
-
-                $format = preg_replace( '/\s+/', ' ', $format );
-
-                // Clean up trailing comma/separator that was before the time
-                $format = preg_replace( '/,\s*$/', '', $format );
-                $format = preg_replace( '/\s*–\s*$/', '', $format );
-
-                return trim( $format );
+            'remove_date' => function( $format ) use ( $date_codes ) {
+                return bws_date_format_remove_codes( $format, $date_codes );
             },
-            'remove_date' => function( $format ) {
-                // Remove date components to get time-only format
-                $patterns = [
-                    '/[dDjlNSwzW]/',  // Day
-                    '/[FmMn]/',       // Month
-                    '/[YyLo]/',       // Year
-                ];
-
-                foreach ( $patterns as $pattern ) {
-                    $format = preg_replace( $pattern, '', $format );
-                }
-
-                // Clean up punctuation that might be left over
-                $format = preg_replace( '/[,\.\-\/]/', '', $format );
-                $format = preg_replace( '/\s+/', ' ', $format );
-                return trim( $format );
-            },
+            // The format's day code, or 'j' when it has none.
             'extract_day' => function( $format ) {
-                // Extract just the day component, or return 'j' if no day found
-                if ( preg_match( '/[dDjlNS]/', $format, $matches ) ) {
-                    return $matches[0];
+                foreach ( bws_date_format_parts( $format ) as $part ) {
+                    if ( $part['code'] && false !== strpos( 'dDjlNS', $part['raw'] ) ) {
+                        return $part['raw'];
+                    }
                 }
-                return 'j'; // Default to day of month without leading zeros
-            }
+                return 'j';
+            },
         ];
     }
 
@@ -346,11 +405,12 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
             $result['has_time'] = true;
             $result['formats']['time_format'] = $time_format;
 
-            // Build combined format with configurable separator (only when using separate fields)
+            // Build combined format with configurable separator (only when using separate fields).
+            // The separator is plain text, escaped here in memory only; the stored option is never touched.
             $date_only_format = $utils['remove_time']( $date_format ?: 'F j, Y' );
             $time_only_format = $time_format ?: 'g:i A';
             $date_time_separator = ! empty( $options['date_time_separator'] ) ? $options['date_time_separator'] : ', ';
-            $result['formats']['combined_format'] = $date_only_format . $date_time_separator . $time_only_format;
+            $result['formats']['combined_format'] = $date_only_format . bws_date_format_escape_text( $date_time_separator ) . $time_only_format;
         } else {
             // Use the original format as-is (already contains proper date/time formatting)
             $result['formats']['combined_format'] = $date_format;
@@ -922,15 +982,9 @@ function bws_format_same_day_range( $start, $end, $format, $omit_current_year, $
 
     $has_time = $utils['has_time']( $format );
 
-    // Get date part without time
+    // Date part without time. A Date/Time Separator in the format leaves with the time
+    // (bws_date_format_remove_codes()), so it is not printed twice.
     $date_format = $utils['remove_time']( $format );
-
-    // A combined format built from separate fields carries the Date/Time Separator between
-    // its date and time tokens; the date part drops it so it is not printed twice.
-    $sep_core = trim( $date_time_separator );
-    if ( '' !== $sep_core ) {
-        $date_format = preg_replace( '/\s*' . preg_quote( $sep_core, '/' ) . '\s*$/', '', $date_format );
-    }
 
     // Remove year if current year
     if ( $omit_current_year && $start->format( 'Y' ) === $current_year ) {
@@ -1037,11 +1091,11 @@ function bws_format_time_range( $start, $end, $hide_midnight, $time_format = 'g:
 
     // Consolidation: 12-hour formats only, applies whether or not midnight
     // suppression is on (#125).
-    $is_twelve_hour = preg_match( '/[gh]/', $time_format ) && preg_match( '/[Aa]/', $time_format );
+    $is_twelve_hour = bws_date_format_has_code( $time_format, 'gh' ) && bws_date_format_has_code( $time_format, 'Aa' );
 
     if ( $is_twelve_hour && $start->format( 'A' ) === $end->format( 'A' ) ) {
-        // Shared meridiem: the start side sheds its meridiem token.
-        $bare = trim( preg_replace( '/\s*[Aa]\s*/', ' ', $time_format ) );
+        // Shared meridiem: the start side sheds its meridiem token, and the text that goes with it.
+        $bare = bws_date_format_remove_codes( $time_format, 'Aa' );
         return $start->format( $bare ) . $separator . $end->format( $time_format );
     }
 
@@ -1093,7 +1147,7 @@ function bws_format_multi_day_range( $start, $end, $format, $separator, $omit_cu
     //     output like "April 1, 2026 3:27 PM–30".
     // When either is present, fall through to the same-year branch, which keeps
     // the full format on the end side.
-    $blocks_day_collapse = (bool) preg_match( '/[lDN]/', $format ) || $utils['has_time']( $format );
+    $blocks_day_collapse = bws_date_format_has_code( $format, 'lDN' ) || $utils['has_time']( $format );
 
     // Same month and year - show "Month Day–Day, Year"
     if ( ! $blocks_day_collapse && $start->format( 'F Y' ) === $end->format( 'F Y' ) ) {

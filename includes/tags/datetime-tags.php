@@ -87,7 +87,7 @@ function bws_get_datetime_single_leading_options(): array {
 		'format'            => array(
 			'type'        => 'bws-format-input',
 			'label'       => __( 'Format', 'generateblocks' ),
-			'help'        => __( 'PHP date format string. Leave blank to use ACF field format or WordPress defaults.', 'generateblocks' ),
+			'help'        => __( 'PHP date format string. To print a letter as text, put a backslash before it: \a\t prints "at". Leave blank to use the ACF field format or WordPress defaults.', 'generateblocks' ),
 			'placeholder' => 'F j, Y g:i A',
 			// Per `as`: the placeholder shows the style of what the read renders. The
 			// control picks by the live `as` value; `placeholder` is the Date and Time case.
@@ -295,7 +295,7 @@ function bws_datetime_format_cluster(): array {
 		'format'          => array(
 			'type'        => 'bws-format-input',
 			'label'       => __( 'Format', 'generateblocks' ),
-			'help'        => __( 'PHP date format string. Leave blank to use ACF field format or WordPress defaults.', 'generateblocks' ),
+			'help'        => __( 'PHP date format string. To print a letter as text, put a backslash before it: \a\t prints "at". Leave blank to use the ACF field format or WordPress defaults.', 'generateblocks' ),
 			'placeholder' => 'F j, Y g:i A',
 			// Per `as`: the placeholder shows the style of what the read renders. The
 			// control picks by the live `as` value; `placeholder` is the Date and Time case.
