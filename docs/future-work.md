@@ -301,17 +301,15 @@ Open: Whether every `{{content}}` row read states the fallback on an empty resul
 
 Blocked by: decision:whether an empty `{{content}}` row read states the fallback  •  Interacts with: FW-74 (closed; the row arm), FW-194 (closed; the bare loop-row case that keeps its fallback)
 
-#### FW-201 — The Date/Time Separator is spliced into a PHP format string, so letters in it are read as date codes
+#### FW-201 — Literal text in a datetime format is read as date codes: a lettered Date/Time Separator, escaped text in a custom Format
 
-When a datetime read takes its time from a separate field, `bws_parse_combined_date_time()` builds the combined format as `date format + separator + time format`, so the separator text is parsed as format codes. A separator of ` at ` prints `August 1, 2030 am31 9:00 am` (`a` becomes the meridiem, `t` the days in the month); ` @ `, `, ` and ` – ` are safe because their characters are not codes. A same-day range from separate fields prints a stray `31` for the same reason, and hand-escaping the separator (` \a\t `) fixes a single read but not that range or `as:date`, because `remove_time` and the other format helpers slice the string and mangle text between the tokens.
+The format helpers in `bws_format_utils()` search the raw format string with regexes that ignore PHP's backslash escape, and `bws_parse_combined_date_time()` splices the Date/Time Separator into that string unescaped. So a separator of ` at ` prints `August 1, 2030 am31 9:00 am`, and a custom Format of `F j \a\t g:i A` under `as:date` prints `August 12  t`. Decided fix: one escape-aware tokenizer under all seven helpers, and the separator escaped in memory where the combined format is built, never on the wire.
 
-Detail home: this row. Measured on the testbed 2026-12-02 with `render-tag` (the five strings above, plus `{{datetime key:event_datetime;event_end_datetime|timeSep: at }}`, which prints correctly because a same-day range from one field joins the two parts by plain concatenation).
+Detail home: `.scratch/fw-201-format-escapes/spec.md` (the measurements, the decisions, the test seams).
 
-Progress: Not started. The separator also joins the date to the time of a same-day range (the unreleased widening in `bws_format_same_day_range()`), where it is concatenation and so correct.
+Progress: Designed 2026-12-02; implementation not started.
 
-Open: How to hold the separator out of the format: a sentinel character the helpers treat like a comma and a post-format replace at every final-format site (smaller, and a missed site leaks the sentinel), or keeping the date format and the time format apart and joining the formatted strings at the exits (cleaner, and it reworks the single-read builder, the range path and the editor preview). Either needs rows for a lettered separator on the single read, a same-day range, `as:date` and `as:time`.
-
-Blocked by: —  •  Interacts with: [#181](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/181) (the user-facing symptom, filed as a bug), FW-81 (closed; the merged tag), FW-195 (closed; the per-side time flags the same-day path reads)
+Blocked by: —  •  Interacts with: [#181](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/181) (the separator symptom), [#182](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/182) (the custom-Format symptom), FW-81 (closed; the merged tag), FW-195 (closed; the per-side time flags the same-day path reads)
 
 ### Feature follow-ups & UX
 
