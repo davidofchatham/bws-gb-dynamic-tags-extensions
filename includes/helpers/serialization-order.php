@@ -95,11 +95,11 @@ function bws_serialization_order_key_map(): array {
 		// joiner — a format concern, distinct from the source-group list `sep`.
 		'mode'            => array( 'format', 2 ),
 		'valueSep'        => array( 'format', 3 ),
-		'format'         => array( 'format', 4 ),
-		'rangeSep'        => array( 'format', 5 ),
+		'format'         => array( 'format', 8 ),
+		'rangeSep'        => array( 'format', 7 ),
 		'timeSep'         => array( 'format', 6 ),
-		'showCurrentYear' => array( 'format', 7 ),
-		'showMidnight'    => array( 'format', 8 ),
+		'showCurrentYear' => array( 'format', 4 ),
+		'showMidnight'    => array( 'format', 5 ),
 
 		// --- source group (per-slot; src → ref → srcTermIn → limit → sep → use → key → fixed → datetime keys) ---
 		'src'          => array( 'source', 0 ),

@@ -168,8 +168,15 @@ assert_order(
 // --- datetime range field keys ordering (all in source group after key) ---
 assert_order(
 	'datetime range: format leads, range keys in source order, fallback last',
-	array( 'as', 'format', 'rangeSep', 'src', 'startKey', 'startTimeKey', 'endKey', 'endTimeKey', 'fallback' ),
+	array( 'as', 'rangeSep', 'format', 'src', 'startKey', 'startTimeKey', 'endKey', 'endTimeKey', 'fallback' ),
 	$sort( array( 'endTimeKey', 'src', 'startKey', 'endKey', 'startTimeKey', 'rangeSep', 'format', 'as', 'fallback' ) )
+);
+
+// --- the datetime format run: the control order (toggles after Return As, the two separators together, Format last) ---
+assert_order(
+	'datetime format run: as, the two toggles, the two separators, format last',
+	array( 'as', 'showCurrentYear', 'showMidnight', 'timeSep', 'rangeSep', 'format', 'src', 'fallback' ),
+	$sort( array( 'fallback', 'src', 'format', 'rangeSep', 'timeSep', 'showMidnight', 'showCurrentYear', 'as' ) )
 );
 
 // --- join tag-level assembly keys sort into the format group: mode → valueSep →

@@ -379,7 +379,7 @@ assert_same(
 		// code to match it. Allowed as a one-off (user, 2026-08-06) because the doc row
 		// stated no preference and neither order is better, so the shipped one is what
 		// authors already see. Not precedent: the next drift moves the code.
-		'as', 'rangeSep', 'format', 'timeSep', 'showCurrentYear', 'showMidnight',
+		'as', 'showCurrentYear', 'showMidnight', 'timeSep', 'rangeSep', 'format',
 		'linkTo', 'linkKey', 'newTab',
 		'fallback',
 	),
@@ -393,7 +393,7 @@ assert_same(
 	'{{try_datetime}} — full option order',
 	array(
 		'A', 'B', 'C', 'D', 'E',
-		'as', 'rangeSep', 'format', 'timeSep', 'showCurrentYear', 'showMidnight',
+		'as', 'showCurrentYear', 'showMidnight', 'timeSep', 'rangeSep', 'format',
 		'linkTo', 'linkKey', 'newTab',
 		'fallback',
 	),
@@ -406,7 +406,7 @@ assert_same(
 	'{{datetime}} — full option order',
 	array(
 		'src', 'sep', 'use', 'key',
-		'as', 'rangeSep', 'format', 'timeSep', 'showCurrentYear', 'showMidnight',
+		'as', 'showCurrentYear', 'showMidnight', 'timeSep', 'rangeSep', 'format',
 		'linkTo', 'linkKey', 'newTab',
 		'fallback',
 	),

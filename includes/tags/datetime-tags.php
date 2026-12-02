@@ -65,22 +65,6 @@ function bws_get_datetime_single_leading_options(): array {
 				array( 'value' => 'time', 'label' => __( 'Time Only', 'generateblocks' ) ),
 			),
 		),
-		'format'            => array(
-			'type'        => 'bws-format-input',
-			'label'       => __( 'Format', 'generateblocks' ),
-			'help'        => __( 'PHP date format string. Leave blank to use ACF field format or WordPress defaults.', 'generateblocks' ),
-			'placeholder' => 'F j, Y g:i A',
-			// Per `as`: the placeholder shows the style of what the read renders. The
-			// control picks by the live `as` value; `placeholder` is the Date and Time case.
-			'placeholders' => array( 'date' => 'F j, Y', 'time' => 'g:i A' ),
-		),
-		'timeSep'          => array(
-			'type'        => 'text',
-			'label'       => __( 'Date/Time Separator', 'generateblocks' ),
-			'help'        => __( 'Text between the date and the time when they come from separate fields. Default is a comma and a space. Not used when Return As is Date Only or Time Only, or while a Format is set.', 'generateblocks' ),
-			'placeholder' => ', ',
-			'disable_if'  => array( 'as' => 'in:date,time', 'format' => 'not_empty' ),
-		),
 		'showCurrentYear' => array(
 			'type'       => 'checkbox',
 			'label'      => __( 'Show current year', 'generateblocks' ),
@@ -92,6 +76,22 @@ function bws_get_datetime_single_leading_options(): array {
 			'label'      => __( 'Show time at midnight', 'generateblocks' ),
 			'help'       => __( 'Show the time component even when it marks the start or end of the day (12:00 AM, or 11:59 PM as a range end). Not used when Return As is Date Only.', 'generateblocks' ),
 			'disable_if' => array( 'as' => 'date' ),
+		),
+		'timeSep'          => array(
+			'type'        => 'text',
+			'label'       => __( 'Date/Time Separator', 'generateblocks' ),
+			'help'        => __( 'Text between the date and the time when they come from separate fields. Default is a comma and a space. Not used when Return As is Date Only or Time Only, or while a Format is set.', 'generateblocks' ),
+			'placeholder' => ', ',
+			'disable_if'  => array( 'as' => 'in:date,time', 'format' => 'not_empty' ),
+		),
+		'format'            => array(
+			'type'        => 'bws-format-input',
+			'label'       => __( 'Format', 'generateblocks' ),
+			'help'        => __( 'PHP date format string. Leave blank to use ACF field format or WordPress defaults.', 'generateblocks' ),
+			'placeholder' => 'F j, Y g:i A',
+			// Per `as`: the placeholder shows the style of what the read renders. The
+			// control picks by the live `as` value; `placeholder` is the Date and Time case.
+			'placeholders' => array( 'date' => 'F j, Y', 'time' => 'g:i A' ),
 		),
 	);
 }
@@ -267,6 +267,25 @@ function bws_datetime_format_cluster(): array {
 				array( 'value' => 'time', 'label' => __( 'Time Only', 'generateblocks' ) ),
 			),
 		),
+		'showCurrentYear' => array(
+			'type'       => 'checkbox',
+			'label'      => __( 'Show current year', 'generateblocks' ),
+			'help'       => __( 'Include the year even when it matches the current year. Ranges spanning two different years always show both years regardless of this setting. Not used when Return As is Time Only.', 'generateblocks' ),
+			'disable_if' => array( 'as' => 'time' ),
+		),
+		'showMidnight'    => array(
+			'type'       => 'checkbox',
+			'label'      => __( 'Show time at midnight', 'generateblocks' ),
+			'help'       => __( 'Show the time component even when it marks the start or end of the day (12:00 AM, or 11:59 PM as a range end). Not used when Return As is Date Only.', 'generateblocks' ),
+			'disable_if' => array( 'as' => 'date' ),
+		),
+		'timeSep'         => array(
+			'type'        => 'text',
+			'label'       => __( 'Date/Time Separator', 'generateblocks' ),
+			'help'        => __( 'Text between the date and the time in a same-day range, or when they come from separate fields. Default is a comma and a space. Not used when Return As is Date Only or Time Only.', 'generateblocks' ),
+			'placeholder' => ', ',
+			'disable_if'  => array( 'as' => 'in:date,time' ),
+		),
 		'rangeSep'        => array(
 			'type'        => 'text',
 			'label'       => __( 'Range Separator', 'generateblocks' ),
@@ -281,25 +300,6 @@ function bws_datetime_format_cluster(): array {
 			// Per `as`: the placeholder shows the style of what the read renders. The
 			// control picks by the live `as` value; `placeholder` is the Date and Time case.
 			'placeholders' => array( 'date' => 'F j, Y', 'time' => 'g:i A' ),
-		),
-		'timeSep'         => array(
-			'type'        => 'text',
-			'label'       => __( 'Date/Time Separator', 'generateblocks' ),
-			'help'        => __( 'Text between the date and the time in a same-day range, or when they come from separate fields. Default is a comma and a space. Not used when Return As is Date Only or Time Only.', 'generateblocks' ),
-			'placeholder' => ', ',
-			'disable_if'  => array( 'as' => 'in:date,time' ),
-		),
-		'showCurrentYear' => array(
-			'type'       => 'checkbox',
-			'label'      => __( 'Show current year', 'generateblocks' ),
-			'help'       => __( 'Include the year even when it matches the current year. Ranges spanning two different years always show both years regardless of this setting. Not used when Return As is Time Only.', 'generateblocks' ),
-			'disable_if' => array( 'as' => 'time' ),
-		),
-		'showMidnight'    => array(
-			'type'       => 'checkbox',
-			'label'      => __( 'Show time at midnight', 'generateblocks' ),
-			'help'       => __( 'Show the time component even when it marks the start or end of the day (12:00 AM, or 11:59 PM as a range end). Not used when Return As is Date Only.', 'generateblocks' ),
-			'disable_if' => array( 'as' => 'date' ),
 		),
 	);
 }

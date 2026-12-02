@@ -57,11 +57,11 @@
 		// distinct from the source-group list sep.
 		mode: [ 'format', 2 ],
 		valueSep: [ 'format', 3 ],
-		format: [ 'format', 4 ],
-		rangeSep: [ 'format', 5 ],
+		format: [ 'format', 8 ],
+		rangeSep: [ 'format', 7 ],
 		timeSep: [ 'format', 6 ],
-		showCurrentYear: [ 'format', 7 ],
-		showMidnight: [ 'format', 8 ],
+		showCurrentYear: [ 'format', 4 ],
+		showMidnight: [ 'format', 5 ],
 		// source (per-slot: src → ref → srcTermIn → limit → sep → use → key → fixed → datetime keys)
 		src: [ 'source', 0 ],
 		ref: [ 'source', 1 ],

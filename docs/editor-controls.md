@@ -417,8 +417,8 @@ GB renders every option as a flat sibling in a 15px-gap flex column (see [`gb-co
 siblings](gb-constraints.md#option-controls-are-flat-siblings-in-a-15px-gap-flex-column)), so a
 panel reads as an undifferentiated stack. The plugin boxes the controls that describe one decision
 into four visual groups — **`source`** (`src`, `ref`, `srcTermIn`, `sep`), **`field`** (`use`,
-`key`, and the datetime key family), **`format`** (`as`, `rangeSep`, `format`, `timeSep`, the two
-checkboxes, and `{{join}}`'s `mode`/`valueSep`), and **`link`** (`linkTo`, `linkKey`, `newTab`).
+`key`, and the datetime key family), **`format`** (`as`, the two checkboxes, `timeSep`, `rangeSep`, `format`,
+and `{{join}}`'s `mode`/`valueSep`), and **`link`** (`linkTo`, `linkKey`, `newTab`).
 `limit` is deliberately absent: no tag registers one, and the entry kept through v1.17.0 against a
 family that was expected to gain it was removed when that expectation was withdrawn ([ADR
 0005](adr/0005-limits-are-stated-where-the-source-is-stated.md)).

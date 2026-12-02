@@ -227,7 +227,7 @@ assert_eq( 'D2.2 a legacy FIELD key is era evidence',
 	$migrate_opt( '{{datetime_single date_time_field:x|fallback_text:—}}' ) );
 
 assert_eq( 'D2.3 format_type is era evidence (no field key needed)',
-	'{{datetime_single format:Y-m-d|showCurrentYear|showMidnight|key:x}}',
+	'{{datetime_single showCurrentYear|showMidnight|format:Y-m-d|key:x}}',
 	$migrate_opt( '{{datetime_single key:x|format_type:custom|custom_format:Y-m-d}}' ) );
 
 // A pre-1.6 tag NAME settles era by itself — a 'tag' entry needs no key evidence, which
@@ -246,10 +246,10 @@ assert_eq( 'D2.5 era survives the rename that consumes its evidence',
 // The hand-written early wrapper renames the same range options as the N×M ones: a key it
 // left behind would reach the target as an unknown option.
 assert_eq( 'D2.6 post_acf_date_time_range: end_time_field → endTimeKey',
-	'{{datetime_range as:time|rangeSep:–|showMidnight|startKey:start_date_time|endTimeKey:end_time}}',
+	'{{datetime_range as:time|showMidnight|rangeSep:–|startKey:start_date_time|endTimeKey:end_time}}',
 	$migrate_tag( '{{post_acf_date_time_range start_field:start_date_time|format_type:auto|separator:–|end_time_field:end_time|time_only}}' ) );
 assert_eq( 'D2.7 post_acf_date_time_range: start_time_field and date_time_separator too',
-	'{{datetime_range rangeSep:–|timeSep:@|showCurrentYear|showMidnight|startKey:a|startTimeKey:b|endTimeKey:c}}',
+	'{{datetime_range showCurrentYear|showMidnight|timeSep:@|rangeSep:–|startKey:a|startTimeKey:b|endTimeKey:c}}',
 	$migrate_tag( '{{post_acf_date_time_range start_field:a|start_time_field:b|end_time_field:c|separator:–|date_time_separator:@}}' ) );
 
 // ===========================================================================
