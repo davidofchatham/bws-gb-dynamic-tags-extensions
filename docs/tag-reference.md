@@ -1079,7 +1079,7 @@ Format a date/datetime/time field (`datetime_single`) or a start–end **composi
 | source | Start Time Field Key (optional) | `startTimeKey` | — | 4 | |
 | source | End Date/Time Field Key | `endKey` | — | 5 | |
 | source | End Time Field Key (optional) | `endTimeKey` | — | 6 | |
-| format | Return As | `as` | 5 | 7 | `datetime`; `date`; `time`; the default shows whichever parts the field holds (its help says so), and the empty Format field's placeholder shows the style for the chosen value |
+| format | Return As | `as` | 5 | 7 | Date and Time (the empty value, nothing stored); `date`; `time`; the default shows whichever parts the field holds (its help says so), and the empty Format field's placeholder shows the style for the chosen value |
 | format | Range Separator | `rangeSep` | — | 8 | separator between start and end values within one result |
 | format | Format | `format` | 6 | 9 | PHP format string; empty = auto |
 | format | Date/Time Separator | `timeSep` | 7 | 10 | shown when `as` ≠ `date` AND `as` ≠ `time`; on `datetime_single` also only while `format` is empty. Joins the date to the time of a same-day range and of a read from separate fields |
@@ -1091,8 +1091,6 @@ Format a date/datetime/time field (`datetime_single`) or a start–end **composi
 | fallback | | `[fallback option]` | 13 | 16 | |
 
 **Design rationale:** Canonical control order `source → format → link → fallback`. Source selector + list-mode `sep` + per-slot field keys (`src`/`srcTermIn`/`ref` → `sep` → `key`/`startKey`/…) lead — the author picks *what to read* first. `sep` precedes the field keys (list length is a source property, not a field one). **No tag-level `limit` control** since v1.17.0 ([#62](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/62)) — these tags author their source as a chain, so a limit rides the fanning step; a stored `limit` is still read (see [§List mode](#list-mode-limit--sep)). Global formatting (`as`, `rangeSep`, `format`, `timeSep`, `showCurrentYear`, `showMidnight`) follows. Link cluster, then `fallback`, close. **NB the serialization order differs** (`format → source → link → fallback` — format lifts to front for copy-visibility); the reorder normalizer reconciles the two (built v1.16.0, FW-52).
-
-> **⚠ CODE PENDING (FW-52 build).** The time-field keys (`timeKey`/`startTimeKey`/`endTimeKey`) shed their `as ≠ date` `show_if` reveal — they now render unconditionally with the source group (a field key is *what to read*, independent of *how to format*). The option definitions in [`base-tags.php`](../includes/tags/base-tags.php) still carry the old `show_if`; this doc reflects the FW-52 target. Reconcile on build.
 
 ---
 
