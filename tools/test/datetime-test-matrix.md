@@ -426,3 +426,24 @@ A date-only value is its whole day: the parse anchors it at the day's first inst
 | D14.7 | D14.6 `\|showMidnight` | `August 12, 2030, 11:59 pm` | `August 12, 2030, 12:00–11:59 pm` |
 
 The pure half is `datetime-format-test.php` §P0 (the anchor, in each parse attempt and on a day whose midnight daylight saving skips), §U21/§U22 (the per-side rule, `bws_datetime_side_shows_time()`) and §R19 to §R24 (the range).
+
+## D15 — literal text in a format (FW-201, #181, #182, Unreleased)
+
+A Date/Time Separator is plain text and prints as typed, so ` at ` prints "at". A custom Format's own escapes (`\a\t`) are text everywhere, and when Return As, the current-year rule or the midnight rule drops a part, the text touching it goes too. Every row is a visible block on `/matrix-datetime/` (blueprint v60), reading `/matrix-post-meta/`'s fields by id. The "Before FW-201" column was measured on the testbed on 2026-12-02 with the change stashed.
+
+| # | Tag (`src:post,<meta id>\|` omitted) | Expected | Before FW-201 |
+|---|---|---|---|
+| D15.1 | `{{datetime key:event_start_date+event_time\|timeSep: at }}` | `August 1, 2030 at 9:00 am` | `August 1, 2030 am31 9:00 am` |
+| D15.2 | `{{datetime key:event_start_date+event_time;+event_end_time\|timeSep: at }}` | `August 1, 2030 at 9:00–11:30 am` | `August 1, 2030 31 at 9:00–11:30 am` |
+| D15.3 | `{{datetime key:event_start_date+event_time;event_end_date+event_end_time\|timeSep: at }}` | `August 1 at 9:00 am–August 9, 2030 at 11:30 am` | `August 1 am31 9:00 am–August 9, 2030 am31 11:30 am` |
+| D15.4 | D15.1 `\|as:date` | `August 1, 2030` | `August 1, 2030 31` |
+| D15.5 | D15.1 `\|as:time` | `9:00 am` | the same |
+| D15.6 | `{{datetime key:event_start_date+event_time\|timeSep: on }}` | `August 1, 2030 on 9:00 am` | `August 1, 2030 20308 9:00 am` |
+| D15.7 | `{{datetime key:event_datetime\|format:F j \a\t g:i A}}` | `August 12 at 9:00 AM` | the same |
+| D15.8 | D15.7 `\|as:date` | `August 12` | `August 12  t` |
+| D15.9 | `{{datetime key:event_datetime\|format:l \t\h\e jS \o\f F, g:i A\|as:date}}` | `Monday the 12th of August` | `Monday t e 12th of August` |
+| D15.10 | D15.9 with `as:time` | `9:00 AM` | `the \f 9:00 AM` |
+| D15.11 | `{{datetime key:event_start_date+event_time}}` (default separator) | `August 1, 2030, 9:00 am` | the same |
+| D15.12 | `{{datetime key:event_datetime;event_end_datetime\|timeSep: at }}` (two combined fields, joined by concatenation) | `August 12, 2030 at 9:00 AM–5:00 PM` | the same |
+
+The pure half is `datetime-format-test.php` §L, which also covers the year and midnight rules, a backslash typed in the separator, and the shared-meridiem drop in a time range.

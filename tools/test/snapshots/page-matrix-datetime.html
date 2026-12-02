@@ -236,6 +236,21 @@
 <p class="gb-text">D14.7 expect &#8220;August 12, 2030, 11:59 pm&#8221; (= D14.6 with showMidnight): August 12, 2030, 11:59 pm</p>
 </div>
 <div>
+<h2 class="wp-block-heading">Datetime D15 &#8211; letters in a separator or an escaped Format print as text</h2>
+<p class="gb-text">D15.1 expect &#8220;August 1, 2030 at 9:00 am&#8221;: August 1, 2030 at 9:00 am</p>
+<p class="gb-text">D15.2 expect &#8220;August 1, 2030 at 9:00-11:30 am&#8221; (same-day range): August 1, 2030 at 9:00–11:30 am</p>
+<p class="gb-text">D15.3 expect &#8220;August 1 at 9:00 am-August 9, 2030 at 11:30 am&#8221; (multi-day range): August 1 at 9:00 am–August 9, 2030 at 11:30 am</p>
+<p class="gb-text">D15.4 expect &#8220;August 1, 2030&#8221; (Date Only: the separator leaves with the time): August 1, 2030</p>
+<p class="gb-text">D15.5 expect &#8220;9:00 am&#8221; (Time Only): 9:00 am</p>
+<p class="gb-text">D15.6 expect &#8220;August 1, 2030 on 9:00 am&#8221; (o is a year code): August 1, 2030 on 9:00 am</p>
+<p class="gb-text">D15.7 expect &#8220;August 12 at 9:00 AM&#8221; (escaped Format as written): August 12 at 9:00 AM</p>
+<p class="gb-text">D15.8 expect &#8220;August 12&#8221; (escaped Format, Date Only): August 12</p>
+<p class="gb-text">D15.9 expect &#8220;Monday the 12th of August&#8221; (escaped words between kept parts stay): Monday the 12th of August</p>
+<p class="gb-text">D15.10 expect &#8220;9:00 AM&#8221; (escaped words around the date go with it): 9:00 AM</p>
+<p class="gb-text">D15.11 expect &#8220;August 1, 2030, 9:00 am&#8221; (default separator, unchanged): August 1, 2030, 9:00 am</p>
+<p class="gb-text">D15.12 expect &#8220;August 12, 2030 at 9:00 AM-5:00 PM&#8221; (two combined fields, unchanged): August 12, 2030 at 9:00 AM–5:00 PM</p>
+</div>
+<div>
 <h2 class="wp-block-heading">Datetime D6.5 &#8211; open in the editor: the read control names what it cannot show</h2>
 <p class="gb-text">D6.5.1 expect &#8220;March 3, 2025-August 1, 2030&#8221;; in the editor a notice names event_end_date, removed on the next change (no read takes it): March 3, 2025–August 1, 2030</p>
 <p class="gb-text">D6.5.2 expect &#8220;August 1, 2030, 9:00 am&#8221;; in the editor a notice names event_end_time as ignored (a third field joined with +): August 1, 2030, 9:00 am</p>

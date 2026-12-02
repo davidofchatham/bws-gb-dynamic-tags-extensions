@@ -62,6 +62,11 @@ return array(
 	// The date the baseline under `tools/test/snapshots/` was captured. Prose only —
 	// nothing compares it; it is here so a reader can place the record in time.
 	//
+	// 2026-12-02: a FIXTURE MOVE and a DEPENDENCY MOVE, re-captured. Blueprint v60 adds D15 (FW-201) to
+	// `/matrix-datetime/`, the only page that moved, by added lines only. GB Query Enhancements
+	// 1.5.0-beta.1 -> 1.5.0-beta.2 and ACF Pro 6.8.11 -> 6.8.12 moved NO line on any other page. Active set
+	// unchanged.
+	//
 	// 2026-11-27: a FIXTURE and INSTRUMENT MOVE, re-captured from a clean seed (`fw27-empty-base` plus the full
 	// family; docs/testbed.md). Blueprint v54 pins dates and attachment ids, and the normalizer stops asserting
 	// site-specific ids, upload months, the offer expiry date and the theme's navigation, so all 29 pages moved. The
@@ -203,7 +208,7 @@ return array(
 	// The 2026-09-14 capture is WooCommerce joining the fixture site (chrome only, no
 	// rendered tag moved); the 2026-09-03 one is where the head-deletion rule arrived — a
 	// reader hitting an ~800-line deletion further back in `git log` is looking at that.
-	'captured' => '2026-11-27',
+	'captured' => '2026-12-02',
 
 	// WordPress core, as `get_bloginfo( 'version' )` reports it. A change is a WARNING like a
 	// plugin version change, never a failure. First recorded 2026-09-25, read off the site
@@ -278,12 +283,12 @@ return array(
 		// what its presence changes.
 		'gb-query-enhancements/gb-query-enhancements.php' => array(
 			'label'    => 'GB Query Enhancements',
-			'version'  => '1.5.0-beta.1',
+			'version'  => '1.5.0-beta.2',
 			'required' => true,
 		),
 		'advanced-custom-fields-pro/acf.php' => array(
 			'label'    => 'ACF Pro',
-			'version'  => '6.8.11',
+			'version'  => '6.8.12',
 			'required' => true,
 		),
 		// Recorded for the same reason as GB Query Enhancements above: it supplies no fixture
