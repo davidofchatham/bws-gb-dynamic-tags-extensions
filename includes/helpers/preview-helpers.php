@@ -415,8 +415,8 @@ function bws_build_try_preview_label( array $options, string $base_template, arr
 		$fallback = bws_preview_image_fallback( $fallback );
 	}
 
-	// Image excluded for output-attribute modes (bracket string breaks attribute).
-	if ( 'image' === $base_template && ! in_array( $as, [ 'alt', 'caption' ], true ) ) {
+	// Image previews only for the text modes (see bws_image_preview_modes()).
+	if ( 'image' === $base_template && ! isset( bws_image_preview_modes()[ $as ] ) ) {
 		return '';
 	}
 
@@ -689,11 +689,32 @@ function bws_build_try_preview_label( array $options, string $base_template, arr
 }
 
 /**
+ * Image `as` modes that preview, mapped to the suffix after "Image".
+ *
+ * An allowlist, deliberately: these modes print text. `url`/`id` land in an attribute
+ * where a bracketed label silently breaks the element, and any unrecognized mode
+ * renders as a URL, so it must not preview either. The keys are the allowlist and the
+ * values are the labels, so a mode cannot be permitted without being named.
+ *
+ * @since Unreleased
+ * @return array<string,string>
+ */
+if ( ! function_exists( 'bws_image_preview_modes' ) ) {
+function bws_image_preview_modes(): array {
+	return [
+		'alt'     => ' Alt Text',
+		'caption' => ' Caption',
+		'title'   => ' Title',
+	];
+}
+}
+
+/**
  * Template-name label for try_ preview labels.
  *
  * Returns '' for text (text is the default; no template label needed). Returns
- * 'Content', 'Image Alt Text'/'Image Caption', 'Title', 'Permalink' for the
- * other templates.
+ * 'Content', 'Image Alt Text'/'Image Caption'/'Image Title', 'Title', 'Permalink'
+ * for the other templates.
  *
  * @since 1.6.0
  */
@@ -705,8 +726,7 @@ function bws_try_preview_template_label( string $base_template, string $as ): st
 		case 'content':
 			return 'Content';
 		case 'image':
-			$suffix = 'alt' === $as ? ' Alt Text' : ' Caption';
-			return 'Image' . $suffix;
+			return 'Image' . ( bws_image_preview_modes()[ $as ] ?? '' );
 		case 'title':
 			return 'Title';
 		case 'permalink':
@@ -1624,8 +1644,8 @@ function bws_build_preview_label( array $options, string $template ): string {
 		$fallback = bws_preview_image_fallback( $fallback );
 	}
 
-	// Image excluded for output-attribute modes (bracket string silently breaks the element).
-	if ( 'image' === $template && ! in_array( $as, [ 'alt', 'caption' ], true ) ) {
+	// Image previews only for the text modes (see bws_image_preview_modes()).
+	if ( 'image' === $template && ! isset( bws_image_preview_modes()[ $as ] ) ) {
 		return '';
 	}
 
@@ -1758,7 +1778,7 @@ function bws_build_preview_label( array $options, string $template ): string {
 			}
 			break;
 		case 'image':
-			$suffix     = 'alt' === $as ? ' Alt Text' : ' Caption';
+			$suffix     = bws_image_preview_modes()[ $as ] ?? '';
 			$field_part = $media_item
 				? 'Image' . $suffix
 				: ( 'featured' === $use

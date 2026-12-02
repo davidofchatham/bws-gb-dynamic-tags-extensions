@@ -4,7 +4,7 @@
 
 When a base tag can't resolve in the editor, the callback returns this structured preview string instead of an empty string. Built by `bws_build_preview_label( $options, $template )` in `includes/helpers/preview-helpers.php`. (The function name retains the historical `_label` suffix; the text it builds is the configuration-preview described here.)
 
-**Scope:** `text`, `content`, `title`, `email`, `datetime`, `datetime_single`, and `datetime_range`. Image tags: only when `as:alt` or `as:caption` — excluded for `as:url` and `as:id` (attribute values; bracket string silently breaks the element). `permalink` excluded entirely (URL context — bracket string breaks `<a href>`). The slot-based composing tags have their own builders: `try_*` (§try_ tag previews) and `{{join}}` (§join preview), both below.
+**Scope:** `text`, `content`, `title`, `email`, `datetime`, `datetime_single`, and `datetime_range`. Image tags: only when `as:alt`, `as:caption` or `as:title` **[UNRELEASED: `as:title`]** — excluded for `as:url`, `as:id` and any unrecognized mode (the first two are attribute values, so a bracket string silently breaks the element; an unrecognized mode renders as a URL). The allowed modes and their labels are `bws_image_preview_modes()`. `permalink` excluded entirely (URL context — bracket string breaks `<a href>`). The slot-based composing tags have their own builders: `try_*` (§try_ tag previews) and `{{join}}` (§join preview), both below.
 
 Not on front end — gated by `$instance->context['bwsEditorPreview']`, injected only by the editor JS filter.
 
@@ -14,7 +14,7 @@ Not on front end — gated by `$instance->context['bwsEditorPreview']`, injected
 |---|---|
 | `[ ]` | Preview placeholder envelope (always wraps the full preview) |
 | `'X'` | Literal user-supplied identifier (meta key, ref name, taxonomy slug). Straight single quotes |
-| `“X”` | Display value (fallback string, formatted datetime, fixed text). Curly double quotes — attribute-safe for `image as:alt`/`as:caption` slots, no collision with `<img alt="...">` |
+| `“X”` | Display value (fallback string, formatted datetime, fixed text). Curly double quotes — attribute-safe for the `image` text modes, no collision with `<img alt="...">` |
 | `( )` | Auxiliary append — reserved for `(fallback: …)` |
 | `:` | Separates template label from mode/key (`Content: Excerpt`, `Image Alt Text: 'hero'`, `Try Content: 'a', 'b'`); never after a preposition |
 | `,` | List item delimiter |
@@ -32,7 +32,7 @@ Not on front end — gated by `$instance->context['bwsEditorPreview']`, injected
 [⚠ {warning}]                        — misconfigured: replaces entire preview
 ```
 
-Fallback appended when set: ` (fallback: “{value}”)`. **[UNRELEASED]** On `image` and `try_image` (which preview only under `as:alt` and `as:caption`) the value is an attachment, stored as `media,<ID>` or as a bare ID from before, and the preview names it the way a pinned `post,<ID>` source is named: its title, else `Media #<ID>`. A legacy URL, or any value that names no attachment, shows as typed; the preview never looks a URL up. The seam is `bws_preview_image_fallback()`.
+Fallback appended when set: ` (fallback: “{value}”)`. **[UNRELEASED]** On `image` and `try_image` (which preview only under the text return modes named in the Scope line at the top) the value is an attachment, stored as `media,<ID>` or as a bare ID from before, and the preview names it the way a pinned `post,<ID>` source is named: its title, else `Media #<ID>`. A legacy URL, or any value that names no attachment, shows as typed; the preview never looks a URL up. The seam is `bws_preview_image_fallback()`.
 
 The label stands in for an empty read of a configured source, so it shows both the read target and the fallback that would replace it on the front end. This is the case for a pinned post or term (`src:post,<id>`, `src:term,<id>`), a repeater row and a related post. A read that resolves shows its value, with the fallback unused. A tag with no `src` that reads empty shows the bare fallback text in the editor, with no label. Measured 2026-11-17 on `{{text}}` and `{{datetime}}`; the other families are unmeasured. `{{image}}` in an output-attribute mode shows no label either (see the Accepted hole note below).
 
@@ -90,7 +90,7 @@ A **missing** step argument is REPORTED, not rendered: the namer hands back the 
 Template-specific. Missing required input triggers a warning instead of the field part.
 
 **Convention** (consistent across base + try_ previews):
-- Template label leads when the template has multiple modes that need disambiguation (`Content`, `Image Alt Text`, `Image Caption`).
+- Template label leads when the template has multiple modes that need disambiguation (`Content`, `Image Alt Text`, `Image Caption`, `Image Title`).
 - Mode-value or quoted user identifier follows after a colon (`: Excerpt`, `: 'body_text'`, `: Featured`).
 - Default-mode collapse: when the only configured mode is the template default, drop the colon segment (e.g. `[Content]` for `use:content`).
 - `text` has no template label — bare key (`'X'`) or `Title` is unambiguous on its own.
@@ -111,6 +111,8 @@ Template-specific. Missing required input triggers a warning instead of the fiel
 | `image` (`as:alt`) | `key:X` set | `Image Alt Text: 'X'` |
 | `image` (`as:caption`) | `use:featured` | `Image Caption: Featured` |
 | `image` (`as:caption`) | `key:X` set | `Image Caption: 'X'` |
+| `image` (`as:title`) **[UNRELEASED]** | `use:featured` | `Image Title: Featured` |
+| `image` (`as:title`) **[UNRELEASED]** | `key:X` set | `Image Title: 'X'` |
 | `title` | — | `Title` (always) |
 | `email` | `key:X` set | `Email: 'X'` |
 | `email` | `key` unset | *(missing — triggers warning: `field key`)* |
@@ -260,6 +262,7 @@ Like every label here it is built only when the tag reads empty, so a `key` whos
 | `{{content use:key\|key:body_text\|src:ref\|ref:rel_post}}` | `[Content: 'body_text' from Ref 'rel_post']` |
 | `{{image as:alt\|key:hero}}` | `[Image Alt Text: 'hero']` |
 | `{{image as:caption\|use:featured}}` | `[Image Caption: Featured]` |
+| `{{image as:title\|key:hero}}` **[UNRELEASED]** | `[Image Title: 'hero']` |
 | `{{image as:url\|key:hero}}` | *(no preview — excluded)* |
 | `{{email key:contact_email}}` | `[Email: 'contact_email']` |
 | `{{email src:site\|key:org_email}}` | `[Email: 'org_email' from Site]` |
@@ -289,7 +292,7 @@ Like every label here it is built only when the tag reads empty, so a `key` whos
 `bws_build_try_preview_label()` walks slots 1-5, applies carry-forward (slot ≥2 empty fields resolve `same` against the prior slot's canonical value), then detects uniformity across two dimensions (field-part, source-part) and renders one of four shapes.
 
 **Conventions** (consistent with base previews):
-- Template-name labels: `text` has no label (default). `content`/`image`/`email`/`phone` always include label. `image` appends ` Alt Text` / ` Caption` per `as`. `title`/`permalink` use bare template name. `email`/`phone` use bare `Email` / `Phone`.
+- Template-name labels: `text` has no label (default). `content`/`image`/`email`/`phone` always include label. `image` appends the mode's label per `as` (`bws_image_preview_modes()`). `title`/`permalink` use bare template name. `email`/`phone` use bare `Email` / `Phone`.
 - Mode-value keywords capitalized: `Title`, `Excerpt`, `Content`, `Featured`.
 - User-supplied identifiers wrapped in straight single quotes: `'meta_key'`, `'rel_post'`.
 - `from` precedes source segments. `Current` rendered explicitly only when source list contains a varying mix that needs the anchor. The anchor stays the bare word `Current` even though the Source dropdown's row reads "Current Context" (1.20.0); why the two surfaces take different words is stated at the emit site, `bws_preview_source_segments()` in [`preview-helpers.php`](../includes/helpers/preview-helpers.php).

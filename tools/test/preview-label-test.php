@@ -666,6 +666,20 @@ check(
 	bws_build_preview_label( [ 'use' => 'featured', 'as' => 'alt' ], 'image' ),
 	'[Image Alt Text: Featured]'
 );
+// Image title mode: text like alt/caption, so it previews. url, id and any unrecognized mode
+// (which renders as a URL) stay excluded.
+check( 'image title featured',      bws_build_preview_label( [ 'use' => 'featured', 'as' => 'title' ], 'image' ),       '[Image Title: Featured]' );
+check( 'image title keyed',         bws_build_preview_label( [ 'key' => 'hero', 'as' => 'title' ], 'image' ),           "[Image Title: 'hero']" );
+check( 'image title + size arg',    bws_build_preview_label( [ 'use' => 'featured', 'as' => 'title,medium' ], 'image' ), '[Image Title: Featured]' );
+check( 'image title media root',    bws_build_preview_label( [ 'src' => 'media,77', 'as' => 'title' ], 'image' ),       '[Image Title from Media: Team photo]' );
+check( 'image title try_image',     try_preview( [ 'A' => 'use(featured)', 'as' => 'title' ], 'image' ),                '[Try Image Title: Featured]' );
+check( 'try_image title keyed',     try_preview( [ 'A' => "key(hero)", 'as' => 'title' ], 'image' ),                    "[Try Image Title: 'hero']" );
+check( 'try_image title media root', try_preview( [ 'A' => 'src(media,77)', 'as' => 'title' ], 'image' ),              '[Try Image Title]' );
+check( 'image as:url excluded',    bws_build_preview_label( [ 'use' => 'featured', 'as' => 'url' ], 'image' ),         '' );
+check( 'image as:id excluded',      bws_build_preview_label( [ 'use' => 'featured', 'as' => 'id' ], 'image' ),          '' );
+check( 'image unknown mode excluded', bws_build_preview_label( [ 'use' => 'featured', 'as' => 'titel' ], 'image' ),     '' );
+check( 'try_image unknown mode excluded', try_preview( [ 'A' => 'use(featured)', 'as' => 'titel' ], 'image' ),          '' );
+check( 'image title template label', bws_try_preview_template_label( 'image', 'title' ), 'Image Title' );
 // Image fallback (FW-197): both stored shapes name the attachment, title else "Media #<ID>";
 // a legacy URL stays as typed (no lookup in the preview).
 check( 'image fallback media,<ID> → title',   bws_build_preview_label( [ 'use' => 'featured', 'as' => 'alt', 'fallback' => 'media,77' ], 'image' ), '[Image Alt Text: Featured (fallback: “Team photo”)]' );

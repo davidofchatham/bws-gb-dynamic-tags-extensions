@@ -37,6 +37,7 @@ All notable changes to this project are documented in this file. The format is b
 - **The Migration Tool rewrites old image fallbacks to `media,<ID>`.** On `{{image}}` and `try_image`, a bare attachment ID, and a URL that points at a media library file, are converted by a run. A URL that names no attachment is left as it is and listed in the scan under "Skipped", since the tag would not change. The old `term_image` tag reaches the same rewrite through its own migration to `{{image}}`.
 - **Unchecking the multi-attempt tags setting hides the tags instead of removing them.** The setting, now labeled "Show multi-attempt tags in the tag picker", takes the `try_` tags out of the tag picker only. Tags already in your content keep rendering, where unchecking it used to make them print as literal text. *(FW-178)*
 - **A `try_` tag keeps its name when another plugin registers the same one.** Like the base tags, it registers over the other plugin's tag, and the conflict is listed under Diagnostics > Tag Name Conflicts on the settings page. It used to stand down, so blocks using it rendered through the other plugin's code. *(FW-178)*
+- **`{{image}}` and `try_image` show an editor preview under Image Title.** Return As: Image Title previews the way Alt Text and Caption do (`[Image Title: Featured]`). URL and ID still show none, and neither does a mode the tag doesn't recognize, which prints a URL. *(#179)*
 
 ### Removed
 
