@@ -58,10 +58,11 @@ function bws_get_datetime_single_leading_options(): array {
 		'as'                => array(
 			'type'    => 'select',
 			'label'   => __( 'Return As', 'generateblocks' ),
+			'help'    => __( 'Date and Time shows whichever parts the field holds: a date-only field shows no time, and a time-only field shows no date.', 'generateblocks' ),
 			'options' => array(
 				array( 'value' => '',     'label' => __( 'Date and Time', 'generateblocks' ) ),
-				array( 'value' => 'date', 'label' => __( 'Date only', 'generateblocks' ) ),
-				array( 'value' => 'time', 'label' => __( 'Time only', 'generateblocks' ) ),
+				array( 'value' => 'date', 'label' => __( 'Date Only', 'generateblocks' ) ),
+				array( 'value' => 'time', 'label' => __( 'Time Only', 'generateblocks' ) ),
 			),
 		),
 		'format'            => array(
@@ -69,11 +70,14 @@ function bws_get_datetime_single_leading_options(): array {
 			'label'       => __( 'Format', 'generateblocks' ),
 			'help'        => __( 'PHP date format string. Leave blank to use ACF field format or WordPress defaults.', 'generateblocks' ),
 			'placeholder' => 'F j, Y g:i A',
+			// Per `as`: the placeholder shows the style of what the read renders. The
+			// control picks by the live `as` value; `placeholder` is the Date and Time case.
+			'placeholders' => array( 'date' => 'F j, Y', 'time' => 'g:i A' ),
 		),
 		'timeSep'          => array(
 			'type'        => 'text',
 			'label'       => __( 'Date/Time Separator', 'generateblocks' ),
-			'help'        => __( 'Text between date and time when using a separate time field. Default: ", ".', 'generateblocks' ),
+			'help'        => __( 'Text between the date and the time when they come from separate fields. Default is a comma and a space.', 'generateblocks' ),
 			'placeholder' => ', ',
 			'show_if'     => array( 'format' => 'empty', 'as' => 'not_in:date,time' ),
 		),
@@ -151,8 +155,8 @@ function bws_get_base_datetime_single_options(): array {
  */
 function bws_get_datetime_list_options( bool $range = false ): array {
 	$sep_help = $range
-		? __( 'Text to place between results. Default: ", ". This joins whole ranges; the Range Separator stays between each start and end.', 'generateblocks' )
-		: __( 'Text to place between results. Default: ", ".', 'generateblocks' );
+		? __( 'Text to place between results. Default is a comma and a space. This joins whole ranges; the Range Separator stays between each start and end.', 'generateblocks' )
+		: __( 'Text to place between results. Default is a comma and a space.', 'generateblocks' );
 	return array(
 		'sep' => array(
 			'type'        => 'text',
@@ -203,16 +207,17 @@ function bws_get_datetime_range_leading_options(): array {
 		'as'                => array(
 			'type'    => 'select',
 			'label'   => __( 'Return As', 'generateblocks' ),
+			'help'    => __( 'Date and Time shows whichever parts the field holds: a date-only field shows no time, and a time-only field shows no date.', 'generateblocks' ),
 			'options' => array(
 				array( 'value' => '',     'label' => __( 'Date and Time', 'generateblocks' ) ),
-				array( 'value' => 'date', 'label' => __( 'Date only', 'generateblocks' ) ),
-				array( 'value' => 'time', 'label' => __( 'Time only', 'generateblocks' ) ),
+				array( 'value' => 'date', 'label' => __( 'Date Only', 'generateblocks' ) ),
+				array( 'value' => 'time', 'label' => __( 'Time Only', 'generateblocks' ) ),
 			),
 		),
 		'rangeSep'        => array(
 			'type'        => 'text',
 			'label'       => __( 'Range Separator', 'generateblocks' ),
-			'help'        => __( 'Text between start and end dates. Default: –', 'generateblocks' ),
+			'help'        => __( 'Text between the start and end of a range. Default is an en dash with no spaces.', 'generateblocks' ),
 			'placeholder' => '–',
 		),
 		'format'          => array(
@@ -220,13 +225,16 @@ function bws_get_datetime_range_leading_options(): array {
 			'label'       => __( 'Format', 'generateblocks' ),
 			'help'        => __( 'PHP date format string. Leave blank to use ACF field format or WordPress defaults.', 'generateblocks' ),
 			'placeholder' => 'F j, Y g:i A',
+			// Per `as`: the placeholder shows the style of what the read renders. The
+			// control picks by the live `as` value; `placeholder` is the Date and Time case.
+			'placeholders' => array( 'date' => 'F j, Y', 'time' => 'g:i A' ),
 		),
 		'timeSep'         => array(
 			'type'        => 'text',
 			'label'       => __( 'Date/Time Separator', 'generateblocks' ),
-			'help'        => __( 'Text between date and time when using a separate time field. Default: ", ".', 'generateblocks' ),
+			'help'        => __( 'Text between the date and the time in a same-day range, or when they come from separate fields. Default is a comma and a space.', 'generateblocks' ),
 			'placeholder' => ', ',
-			'show_if'     => array( 'format' => 'empty', 'as' => 'not_in:date,time' ),
+			'show_if'     => array( 'as' => 'not_in:date,time' ),
 		),
 		'showCurrentYear' => array(
 			'type'  => 'checkbox',

@@ -104,7 +104,7 @@ function bws_register_base_tags(): void {
 				'sep'      => array(
 					'type'        => 'text',
 					'label'       => __( 'Result Separator', 'generateblocks' ),
-					'help'        => __( 'Text to place between results. Default: ", ".', 'generateblocks' ),
+					'help'        => __( 'Text to place between results. Default is a comma and a space.', 'generateblocks' ),
 					'placeholder' => ', ',
 					'show_if_any' => array( 'srcTermIn' => 'not_empty', 'src' => array( 'ref', 'chain_fans' ) ),
 				),
@@ -192,7 +192,7 @@ function bws_register_base_tags(): void {
 				'sep' => array(
 					'type'        => 'text',
 					'label'       => __( 'Separator', 'generateblocks' ),
-					'help'        => __( 'Text to place between results. Default: ", ".', 'generateblocks' ),
+					'help'        => __( 'Text to place between results. Default is a comma and a space.', 'generateblocks' ),
 					'placeholder' => ', ',
 					'show_if_any' => array( 'srcTermIn' => 'not_empty', 'src' => array( 'ref', 'chain_fans' ) ),
 				),
@@ -808,7 +808,7 @@ function bws_get_join_options(): array {
 	$options['valueSep'] = array(
 		'type'        => 'text',
 		'label'       => __( 'Separator', 'generateblocks' ),
-		'help'        => __( 'Text placed between non-empty values. Default: ", ".', 'generateblocks' ),
+		'help'        => __( 'Text placed between non-empty values. Default is a comma and a space.', 'generateblocks' ),
 		'placeholder' => ', ',
 		'show_if'     => array( 'mode' => 'not:template' ),
 	);

@@ -72,7 +72,7 @@
 		return el( TextControl, {
 			label:       props.label,
 			help:        props.help,
-			placeholder: props.placeholder,
+			placeholder: ( props.placeholders && props.placeholders[ state.as ] ) || props.placeholder,
 			value:       display,
 			onChange:    onChange,
 		} );
@@ -91,6 +91,7 @@
 				label:       cfg.label,
 				help:        cfg.help,
 				placeholder: cfg.placeholder,
+				placeholders: cfg.placeholders,
 				context:     context,
 			} );
 		}

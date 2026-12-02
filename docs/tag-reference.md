@@ -1067,6 +1067,8 @@ Format a date/datetime/time field (`datetime_single`) or a start–end **composi
 
 **Tag-specific options + control order** (rows in canonical control order `source → format → link → fallback`; numbers = panel position per template):
 
+<!-- Option labels in this table match the code, which is what the editor shows. Drift between them was resolved toward the code on the maintainer's decision, 2026-12-02. -->
+
 | Group | Option label | Option name | `datetime_single` | `datetime_range` | Values/Notes |
 |---|---|---|---|---|---|
 | source | | `[source options]` | 1 | 1 | `src` / `srcTermIn` / `ref` |
@@ -1077,14 +1079,14 @@ Format a date/datetime/time field (`datetime_single`) or a start–end **composi
 | source | Start Time Field Key (optional) | `startTimeKey` | — | 4 | |
 | source | End Date/Time Field Key | `endKey` | — | 5 | |
 | source | End Time Field Key (optional) | `endTimeKey` | — | 6 | |
-| format | Return As | `as` | 5 | 7 | `datetime`; `date`; `time` |
-| format | Start & End Separator | `rangeSep` | — | 8 | separator between start and end values within one result |
-| format | Custom Format | `format` | 6 | 9 | PHP format string; empty = auto |
-| format | Date & Time Separator | `timeSep` | 7 | 10 | shown when `as` ≠ `date` AND `as` ≠ `time` AND `format` empty |
-| format | Show current year in date? | `showCurrentYear` | 8 | 11 | checkbox, false by default; shown when `as` ≠ `time` |
-| format | Show time when stored as midnight? | `showMidnight` | 9 | 12 | checkbox, false by default; shown when `as` ≠ `date` |
+| format | Return As | `as` | 5 | 7 | `datetime`; `date`; `time`; the default shows whichever parts the field holds (its help says so), and the empty Format field's placeholder shows the style for the chosen value |
+| format | Range Separator | `rangeSep` | — | 8 | separator between start and end values within one result |
+| format | Format | `format` | 6 | 9 | PHP format string; empty = auto |
+| format | Date/Time Separator | `timeSep` | 7 | 10 | shown when `as` ≠ `date` AND `as` ≠ `time`; on `datetime_single` also only while `format` is empty. Joins the date to the time of a same-day range and of a read from separate fields |
+| format | Show current year | `showCurrentYear` | 8 | 11 | checkbox, false by default; shown when `as` ≠ `time` |
+| format | Show time at midnight | `showMidnight` | 9 | 12 | checkbox, false by default; shown when `as` ≠ `date` |
 | link | Link To | `linkTo` | 10 | 13 | `permalink`; `key`; unset = no link |
-| link | Link URL Field Key | `linkKey` | 11 | 14 | shown when `linkTo:key` |
+| link | URL Meta/Option Field Key | `linkKey` | 11 | 14 | shown when `linkTo:key` |
 | link | Open in new tab | `newTab` | 12 | 15 | checkbox; shown when `linkTo` not empty |
 | fallback | | `[fallback option]` | 13 | 16 | |
 

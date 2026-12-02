@@ -437,7 +437,7 @@ class TagTemplateRegistry {
 				$options['sep'] = [
 					'type'        => 'text',
 					'label'       => __( 'Result Separator', 'generateblocks' ),
-					'help'        => __( 'Text to place between results. Default: ", ".', 'generateblocks' ),
+					'help'        => __( 'Text to place between results. Default is a comma and a space.', 'generateblocks' ),
 					'placeholder' => ', ',
 				];
 			}
