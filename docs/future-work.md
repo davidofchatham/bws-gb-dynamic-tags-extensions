@@ -309,9 +309,9 @@ Detail home: this row. Measured on the testbed 2026-12-02 with `render-tag` (the
 
 Progress: Not started. The separator also joins the date to the time of a same-day range (the unreleased widening in `bws_format_same_day_range()`), where it is concatenation and so correct.
 
-Open: How to hold the separator out of the format: a sentinel character the helpers treat like a comma and a post-format replace at every final-format site (smaller, and a missed site leaks the sentinel), or keeping the date format and the time format apart and joining the formatted strings at the exits (cleaner, and it reworks the single-read builder, the range path and the editor preview). Either needs rows for a lettered separator on the single read, a same-day range, `as:date` and `as:time`. Whether the symptom should also be a GitHub issue, since it is a user-reachable defect with a deferred fix.
+Open: How to hold the separator out of the format: a sentinel character the helpers treat like a comma and a post-format replace at every final-format site (smaller, and a missed site leaks the sentinel), or keeping the date format and the time format apart and joining the formatted strings at the exits (cleaner, and it reworks the single-read builder, the range path and the editor preview). Either needs rows for a lettered separator on the single read, a same-day range, `as:date` and `as:time`.
 
-Blocked by: —  •  Interacts with: FW-81 (closed; the merged tag), FW-195 (closed; the per-side time flags the same-day path reads)
+Blocked by: —  •  Interacts with: [#181](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/181) (the user-facing symptom, filed as a bug), FW-81 (closed; the merged tag), FW-195 (closed; the per-side time flags the same-day path reads)
 
 ### Feature follow-ups & UX
 
