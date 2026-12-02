@@ -348,20 +348,23 @@ function bws_build_join_preview_label( array $options ): string {
  * template-mode preview label.
  *
  * The tokens are read by bws_join_format_substitute(), the grammar render reads them by,
- * so the preview cannot understand a different alphabet from the one render does. `%%`
- * is shown as typed. A token with no configured slot stays literal, so the
- * misconfiguration is visible.
+ * so the preview cannot understand a different alphabet from the one render does. A token
+ * with no configured slot stays literal, so the misconfiguration is visible.
+ *
+ * `%%` shows as `%`, as render prints it (decided in #49). `~…~` groups still show raw: they
+ * cannot be resolved without slot values, and a static `%%` can.
  *
  * @since 1.15.0
  * @since 1.17.0 Reads `%A` alongside `%1`.
  * @since Unreleased Drops the `$max` parameter: the caller only builds parts for slots in range.
+ * @since Unreleased `%%` shows as `%`; a part containing a token is no longer re-read as one.
  * @param string $format Author-written wire format.
  * @param array  $parts  Slot-number-keyed display parts (field + optional src).
  * @return string Display format.
  */
 if ( ! function_exists( 'bws_join_preview_format' ) ) {
 function bws_join_preview_format( string $format, array $parts ): string {
-	return bws_join_format_substitute( $format, $parts, '%%' );
+	return bws_join_format_substitute( $format, $parts );
 }
 }
 

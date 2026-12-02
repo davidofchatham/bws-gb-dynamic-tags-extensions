@@ -337,7 +337,7 @@ A slot warns `⚠ <L> no key` when its read needs a field key and has none, whic
 |---|---|
 | Separator, default `', '` | `[Join {field list}]` (default separator unremarkable — not shown) |
 | Separator, custom separator | `[Join {field list} (sep: “X”)]` (read from the `valueSep` wire key, renamed from `sep` in 1.16.0/FW-52; the annotation label word is a build-session decision — see the join-sep-rename handoff) |
-| Template (`format` set) | `[Join “{substituted format}”]` — the format quoted with each `%N` replaced by its slot's field part (source annotation inline: `'full_name' from Ref 'student'`); an unbound `%N` stays literal (visible mistake, matches render); `%%` and `~…~` group delimiters shown as typed |
+| Template (`format` set) | `[Join “{substituted format}”]` — the format quoted with each `%N` replaced by its slot's field part (source annotation inline: `'full_name' from Ref 'student'`); an unbound `%N` stays literal (visible mistake, matches render); `%%` shows as `%`, as render prints it; `~…~` group delimiters shown as typed |
 
 **Warnings** replace the field list, prefixed `⚠ Join:`, joined with `, `:
 
@@ -443,7 +443,7 @@ The rows above are **legacy flat wire** (`2-key`), which is why their format tok
 | `{{join A:key(name_first)\|B:key(name_last)}}` | `[Join 'name_first', 'name_last']` |
 | `{{join mode:template\|format:%A (%B)\|A:key(name_first)\|B:key(name_last)}}` | `[Join “'name_first' ('name_last')”]` |
 | `{{join mode:template\|format:%1 (%2)\|A:key(name_first)\|B:key(name_last)}}` | same — the DIGIT token spelling is read forever, on folded wire too |
-| `{{join mode:template\|format:%A %%B %K\|A:key(name_first)}}` | `[Join “'name_first' %%B %K”]` — `%%` shows as typed, and a letter past the container's slot maximum is not a token |
+| `{{join mode:template\|format:%A %%B %K\|A:key(name_first)}}` | `[Join “'name_first' %B %K”]` — `%%` shows as `%`, and a letter past the container's slot maximum is not a token |
 | `{{join A:fixed(Varsity)}}` | `[Join “Varsity”]` — a fixed-text slot alone (FW-141 02); curly-quoted like the base tag's own fixed preview, and no key to name |
 | `{{join A:key(name_first)\|B:fixed(Team)}}` | `[Join 'name_first', “Team”]` — fixed beside a keyed field slot |
 | `{{join A:use(fixed)}}` | `[⚠ Join: A fixed text not entered]` — `use(fixed)` with no text yet is the field-pending state, warned same as an empty key |

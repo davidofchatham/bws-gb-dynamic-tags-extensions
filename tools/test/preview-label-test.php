@@ -995,11 +995,11 @@ check(
 	bws_build_join_preview_label( [ 'mode' => 'template', 'format' => '%1 / %2', 'src' => 'ref', 'ref' => 'student', 'key' => 'full_name', '2-src' => 'current', '2-key' => 'role' ] ),
 	"[Join “'full_name' from Ref 'student' / 'role'”]"
 );
-// Unbound %N stays literal (visible mistake); %% shown as typed; ~ groups raw.
+// Unbound %N stays literal (visible mistake); %% shows as %; ~ groups raw.
 check(
-	'template mode unbound token + escapes literal',
+	'template mode unbound token literal, %% shown as %, ~ groups raw',
 	bws_build_join_preview_label( [ 'mode' => 'template', 'format' => '%1 ~%7 lbs.~ 100%%2', 'key' => 'height', '2-key' => 'pct' ] ),
-	"[Join “'height' ~%7 lbs.~ 100%%2”]"
+	"[Join “'height' ~%7 lbs.~ 100%2”]"
 );
 // Two-digit token: %10 must not be eaten by %1's substitution.
 check(
@@ -1077,11 +1077,29 @@ check(
 	bws_build_join_preview_label( [ 'mode' => 'template', 'format' => '%1 (%2)', 'A' => 'key(name_first)', 'B' => 'src(same);key(name_last)' ] ),
 	"[Join “'name_first' ('name_last')”]"
 );
-// `%%` shows as typed, and a `%` before a letter past the container maximum is not a token.
+// `%%` shows as `%`, and a `%` before a letter past the container maximum is not a token.
 check(
 	'folded: an escaped % and an out-of-range letter both stay literal',
 	bws_build_join_preview_label( [ 'mode' => 'template', 'format' => '%A %%B %K', 'A' => 'key(name_first)' ] ),
-	"[Join “'name_first' %%B %K”]"
+	"[Join “'name_first' %B %K”]"
+);
+// A slot's display part is never re-read as a token (#49): a field key such as `pct%1`
+// comes out as typed, in either alphabet, whatever slot order the tokens sit in.
+check(
+	'folded: a part containing a digit token is not re-substituted',
+	bws_build_join_preview_label( [ 'mode' => 'template', 'format' => '%1 / %2', 'A' => 'key(height)', 'B' => 'key(pct%1)' ] ),
+	"[Join “'height' / 'pct%1'”]"
+);
+check(
+	'folded: a part containing a letter token is not re-substituted',
+	bws_build_join_preview_label( [ 'mode' => 'template', 'format' => '%B', 'A' => 'key(height)', 'B' => 'key(pct%A)' ] ),
+	"[Join “'pct%A'”]"
+);
+// `%%` is consumed before a token that follows it, and inside a part it is just text.
+check(
+	'folded: %%%1 is a percent then slot 1; a part holding %% is left alone',
+	bws_build_join_preview_label( [ 'mode' => 'template', 'format' => '%%%1 %%1 %2', 'A' => 'key(height)', 'B' => 'key(x%%y)' ] ),
+	"[Join “%'height' %1 'x%%y'”]"
 );
 check(
 	'folded: an argless ref hop still warns',
