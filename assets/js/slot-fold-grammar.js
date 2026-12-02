@@ -930,6 +930,7 @@
 		parseChain: parseChain,
 		emitChain: emitChain,
 		parseSlot: parseSlot,
+		datetimeReads: datetimeReads,
 		emitSlot: emitSlot,
 		foldFromFlat: foldFromFlat,
 		flatEraPerSlotUse: flatEraPerSlotUse,

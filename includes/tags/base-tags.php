@@ -496,7 +496,7 @@ function bws_register_base_tags(): void {
 		'key'                => 'datetime',
 		'title'              => __( 'Date/Time', 'generateblocks' ),
 		'supports_link_wrap' => true,
-		'leading_options'    => bws_get_datetime_range_leading_options(),
+		'leading_options'    => bws_get_datetime_range_leading_options( bws_datetime_range_sep_reveal_slots() ),
 		'options'            => bws_get_datetime_template_options(),
 		'resolve_fn'         => static fn( array $opts, $inst ): array => bws_base_datetime_resolve_value( $opts, $inst, null ),
 		'try_allow_site_slot' => true,

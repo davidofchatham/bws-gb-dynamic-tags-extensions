@@ -36,6 +36,8 @@
  *   'in:v1,v2,...'    — other option equals any value in the comma-separated list
  *   'not_in:v1,v2,..' — other option equals none of the values in the list
  *   'chain_fans'      — other option holds a SOURCE CHAIN that steps (see below)
+ *   'reads_range'     — the tag's own `key` / `use` read as a datetime range (an end was added)
+ *   'slots_range'     — any `try_datetime` slot reads as a datetime range
  *   'not_chain_root:r1,r2' — other option's SOURCE CHAIN has a ROOT outside the list
  *                       (`media,57` and a bare `media` both root at `media`; a chain
  *                       that leads with a step has no root, so it passes)
@@ -132,6 +134,44 @@
 	}
 
 	/**
+	 * Whether `{{datetime}}`'s own `key` / `use` make the tag a range (an End Date/Time was
+	 * added). The editor's twin of the MODE clause of bws_normalize_datetime_options(), which
+	 * owns the rule; the reads are counted by bwsSlotFold.datetimeReads(), the twin of
+	 * bws_datetime_reads().
+	 *
+	 * @param {Object} state The current extraTagParams.
+	 * @return {boolean}
+	 */
+	function readsMakeRange( state ) {
+		var api = window.bwsSlotFold;
+		return !! api && 'function' === typeof api.datetimeReads
+			&& api.datetimeReads( state.key || '', state.use || '' ).length >= 2;
+	}
+
+	/**
+	 * Whether ANY `try_datetime` slot reads as a range, by the rule above. A slot is stored under its
+	 * spreadsheet-style key (`A`, `B`, ...), and one that carries the previous slot's read
+	 * (`use(same)`) holds none of its own, so the slot that spelled the range is the one counted.
+	 *
+	 * @param {Object} state The current extraTagParams.
+	 * @return {boolean}
+	 */
+	function slotsMakeRange( state ) {
+		var api = window.bwsSlotFold;
+		if ( ! api || 'function' !== typeof api.parseSlot ) {
+			return false;
+		}
+		var slotKeyRe = new RegExp( api.grammar.slotKeyRe );
+		return Object.keys( state ).some( function ( name ) {
+			if ( ! slotKeyRe.test( name ) || 'string' !== typeof state[ name ] ) {
+				return false;
+			}
+			var slot = api.parseSlot( state[ name ], 'try', true );
+			return ! slot.error && !! slot.read && 'datetime' === slot.read.kind && slot.read.reads.length >= 2;
+		} );
+	}
+
+	/**
 	 * A disabled text or select input must LOOK disabled. WP's checkbox ships a disabled
 	 * look (`#f0f0f0` fill, `#ddd` border, `components/style.css`, WP 7.0) but its text
 	 * and select inputs ship none, so a disabled one blocks input yet reads as live.
@@ -182,6 +222,14 @@
 		}
 		if ( condValue === 'chain_fans' ) {
 			return srcChainFans( current );
+		}
+		// Both read the WHOLE state, not `current`: the key they sit under only names the
+		// option the rule hangs on (`key` on the tag, slot `A` on a try_ tag).
+		if ( condValue === 'reads_range' ) {
+			return readsMakeRange( state || {} );
+		}
+		if ( condValue === 'slots_range' ) {
+			return slotsMakeRange( state || {} );
 		}
 		if ( String( condValue ).indexOf( 'not_chain_root:' ) === 0 ) {
 			return ! chainRootIn( current, condValue.substring( 15 ) );

@@ -413,6 +413,15 @@ assert_same(
 	array_keys( $registered['datetime']['options'] ?? array() )
 );
 
+// The Range Separator is revealed by the reads, on the two tags whose mode is a choice: with one
+// read it has nothing to separate. The two old range tags are always ranges and carry no rule.
+assert_same( '{{datetime}} — rangeSep shows once the reads are a range', array( 'key' => 'reads_range' ), $registered['datetime']['options']['rangeSep']['show_if'] ?? null );
+assert_same( '{{try_datetime}} — rangeSep shows once a slot\'s reads are a range', array( 'A' => 'slots_range' ), $registered['try_datetime']['options']['rangeSep']['show_if'] ?? null );
+foreach ( array( 'datetime_range', 'try_datetime_range' ) as $always_range ) {
+	assert_same( "{{{$always_range}}} — registers rangeSep", true, isset( $registered[ $always_range ]['options']['rangeSep'] ) );
+	assert_same( "{{{$always_range}}} — rangeSep is never gated", null, $registered[ $always_range ]['options']['rangeSep']['show_if'] ?? null );
+}
+
 // ===========================================================================
 echo "\n§3 fallback is last wherever it is registered\n";
 // ===========================================================================

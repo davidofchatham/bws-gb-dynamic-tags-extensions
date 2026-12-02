@@ -204,7 +204,58 @@ function bws_get_datetime_range_template_options(): array {
 	);
 }
 
-function bws_get_datetime_range_leading_options(): array {
+/**
+ * The format cluster every datetime tag shares (Return As, Range Separator, Format, the two
+ * separators and the two checkboxes), with the Range Separator's reveal rule when one is given.
+ *
+ * `$range_sep_show_if` is that rule: a tag whose mode is a choice (`{{datetime}}`,
+ * `try_datetime`) offers the separator only once a read has an end, because with one read it
+ * has nothing to separate. The two old range tags are always ranges and pass nothing. The rule
+ * is the editor's predicate (`reads_range` / `slots_range`, editor-conditional-options.js),
+ * and what makes a range is bws_normalize_datetime_options()'s MODE clause.
+ *
+ * @since 1.6.0
+ * @since Unreleased `$range_sep_show_if`.
+ * @param array $range_sep_show_if A `show_if` map for `rangeSep`; empty = always shown.
+ * @return array
+ */
+function bws_get_datetime_range_leading_options( array $range_sep_show_if = array() ): array {
+	$options = bws_datetime_format_cluster();
+	if ( $range_sep_show_if ) {
+		$options['rangeSep']['show_if'] = $range_sep_show_if;
+	}
+	return $options;
+}
+
+/**
+ * The `show_if` map for the Range Separator on a tag whose reads live in `key` / `use`.
+ *
+ * @since Unreleased
+ * @return array
+ */
+function bws_datetime_range_sep_reveal_reads(): array {
+	return array( 'key' => 'reads_range' );
+}
+
+/**
+ * The same, on `try_datetime`, whose reads live in its slots: the rule asks every slot, and
+ * hangs on the first slot's key only because a `show_if` map needs some option name.
+ *
+ * @since Unreleased
+ * @return array
+ */
+function bws_datetime_range_sep_reveal_slots(): array {
+	return array( bws_slot_ordinal( 1 ) => 'slots_range' );
+}
+
+/**
+ * The format cluster's option definitions, ungated. Read it through
+ * bws_get_datetime_range_leading_options().
+ *
+ * @since Unreleased
+ * @return array
+ */
+function bws_datetime_format_cluster(): array {
 	return array(
 		'as'                => array(
 			'type'    => 'select',
@@ -461,7 +512,7 @@ function bws_get_base_datetime_options(): array {
 			'use' => bws_get_datetime_use_option(),
 			'key' => bws_get_datetime_reads_option(),
 		),
-		bws_get_datetime_range_leading_options(),
+		bws_get_datetime_range_leading_options( bws_datetime_range_sep_reveal_reads() ),
 		function_exists( 'bws_get_link_options' ) ? bws_get_link_options() : array(),
 		array(
 			'fallback' => array(
@@ -485,7 +536,7 @@ function bws_get_base_datetime_options(): array {
  */
 function bws_get_datetime_template_options(): array {
 	return array_merge(
-		bws_get_datetime_range_leading_options(),
+		bws_get_datetime_range_leading_options( bws_datetime_range_sep_reveal_slots() ),
 		array_intersect_key( bws_get_base_datetime_options(), array_flip( array( 'fallback' ) ) )
 	);
 }

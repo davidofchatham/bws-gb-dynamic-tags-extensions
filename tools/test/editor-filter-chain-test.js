@@ -384,6 +384,55 @@ check( 'a disabled control keeps its option key',
 	'showMidnight' === applyFilters( { key: 'showMidnight', type: 'checkbox', props: {} }, DISABLE_OPTIONS, { state: { as: 'date' }, setState: function () {} } ).key,
 	'key survives cloneElement' );
 
+// ── The Range Separator shows once a read has an end ─────────────────────────
+//
+// `{{datetime}}` is a range when `key` / `use` spell two or more reads; `try_datetime` when any
+// slot does. The count is bwsSlotFold.datetimeReads(), the twin of bws_datetime_reads(), so a
+// verb read and an empty End entry count exactly as at render. Shapes are the registered ones.
+console.log( '\nrangeSep — shows once the reads are a range\n' );
+const RANGE_SEP_TAG  = { key: PLAIN, rangeSep: { type: 'text', show_if: { key: 'reads_range' } } };
+const RANGE_SEP_TRY  = { A: PLAIN, rangeSep: { type: 'text', show_if: { A: 'slots_range' } } };
+function rangeSepShown( options, state ) {
+	return null !== applyFilters( { key: 'rangeSep', type: 'text', props: {} }, options, { state: state, setState: function () {} } );
+}
+[
+	// [ label, state, expected ]
+	[ 'no reads at all', {}, false ],
+	[ 'one field read', { key: 'event_date' }, false ],
+	[ 'one read with a time field', { key: 'event_date+start_time' }, false ],
+	[ 'a just-added, still empty End entry', { key: 'event_date;' }, true ],
+	[ 'two field reads', { key: 'start;end' }, true ],
+	[ 'a field and now', { key: 'event_date', use: 'key;now' }, true ],
+	[ 'a lone verb read', { use: 'published' }, false ],
+	[ 'two verbs', { use: 'now;published' }, true ]
+].forEach( function ( row ) {
+	check( '{{datetime}} (' + row[ 0 ] + ') → ' + ( row[ 2 ] ? 'shown' : 'hidden' ), rangeSepShown( RANGE_SEP_TAG, row[ 1 ] ) === row[ 2 ], 'state = ' + JSON.stringify( row[ 1 ] ) );
+} );
+[
+	[ 'no slots', {}, false ],
+	[ 'slot A reads one field', { A: 'key(event_date)' }, false ],
+	[ 'slot A reads a range', { A: 'key(start;end)' }, true ],
+	[ 'only a later slot reads a range', { A: 'key(a)', B: 'key(start;end)' }, true ],
+	[ 'a slot that carries the previous read', { A: 'key(a)', B: 'use(same)' }, false ],
+	[ 'a slot reading a field and now', { A: 'key(event_date);use(key;now)' }, true ],
+	[ 'a stale tag-level key is not a slot', { key: 'a;b', A: 'key(a)' }, false ]
+].forEach( function ( row ) {
+	check( '{{try_datetime}} (' + row[ 0 ] + ') → ' + ( row[ 2 ] ? 'shown' : 'hidden' ), rangeSepShown( RANGE_SEP_TRY, row[ 1 ] ) === row[ 2 ], 'state = ' + JSON.stringify( row[ 1 ] ) );
+} );
+
+// Hiding never clears the key: the filter neither writes state nor reads it back out, so a
+// Range Separator set before the End Date/Time was removed is still in the tag.
+( function () {
+	[ [ RANGE_SEP_TAG, { key: 'event_date', rangeSep: ' to ' } ], [ RANGE_SEP_TRY, { A: 'key(event_date)', rangeSep: ' to ' } ] ].forEach( function ( pair, i ) {
+		const stored  = pair[ 1 ];
+		let   written = 0;
+		const el = applyFilters( { key: 'rangeSep', type: 'text', props: {} }, pair[ 0 ], { state: stored, setState: function () { written++; } } );
+		check( 'a hidden rangeSep leaves its stored value alone (' + ( i ? 'try_datetime' : '{{datetime}}' ) + ')',
+			null === el && 0 === written && ' to ' === stored.rangeSep,
+			'element=' + JSON.stringify( el ) + ' setState calls=' + written + ' stored=' + JSON.stringify( stored.rangeSep ) );
+	} );
+}() );
+
 // ── A media root hides the `use`/`key` group (FW-197, spec 12) ──────────────
 //
 // The root's item IS the read, so `use` and `key` have nothing to do. The rule asks
