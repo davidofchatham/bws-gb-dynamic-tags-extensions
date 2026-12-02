@@ -1083,9 +1083,9 @@ Numbers are the panel position per tag, and `—` marks an option the tag does n
 | format | Return As | `as` | 5 | 5 | 8 | Date and Time (the empty value, nothing stored); `date`; `time`; the default shows whichever parts the field holds (its help says so), and the empty Format field's placeholder shows the style for the chosen value |
 | format | Show current year | `showCurrentYear` | 6 | 6 | 9 | checkbox, false by default; **[UNRELEASED]** grayed out when Return As is Time Only |
 | format | Show time at midnight | `showMidnight` | 7 | 7 | 10 | checkbox, false by default; **[UNRELEASED]** grayed out when Return As is Date Only |
-| format | Date/Time Separator | `timeSep` | 8 | 8 | 11 | **[UNRELEASED]** grayed out (disabled, not hidden) when Return As is Date Only or Time Only; on `datetime_single` also while `format` is set. Joins the date to the time of a same-day range and of a read from separate fields |
+| format | Date/Time Separator | `timeSep` | 8 | 8 | 11 | **[UNRELEASED]** grayed out (disabled, not hidden) when Return As is Date Only or Time Only; on `datetime_single` also while `format` is set. Joins the date to the time of a same-day range and of a read from separate fields. **[UNRELEASED: plain text]** Printed as typed: letters are never read as date codes, and a backslash prints as a backslash |
 | format | Range Separator | `rangeSep` | 9 | — | 12 | separator between start and end values within one result. **[UNRELEASED]** always shown on `datetime_range`; on `datetime` and `try_datetime` it is hidden (not grayed) until a read has an end, because it is visible at default options only once something else is added |
-| format | Format | `format` | 10 | 9 | 13 | PHP format string; empty = auto |
+| format | Format | `format` | 10 | 9 | 13 | PHP format string; empty = auto. **[UNRELEASED: escaped text]** To print a letter as text, put a backslash before it: `\a\t` prints "at", and it survives Return As, the year and the midnight rules (text touching a dropped part goes with it) |
 | link | Link To | `linkTo` | 11 | 10 | 14 | `permalink`; `key`; unset = no link |
 | link | URL Meta/Option Field Key | `linkKey` | 12 | 11 | 15 | shown when `linkTo:key` |
 | link | Open in new tab | `newTab` | 13 | 12 | 16 | checkbox; shown when `linkTo` not empty |

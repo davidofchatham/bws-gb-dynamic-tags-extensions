@@ -2911,6 +2911,25 @@ function bws_fixture_page_content_matrix_datetime() {
 		bws_fixture_gb_row( 'D14.7 expect "August 12, 2030, 11:59 pm" (= D14.6 with showMidnight)', "{{datetime src:post,{$meta_id}|key:event_day;event_allday_end|showMidnight}}" ),
 	) );
 
+	// Literal text in a format (FW-201): a Date/Time Separator with letters prints as text, and a
+	// custom Format's escapes stay text when a part is dropped. Single-quoted tag strings, so a
+	// backslash reaches the block as typed.
+	$dt_src = "{{datetime src:post,{$meta_id}|";
+	$sections[] = bws_fixture_gb_section( 'Datetime D15 - letters in a separator or an escaped Format print as text', array(
+		bws_fixture_gb_row( 'D15.1 expect "August 1, 2030 at 9:00 am"', $dt_src . 'key:event_start_date+event_time|timeSep: at }}' ),
+		bws_fixture_gb_row( 'D15.2 expect "August 1, 2030 at 9:00-11:30 am" (same-day range)', $dt_src . 'key:event_start_date+event_time;+event_end_time|timeSep: at }}' ),
+		bws_fixture_gb_row( 'D15.3 expect "August 1 at 9:00 am-August 9, 2030 at 11:30 am" (multi-day range)', $dt_src . 'key:event_start_date+event_time;event_end_date+event_end_time|timeSep: at }}' ),
+		bws_fixture_gb_row( 'D15.4 expect "August 1, 2030" (Date Only: the separator leaves with the time)', $dt_src . 'key:event_start_date+event_time|timeSep: at |as:date}}' ),
+		bws_fixture_gb_row( 'D15.5 expect "9:00 am" (Time Only)', $dt_src . 'key:event_start_date+event_time|timeSep: at |as:time}}' ),
+		bws_fixture_gb_row( 'D15.6 expect "August 1, 2030 on 9:00 am" (o is a year code)', $dt_src . 'key:event_start_date+event_time|timeSep: on }}' ),
+		bws_fixture_gb_row( 'D15.7 expect "August 12 at 9:00 AM" (escaped Format as written)', $dt_src . 'key:event_datetime|format:F j \a\t g:i A}}' ),
+		bws_fixture_gb_row( 'D15.8 expect "August 12" (escaped Format, Date Only)', $dt_src . 'key:event_datetime|format:F j \a\t g:i A|as:date}}' ),
+		bws_fixture_gb_row( 'D15.9 expect "Monday the 12th of August" (escaped words between kept parts stay)', $dt_src . 'key:event_datetime|format:l \t\h\e jS \o\f F, g:i A|as:date}}' ),
+		bws_fixture_gb_row( 'D15.10 expect "9:00 AM" (escaped words around the date go with it)', $dt_src . 'key:event_datetime|format:l \t\h\e jS \o\f F, g:i A|as:time}}' ),
+		bws_fixture_gb_row( 'D15.11 expect "August 1, 2030, 9:00 am" (default separator, unchanged)', $dt_src . 'key:event_start_date+event_time}}' ),
+		bws_fixture_gb_row( 'D15.12 expect "August 12, 2030 at 9:00 AM-5:00 PM" (two combined fields, unchanged)', $dt_src . 'key:event_datetime;event_end_datetime|timeSep: at }}' ),
+	) );
+
 	// The read control's notices (FW-81, matrix D6.5): each row is for opening in the editor, where
 	// the tag's settings name what its reads cannot show. The front end prints what the render
 	// takes, which is what the label states; the notice is the editor half.
