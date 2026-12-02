@@ -301,6 +301,18 @@ Open: Whether every `{{content}}` row read states the fallback on an empty resul
 
 Blocked by: decision:whether an empty `{{content}}` row read states the fallback  •  Interacts with: FW-74 (closed; the row arm), FW-194 (closed; the bare loop-row case that keeps its fallback)
 
+#### FW-201 — The Date/Time Separator is spliced into a PHP format string, so letters in it are read as date codes
+
+When a datetime read takes its time from a separate field, `bws_parse_combined_date_time()` builds the combined format as `date format + separator + time format`, so the separator text is parsed as format codes. A separator of ` at ` prints `August 1, 2030 am31 9:00 am` (`a` becomes the meridiem, `t` the days in the month); ` @ `, `, ` and ` – ` are safe because their characters are not codes. A same-day range from separate fields prints a stray `31` for the same reason, and hand-escaping the separator (` \a\t `) fixes a single read but not that range or `as:date`, because `remove_time` and the other format helpers slice the string and mangle text between the tokens.
+
+Detail home: this row. Measured on the testbed 2026-12-02 with `render-tag` (the five strings above, plus `{{datetime key:event_datetime;event_end_datetime|timeSep: at }}`, which prints correctly because a same-day range from one field joins the two parts by plain concatenation).
+
+Progress: Not started. The separator also joins the date to the time of a same-day range (the unreleased widening in `bws_format_same_day_range()`), where it is concatenation and so correct.
+
+Open: How to hold the separator out of the format: a sentinel character the helpers treat like a comma and a post-format replace at every final-format site (smaller, and a missed site leaks the sentinel), or keeping the date format and the time format apart and joining the formatted strings at the exits (cleaner, and it reworks the single-read builder, the range path and the editor preview). Either needs rows for a lettered separator on the single read, a same-day range, `as:date` and `as:time`. Whether the symptom should also be a GitHub issue, since it is a user-reachable defect with a deferred fix.
+
+Blocked by: —  •  Interacts with: FW-81 (closed; the merged tag), FW-195 (closed; the per-side time flags the same-day path reads)
+
 ### Feature follow-ups & UX
 
 #### FW-9 — Context-aware base tags — the deferred residue
