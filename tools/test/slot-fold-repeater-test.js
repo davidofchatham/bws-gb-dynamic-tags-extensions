@@ -1175,6 +1175,12 @@ check( 'a FILLED pin carries its stored value through to the control', pickerIn(
 check( '...and a FILLED pin DOES offer "Add step" — the chain is complete', hasKey( pinWithArg, 'addstep' ), true );
 check( '...and carries no "will be skipped" warning', hasKey( pinWithArg, 'rootargwarn' ), false );
 
+// A root's kind change must REMOUNT the picker (#177): the picker seeds its filter groups
+// on mount only, so a reused instance would keep the first kind's groups and selection.
+const pinPostPicker = pickerIn( renderPinChain( [ { slug: 'post', arg: null, limit: null } ], ENTITY_PICKER_STUB ), ENTITY_PICKER_STUB );
+check( 'a term root and a post root mount the picker under DIFFERENT keys (kind change remounts)', pinPicker.props.key !== pinPostPicker.props.key, true );
+check( '...and the same kind keeps one key across renders (typing never remounts)', pickerIn( pinWithArg, ENTITY_PICKER_STUB ).props.key, pinPicker.props.key );
+
 // No entity-picker component loaded (a partial deploy, or a harness that never stubs
 // it) DEGRADES to a plain text input rather than rendering nothing — the same
 // FieldCombo-or-TextControl fallback pattern the refs/rows arg control already takes.

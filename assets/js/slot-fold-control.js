@@ -1193,6 +1193,8 @@
 				stepKids.push( el( 'div', { key: 'rootarg', style: STACKED },
 					EntityPicker
 						? el( EntityPicker, {
+							// A kind change REMOUNTS the picker: it seeds its filter groups on mount only.
+							key:   'kind-' + ( rootArg.kind || '' ),
 							kind:  rootArg.kind || '',
 							label: rootArg.label,
 							value: stepObj.arg || '',

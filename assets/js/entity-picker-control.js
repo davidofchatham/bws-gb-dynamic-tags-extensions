@@ -97,6 +97,9 @@
 	/**
 	 * EntityPickerControl — one ROOT ARGUMENT, one kind.
 	 *
+	 * `kind` is fixed per instance: the filter's groups are seeded on mount only, so a host
+	 * that can change the kind keys the element by it (slot-fold-control.js does).
+	 *
 	 * @param {Object}   props
 	 * @param {string}   props.kind     Resolved-source kind ('term').
 	 * @param {string}   props.value    The root's argument as stored, verbatim ('' = none).
