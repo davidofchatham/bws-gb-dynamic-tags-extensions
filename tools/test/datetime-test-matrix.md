@@ -58,6 +58,10 @@ Fixture keys are the blueprint's (`manifest.php` authoritative): `event_datetime
 | D2.4 | `{{datetime_range startKey:event_midnight|endKey:event_end_datetime}}` | `August 12, 2030, 5:00 PM` (midnight start suppressed, smart default) |
 | D2.5 | `{{datetime_range startKey:event_datetime|endKey:event_end_datetime|as:time}}` | `9:00 AM–5:00 PM` (cross-meridiem, both sides full, in the start field's own tokens) |
 | D2.6 | `{{datetime_range startKey:event_time|endKey:event_end_time|as:time}}` | `9:00–11:30 am` (same-meridiem consolidation; lowercase per the fields' own `g:i a`, matching D1.3) |
+| D2.7 | `{{datetime_range startKey:event_datetime|endKey:event_end_datetime|rangeSep: to }}` | `August 12, 2030, 9:00 AM to 5:00 PM` (the Range Separator joins the two times of a same-day range, not only two dates) |
+| D2.8 | `{{datetime_range startKey:event_time|endKey:event_end_time|as:time|rangeSep: to }}` | `9:00 to 11:30 am` (an `as:time` two-ended read takes it too, and the shared meridiem still collapses) |
+| D2.9 | `{{datetime_range startKey:event_datetime|endKey:event_end_datetime|timeSep: @ }}` | `August 12, 2030 @ 9:00 AM–5:00 PM` (the Date/Time Separator joins the date to the time range of a same-day range) |
+| D2.10 | `… |timeSep: @ |format:F j, Y g:i A` | `August 12, 2030 @ 9:00 AM–5:00 PM` (a custom Format does not switch it off: the join sits outside the format) |
 
 ## D3 — #25 two-ended `as:time` custom format — ✅ shipped (Stage 2, testbed-verified)
 
@@ -261,6 +265,11 @@ Every row below is a visible block on `/matrix-datetime/` (blueprint v43, D9.54 
 | D9.65 | `{{datetime src:term,<sales id>|key:event_date|fallback:Date TBA}}` | control | `November 12, 2030` (the value wins, fallback idle) |
 | D9.66 | `{{datetime src:post,<meta id>|key:missing_dt_field|fallback:Date TBA|linkTo:permalink}}` | new combination | `Date TBA`, an anchor to the pinned post (FW-191: one entity read, so the fallback links; the plain cases are LK.26 and LK.27, [`text-test-matrix.md`](text-test-matrix.md) §T11) |
 | D9.67 | `{{datetime src:post,<meta id>|key:missing_dt_field}}` | new combination | empty (no fallback stated) |
+| D9.68 | `{{datetime src:post,<meta id>|key:event_datetime;event_end_datetime|rangeSep: to }}` | D2.7 | `August 12, 2030, 9:00 AM to 5:00 PM` |
+| D9.69 | `{{datetime src:post,<meta id>|key:event_time;event_end_time|as:time|rangeSep: to }}` | D2.8 | `9:00 to 11:30 am` |
+| D9.70 | `{{datetime src:post,<meta id>|key:event_datetime;event_end_datetime|timeSep: @ }}` | D2.9 | `August 12, 2030 @ 9:00 AM–5:00 PM` |
+| D9.71 | `{{datetime src:post,<meta id>|key:event_datetime;event_end_datetime|timeSep: @ |format:F j, Y g:i A}}` | D2.10 | `August 12, 2030 @ 9:00 AM–5:00 PM` |
+| D9.72 | `{{datetime src:post,<meta id>|key:event_start_date+event_time;+event_end_time|timeSep: @ }}` | D9.35 | `August 1, 2030 @ 9:00–11:30 am` (a same-day range read from separate date and time fields: the separator is in the combined format already and prints once) |
 
 **Render-tag only** (a visible block cannot host them): the ambient and loop-item rows, and one empty-read row.
 

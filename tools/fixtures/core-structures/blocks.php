@@ -685,6 +685,10 @@ function bws_fixture_page_content_matrix_post_meta() {
 		bws_fixture_gb_row( 'D2.4', '{{datetime_range startKey:event_midnight|endKey:event_end_datetime}}' ),
 		bws_fixture_gb_row( 'D2.5', '{{datetime_range startKey:event_datetime|endKey:event_end_datetime|as:time}}' ),
 		bws_fixture_gb_row( 'D2.6', '{{datetime_range startKey:event_time|endKey:event_end_time|as:time}}' ),
+		bws_fixture_gb_row( 'D2.7 expect "August 12, 2030, 9:00 AM to 5:00 PM"', '{{datetime_range startKey:event_datetime|endKey:event_end_datetime|rangeSep: to }}' ),
+		bws_fixture_gb_row( 'D2.8 expect "9:00 to 11:30 am"', '{{datetime_range startKey:event_time|endKey:event_end_time|as:time|rangeSep: to }}' ),
+		bws_fixture_gb_row( 'D2.9 expect "August 12, 2030 @ 9:00 AM-5:00 PM"', '{{datetime_range startKey:event_datetime|endKey:event_end_datetime|timeSep: @ }}' ),
+		bws_fixture_gb_row( 'D2.10 expect "August 12, 2030 @ 9:00 AM-5:00 PM" (custom Format, separator still applies)', '{{datetime_range startKey:event_datetime|endKey:event_end_datetime|timeSep: @ |format:F j, Y g:i A}}' ),
 	) );
 
 	$sections[] = bws_fixture_gb_section( 'Datetime D3 - #25 two-ended as:time custom format', array(
@@ -2737,6 +2741,11 @@ function bws_fixture_page_content_matrix_datetime() {
 		bws_fixture_gb_row( 'D9.65 (= control) expect "November 12, 2030" (the value wins, fallback idle)', "{{datetime src:term,{$sales_id}|key:event_date|fallback:Date TBA}}" ),
 		bws_fixture_gb_row( 'D9.66 (= new combination) expect "Date TBA" anchored to the page read (FW-191: one entity, so the fallback links)', "{{datetime src:post,{$meta_id}|key:missing_dt_field|fallback:Date TBA|linkTo:permalink}}" ),
 		bws_fixture_gb_empty_row( 'D9.67 (= new combination) expect EMPTY (no fallback stated)', "{{datetime src:post,{$meta_id}|key:missing_dt_field}}" ),
+		bws_fixture_gb_row( 'D9.68 (= D2.7) expect "August 12, 2030, 9:00 AM to 5:00 PM"', "{{datetime src:post,{$meta_id}|key:event_datetime;event_end_datetime|rangeSep: to }}" ),
+		bws_fixture_gb_row( 'D9.69 (= D2.8) expect "9:00 to 11:30 am"', "{{datetime src:post,{$meta_id}|key:event_time;event_end_time|as:time|rangeSep: to }}" ),
+		bws_fixture_gb_row( 'D9.70 (= D2.9) expect "August 12, 2030 @ 9:00 AM-5:00 PM"', "{{datetime src:post,{$meta_id}|key:event_datetime;event_end_datetime|timeSep: @ }}" ),
+		bws_fixture_gb_row( 'D9.71 (= D2.10) expect "August 12, 2030 @ 9:00 AM-5:00 PM" (custom Format, separator still applies)', "{{datetime src:post,{$meta_id}|key:event_datetime;event_end_datetime|timeSep: @ |format:F j, Y g:i A}}" ),
+		bws_fixture_gb_row( 'D9.72 (= D9.35) expect "August 1, 2030 @ 9:00-11:30 am" (separate fields, same day: the separator prints once)', "{{datetime src:post,{$meta_id}|key:event_start_date+event_time;+event_end_time|timeSep: @ }}" ),
 	) );
 
 	// An OLD tag keeps its family whatever its options say: the range tag given a bare `key`
