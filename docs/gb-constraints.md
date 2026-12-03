@@ -151,6 +151,17 @@ for base → `try_`, which is the trigger that surfaced this constraint.
 
 What GB's editor modal does to the controls a tag registers: how they are laid out, how they look, and which of GB's own components a consumer can reuse. Serialization of the values they write is the section above.
 
+### The tag picker list
+
+Read from GB 2.5.1's built editor script, 2026-12-03; the width was measured in the testbed editor the same day (Chrome on Windows, desktop width).
+
+| Fact | Detail |
+|---|---|
+| What a row shows | The tag `title` only. The `description` appears under the picker once a tag is selected |
+| Search | A case-insensitive substring match on the `title`. Tag name, description and group heading are not searched |
+| Grouping and order | Rows group by GB tag `type`, headed by the type string with its first letter capitalized. Groups follow the first registration of each type and rows follow registration order, with no sorting, except that the `post` group moves to the top when the query type is `WP_Query` (also the default outside a loop) |
+| Row width | 464px of text at the modal's 560px width; a 68-character title took 397px. Narrow screens not measured |
+
 ### Option controls are flat siblings in a 15px-gap flex column
 
 `applyFilters( 'generateblocks.editor.tagSpecificControls', … )` is called once **per option**, and the returned elements are spread as siblings into the modal's content column — there is no per-option wrapper GB adds, and no seam that sees two options at once. The column is `.gb-dynamic-tag-modal__content{display:flex;flex-direction:column;gap:15px}` (GB 2.3.0 editor CSS).

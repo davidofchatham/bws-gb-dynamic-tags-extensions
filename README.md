@@ -4,19 +4,21 @@
 
 ## Our tags
 
-| Tag | Description | Specific limitations | [Multi-attempt variant](#try_-tags-return-the-first-successful-sourcefield-attempt) |
-|---|---|---|---|
-| `title` | Get a post title, term name, user name, archive label, search or 404 heading, or the site name. | | `try_title` |
-| [`content`](#content-output-long-form-content) | Get post content or excerpt, term description, a rich-text meta field, user bio, post type description, or GeneratePress's 404 text. Always prints block-level markup, so put it in a `<div>` or other block container. | Since there's no site-wide body/content field, an option field name must be supplied to use this tag with the *Site* source. | `try_content` |
-| `permalink` | Get the link to a post or term, or to the site. | | `try_permalink` |
-| `text` | Get text from a meta or option field, fixed text, or any title or name the Title/Name tag can return. | | `try_text` |
-| [`join`](#join-combine-multiple-text-fields) | Combine up to 10 text fields (meta or option, fixed text, and title or name) into one string, by separator or format template. | Plain text only; no link options. | — |
-| [`table`](#table-build-a-dynamic-table) | Build a complete HTML table: one row per repeater row, related post, or term, with up to 10 columns. Always prints block-level markup, so put it in a `<div>` or other block container. | | — |
-| `datetime` | Format a date and time, or a start and end range, from custom fields, a post's published or modified date, or the current time. By default it hides midnight times and the current year. | **[UNRELEASED]** Replaces `datetime_single` and `datetime_range`, which keep working but no longer appear in the picker. | **[UNRELEASED]** `try_datetime` |
-| `image` | Get an image from a meta or option field, the post featured image, or the site logo, with full return options (URL, `alt` text, etc.) and a fallback image picker. | Since terms have no native image fields, a field name must be supplied to retrieve images from a term source. | `try_image` |
-| `email` | Return a valid-looking email address as a `mailto` link or plain text. Invalid addresses return nothing, or the fallback address if supplied. | | `try_email` |
-| `phone` | Return a valid-looking phone number as a `tel` link or plain text. Link text shows the number as it was entered, but the `tel` link is normalized, and if a default country code is supplied in the plugin's settings, it is added to numbers that have no international prefix. Invalid numbers return nothing, or the fallback number if supplied. | | `try_phone` |
-| [`call`](#call-return-custom-function-output) | Run a registered PHP function with the post ID and return its output. | Post sources only. | — |
+**[UNRELEASED]** *Picker name* is what GenerateBlocks' tag list calls each tag. For most tags the list adds the main sources in parentheses after that name, and each `try_` variant starts with "Try: ".
+
+| Picker name | Tag | Description | Specific limitations | [Multi-attempt variant](#try_-tags-return-the-first-successful-sourcefield-attempt) |
+|---|---|---|---|---|
+| Title/Name | `title` | Get a post title, term name, user name, archive label, search or 404 heading, or the site name. | | `try_title` |
+| Content | [`content`](#content-output-long-form-content) | Get post content or excerpt, term description, a rich-text meta field, user bio, post type description, or GeneratePress's 404 text. Always prints block-level markup, so put it in a `<div>` or other block container. | Since there's no site-wide body/content field, an option field name must be supplied to use this tag with the *Site* source. | `try_content` |
+| Permalink | `permalink` | Get the link to a post or term, or to the site. | | `try_permalink` |
+| Text | `text` | Get text from a meta or option field, fixed text, or any title or name the Title/Name tag can return. | | `try_text` |
+| Join Text | [`join`](#join-combine-multiple-text-fields) | Combine up to 10 text fields (meta or option, fixed text, and title or name) into one string, by separator or format template. | Plain text only; no link options. | — |
+| Build Table | [`table`](#table-build-a-dynamic-table) | Build a complete HTML table: one row per repeater row, related post, or term, with up to 10 columns. Always prints block-level markup, so put it in a `<div>` or other block container. | | — |
+| Format Date/Time | `datetime` | Format a date and time, or a start and end range, from custom fields, a post's published or modified date, or the current time. By default it hides midnight times and the current year. | **[UNRELEASED]** Replaces `datetime_single` and `datetime_range`, which keep working but no longer appear in the picker. | **[UNRELEASED]** `try_datetime` |
+| Image | `image` | Get an image from a meta or option field, the post featured image, or the site logo, with full return options (URL, `alt` text, etc.) and a fallback image picker. | Since terms have no native image fields, a field name must be supplied to retrieve images from a term source. | `try_image` |
+| Link Email Address | `email` | Return a valid-looking email address as a `mailto` link or plain text. Invalid addresses return nothing, or the fallback address if supplied. | | `try_email` |
+| Link Phone Number | `phone` | Return a valid-looking phone number as a `tel` link or plain text. Link text shows the number as it was entered, but the `tel` link is normalized, and if a default country code is supplied in the plugin's settings, it is added to numbers that have no international prefix. Invalid numbers return nothing, or the fallback number if supplied. | | `try_phone` |
+| Call a Custom PHP Function | [`call`](#call-return-custom-function-output) | Run a registered PHP function with the post ID and return its output. | Post sources only. | — |
 
 If GeneratePress AI is active, our tags provide short syntax notes with working examples (in addition to the descriptions above) so agents will be aware of our custom option syntax.
 

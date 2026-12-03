@@ -32,7 +32,7 @@ class TagTemplateRegistry {
 	 *
 	 * Each entry shape:
 	 *   key              string    Template key (e.g. 'text', 'image').
-	 *   title            string    Display title fragment (e.g. 'Text Fields').
+	 *   title            string    The base tag's picker title; the try_ title is built from it.
 	 *   options          array     Template-specific options excluding via/traversal sub-options.
 	 *   resolve_fn      callable  fn(array $opts, $inst): array{value:string, link_id:int,
 	 *                    link_type:string} — the BASE tag's own resolve seam (FW-136). A try_
@@ -540,8 +540,8 @@ class TagTemplateRegistry {
 					: '';
 			};
 
-			/* translators: %s: tag title e.g. "Text Fields" */
-			$title = sprintf( __( 'Try %s', 'generateblocks' ), $tpl['title'] ?? $tag_name );
+			/* translators: %s: base tag title, e.g. "Permalink (Posts, Terms, Site)" */
+			$title = sprintf( __( 'Try: %s', 'generateblocks' ), $tpl['title'] ?? $tag_name );
 
 			// No native supports on try_ tags. Image size folds into the `as` value
 			// (as+size fold, FW-52) — GB's native 'image-size' control is retired.

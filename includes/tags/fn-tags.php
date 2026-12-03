@@ -303,7 +303,7 @@ function bws_register_call_tag(): void {
 	$ref_opt['help'] = __( 'ACF relationship or post object field key (the related post the function runs on).', 'generateblocks' );
 
 	bws_gb_register_tag( array(
-		'title'       => __( 'Call Custom Function', 'generateblocks' ),
+		'title'       => __( 'Call a Custom PHP Function', 'generateblocks' ),
 		'tag'         => 'call',
 		'type'        => 'post',
 		'supports'    => array(),

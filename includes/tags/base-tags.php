@@ -77,7 +77,7 @@ function bws_register_base_tags(): void {
 	// =========================================================
 
 	bws_gb_register_tag( array(
-		'title'       => __( 'Text Fields', 'generateblocks' ),
+		'title'       => __( 'Text (Meta/Option Fields, Titles/Names, Fixed Input)', 'generateblocks' ),
 		'tag'         => 'text',
 		'type'        => 'cross-source',
 		'supports'    => array(),
@@ -140,7 +140,7 @@ function bws_register_base_tags(): void {
 	// =========================================================
 
 	bws_gb_register_tag( array(
-		'title'       => __( 'Content', 'generateblocks' ),
+		'title'       => __( 'Content (Posts/Terms, Excerpts, Meta/Option Fields, Bios)', 'generateblocks' ),
 		'tag'         => 'content',
 		'type'        => 'cross-source',
 		'supports'    => array(),
@@ -179,7 +179,7 @@ function bws_register_base_tags(): void {
 	// =========================================================
 
 	bws_gb_register_tag( array(
-		'title'       => __( 'Title/Name', 'generateblocks' ),
+		'title'       => __( 'Title/Name (Posts, Terms, Users, Archives, Site)', 'generateblocks' ),
 		'tag'         => 'title',
 		'type'        => 'cross-source',
 		'supports'    => array(),
@@ -207,7 +207,7 @@ function bws_register_base_tags(): void {
 	// =========================================================
 
 	bws_gb_register_tag( array(
-		'title'       => __( 'Permalink', 'generateblocks' ),
+		'title'       => __( 'Permalink (Posts, Terms, Site)', 'generateblocks' ),
 		'tag'         => 'permalink',
 		'type'        => 'cross-source',
 		'supports'    => array(),
@@ -230,7 +230,7 @@ function bws_register_base_tags(): void {
 	// =========================================================
 
 	bws_gb_register_tag( array(
-		'title'       => __( 'Image', 'generateblocks' ),
+		'title'       => __( 'Image (Meta/Option Fields, Featured Image, Site Logo)', 'generateblocks' ),
 		'tag'         => 'image',
 		'type'        => 'cross-source',
 		'supports'    => array(),
@@ -294,7 +294,7 @@ function bws_register_base_tags(): void {
 	// =========================================================
 
 	bws_gb_register_tag( array(
-		'title'       => __( 'Date/Time', 'generateblocks' ),
+		'title'       => __( 'Format Date/Time (Meta/Option Fields, Post Dates, Current Time)', 'generateblocks' ),
 		'tag'         => 'datetime',
 		'type'        => 'cross-source',
 		'supports'    => array(),
@@ -341,7 +341,7 @@ function bws_register_base_tags(): void {
 	// =========================================================
 
 	bws_gb_register_tag( array(
-		'title'       => __( 'Join Fields', 'generateblocks' ),
+		'title'       => __( 'Join Text (Meta/Option Fields, Titles/Names, Fixed Input)', 'generateblocks' ),
 		'tag'         => 'join',
 		'type'        => 'cross-source',
 		'supports'    => array(),
@@ -366,7 +366,7 @@ function bws_register_base_tags(): void {
 
 	TagTemplateRegistry::register_modifier_template( array(
 		'key'                   => 'text',
-		'title'                 => __( 'Text Fields', 'generateblocks' ),
+		'title'                 => __( 'Text (Meta/Option Fields, Titles/Names, Fixed Input)', 'generateblocks' ),
 		'supports_link_wrap'    => true,
 		'options'               => array_merge(
 			// Same LEAF as base {{text}}. No LITERAL `show_if`: try_ derives it from
@@ -392,7 +392,7 @@ function bws_register_base_tags(): void {
 
 	TagTemplateRegistry::register_modifier_template( array(
 		'key'                   => 'content',
-		'title'                 => __( 'Content', 'generateblocks' ),
+		'title'                 => __( 'Content (Posts/Terms, Excerpts, Meta/Option Fields, Bios)', 'generateblocks' ),
 		'options'               => array_merge(
 			// Same LEAF as base {{content}}; no LITERAL `show_if` (as text).
 			$content_field,
@@ -416,7 +416,7 @@ function bws_register_base_tags(): void {
 
 	TagTemplateRegistry::register_modifier_template( array(
 		'key'                => 'title',
-		'title'              => __( 'Title/Name', 'generateblocks' ),
+		'title'              => __( 'Title/Name (Posts, Terms, Users, Archives, Site)', 'generateblocks' ),
 		'supports_link_wrap' => true,
 		'options'            => array(),
 		'resolve_fn'   => 'bws_base_title_resolve_value',
@@ -428,7 +428,7 @@ function bws_register_base_tags(): void {
 
 	TagTemplateRegistry::register_modifier_template( array(
 		'key'          => 'permalink',
-		'title'        => __( 'Permalink', 'generateblocks' ),
+		'title'        => __( 'Permalink (Posts, Terms, Site)', 'generateblocks' ),
 		'options'      => array(),
 		'resolve_fn'   => 'bws_base_permalink_resolve_value',
 		'try_allow_site_slot' => true,
@@ -441,7 +441,7 @@ function bws_register_base_tags(): void {
 	// 'use' kept in 'options' so generate_base_try_tags() reads its options for per-slot use selectors.
 	TagTemplateRegistry::register_modifier_template( array(
 		'key'                   => 'image',
-		'title'                 => __( 'Image', 'generateblocks' ),
+		'title'                 => __( 'Image (Meta/Option Fields, Featured Image, Site Logo)', 'generateblocks' ),
 		'leading_options'       => array(
 			// `default` is load-bearing — see the base {{image}} registration.
 			'as' => array(
@@ -494,7 +494,7 @@ function bws_register_base_tags(): void {
 	// template registers no tag-level `key` or `use` (bws_get_datetime_template_options()).
 	TagTemplateRegistry::register_modifier_template( array(
 		'key'                => 'datetime',
-		'title'              => __( 'Date/Time', 'generateblocks' ),
+		'title'              => __( 'Format Date/Time (Meta/Option Fields, Post Dates, Current Time)', 'generateblocks' ),
 		'supports_link_wrap' => true,
 		'leading_options'    => bws_get_datetime_range_leading_options( bws_datetime_range_sep_reveal_slots() ),
 		'options'            => bws_get_datetime_template_options(),

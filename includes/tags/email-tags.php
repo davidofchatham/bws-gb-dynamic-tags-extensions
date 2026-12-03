@@ -55,7 +55,7 @@ function bws_register_email_tag(): void {
 	$contact_field  = bws_get_contact_field_options( 'email' );
 
 	bws_gb_register_tag( array(
-		'title'       => __( 'Email', 'generateblocks' ),
+		'title'       => __( 'Link Email Address (Meta/Option Fields, Fixed Input)', 'generateblocks' ),
 		'tag'         => 'email',
 		'type'        => 'cross-source',
 		'supports'    => array(),
@@ -330,7 +330,7 @@ function bws_register_email_template(): void {
 	$contact_field = bws_get_contact_field_options( 'email' );
 	\BWS\DynamicTags\TagTemplateRegistry::register_modifier_template( array(
 		'key'                 => 'email',
-		'title'               => __( 'Email', 'generateblocks' ),
+		'title'               => __( 'Link Email Address (Meta/Option Fields, Fixed Input)', 'generateblocks' ),
 		'options'             => array(
 			// use/key/fixed from the contact FIELD LEAF the base tag consumes; try_'s
 			// per-slot picker derives the key's visibility from try_use_no_key_values.

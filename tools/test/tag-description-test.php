@@ -25,7 +25,12 @@
  *
  * 3. TRY_ TAGS. Each of the ten `try_*` tags registers the shared opening sentence, one space,
  *    and its base tag's description unchanged, and passes the same lint. The text is generated,
- *    so ten tags cannot drift from their base; this holds the generation.
+ *    so ten tags cannot drift from their base; this holds the generation. Its picker title is
+ *    "Try: " plus the base tag's: the try_ title comes from a second copy of the string (the
+ *    template descriptor), so this also holds the two copies together.
+ *
+ * 4. SHORT NAMES. A picker title's SHORT NAME is the part before " (". README's "Picker name"
+ *    column shows it, and a description naming another tag quotes it.
  *
  * Both checks are fed a fixture that violates them, and the report must name the rule: the
  * real tree satisfies every rule, so a pass alone would not show the checker can fail
@@ -211,6 +216,11 @@ function lint_description( $description ): array {
 	return $broken;
 }
 
+/** A picker title without its parenthesized source list. */
+function short_name( string $title ): string {
+	return preg_replace( '/ \(.*$/', '', $title );
+}
+
 /** A README cell as it reads after stripping backticks and unwrapping links. */
 function normalize_readme_cell( string $cell ): string {
 	$cell = preg_replace( '/\[([^\]]*)\]\([^)]*\)/', '$1', $cell );
@@ -219,29 +229,32 @@ function normalize_readme_cell( string $cell ): string {
 }
 
 /**
- * The "Description" cell of each tag in the README tag overview table, keyed by tag name and
- * normalized. A row starts with the tag in its first cell, bare or as a link.
+ * The README tag overview table, keyed by tag name: each row's "Picker name" and "Description"
+ * cells, normalized. The tag is the second cell, bare or as a link.
  */
-function readme_returns( string $markdown ): array {
+function readme_rows( string $markdown ): array {
 	$rows = array();
 	$in   = false;
 	foreach ( preg_split( '/\R/', $markdown ) as $line ) {
 		// Only the first table headed "Tag": later tables repeat tag names with other content.
 		if ( ! $in ) {
-			$in = 0 === strpos( $line, '| Tag |' );
+			$in = 0 === strpos( $line, '| Picker name | Tag |' );
 			continue;
 		}
 		if ( 0 !== strpos( $line, '|' ) ) {
 			break;
 		}
-		if ( 1 !== preg_match( '/^\|\s*\[?`([a-z_]+)`/', $line, $m ) ) {
+		if ( 1 !== preg_match( '/^\|[^|]*\|\s*\[?`([a-z_]+)`/', $line, $m ) ) {
 			continue;
 		}
 		$cells = array_map( 'trim', explode( '|', trim( $line, " \t|" ) ) );
-		if ( count( $cells ) < 2 ) {
+		if ( count( $cells ) < 3 ) {
 			continue;
 		}
-		$rows[ $m[1] ] = normalize_readme_cell( $cells[1] );
+		$rows[ $m[1] ] = array(
+			'name'        => normalize_readme_cell( $cells[0] ),
+			'description' => normalize_readme_cell( $cells[2] ),
+		);
 	}
 	return $rows;
 }
@@ -312,7 +325,8 @@ echo "3. README tie\n";
 
 $readme_path = BWS_DYNAMIC_TAGS_PATH . 'README.md';
 assert_same( 'README.md is readable', true, is_readable( $readme_path ) );
-$returns = readme_returns( (string) file_get_contents( $readme_path ) );
+$rows    = readme_rows( (string) file_get_contents( $readme_path ) );
+$returns = array_map( static fn( array $r ): string => $r['description'], $rows );
 
 assert_same( 'README tie holds for the eleven base tags', array(), readme_disagreements( $returns, $described ) );
 
@@ -325,6 +339,17 @@ foreach ( ANGLE_BRACKET_TAGS as $tag ) {
 		false !== strpos( $returns[ $tag ] ?? '', '<div>' )
 	);
 }
+
+$names    = array_map( static fn( array $r ): string => $r['name'], $rows );
+$expected = array();
+foreach ( BASE_TAGS as $tag ) {
+	$expected[ $tag ] = short_name( (string) ( $registered[ $tag ]['title'] ?? '' ) );
+}
+ksort( $names );
+ksort( $expected );
+assert_same( 'README "Picker name" is the short name of each base tag', $expected, $names );
+assert_same( 'a short name stops at the source list', 'Join Text', short_name( 'Join Text (Meta/Option Fields)' ) );
+assert_same( 'a title with no source list is its own short name', 'Date/Time Range', short_name( 'Date/Time Range' ) );
 
 // ---------------------------------------------------------------------------
 // 4. The tie can fail: fixtures that disagree, required BY NAME.
@@ -350,7 +375,7 @@ assert_same( 'angle brackets in a description are named, not forgiven', array( '
 
 echo "5. Picker titles quoted in descriptions\n";
 
-// A description reads "the <picker title> tag". The title is a separate string at the
+// A description reads "the <short name> tag". The title is a separate string at the
 // registration, so renaming it would leave the sentence naming nothing; each pair below is a
 // quote the descriptions make today, and the sentence must still be present to be held.
 foreach ( array(
@@ -359,7 +384,7 @@ foreach ( array(
 ) as $host => $quote ) {
 	list( $label, $target ) = $quote;
 	assert_same( "{$host} description still names the {$label} tag", true, false !== strpos( (string) $described[ $host ], $label . ' tag' ) );
-	assert_same( "...and {$target} is still titled {$label}", $label, $registered[ $target ]['title'] ?? null );
+	assert_same( "...and {$target} still has the short name {$label}", $label, short_name( (string) ( $registered[ $target ]['title'] ?? '' ) ) );
 }
 
 // ---------------------------------------------------------------------------
@@ -386,6 +411,7 @@ foreach ( TRY_BASES as $base ) {
 	$got = $registered[ 'try_' . $base ]['description'] ?? null;
 	assert_same( "try_{$base} description is the opening plus the {$base} description", $opening . ' ' . $described[ $base ], $got );
 	assert_same( "try_{$base} description breaks no lint rule", array(), lint_description( $got ) );
+	assert_same( "try_{$base} title is \"Try: \" plus the {$base} title", 'Try: ' . ( $registered[ $base ]['title'] ?? '' ), $registered[ 'try_' . $base ]['title'] ?? null );
 }
 
 // ---------------------------------------------------------------------------

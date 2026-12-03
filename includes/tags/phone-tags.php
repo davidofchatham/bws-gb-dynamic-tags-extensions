@@ -56,7 +56,7 @@ function bws_register_phone_tag(): void {
 	$contact_field  = bws_get_contact_field_options( 'phone' );
 
 	bws_gb_register_tag( array(
-		'title'       => __( 'Phone', 'generateblocks' ),
+		'title'       => __( 'Link Phone Number (Meta/Option Fields, Fixed Input)', 'generateblocks' ),
 		'tag'         => 'phone',
 		'type'        => 'cross-source',
 		'supports'    => array(),
@@ -602,7 +602,7 @@ function bws_register_phone_template(): void {
 	$contact_field = bws_get_contact_field_options( 'phone' );
 	\BWS\DynamicTags\TagTemplateRegistry::register_modifier_template( array(
 		'key'                 => 'phone',
-		'title'               => __( 'Phone', 'generateblocks' ),
+		'title'               => __( 'Link Phone Number (Meta/Option Fields, Fixed Input)', 'generateblocks' ),
 		'options'             => array(
 			// use/key/fixed from the contact FIELD LEAF the base tag consumes; try_'s
 			// per-slot picker derives the key's visibility from try_use_no_key_values.
