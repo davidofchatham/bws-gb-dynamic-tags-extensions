@@ -234,7 +234,7 @@ function bws_register_base_tags(): void {
 		'tag'         => 'image',
 		'type'        => 'cross-source',
 		'supports'    => array(),
-		'description' => __( 'Get an image from a meta or option field, the post featured image, or the site logo, with full return options (URL, alt text, etc.) and a fallback image picker.', 'generateblocks' ),
+		'description' => __( 'Get an image from a meta or option field, the post featured image, the site logo, or a media library item you pick, with full return options (URL, alt text, etc.) and a fallback image picker.', 'generateblocks' ),
 		// Canonical CONTROL order: source → format → link(none) → fallback. `as` is FORMAT:
 		// control-LATE, serialize-EARLY (the normalizer lifts it to the front).
 		'options'     => bws_prepare_registration_options( array_merge(

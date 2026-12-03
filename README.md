@@ -1,10 +1,8 @@
 # BWS GenerateBlocks Dynamic Tags Extensions
 
-**Tags reimagined:** Tags that work almost everywhere • Dynamic email and phone links, formatted date/time fields, multiple text fields together, even entire tables • Source path options such as parent items and ACF relationship field posts • Repeater field support • And more. Requires [GB Pro](https://generatepress.com/blocks/).
+**Tags reimagined:** Tags that work almost everywhere • Dynamic email and phone links, formatted date/time fields, multiple text fields together, even entire tables • Source path options including parent items and ACF relationship field posts • Repeater field support • And more. Requires [GB Pro](https://generatepress.com/blocks/).
 
 ## Our tags
-
-**[UNRELEASED]** *Picker name* is what GenerateBlocks' tag list calls each tag. For most tags the list adds the main sources in parentheses after that name, and each `try_` variant starts with "Try: ".
 
 | Picker name | Tag | Description | Specific limitations | [Multi-attempt variant](#try_-tags-return-the-first-successful-sourcefield-attempt) |
 |---|---|---|---|---|
@@ -15,10 +13,12 @@
 | Join Text | [`join`](#join-combine-multiple-text-fields) | Combine up to 10 text fields (meta or option, fixed text, and title or name) into one string, by separator or format template. | Plain text only; no link options. | — |
 | Build Table | [`table`](#table-build-a-dynamic-table) | Build a complete HTML table: one row per repeater row, related post, or term, with up to 10 columns. Always prints block-level markup, so put it in a `<div>` or other block container. | | — |
 | Format Date/Time | `datetime` | Format a date and time, or a start and end range, from custom fields, a post's published or modified date, or the current time. By default it hides midnight times and the current year. | **[UNRELEASED]** Replaces `datetime_single` and `datetime_range`, which keep working but no longer appear in the picker. | **[UNRELEASED]** `try_datetime` |
-| Image | `image` | Get an image from a meta or option field, the post featured image, or the site logo, with full return options (URL, `alt` text, etc.) and a fallback image picker. | Since terms have no native image fields, a field name must be supplied to retrieve images from a term source. | `try_image` |
+| Image | `image` | Get an image from a meta or option field, the post featured image, the site logo, or a media library item you pick, with full return options (URL, `alt` text, etc.) and a fallback image picker. | Since terms have no native image fields, a field name must be supplied to retrieve images from a term source. | `try_image` |
 | Link Email Address | `email` | Return a valid-looking email address as a `mailto` link or plain text. Invalid addresses return nothing, or the fallback address if supplied. | | `try_email` |
 | Link Phone Number | `phone` | Return a valid-looking phone number as a `tel` link or plain text. Link text shows the number as it was entered, but the `tel` link is normalized, and if a default country code is supplied in the plugin's settings, it is added to numbers that have no international prefix. Invalid numbers return nothing, or the fallback number if supplied. | | `try_phone` |
 | Call a Custom PHP Function | [`call`](#call-return-custom-function-output) | Run a registered PHP function with the post ID and return its output. | Post sources only. | — |
+
+**[UNRELEASED]** *Picker name* is what GenerateBlocks' tag list calls each tag. For most tags the list adds the main sources in parentheses after that name, and each `try_` variant starts with "Try: ".
 
 If GeneratePress AI is active, our tags provide short syntax notes with working examples (in addition to the descriptions above) so agents will be aware of our custom option syntax.
 
@@ -36,7 +36,9 @@ Rather than being prefixed and locked to particular contexts, our tags work acro
 | `text`, `content`, `image` with a field key | Post field | Term field | User field | Row field | — | Option field | `post_meta`, `term_meta`, `loop_item`, `option` |
 | `email`, `phone` with a field key | Post field | Term field | User field | Row field | — | Option field | Without linking and validation/normalization: `post_meta`, `term_meta`, `loop_item`, `option` |
 | `image` with featured image | Featured image | — | — | — | — | Site logo | `featured_image`, `site_logo_url` |
-| `datetime` **[UNRELEASED]** | Post field | Term field | — | Row field | — | Option field | Without custom formatting: `post_meta`, `term_meta`, `loop_item`, `option` |
+| `datetime` **[UNRELEASED]** with a field key | Post field | Term field | — | Row field | — | Option field | Without custom formatting: `post_meta`, `term_meta`, `loop_item`, `option` |
+| `datetime` **[UNRELEASED]** with *Post Published Date* or *Post Modified Date* | Post date | — | — | — | — | — | `post_date` |
+| `datetime` **[UNRELEASED]** with *Current Date/Time* | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `current_year` (year only) |
 | `permalink` | Post URL | Term URL | — | — | — | Site URL | `post_permalink`, `site_url` |
 
 **Post** is a single post or page, a post query loop item, a post you pick, or a *Posts in Reference/Relational Field* step. **Term** is a term archive, a term query loop item, a term you pick, or a *Terms in Taxonomy* step. **User** is the user an author archive or a user query loop item is about, never the logged-in visitor. **Repeater row** is a repeater query loop item or a *Rows in Repeater Field* step. The last page column is a date or post type archive, search results, a 404, or a blog homepage with no page assigned. **Site** is the *Site* source. The GP/GB alternatives each cover only some of a row's cells; `archive_title` and `archive_description` work only on the archive page itself.
@@ -52,10 +54,10 @@ A source path is where a tag starts, plus any steps it takes from there.
 | Start from | What it is | Notes |
 |---|---|---|
 | Current Context (default) | The current post, term, user, repeater row, or archive, search or 404 page | What each tag returns in each context is in the table above |
-| Post | One post you pick | Searchable picker of every post you can see in the admin, grouped by post type |
-| Term | One term you pick | Same picker, grouped by taxonomy |
+| Specific Post | One post you pick | Searchable picker of every post you can see in the admin, grouped by post type |
+| Specific Term | One term you pick | Same picker, grouped by taxonomy |
 | Site | Site-wide data: site name, URL, logo, option fields | Option fields must be on the allowed-options list |
-| Media Item **[UNRELEASED]** | One media library item you pick, an image or any other attachment | Offered on `image` and `try_image` only, and no step can follow it. An image prints itself, in any return option; another attachment prints its own thumbnail if it has one, otherwise the fallback. The Image Field choice and key do not apply to it |
+| Specific Media Item **[UNRELEASED]** | One media library item you pick, an image or any other attachment | Offered on `image` and `try_image` only, and no step can follow it. An image prints itself, in any return option; another attachment prints its own thumbnail if it has one, otherwise the fallback. The Image Field choice and key do not apply to it |
 | Added by another plugin or your theme | Whatever that source points to | See [Extending](#extending) |
 
 #### Steps
@@ -187,6 +189,7 @@ A plugin that ships its own block can turn tags on for it with a filter, so site
 ## Requirements
 
 - WordPress 6.5+
+- PHP 8.1+
 - GenerateBlocks Pro
 - ACF or any plugin hooking `generateblocks_get_meta_pre_value` for meta/option-field reads (optional)
 

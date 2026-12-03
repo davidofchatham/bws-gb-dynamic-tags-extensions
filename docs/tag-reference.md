@@ -201,7 +201,7 @@ This principle governs `src:site` below and should guide every future source or 
 
 #### Coverage by ambient context
 
-What each tag reads where it has no `src`, no query-loop item and no `id`, measured on the testbed 2026-10-09 (`wp bws render-tag --url=…`). A cell names the datum the tag returns there; a dash means the tag renders empty (never `$post`'s value, and a stated `fallback` still fires). This is the consequence of the dispatch above, which stays the owner of how a context is told apart ([`CONTEXT.md` I9](../CONTEXT.md)). An explicit source or a query-loop item overrides every column.
+What each tag reads where it has no `src`, no query-loop item and no `id`, measured on the testbed 2026-10-09 (`wp bws render-tag --url=…`; the published/modified and current date/time rows 2026-12-03). A cell names the datum the tag returns there; a dash means the tag renders empty (never `$post`'s value, and a stated `fallback` still fires). This is the consequence of the dispatch above, which stays the owner of how a context is told apart ([`CONTEXT.md` I9](../CONTEXT.md)). An explicit source or a query-loop item overrides every column.
 
 README §Use the same tags almost anywhere carries a simplified table built from this one (columns by source kind, the five query-context columns merged, no notes), plus a Site column from [§Site Source](#site-source-srcsite) and a Repeater row column from the `rows` note in [§Source CHAINS](#source-chains-1170); a cell changed in any of the three is changed there in the same edit.
 
@@ -212,9 +212,12 @@ README §Use the same tags almost anywhere carries a simplified table built from
 | `text`, `content`, `image`, `email`, and `phone` with `key:[field key]` | post meta | term meta | user meta | — | — | — | — | — |
 | `image use:featured` | featured image | — | — | — | — | — | — | — |
 | `datetime` **[UNRELEASED]**, `datetime_single`, `datetime_range` | post meta | term meta | — | — | — | — | — | — |
+| `datetime use:published` or `use:modified` **[UNRELEASED]** | post date | — | — | — | — | — | — | — |
+| `datetime use:now` **[UNRELEASED]** | current date/time | current date/time | current date/time | current date/time | current date/time | current date/time | current date/time | current date/time |
 | `permalink` | post URL | term URL | — | — | — | — | — | — |
 
 - **Every `try_` variant matches its base tag** in every cell; a `{{join}}` slot follows the `text` rows (`use:title` gives the heading, a `key` gives the meta field), and so does a `{{table}}` column, which renders its row with the cell empty where the read is empty. The `{{table}}` cells are measured on search, 404, author and term archives ([TK6–TK9](../tools/test/table-test-matrix.md)); the date archive, post type archive and latest-posts home cells follow from the same read and were not run.
+- **The `use:published`, `use:modified`, and `use:now` verbs read the same outside these columns** **[UNRELEASED]**: with `src:site`, on a repeater row (a repeater query loop item or a `rows` step) and in a term or user query loop, a post date renders empty and the current date/time still prints. The loop cases were measured by rendering the loop blocks, since `render-tag` cannot fake them.
 - **"Singular"** includes an assigned front page or posts page, which is a page entity and takes the post column. **"Latest-posts home"** is the front page with no page assigned.
 - **A "meta field" read** is whatever the context's own field store holds: post meta, term meta (ACF `term_<id>`), or user meta. The five query-context kinds, which carry no entity (date, post type archive, search, 404, latest-posts home) have no store, so a keyed read is empty there.
 - **The term and author image reads answer for every ACF image return format** (Image Array, Image URL, Image ID), and the author read also for a plain user meta holding an attachment ID. The avatar analog for `use:featured` on an author is the separate, still-open design call on [FW-47](future-work.md).
