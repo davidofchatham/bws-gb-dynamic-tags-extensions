@@ -95,7 +95,7 @@ function bws_demo_raw( $post_id = null ) { return 'raw-ok'; }
 
 | # | Action | Expected |
 |---|---|---|
-| R6.1 | Open Settings → Tag Extensions → **Call Custom Function** | Read-only list; the desc states the allowlist lives in code, not the DB |
+| R6.1 | Open Settings → Tag Extensions → **Call a Custom PHP Function** | Read-only list; the desc states the allowlist lives in code, not the DB |
 | R6.2 | Allowlisted + valid function | row `✓ OK` |
 | R6.3 | Allowlisted but undefined function | row `⚠ Not found (function does not exist)` |
 | R6.4 | (verify) | No save control in this section — it is a diagnostic mirror, never config-write |

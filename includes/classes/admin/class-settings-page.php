@@ -1012,10 +1012,10 @@ class SettingsPage {
 					</div>
 				</div>
 
-				<?php /* ── Call Custom Function (read-only allowlist mirror) ── */ ?>
+				<?php /* ── Call a Custom PHP Function (read-only allowlist mirror) ── */ ?>
 				<?php $bws_call_rows = self::get_call_allowlist_status(); ?>
 				<div class="bws-tag-group">
-					<h2 class="bws-section-header"><?php esc_html_e( 'Call Custom Function', 'generateblocks' ); ?></h2>
+					<h2 class="bws-section-header"><?php esc_html_e( 'Call a Custom PHP Function', 'generateblocks' ); ?></h2>
 					<div class="bws-card">
 					<div class="bws-section-desc">
 						<p style="margin-top:0">
