@@ -230,7 +230,7 @@ function bws_register_base_tags(): void {
 	// =========================================================
 
 	bws_gb_register_tag( array(
-		'title'       => __( 'Image (meta/option fields, featured image, site logo)', 'generateblocks' ),
+		'title'       => __( 'Image (meta/option fields, featured image, site logo, media)', 'generateblocks' ),
 		'tag'         => 'image',
 		'type'        => 'cross-source',
 		'supports'    => array(),
@@ -441,7 +441,7 @@ function bws_register_base_tags(): void {
 	// 'use' kept in 'options' so generate_base_try_tags() reads its options for per-slot use selectors.
 	TagTemplateRegistry::register_modifier_template( array(
 		'key'                   => 'image',
-		'title'                 => __( 'Image (meta/option fields, featured image, site logo)', 'generateblocks' ),
+		'title'                 => __( 'Image (meta/option fields, featured image, site logo, media)', 'generateblocks' ),
 		'leading_options'       => array(
 			// `default` is load-bearing — see the base {{image}} registration.
 			'as' => array(
