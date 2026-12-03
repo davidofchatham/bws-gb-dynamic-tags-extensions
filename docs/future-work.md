@@ -323,9 +323,9 @@ Detail home: `.scratch/plans/field-selector.md` (v2, v-future, §Post-v1 follow-
 
 Progress: v1 shipped 1.13.0 (ACF + sub-fields + options-page + term-meta + registered meta in one searchable list with two filters, offered-iff-resolvable). Pool narrowing since: a specific term or post (1.20.0, FW-39), the chain-derived Filter-1 preset (1.21.0, FW-74), and the KIND-axis pass (1.21.0). Build record and pins: the plan's §The KIND axis and `docs/design-history/field-selector-kind-axis.md`.
 
-Open: v2 type-priority and the items gated with it (recommend-divider vs multi-select Filter 2, a `refs` step's picker preferring `relationship` + `post_object` types, a dynamic label on that picker, a custom combobox widget for reopen-highlight, the Filter-1 preset's remaining halves); v-future pick-a-post-to-scan; binding the pool to whatever kind the chain resolves to generally (a decision, needs a stand-down for a declaring root); whether PROTECTED or UNREGISTERED postmeta should be offerable, and to whom (from FW-100; FW-134 is a second population); the Location filter as structured data (startable now; folded in from the retired FW-14); and a `bws_field_key_option()` factory (v2's first step, needs v2's prop set; folded in from FW-14). Detail for each is in the plan.
+Open: v2 type-priority and the items gated with it (recommend-divider vs multi-select Filter 2, a dynamic label on a `refs` step's picker (that picker's type preference split out to FW-202), a custom combobox widget for reopen-highlight, the Filter-1 preset's remaining halves); v-future pick-a-post-to-scan; binding the pool to whatever kind the chain resolves to generally (a decision, needs a stand-down for a declaring root); whether PROTECTED or UNREGISTERED postmeta should be offerable, and to whom (from FW-100; FW-134 is a second population); the Location filter as structured data (startable now; folded in from the retired FW-14); and a `bws_field_key_option()` factory (v2's first step, needs v2's prop set; folded in from FW-14). Detail for each is in the plan.
 
-Blocked by: —  •  Interacts with: FW-131 (a specific user would want the same narrowing a specific term and post got), FW-132 (a record-side read would want its own keys offered from somewhere too), FW-134 (its keys are protected postmeta, the open question above), FW-20 (its `use`/`key` strip and its `linkTo` fold re-touch the very option keys this picker edits — its own row draws the line, that item owns the wire change and this one the discovery), FW-157 (field discovery could feed a bindings picker)
+Blocked by: —  •  Interacts with: FW-131 (a specific user would want the same narrowing a specific term and post got), FW-132 (a record-side read would want its own keys offered from somewhere too), FW-134 (its keys are protected postmeta, the open question above), FW-20 (its `use`/`key` strip and its `linkTo` fold re-touch the very option keys this picker edits — its own row draws the line, that item owns the wire change and this one the discovery), FW-157 (field discovery could feed a bindings picker), FW-202 (type groups, split from v2)
 
 #### FW-15 — {{phone}} follow-ups
 
@@ -810,6 +810,18 @@ Progress: Not started. Read from GB 2.5.1's built `text` bundle that a help stri
 Open: The token syntax (`[text](url)` reads best, but `rich()` already owns `*x*`, so the two would fold into one parser). Where the parser lives (a shared `assets/js/` file with the table control switched to it). Links open in a new tab with `rel="noopener noreferrer"`, `http(s)` only, built as elements and never as HTML. Needs a test in the `editor-filter-chain-test.js` family and an `editor-controls.md` entry.
 
 Blocked by: —  •  Interacts with: FW-55 (help-text notes on free-text options), FW-90
+
+#### FW-202 — Field Type filter: selectable groups, and a post reference group
+
+The field picker's Type filter shows a type group as a selectable parent row with breadcrumb children, in place of an unselectable heading, and gains a group for the fields that point at posts, preselected on the relationship field pickers.
+
+Detail home: `.scratch/plans/field-type-groups.md`; current behavior [`editor-controls.md`](editor-controls.md#field-picker-type-groups-and-shared-filters)
+
+Progress: One group (Date & time) shipped 1.26.0 as a native `<optgroup>` with its own "All" row. Measured 2026-12-03 on Chrome 158, Windows: bold on an `<option>` paints in the dropdown and in a listbox. Not built.
+
+Open: The post reference group's name (proposed: Post reference). Bold is unchecked on macOS and Safari.
+
+Blocked by: decision:the post reference group's name  •  Interacts with: FW-13 (split from its v2 type-priority work), #184 (`refs` misreads the term and user reference fields this group leaves out)
 
 ### Testing & infrastructure
 
