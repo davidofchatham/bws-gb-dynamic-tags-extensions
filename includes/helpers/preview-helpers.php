@@ -356,8 +356,8 @@ function bws_build_join_preview_label( array $options ): string {
  *
  * @since 1.15.0
  * @since 1.17.0 Reads `%A` alongside `%1`.
- * @since Unreleased Drops the `$max` parameter: the caller only builds parts for slots in range.
- * @since Unreleased `%%` shows as `%`; a part containing a token is no longer re-read as one.
+ * @since 1.26.0 Drops the `$max` parameter: the caller only builds parts for slots in range.
+ * @since 1.26.0 `%%` shows as `%`; a part containing a token is no longer re-read as one.
  * @param string $format Author-written wire format.
  * @param array  $parts  Slot-number-keyed display parts (field + optional src).
  * @return string Display format.
@@ -375,7 +375,7 @@ function bws_join_preview_format( string $format, array $parts ): string {
  * preview names the attachment, as a pinned `post,<ID>` source is named: its title, else
  * "Media #<ID>". A legacy URL, or anything that is no reference, stays as typed.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param mixed $fallback The stored `fallback` value.
  * @return string Display text, unescaped like every other fallback the label prints.
  */
@@ -699,7 +699,7 @@ function bws_build_try_preview_label( array $options, string $base_template, arr
  * renders as a URL, so it must not preview either. The keys are the allowlist and the
  * values are the labels, so a mode cannot be permitted without being named.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @return array<string,string>
  */
 if ( ! function_exists( 'bws_image_preview_modes' ) ) {
@@ -854,7 +854,7 @@ function bws_preview_entity_resolvers(): array {
  * "Media #<ID>", so the segment reads "Media: Team photo" or "Media #5". An id that is no
  * attachment resolves nothing (the root refuses it too), so it reads as unavailable.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param int $id The root's argument.
  * @return object|null An entity bws_preview_root_entity_segment() can name, or null.
  */
@@ -1401,7 +1401,7 @@ function bws_try_preview_source_part( string $src_wire, bool $named_current = fa
 /**
  * Whether a template key names a datetime tag: the merged `datetime` or either old one.
  *
- * @since Unreleased
+ * @since 1.26.0
  */
 if ( ! function_exists( 'bws_preview_is_datetime' ) ) {
 function bws_preview_is_datetime( string $template ): bool {
@@ -1414,7 +1414,7 @@ function bws_preview_is_datetime( string $template ): bool {
  * there is none to give (consistent, or an old tag, which has no read grammar to misuse).
  * The base tag's: `try_datetime` reads per slot and builds its own in bws_build_try_preview_label().
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $lead     The label's opening, `⚠ `.
  * @param string $fallback The tag's fallback text, appended when set.
  */
@@ -1433,7 +1433,7 @@ function bws_preview_datetime_warning( array $options, string $template, string 
  * A warning as the whole preview label: the lead, the warning, the tag's fallback when set,
  * bracketed and link-wrapped like every other label.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $warning  Warning text without its lead.
  * @param array  $options  Parsed tag options, for the link wrap.
  * @param string $lead     The label's opening: `⚠ ` on a base tag, `⚠ Try: ` on try_datetime.
@@ -1453,7 +1453,7 @@ function bws_preview_warning_label( string $warning, array $options, string $lea
  * Warning clauses as one sentence: joined with `; `, every clause after the first lower-cased.
  * The one joiner the datetime and text warnings share.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string[] $parts Clauses, each written as if it opened the sentence.
  * @return string
  */
@@ -1469,7 +1469,7 @@ function bws_preview_join_clauses( array $parts ): string {
  * Wording owner for the datetime warnings; the faults themselves, and what counts as one,
  * are that function's. Clauses join through bws_preview_join_clauses().
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array $faults The `$faults` out-param of bws_datetime_reads().
  * @return string Warning text without the `⚠` prefix.
  */
@@ -1503,7 +1503,7 @@ function bws_datetime_fault_text( array $faults ): string {
  * Wording owner for the text read warnings; what counts as a fault is
  * bws_text_first_read_options()'s. Clauses join through bws_preview_join_clauses().
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array $faults The `$faults` out-param of bws_text_first_read_options().
  * @return string Warning text without the `⚠` prefix.
  */
@@ -1529,7 +1529,7 @@ function bws_text_fault_text( array $faults ): string {
  * family, null is the merged tag, whose mode the reads decide.
  *
  * @since 1.6.0
- * @since Unreleased Takes the family as `$range` (null = merged) and serves the base label too.
+ * @since 1.26.0 Takes the family as `$range` (null = merged) and serves the base label too.
  * @param array     $options Parsed tag options.
  * @param bool|null $range   The family, as bws_normalize_datetime_options().
  */

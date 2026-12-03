@@ -47,7 +47,7 @@ const BWS_FIELD_DISCOVERY_REST_ROUTE     = '/fields';
 /**
  * The Type filter group that holds the three date field types (bws_field_type_groups()).
  *
- * @since Unreleased
+ * @since 1.26.0
  */
 const BWS_FIELD_TYPE_GROUP_DATETIME = 'group:datetime';
 
@@ -1081,7 +1081,7 @@ function bws_field_discovery_filter_disallowed( array $envelope ) {
  * The datetime group holds the three ACF date types and no untyped field: a date stored as
  * Text or as plain meta is found under "All field types".
  *
- * @since Unreleased
+ * @since 1.26.0
  * @return array<int, array{value:string, label:string, allLabel:string, members:array<int, array{type:string, label:string}>}>
  */
 function bws_field_type_groups(): array {

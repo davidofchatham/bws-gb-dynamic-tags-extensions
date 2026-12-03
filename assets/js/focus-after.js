@@ -36,7 +36,7 @@
  * testbed editor (docs/editor-controls.md); `tools/test/focus-after-test.js` holds the rule
  * and the lookup against a stub DOM.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @package BWS_Dynamic_Tags
  */
 ( function () {

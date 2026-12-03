@@ -129,7 +129,7 @@ function bws_custom_image_core( $post_id, $options, $instance ) {
  * the fallback. The attachment is verified here as well as by the root, so a caller that
  * reaches this with a non-attachment id reads nothing.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param int    $attachment_id The attachment the root resolved.
  * @param array  $options       Tag options (as, fallback).
  * @param object $instance      Block instance.

@@ -129,7 +129,7 @@ class ContentProcessor {
 	 * The pop sits in `finally`, so a throw cannot leave the key behind and refuse every
 	 * later read of that entity for the rest of the request.
 	 *
-	 * @since Unreleased
+	 * @since 1.26.0
 	 *
 	 * @param string   $cache_key Stack-identifying key. See class docblock.
 	 * @param callable $fn        The guarded work.

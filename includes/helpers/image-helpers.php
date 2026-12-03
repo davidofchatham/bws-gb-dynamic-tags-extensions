@@ -371,7 +371,7 @@ function bws_get_attachment_id_from_url( $url ) {
  * Whether a `fallback` value is in the `media…` shape, well formed or not: THE one test of that
  * shape, so the reader, the migration and its skip report cannot disagree about it.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param mixed $fallback The stored `fallback` value.
  * @return bool
  */
@@ -390,7 +390,7 @@ function bws_fallback_is_media_shape( $fallback ): bool {
  * that is not `media,<digits>` is malformed and reads nothing; it never falls through to the
  * URL lookup.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param mixed $fallback     The stored `fallback` value.
  * @param bool  $resolve_urls False skips the URL lookup (a database query), for a caller that
  *                            only names the attachment, such as the editor preview.

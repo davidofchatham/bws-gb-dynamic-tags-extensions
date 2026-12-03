@@ -117,8 +117,8 @@ The pure preview harness pins datetime labels with the live-clock sample masked 
 | D6.1 | Open `/matrix-post-meta/` in the editor: an unresolved datetime block shows `[Date-Time like "…"]` (live current time in the active format), range blocks `[Date-Time Range like "…"]`, `as:` variants swap the prefix (Date / Time / Date Range / Time Range). |
 | D6.2 | `limit` / `sep` controls appear ONLY when `srcTermIn` is set or `src` = Related Post Field (post-#30; conditional-options JS). |
 | D6.3 | A datetime tag whose source is a pinned post or term (`src:post,<id>`, `src:term,<id>`), a repeater row (`src:rows,<field>`) or a related post (`src:ref`), with a `key` that reads empty and `fallback:Date TBA`: the preview shows the description with the fallback noted, e.g. `[Date-Time like "…" from Post: … (fallback: “Date TBA”)]`, matching `{{text}}`, not the bare `Date TBA`. A tag with no `src` shows the bare fallback. A resolved value shows the value. Measured with `render-tag --preview` on 2026-11-17 (all four sources); the editor itself has not been opened for this row. |
-| D6.4 | `{{datetime}}` warnings (FW-81, Unreleased), each on a tag that reads empty (a missing field key, on `/matrix-post-meta/`): `{{datetime use:key;now}}` shows `[⚠ No field key set for read 1]`; `{{datetime use:key;key;now\|key:nonexistent_field}}` shows `[⚠ 2 field reads but only 1 field key set]`; `{{datetime key:nonexistent_a+b+c}}` shows `[⚠ Only a date and a time can be joined with +, so extra parts are ignored]`; `{{datetime_single key:nonexistent_a+b+c}}` shows no warning. A tag that still resolves (`{{datetime use:now;key\|key:nonexistent_a;nonexistent_b}}`, whose surplus key is ignored and whose start prints) shows its value and no warning. Measured with `render-tag --preview` on 2026-11-18 (all rows above), and the extra-operand label in the editor on 2026-11-19. `try_datetime` warns per slot: rows D6.4a to D6.4k. |
-| D6.4a | `{{try_datetime A:key(nonexistent_a)}}` (FW-193, Unreleased): a single read previews `[Try Date-Time like “…”]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written (the sample is the live clock). A real render prints nothing. |
+| D6.4 | `{{datetime}}` warnings (FW-81, 1.26.0), each on a tag that reads empty (a missing field key, on `/matrix-post-meta/`): `{{datetime use:key;now}}` shows `[⚠ No field key set for read 1]`; `{{datetime use:key;key;now\|key:nonexistent_field}}` shows `[⚠ 2 field reads but only 1 field key set]`; `{{datetime key:nonexistent_a+b+c}}` shows `[⚠ Only a date and a time can be joined with +, so extra parts are ignored]`; `{{datetime_single key:nonexistent_a+b+c}}` shows no warning. A tag that still resolves (`{{datetime use:now;key\|key:nonexistent_a;nonexistent_b}}`, whose surplus key is ignored and whose start prints) shows its value and no warning. Measured with `render-tag --preview` on 2026-11-18 (all rows above), and the extra-operand label in the editor on 2026-11-19. `try_datetime` warns per slot: rows D6.4a to D6.4k. |
+| D6.4a | `{{try_datetime A:key(nonexistent_a)}}` (FW-193, 1.26.0): a single read previews `[Try Date-Time like “…”]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written (the sample is the live clock). A real render prints nothing. |
 | D6.4b | `{{try_datetime A:key(nonexistent_a;nonexistent_b)}}`: two entries preview as a range, `[Try Date-Time Range like “…”]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. |
 | D6.4c | `{{try_datetime A:key(nonexistent_a)\|B:key(nonexistent_a;nonexistent_b)}}`: slot A decides, so `[Try Date-Time like “…”]` although slot B reads a range. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. |
 | D6.4d | `{{try_datetime A:key(nonexistent_a;nonexistent_b)\|B:key(nonexistent_a)}}`: `[Try Date-Time Range like “…”]` although slot B reads a single. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. |
@@ -129,7 +129,7 @@ The pure preview harness pins datetime labels with the live-clock sample masked 
 | D6.4i | `{{try_datetime A:use(key;now)\|B:use(key;now)}}`: both slots state a verb list with no field key, so each warns and the two join with `; `, `[⚠ Try: A: No field key set for read 1; B: No field key set for read 1]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing: a `use(key;now)` with no field key reads empty (measured, not inferred). |
 | D6.4j | `{{try_datetime A:key(nonexistent_a+b+c)\|B:src(parent)}}`: slot B reuses the read slot A states, so only A is named, `[⚠ Try: A: Only a date and a time can be joined with +, so extra parts are ignored]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. |
 | D6.4k | `{{try_datetime A:use(key;now)\|B:use(published)}}`: slot A would warn, but slot B resolves, so the tag shows the post's published date and no warning. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19: the preview prints `March 3, 2025` and no warning, and a real render prints the same, so slot A reads empty and slot B resolves (measured, not inferred). |
-| D6.5 | The read control's notices (FW-81, Unreleased), in the tag's settings whatever the tag renders: `{{datetime use:now;key\|key:event_datetime;event_end_datetime}}` shows a warning naming `event_end_datetime` as removed on the next change, and changing a read then inserting writes `use:published;key\|key:event_datetime`; `{{datetime key:event_date+event_time+event_end_time}}` names `event_end_time` as ignored; `{{datetime key:event_datetime;event_end_datetime}}` shows none. Neither notice has a dismiss button, and each is announced in WordPress's polite live region. The Start/End headings match the "Date/Time Read" label's type. Measured in the testbed editor on 2026-11-19 (a new page, trashed after). Visible rows to open in the editor: section D6.5 on `/matrix-datetime/` (D6.5.1 a key entry no read takes, D6.5.2 a third `+` field, D6.5.3 a key entry past the most reads, which the control shows as two reads, D6.5.4 a clean range with no notice). |
+| D6.5 | The read control's notices (FW-81, 1.26.0), in the tag's settings whatever the tag renders: `{{datetime use:now;key\|key:event_datetime;event_end_datetime}}` shows a warning naming `event_end_datetime` as removed on the next change, and changing a read then inserting writes `use:published;key\|key:event_datetime`; `{{datetime key:event_date+event_time+event_end_time}}` names `event_end_time` as ignored; `{{datetime key:event_datetime;event_end_datetime}}` shows none. Neither notice has a dismiss button, and each is announced in WordPress's polite live region. The Start/End headings match the "Date/Time Read" label's type. Measured in the testbed editor on 2026-11-19 (a new page, trashed after). Visible rows to open in the editor: section D6.5 on `/matrix-datetime/` (D6.5.1 a key entry no read takes, D6.5.2 a third `+` field, D6.5.3 a key entry past the most reads, which the control shows as two reads, D6.5.4 a clean range with no notice). |
 
 ## D7 — FW-3(a) term-ambient parity — ✅ shipped (testbed-verified 2026-07-18)
 
@@ -182,7 +182,7 @@ D8.4/D8.6/D8.7 are pinned-unchanged rows, and they carry the load here: they are
 
 Also worth knowing when reading D8.1: the same-instant case (`start === end`) now collapses to one value instead of rendering `X–X`. No row covers it, because the one production caller (`bws_format_same_day_range()`) only calls the time formatter when the two ends differ — it is reachable only through a direct call to the documented helper, and `datetime-format-test.php` §T23–T25 pins it there.
 
-## D9 — the merged `{{datetime}}` tag (FW-81, Unreleased)
+## D9 — the merged `{{datetime}}` tag (FW-81, 1.26.0)
 
 One tag, no stated mode: how many `;`-separated entries `key:` holds decides it. One entry is a single value, two are a range, and a `+` joins at most two operands inside one entry (a date or datetime field, then an optional time field). `{{datetime}}` renders through `bws_base_datetime_resolve_value()`, the one seam the two old tags and their two `try_` templates also read through, each with its family fixed, so an old tag keeps its family whatever its options say (D9.54 to D9.57) and still renders byte-identically.
 
@@ -286,7 +286,7 @@ Every row below is a visible block on `/matrix-datetime/` (blueprint v43, D9.54 
 | D9.T9 | `{{datetime key:event_start_date+event_time+event_end_time}}` | — | `August 1, 2030, 9:00 am` (a third operand is ignored; its warning is D6.4) |
 | D9.T10 | `{{datetime}}` (no `key`) | — | empty, and `fallback:No field` prints `No field` (the read-less tag shows its fallback) |
 
-## D10 — one time display (FW-81, Unreleased, #164)
+## D10 — one time display (FW-81, 1.26.0, #164)
 
 One function, `bws_format_time_display()`, renders the time half of every read: a single, a one-ended range and both ends of a two-ended one. Each case below is a visible block on `/matrix-datetime/` (blueprint v46) in every spelling that applies, labelled `D10.<n>a` to `d` in the order the "Spellings" column lists them, and every spelling of a case must print the same bytes, so a case that splits by tag is the defect. The old tags render through their own callbacks and the merged tag through the merged seam, which makes the equality a measurement. The fixture's WP `time_format` is `g:i a`, and `event_datetime` returns `F j, Y g:i A`, so a `9:00 AM` is the field's own tokens and not the WP option.
 
@@ -311,7 +311,7 @@ One function, `bws_format_time_display()`, renders the time half of every read: 
 
 D10.4, D10.12 and D10.16 are expected-empty rows, so each renders as a label with nothing after it (`bws_fixture_gb_empty_row`). The two-ended cases that were already right stay where they are: D2.6 (same-meridiem consolidation), D3.1 to D3.4 (custom format, both ends), D8.1 to D8.7 (the all-day span). The pure half is `datetime-format-test.php` §F7 to §F11 (the format chain) and §U (the display); the first change to either rule that is not mirrored there fails by name.
 
-## D11 — verbs and the `use` list (FW-81, Unreleased)
+## D11 — verbs and the `use` list (FW-81, 1.26.0)
 
 `use` is absent unless a verb (`now`, `published`, `modified`) is mixed in, and then it is the full ordered list, `key` included: each `key` in it takes the next `;` entry of `key:`, and a verb takes none, so `use:key;now` and `use:now;key` are different ranges over the same fields. A `use` made only of `key` reads as no `use` at all. A verb read is a moment with no field behind it. `now` carries a time. `published` and `modified` are a post's own dates and print as dates, and `published` and `modified` read only from a post source (a term, the site and a repeater row print the fallback). A verb takes the time display of the field beside it, which is why D11.8 prints no time of day and D11.11 prints both. The pure half is `datetime-format-test.php` §V and `use-stripped-default-test.php` §5 (the list collapse, held to the editor twin by `editor-filter-chain-test.js`).
 
@@ -356,7 +356,7 @@ Every row is a visible block on `/matrix-datetime/` and pinned to `/matrix-post-
 | D11.T5 | the same | `/no-such-page-xyz/`, the blog home | empty (no post or term for the field to read; `now` alone cannot make it a range) |
 | D11.T6 | `{{datetime use:published}}` with `--loop-item=<meta id>` | `/matrix-datetime/` | `March 3, 2025` (a loop item is a post for a post verb) |
 
-## D12 — `try_datetime` (FW-81, FW-193, Unreleased)
+## D12 — `try_datetime` (FW-81, FW-193, 1.26.0)
 
 `try_datetime` replaces `try_datetime_single` and `try_datetime_range`. Each attempt carries its own complete read, written in the attempt's value with the spelling `{{datetime}}`'s `key` and `use` use: `key(event_start_date;event_end_date)`, `use(key;published)`, `use(published)`. The attempt then reads exactly as `{{datetime}}` does with those reads, so a single date, a range, a `+` join and a verb all work in an attempt, and the first attempt that prints something wins. An attempt with no read (or `use(same)`) reuses the previous resolving attempt's whole read; an attempt that states any read part states its own complete read and borrows nothing. The first attempt cannot carry over, so with no read it prints nothing. Formatting, link wrap and fallback stay tag-level. `key` and `use` are not options of `try_datetime`: one written at tag level is ignored. The old two forms keep rendering.
 
@@ -393,7 +393,7 @@ Every row is a visible block on `/matrix-datetime/` and pinned to `/matrix-post-
 
 Every row is a visible block on `/matrix-datetime/`.
 
-## D13 — the Migration Tool on the old tags (FW-81, Unreleased)
+## D13 — the Migration Tool on the old tags (FW-81, 1.26.0)
 
 The tool renames `datetime_single`, `datetime_range`, `try_datetime_single` and `try_datetime_range` to `datetime` / `try_datetime` and rewrites their six datetime options to the one `key` (the rule is `bws_datetime_legacy_reads_rewrite()`, shared with the editor's mount step and run through `tools/test/datetime-mount-corpus.json`). On a `try_` tag the one `key` is written into slot A as `key(…)`, the form `try_datetime` reads (`bws_datetime_legacy_key_to_slot_a()`, its twin run over the same corpus as `expectTry`): a one-slot old tag becomes a one-slot new tag, a range with a time join lands as one `key(s+st;e)` list, and slots 2+ state no read and so reuse it. The editor's mount step does not do this, because the old hidden `try_` tags still read the tag-level `key`. Every rewritten tag must print what its old form printed. One shape is left whole: a range that states an end and no start, which prints its fallback today and would gain a read under `key`. The scan lists it as skipped (reason `range_without_start`), and the run does not touch it.
 
@@ -410,7 +410,7 @@ Left whole and not reported (the new form would read each differently): a single
 
 Every row is a visible block on `/matrix-datetime/`.
 
-## D14 — a date-only side beside a timed one (FW-195, Unreleased)
+## D14 — a date-only side beside a timed one (FW-195, 1.26.0)
 
 A date-only value is its whole day: the parse anchors it at the day's first instant, and its `has_time` flag keeps that anchor off the page. When one side of a range has a time, the range's format carries one, and each side without a time drops it, whatever `showMidnight` says. Every row is a visible block on `/matrix-datetime/` (blueprint v55), reading `/matrix-post-meta/`'s fields by id. `event_day` (date-only, blueprint v55) is `event_datetime`'s day, August 12, 2030; `event_date_dmy` is August 15. The fixture's WP `time_format` is `g:i a`, which is the time style a date-only start lends the range. The "Before FW-195" column was measured on the testbed on 2026-11-30 with the change stashed.
 
@@ -427,7 +427,7 @@ A date-only value is its whole day: the parse anchors it at the day's first inst
 
 The pure half is `datetime-format-test.php` §P0 (the anchor, in each parse attempt and on a day whose midnight daylight saving skips), §U21/§U22 (the per-side rule, `bws_datetime_side_shows_time()`) and §R19 to §R24 (the range).
 
-## D15 — literal text in a format (FW-201, #181, #182, Unreleased)
+## D15 — literal text in a format (FW-201, #181, #182, 1.26.0)
 
 A Date/Time Separator is plain text and prints as typed, so ` at ` prints "at". A custom Format's own escapes (`\a\t`) are text everywhere, and when Return As, the current-year rule or the midnight rule drops a part, the text touching it goes too. Every row is a visible block on `/matrix-datetime/` (blueprint v60), reading `/matrix-post-meta/`'s fields by id. The "Before FW-201" column was measured on the testbed on 2026-12-02 with the change stashed.
 

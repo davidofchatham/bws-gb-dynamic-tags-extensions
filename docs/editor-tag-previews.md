@@ -4,7 +4,7 @@
 
 When a base tag can't resolve in the editor, the callback returns this structured preview string instead of an empty string. Built by `bws_build_preview_label( $options, $template )` in `includes/helpers/preview-helpers.php`. (The function name retains the historical `_label` suffix; the text it builds is the configuration-preview described here.)
 
-**Scope:** `text`, `content`, `title`, `email`, `datetime`, `datetime_single`, and `datetime_range`. Image tags: only when `as:alt`, `as:caption` or `as:title` **[UNRELEASED: `as:title`]** — excluded for `as:url`, `as:id` and any unrecognized mode (the first two are attribute values, so a bracket string silently breaks the element; an unrecognized mode renders as a URL). The allowed modes and their labels are `bws_image_preview_modes()`. `permalink` excluded entirely (URL context — bracket string breaks `<a href>`). The slot-based composing tags have their own builders: `try_*` (§try_ tag previews) and `{{join}}` (§join preview), both below.
+**Scope:** `text`, `content`, `title`, `email`, `datetime`, `datetime_single`, and `datetime_range`. Image tags: only when `as:alt`, `as:caption` or `as:title` — excluded for `as:url`, `as:id` and any unrecognized mode (the first two are attribute values, so a bracket string silently breaks the element; an unrecognized mode renders as a URL). The allowed modes and their labels are `bws_image_preview_modes()`. `permalink` excluded entirely (URL context — bracket string breaks `<a href>`). The slot-based composing tags have their own builders: `try_*` (§try_ tag previews) and `{{join}}` (§join preview), both below.
 
 Not on front end — gated by `$instance->context['bwsEditorPreview']`, injected only by the editor JS filter.
 
@@ -32,7 +32,7 @@ Not on front end — gated by `$instance->context['bwsEditorPreview']`, injected
 [⚠ {warning}]                        — misconfigured: replaces entire preview
 ```
 
-Fallback appended when set: ` (fallback: “{value}”)`. **[UNRELEASED]** On `image` and `try_image` (which preview only under the text return modes named in the Scope line at the top) the value is an attachment, stored as `media,<ID>` or as a bare ID from before, and the preview names it the way a pinned `post,<ID>` source is named: its title, else `Media #<ID>`. A legacy URL, or any value that names no attachment, shows as typed; the preview never looks a URL up. The seam is `bws_preview_image_fallback()`.
+Fallback appended when set: ` (fallback: “{value}”)`. On `image` and `try_image` (which preview only under the text return modes named in the Scope line at the top) the value is an attachment, stored as `media,<ID>` or as a bare ID from before, and the preview names it the way a pinned `post,<ID>` source is named: its title, else `Media #<ID>`. A legacy URL, or any value that names no attachment, shows as typed; the preview never looks a URL up. The seam is `bws_preview_image_fallback()`.
 
 The label stands in for an empty read of a configured source, so it shows both the read target and the fallback that would replace it on the front end. This is the case for a pinned post or term (`src:post,<id>`, `src:term,<id>`), a repeater row and a related post. A read that resolves shows its value, with the fallback unused. A tag with no `src` that reads empty shows the bare fallback text in the editor, with no label. Measured 2026-11-17 on `{{text}}` and `{{datetime}}`; the other families are unmeasured. `{{image}}` in an output-attribute mode shows no label either (see the Accepted hole note below).
 
@@ -51,7 +51,7 @@ Space-joined segments. The `→` separator precedes the term-step segment only.
 | `srcTermIn:X` set | `→ {taxonomy singular label} Term` (live `get_taxonomy()->labels->singular_name`; fallback: `{tax} Term`) |
 | `srcTermIn` set with empty value (legacy `srcTerm` without `tax`) | *(triggers warning — see below)* |
 | `src` names a REGISTERED SOURCE as the chain's root (1.17.0, [#83]) | That source's `get_source_label()` — e.g. `External Post`, yielding `… from External Post`. **Author terms, never the token.** Independent of whether the source is currently OFFERED in the dropdown: the tag is stored, so the preview describes what it says. An UNREGISTERED token adds no segment and, since 1.17.0 ([#105]), raises the inert-chain warning instead — it resolves to nothing, and previewing it as a bare tag hid the likeliest hand-authored fault there is. **The keys the ROOT ENUM refuses are refused here too**, though they ARE registered sources and a bare lookup would name every one: `post`/`term` are internal spellings of the ambient entity — BARE, neither reaches this row at all, since both are also declaring roots (1.20.0, FW-39) and the inert-chain warning above already fires for them; the four retired traversal-substitute tokens are excluded for a different reason, being what the `related_post` migration exists to remove from wire. This is the whole editor experience for such a tag — a source resolving from request state cannot resolve in the editor, and the prefix-keyed modifier map is keyed on TAG NAME so it can never fire for a base tag (a closed one-entry list since 1.21.0, and nothing mints the prefix it holds — **[WITHDRAWN FAMILY]**, and the clause holds all the harder for it) |
-| `src:media,<ID>` **[UNRELEASED]** (`{{image}}`; a `try_image` slot names no root, as no slot does) | The attachment's title, by the same namer as `post,<ID>`: `Media: Team photo`, or `Media #5` when it has no title. An id that is no attachment reads `media 1692 (not available)`, as a missing one does. The image label then names neither a `use` nor a key (`Image Alt Text from Media: Team photo`), because the media item read ignores both, and it never warns "No meta key set". |
+| `src:media,<ID>` (`{{image}}`; a `try_image` slot names no root, as no slot does) | The attachment's title, by the same namer as `post,<ID>`: `Media: Team photo`, or `Media #5` when it has no title. An id that is no attachment reads `media 1692 (not available)`, as a missing one does. The image label then names neither a `use` nor a key (`Image Alt Text from Media: Team photo`), because the media item read ignores both, and it never warns "No meta key set". |
 | `src` names a SPECIFIC entity root — `term,<ID>` or `post,<ID>` (1.20.0, FW-39) | The selected entity's own name, not the root's label — `Term: News`, `Post: Hello world!` — read through an INJECTED resolver (`get_term`/`get_post` in production) so the pure harness holds this behaviour with a fake one. A deleted entity reads `term 34 (not available)` / `post 1692 (not available)`; a non-numeric argument (hand-wire only) falls back to the bare token. See [`docs/tag-reference.md`](tag-reference.md#src-option-values) for the wire and [`CONTEXT.md`](../CONTEXT.md) for the root-argument model. |
 | `src` unset, no `terms` step | *(omit — no `from` clause)* |
 
@@ -111,8 +111,8 @@ Template-specific. Missing required input triggers a warning instead of the fiel
 | `image` (`as:alt`) | `key:X` set | `Image Alt Text: 'X'` |
 | `image` (`as:caption`) | `use:featured` | `Image Caption: Featured` |
 | `image` (`as:caption`) | `key:X` set | `Image Caption: 'X'` |
-| `image` (`as:title`) **[UNRELEASED]** | `use:featured` | `Image Title: Featured` |
-| `image` (`as:title`) **[UNRELEASED]** | `key:X` set | `Image Title: 'X'` |
+| `image` (`as:title`) | `use:featured` | `Image Title: Featured` |
+| `image` (`as:title`) | `key:X` set | `Image Title: 'X'` |
 | `title` | — | `Title` (always) |
 | `email` | `key:X` set | `Email: 'X'` |
 | `email` | `key` unset | *(missing — triggers warning: `field key`)* |
@@ -149,7 +149,7 @@ Checked **before** the missing-input pass, which it replaces: listing the other 
 | Unknown step slug, any position (first one named) | `⚠ Unknown source step 'bogus'` | `B unknown source step 'bogus'` |
 | Unregistered root token | `⚠ Unknown source 'currnet'` | `B unknown source 'currnet'` |
 | Retired source token (`BWS_FOLD_RETIRED_SRC_TOKENS`) | `⚠ Source 'related_post' is no longer supported — run the Tag Converter` | `B source no longer supported — run the Tag Converter` |
-| A DECLARING root with no argument (1.20.0, FW-39) — e.g. bare `src:term`, `src:post` or `src:media` (**[UNRELEASED]**), hand-wire only | `⚠ Term: nothing selected` / `⚠ Post: nothing selected` / `⚠ Media: nothing selected` | `B nothing selected` |
+| A DECLARING root with no argument (1.20.0, FW-39) — e.g. bare `src:term`, `src:post` or `src:media`, hand-wire only | `⚠ Term: nothing selected` / `⚠ Post: nothing selected` / `⚠ Media: nothing selected` | `B nothing selected` |
 
 A root outranks a step behind it: the factory consumes the root first, so a chain with both
 fails there, and naming the step would send the author past the fault. On a slot the inert
@@ -209,9 +209,9 @@ Datetime tags compute a live preview from the current time rather than a static 
 [{prefix} like “{formatted value}”]   — no context
 ```
 
-**[UNRELEASED]** **`{{datetime}}` and `try_datetime`.** The same shape, with the single or range prefix matching what the tag will print. The preview names no field and no verb, so `key:event_date`, `use:published` and `use:now` all read `Date-Time like “…”`, and `key:a;b` and `use:key;now|key:a` both read `Date-Time Range like “…”`. A tag with no read at all is not a fault: it still previews, because a bare datetime tag reads the ambient date. The two old tags keep their fixed single or range prefix. `try_datetime` builds the same part behind `Try`, and a source that varies across its slots lists them as every other `try_` datetime does. Each of its slots states its own read, and the single or range prefix is slot A's: a slot with no read of its own reuses the previous slot's, so it previews as the read it reuses, and a slot A with no read previews as a tag with no read. A later slot that reads a range under a single slot A still previews as single.
+**`{{datetime}}` and `try_datetime`.** The same shape, with the single or range prefix matching what the tag will print. The preview names no field and no verb, so `key:event_date`, `use:published` and `use:now` all read `Date-Time like “…”`, and `key:a;b` and `use:key;now|key:a` both read `Date-Time Range like “…”`. A tag with no read at all is not a fault: it still previews, because a bare datetime tag reads the ambient date. The two old tags keep their fixed single or range prefix. `try_datetime` builds the same part behind `Try`, and a source that varies across its slots lists them as every other `try_` datetime does. Each of its slots states its own read, and the single or range prefix is slot A's: a slot with no read of its own reuses the previous slot's, so it previews as the read it reuses, and a slot A with no read previews as a tag with no read. A later slot that reads a range under a single slot A still previews as single.
 
-### Datetime read warnings **[UNRELEASED]**
+### Datetime read warnings
 
 A configuration the tag forgives at render raises a warning instead of the sample, for `{{datetime}}` and `try_datetime` only (`⚠ Try: …` on the latter). Like the other warnings it replaces the whole preview, the fallback still appends, and several clauses join with `; `. On `try_datetime` each slot is checked on its own and its clauses open with the slot's letter (`⚠ Try: B: 2 field reads but only 1 field key set`); two slots that warn join with `; ` too (`⚠ Try: A: …; B: …`). A slot that reuses the previous slot's read raises none of its own, because the slot that states the read already has. The preview exists only when every attempt read empty, so a chain whose other attempt resolves shows its value and no warning. Each describes what the author set and what the tag did with it. The deciding rules and the wording live with the code (`bws_datetime_reads()` and `bws_datetime_fault_text()`).
 
@@ -224,7 +224,7 @@ A configuration the tag forgives at render raises a warning instead of the sampl
 
 Like every label here it is built only when the tag reads empty, so a configuration that still resolves to a value (an ignored third field, or surplus keys) shows its value and no warning here; the read control's own notice names those two in the tag's settings instead ([editor-controls.md](editor-controls.md#datetime-read-control)). A name in `use` that is neither `key` nor a verb is dropped without a warning.
 
-### Text read warnings **[UNRELEASED]**
+### Text read warnings
 
 A `{{text}}` whose `key` carries more than one field reads the first and warns about the rest, the same way a datetime tag warns about what it forgave: the warning replaces the whole preview, the fallback still appends, and two clauses join with `; `. The deciding rule and the wording live with the code (`bws_text_first_read_options()` and `bws_text_fault_text()`).
 
@@ -262,7 +262,7 @@ Like every label here it is built only when the tag reads empty, so a `key` whos
 | `{{content use:key\|key:body_text\|src:ref\|ref:rel_post}}` | `[Content: 'body_text' from Ref 'rel_post']` |
 | `{{image as:alt\|key:hero}}` | `[Image Alt Text: 'hero']` |
 | `{{image as:caption\|use:featured}}` | `[Image Caption: Featured]` |
-| `{{image as:title\|key:hero}}` **[UNRELEASED]** | `[Image Title: 'hero']` |
+| `{{image as:title\|key:hero}}` | `[Image Title: 'hero']` |
 | `{{image as:url\|key:hero}}` | *(no preview — excluded)* |
 | `{{email key:contact_email}}` | `[Email: 'contact_email']` |
 | `{{email src:site\|key:org_email}}` | `[Email: 'org_email' from Site]` |
@@ -285,7 +285,7 @@ Like every label here it is built only when the tag reads empty, so a `key` whos
 | `{{datetime_single as:time\|src:ref\|ref:event_date}}` | `[Time like “2:20 PM” from Ref 'event_date']` |
 | `{{datetime_range as:date\|src:ref\|ref:event}}` | `[Date Range like “April 24 – April 25” from Ref 'event']` |
 | `{{text src:ref\|ref:rel_post\|key:body_text\|fallback:Untitled}}` | `['body_text' from Ref 'rel_post' (fallback: “Untitled”)]` |
-| `{{image use:featured\|as:alt\|fallback:media,77}}` **[UNRELEASED]** | `[Image Alt Text: Featured (fallback: “Team photo”)]` (the attachment's title; `Media #77` when untitled; a bare `fallback:77` previews the same) |
+| `{{image use:featured\|as:alt\|fallback:media,77}}` | `[Image Alt Text: Featured (fallback: “Team photo”)]` (the attachment's title; `Media #77` when untitled; a bare `fallback:77` previews the same) |
 
 ## try_ tag previews
 
@@ -296,7 +296,7 @@ Like every label here it is built only when the tag reads empty, so a `key` whos
 - Mode-value keywords capitalized: `Title`, `Excerpt`, `Content`, `Featured`.
 - User-supplied identifiers wrapped in straight single quotes: `'meta_key'`, `'rel_post'`.
 - `from` precedes source segments. `Current` rendered explicitly only when source list contains a varying mix that needs the anchor. The anchor stays the bare word `Current` even though the Source dropdown's row reads "Current Context" (1.20.0); why the two surfaces take different words is stated at the emit site, `bws_preview_source_segments()` in [`preview-helpers.php`](../includes/helpers/preview-helpers.php).
-- Datetime templates render base shape (`<Date|Time|Date-Time> like "X"`) then optional source list. `try_datetime` takes the prefix from slot A's read and raises the [datetime read warnings](#datetime-read-warnings-unreleased) per slot, as `⚠ Try: <slot letter>: …`.
+- Datetime templates render base shape (`<Date|Time|Date-Time> like "X"`) then optional source list. `try_datetime` takes the prefix from slot A's read and raises the [datetime read warnings](#datetime-read-warnings) per slot, as `⚠ Try: <slot letter>: …`.
 - Single slot at template default for `content`/`image` collapses to bare `[Try Content]` / `[Try Image Alt Text]`.
 - Image excluded for `as:url` / `as:id` (bracket string would break HTML attribute). Permalink excluded entirely (URL context).
 
@@ -312,7 +312,7 @@ Like every label here it is built only when the tag reads empty, so a `key` whos
 | `try_email` / `try_phone` configured | n/a | `[Try Email: 'contact_email']` / `[Try Phone: 'tel']`; a fixed attempt reads `[Try Email: “info@example.com”]`, and one with nothing typed warns `⚠ Try: A fixed email not entered` / `fixed phone number not entered` |
 | `try_email` / `try_phone` empty key | n/a | `[⚠ Try: A no key]` (a key read needs one; `fixed` is the only no-key read) |
 | Fixed-text attempt (FW-141 03) | `[Try “Varsity”]`; beside a field attempt `[Try 'nickname', “Team”]` — the author's text in curly quotes, as on `{{text}}` and a join slot | n/a |
-| `try_image` attempt rooted at a media item (**[UNRELEASED]**), whatever its `use` and key | `[Try Image Alt Text]`; no `no key`, because the media item read needs none | n/a |
+| `try_image` attempt rooted at a media item, whatever its `use` and key | `[Try Image Alt Text]`; no `no key`, because the media item read needs none | n/a |
 | Fixed-text attempt, no text entered (`use(fixed)`) | `[⚠ Try: A fixed text not entered]` — no key is asked for | n/a |
 | All slots empty | `[⚠ Try: no slots configured]` | same |
 | Per-slot warnings | `[⚠ Try: A, C misconfigured]` | same |

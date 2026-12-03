@@ -177,7 +177,7 @@ function bws_join_wire_format( string $format ): string {
  * and preview-label-test.php's join template rows (preview, including `%10`, `%%` and a part
  * containing a token).
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string   $format  Author-written wire format.
  * @param string[] $by_slot Replacement text, keyed by slot number.
  * @return string

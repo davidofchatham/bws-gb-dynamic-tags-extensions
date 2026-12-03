@@ -55,7 +55,7 @@ function bws_register_deprecated_tags() {
  * The four old datetime tags and the tag each becomes (FW-81): the one list the registrations
  * above and the converter's rewrite below both read.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @return array<string,string> Old tag name => replacement tag name.
  */
 function bws_datetime_legacy_tag_map(): array {
@@ -94,7 +94,7 @@ function bws_datetime_legacy_tag_map(): array {
  *    their old name, unreported. (A single that states no read is renamed: it prints its fallback
  *    either way, measured on seven contexts.) Such a tag keeps rendering as it does today.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $tag_string The tag string as stored in post content.
  * @return array{string:string, skip:string} The string the run writes (the input when nothing
  *         changes), and `range_without_start` when step 2 skipped it, else ''.
@@ -167,7 +167,7 @@ function bws_datetime_legacy_plan( string $tag_string ): array {
  * the options (FW-81). The plan is bws_datetime_legacy_plan()'s; a chained rename from an older
  * name reaches this on its last hop, so the rewrite runs once.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $tag_string The tag string as stored in post content.
  * @return string The rewritten string, or the input unchanged.
  */
@@ -1265,7 +1265,7 @@ function bws_migrate_image_as_bare_url( string $tag_string ): string {
  * A bare id is rewritten without checking the attachment exists (no query, and a missing one
  * renders nothing either way).
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $tag_string Raw tag string.
  * @return string Rewritten tag string (unchanged when nothing resolves).
  */
@@ -1303,7 +1303,7 @@ function bws_migrate_image_fallback_to_media( string $tag_string ): string {
  * "A URL" here is any value that is not a number and not `media…`: the same split the rewrite
  * makes, resolved by the same reader.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $tag_string The tag string as stored in post content.
  * @return string 'unresolvable_fallback_url' (a member of BWS_MODIFIER_SKIP_REASONS), or ''.
  */
@@ -2124,7 +2124,7 @@ function bws_modifier_root_transform( string $prefix, string $root ): callable {
  * would mint an entry for a tag that never existed; one removed would drop a real one).
  * `datetime_single` and `datetime_range` are the two datetime tags the family had.
  *
- * @since Unreleased
+ * @since 1.26.0
  */
 const BWS_TERM_FAMILY_TEMPLATE_KEYS = array(
 	'text',

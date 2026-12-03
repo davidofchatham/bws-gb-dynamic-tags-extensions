@@ -52,7 +52,7 @@ const BWS_AI_SYNTAX_TRY_CARRY = ' It reads the way the attempt before did, unles
  * form that mixes a verb with a field (`use:key;now`) needs a `key` read, which no hint teaches, so the
  * example orders two verbs instead.
  *
- * @since Unreleased
+ * @since 1.26.0
  */
 const BWS_AI_SYNTAX_DATETIME_USE = "Set use to read something other than a custom field: use:published or use:modified is the post's own date (posts only), use:now is the current date and time. Two reads make a range, listed in order, so use:published;now runs from the published date until now. Examples: {{datetime use:published}}, {{datetime use:published;now}}.";
 

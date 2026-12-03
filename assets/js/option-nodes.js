@@ -9,7 +9,7 @@
  * cannot be.
  *
  * @package BWS_Dynamic_Tags
- * @since   Unreleased
+ * @since   1.26.0
  */
 ( function () {
 	'use strict';

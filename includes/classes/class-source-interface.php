@@ -116,7 +116,7 @@ interface SourceInterface {
 	 * EVERY family, so a source that never heard of this method is unchanged. No integrator
 	 * API beyond a class override until one asks.
 	 *
-	 * @since Unreleased
+	 * @since 1.26.0
 	 * @return string[] Family names, or an empty array for all.
 	 */
 	public function get_offering_families(): array;

@@ -580,7 +580,7 @@ function bws_register_base_tags(): void {
  * @since 1.14.1 Extracted from bws_base_text_callback().
  * @since 1.16.0 List branches ride bws_collect_value_list.
  * @since 1.21.0 The `meta_row` list branch.
- * @since Unreleased `key` narrowed to its first read, bws_text_first_read_options().
+ * @since 1.26.0 `key` narrowed to its first read, bws_text_first_read_options().
  *
  * @param array $options  Tag options.
  * @param mixed $instance GB tag instance.
@@ -711,7 +711,7 @@ function bws_base_text_resolve_value( array $options, $instance ): array {
  * @since 1.6.0
  * @since 1.14.1 Value resolution extracted to bws_base_text_resolve_value().
  * @since 1.16.0 All-empty fallback path.
- * @since Unreleased The fallback links to the sole entity read (FW-191).
+ * @since 1.26.0 The fallback links to the sole entity read (FW-191).
  */
 function bws_base_text_callback( $options, $block, $instance ): string {
 	$options    = bws_host_unlinked_options( $options, $block );

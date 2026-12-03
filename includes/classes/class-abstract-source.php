@@ -48,7 +48,7 @@ abstract class AbstractSource implements SourceInterface {
 	/**
 	 * Offered to every tag family unless a source narrows it (FW-197).
 	 *
-	 * @since Unreleased
+	 * @since 1.26.0
 	 * @return string[]
 	 */
 	public function get_offering_families(): array {

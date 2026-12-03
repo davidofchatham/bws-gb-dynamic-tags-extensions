@@ -32,7 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Every letter PHP's date() reads as a format code.
  *
- * @since Unreleased
+ * @since 1.26.0
  */
 if ( ! defined( 'BWS_DATE_FORMAT_CODES' ) ) {
     define( 'BWS_DATE_FORMAT_CODES', 'dDjlNSwzWFmMntLoXxYyaABgGhHisuveIOPpTZcrU' );
@@ -46,7 +46,7 @@ if ( ! defined( 'BWS_DATE_FORMAT_CODES' ) ) {
  * Each part is `array( 'code' => bool, 'raw' => string )`, where `raw` is the part as it
  * stands in the format, escapes included, so joining every `raw` gives the format back.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $format A PHP date format.
  * @return array[] The parts, in order.
  */
@@ -80,7 +80,7 @@ function bws_date_format_parts( $format ) {
  * Plain text made safe to place inside a PHP date format: every letter and backslash
  * escaped, so it prints as typed. The inverse of what bws_date_format_parts() reads as text.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $text Plain text, e.g. a Date/Time Separator.
  * @return string
  */
@@ -93,7 +93,7 @@ function bws_date_format_escape_text( $text ) {
 /**
  * Whether a PHP date format uses any of the given codes. An escaped letter is text, never a code.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $format A PHP date format.
  * @param string $codes  The codes to look for, e.g. `'Aa'`.
  * @return bool
@@ -118,7 +118,7 @@ function bws_date_format_has_code( $format, $codes ) {
  * year is `F j g:i A`, and the separator in `F j, Y \a\t g:i A` leaves with the time. A run
  * between two kept codes always stays, and so does a format with no codes to remove.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $format A PHP date format.
  * @param string $codes  The codes to remove, e.g. `'Yy'`.
  * @return string The format, trimmed of outer whitespace.
@@ -163,7 +163,7 @@ function bws_date_format_remove_codes( $format, $codes ) {
  * bws_date_format_parts(), so escaped text is never taken for a code.
  *
  * @since 3.0.0
- * @since Unreleased Escape-aware: the helpers ask bws_date_format_parts().
+ * @since 1.26.0 Escape-aware: the helpers ask bws_date_format_parts().
  * @return array Collection of utility functions
  */
 if ( ! function_exists( 'bws_format_utils' ) ) {
@@ -281,10 +281,10 @@ function bws_value_looks_time_only( $value ) {
  *
  * @since 3.0.0
  * @since 1.15.0 First arg accepts a resolved-source payload (FW-3a).
- * @since Unreleased The first arg is only ever the payload.
+ * @since 1.26.0 The first arg is only ever the payload.
  * @since 1.21.0 `meta_row` VALUE leg (FW-74) — a repeater row reads its sub-field
  *               through the L2 seam.
- * @since Unreleased A repeater row's sub-field format is read too (FW-3), so a row
+ * @since 1.26.0 A repeater row's sub-field format is read too (FW-3), so a row
  *               date parses and displays in its field's return format.
  * @param array $target Resolved source (the factory's payload shape)
  * @param string $date_field Primary date/datetime/time field key
@@ -451,7 +451,7 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
  * nothing) leaves `date` null, the empty read that takes the fallback. A post date is shown
  * as a date, with no time.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $verb   `now`, `published` or `modified`.
  * @param array  $source Resolved source (the factory's payload shape).
  * @return array Parse result; `date` is null when there is nothing to read.
@@ -504,8 +504,8 @@ function bws_datetime_verb_result( $verb, $source ) {
  * never prints a time (bws_datetime_side_shows_time()).
  *
  * @since 3.1.1 - Added timezone handling to prevent date shifting
- * @since Unreleased A date-only value is anchored at its day's first instant (FW-195).
- * @since Unreleased Takes the field's return format, not a field key and object id.
+ * @since 1.26.0 A date-only value is anchored at its day's first instant (FW-195).
+ * @since 1.26.0 Takes the field's return format, not a field key and object id.
  * @param mixed $date_value Date value from ACF
  * @param string|null $return_format The field's configured return format, when known
  * @return DateTime|false DateTime object or false
@@ -719,7 +719,7 @@ function bws_build_range_format( $options, $start_result, $end_result, $include_
  * time_format option. Never hardcodes 'g:i A' except as the final WP-default fallback.
  *
  * @since 1.7.4
- * @since Unreleased The datetime field's own return format joins the chain, ahead of
+ * @since 1.26.0 The datetime field's own return format joins the chain, ahead of
  *                   the WordPress option.
  * @param array $options      Tag options (may contain format_type / custom_format).
  * @param array $start_result Parsed start result (formats.time_format, formats.combined_format).
@@ -763,7 +763,7 @@ function bws_resolve_time_only_format( $options, $start_result ) {
  * whatever the midnight setting. Which side counts as date-only is
  * bws_parse_combined_date_time()'s to decide.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array|null $result A parse result, or null for a missing side.
  * @return bool
  */
@@ -785,7 +785,7 @@ function bws_datetime_side_shows_time( $result ) {
  *
  * Returns '' when there is nothing to show, which the caller turns into the fallback.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array      $start   Parsed start result.
  * @param array|null $end     Parsed end result, or null for a one-sided read.
  * @param array      $options Normalized tag options.
@@ -884,7 +884,7 @@ function bws_format_single_date_time( $date, $format, $options ) {
  * @param bool $start_has_time Whether the start side shows a time (bws_datetime_side_shows_time()).
  * @param bool $end_has_time   Whether the end side shows a time.
  * @return string Formatted date range
- * @since Unreleased Per-side `$start_has_time` / `$end_has_time` (FW-195).
+ * @since 1.26.0 Per-side `$start_has_time` / `$end_has_time` (FW-195).
  */
 if ( ! function_exists( 'bws_format_date_range' ) ) {
 function bws_format_date_range( $start_date, $end_date, $format, $options, $start_has_time = true, $end_has_time = true ) {
@@ -971,7 +971,7 @@ function bws_format_single_date( $date, $format, $omit_current_year, $hide_midni
  * @param string $separator    Text between the two times: the tag's Range Separator.
  * @param string $date_time_separator Text between the date and the time: the tag's Date/Time Separator.
  * @return string Formatted date range
- * @since Unreleased Per-side time flags (FW-195); `$separator`, `$date_time_separator`.
+ * @since 1.26.0 Per-side time flags (FW-195); `$separator`, `$date_time_separator`.
  */
 if ( ! function_exists( 'bws_format_same_day_range' ) ) {
 function bws_format_same_day_range( $start, $end, $format, $omit_current_year, $hide_midnight, $current_year, $utils, $start_has_time = true, $end_has_time = true, $separator = '–', $date_time_separator = ', ' ) {
@@ -1056,7 +1056,7 @@ function bws_format_same_day_range( $start, $end, $format, $omit_current_year, $
  * @param bool $hide_midnight Whether to hide a midnight/unset time.
  * @param string $time_format Time-only PHP date format for both sides.
  * @param string $separator   Text between the two sides: the tag's Range Separator.
- * @since Unreleased $separator param.
+ * @since 1.26.0 $separator param.
  * @return string Formatted time range
  */
 if ( ! function_exists( 'bws_format_time_range' ) ) {
@@ -1124,7 +1124,7 @@ function bws_format_time_range( $start, $end, $hide_midnight, $time_format = 'g:
  * @param bool $start_has_time Whether the start side shows a time.
  * @param bool $end_has_time   Whether the end side shows a time.
  * @return string Formatted date range
- * @since Unreleased Per-side time flags (FW-195).
+ * @since 1.26.0 Per-side time flags (FW-195).
  */
 if ( ! function_exists( 'bws_format_multi_day_range' ) ) {
 function bws_format_multi_day_range( $start, $end, $format, $separator, $omit_current_year, $hide_midnight, $current_year, $utils, $start_has_time = true, $end_has_time = true ) {

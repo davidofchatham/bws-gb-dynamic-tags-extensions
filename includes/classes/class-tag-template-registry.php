@@ -580,7 +580,7 @@ class TagTemplateRegistry {
 	 * @param string   $description Optional picker description; omitted when empty.
 	 * @param bool     $hidden      Registered but kept out of the picker (the `hidden` form
 	 *                              bws_gb_register_tag() owns); from a template's `hidden` key.
-	 *                              Added in Unreleased.
+	 *                              Added in 1.26.0.
 	 */
 	public static function register_gb_tag(
 		string $title,

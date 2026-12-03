@@ -44,7 +44,7 @@
  * Every heading, label and count arrives on the option definition (bws_get_datetime_reads_option()).
  *
  * @package BWS_Dynamic_Tags
- * @since   Unreleased
+ * @since   1.26.0
  */
 ( function () {
 	'use strict';

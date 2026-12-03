@@ -637,7 +637,7 @@ function bws_get_loop_item_context( $instance ): array {
  * There is no site/options-page branch either: a site read is the L2 seam's site arm.
  *
  * @since 1.7.0
- * @since Unreleased No loop-item read: a falsy id reads nothing inside a loop too.
+ * @since 1.26.0 No loop-item read: a falsy id reads nothing inside a loop too.
  * @param string         $key         Meta/ACF field key.
  * @param mixed          $instance    Unused; kept for callers.
  * @param int|false      $post_id     Resolved post ID, or false.
@@ -839,7 +839,7 @@ function bws_read_resolved_source( array $source, string $key, $instance ): stri
  * `parent_id: 0` and nothing about its grandparent, so there is no object to ask; walking
  * up needs the source shape widened (see bws_pipeline_rows_to_sources()).
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array  $source One resolved source.
  * @param string $key    Field key (a sub-field's name, for a row).
  * @return string|null Return format, or null.
@@ -897,7 +897,7 @@ function bws_read_resolved_source_return_format( array $source, string $key ): ?
  * The prefixes are the `rows` step's own selectors (bws_pipeline_default_reader()).
  * Null for a parent with no object to ask: a nested row, or an id-less post/term/user.
  *
- * @since Unreleased
+ * @since 1.26.0
  */
 if ( ! function_exists( 'bws_acf_parent_object_id' ) ) {
 /** @return int|string|null ACF object id (post id, 'term_N', 'user_N' or 'option'), or null. */
@@ -972,7 +972,7 @@ function bws_source_link_identity( array $source ): ?array {
  * both return null, and the fallback prints plain. The same entity read twice is one
  * entity. Whether a URL then resolves stays bws_wrap_with_link()'s decision.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array<int, array{kind:string, id:int}> $identities Identities read, in any order.
  * @return array{kind:string, id:int}|null The sole identity, or null.
  */
@@ -1001,7 +1001,7 @@ function bws_sole_link_identity( array $identities ): ?array {
  * ambient, refused) is its own triple's identity, or none when `link_id` is 0. A
  * non-empty value is returned untouched: only a fallback asks where the read landed.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array{value:string, link_id:int, link_type:string} $resolved A resolver triple.
  * @param array<int, array{kind:string, id:int}>|null          $list     A list arm's fold set; null → not a list arm.
  * @return array The triple, plus `read_identities` when its value is ''.
@@ -1591,7 +1591,7 @@ function bws_is_valid_meta_key( $meta_key ) {
  * This is the only place `;` and `+` are read on a text tag, which does not compose reads:
  * ranges and joined fields are `{{datetime}}`'s and `{{join}}`'s.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array      $options Raw tag options.
  * @param array|null $faults  Out: `reads` and/or `operand`, whichever were ignored.
  * @return array The options, with `key` narrowed to the field that is read.

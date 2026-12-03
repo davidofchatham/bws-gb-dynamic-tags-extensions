@@ -157,7 +157,7 @@ const BWS_FOLD_PARSE_TIME_ROOT_KINDS = array(
  * resolves nothing, on every tag. Enforced at the one compile (bws_fold_chain_to_steps());
  * what the editor offers after such a root is the control's own business.
  *
- * @since Unreleased
+ * @since 1.26.0
  */
 const BWS_FOLD_NO_STEP_ROOTS = array( 'media' );
 
@@ -168,7 +168,7 @@ const BWS_FOLD_NO_STEP_ROOTS = array( 'media' );
  * vocabulary). What the render does with a stray `use`/`key` there is the media read's own
  * business (bws_media_item_image_core()).
  *
- * @since Unreleased
+ * @since 1.26.0
  */
 const BWS_FOLD_FIXED_READ_ROOTS = array( 'media' );
 
@@ -176,7 +176,7 @@ const BWS_FOLD_FIXED_READ_ROOTS = array( 'media' );
  * The engine step a no-step root's chain compiles to when steps follow it. Not a step the
  * engine knows, so the engine yields nothing (an unknown type is refused, never dropped).
  *
- * @since Unreleased
+ * @since 1.26.0
  */
 const BWS_FOLD_REFUSED_STEP = array( 'type' => 'refused' );
 

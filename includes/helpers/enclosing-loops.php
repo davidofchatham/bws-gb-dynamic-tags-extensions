@@ -20,7 +20,7 @@
  * Per request, in memory, no WordPress state written.
  *
  * @package BWS_Dynamic_Tags
- * @since Unreleased
+ * @since 1.26.0
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * The GB Pro query types whose loop items are repeater rows.
  *
- * @since Unreleased
+ * @since 1.26.0
  */
 const BWS_ENCLOSING_LOOP_REPEATER_TYPES = array( 'post_meta', 'option' );
 
@@ -38,7 +38,7 @@ const BWS_ENCLOSING_LOOP_REPEATER_TYPES = array( 'post_meta', 'option' );
  * The enclosing-loops list itself, innermost last. Pass an array to replace it (a harness
  * resets it this way); null reads it.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array[]|null $replace New list, or null to read.
  * @return array[] The list after the call.
  */
@@ -58,7 +58,7 @@ function bws_enclosing_loops( ?array $replace = null ): array {
  * Parent from `meta_key_id`: empty, `0`, null or `current` means the current post at the
  * moment the loop starts, anything else its absolute integer. An `option` loop's parent is the site (ACF's `'option'`).
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param mixed $query_type      The loop's query type.
  * @param array $args            The Query's `query` attribute (`queryData['args']`).
  * @param int   $current_post_id get_the_ID() at the moment the loop starts.
@@ -95,7 +95,7 @@ function bws_enclosing_loop_entry( $query_type, array $args, int $current_post_i
  * `generateblocks_looper_render_loop_items` at priority 9: record a repeater loop before
  * its items render. Returns the output untouched.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $output     The looper output so far.
  * @param mixed  $query_type The loop's query type.
  * @param mixed  $query_data The loop's data (unused).
@@ -122,7 +122,7 @@ function bws_enclosing_loop_enter( $output, $query_type = null, $query_data = nu
  * recorded. It pops only for a type that was recorded, so a loop that recorded nothing
  * removes nothing. Returns the output untouched.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $output     The looper output.
  * @param mixed  $query_type The loop's query type.
  * @return string The output, unchanged.
@@ -141,7 +141,7 @@ function bws_enclosing_loop_leave( $output, $query_type = null ) {
 /**
  * The innermost enclosing repeater loop, or null when none is rendering.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @return array|null An entry (bws_enclosing_loop_entry()'s shape), or null.
  */
 if ( ! function_exists( 'bws_innermost_enclosing_loop' ) ) {
@@ -169,7 +169,7 @@ function bws_innermost_enclosing_loop(): ?array {
  * `index` is the row's position in the STORED repeater: the 1-based `loopIndex` less one,
  * plus the query's `offset`.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array|null $entry      bws_innermost_enclosing_loop().
  * @param mixed      $query_type The block's `generateblocks/queryType`.
  * @param mixed      $loop_index The block's `generateblocks/loopIndex`.

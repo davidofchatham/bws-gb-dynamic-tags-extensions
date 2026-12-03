@@ -55,7 +55,7 @@ if ( ! defined( 'BWS_TRY_TAG_LEVEL_READ_KEYS' ) ) {
 	 * The tag-level read options a `try_per_slot_reads` tag does not register: the merged tag's
 	 * `key`/`use` and the four old datetime field options. Stripped from what every attempt sees.
 	 *
-	 * @since Unreleased
+	 * @since 1.26.0
 	 */
 	define( 'BWS_TRY_TAG_LEVEL_READ_KEYS', array( 'key', 'use', 'timeKey', 'startKey', 'startTimeKey', 'endKey', 'endTimeKey' ) );
 }
@@ -71,7 +71,7 @@ if ( ! defined( 'BWS_TRY_TAG_LEVEL_READ_KEYS' ) ) {
  * slot's `use` and `key` (stated or carried) are never consulted.
  *
  * @since 1.21.0
- * @since Unreleased $src The attempt's source wire; a media root needs no key.
+ * @since 1.26.0 $src The attempt's source wire; a media root needs no key.
  * @param array  $cfg The family's walk facts (see bws_try_run_attempts()).
  * @param string $use The attempt's effective read, after carry-forward.
  * @param string $src The attempt's source chain wire ('' = ambient).
@@ -90,7 +90,7 @@ function bws_try_slot_needs_key( array $cfg, string $use, string $src = '' ): bo
  * Walk a `try_` tag's attempts and return the first one that reads something.
  *
  * @since 1.21.0
- * @since Unreleased An exhausted walk returns the identity its fallback links to, not null (FW-191).
+ * @since 1.26.0 An exhausted walk returns the identity its fallback links to, not null (FW-191).
  *
  * @param array    $options  Tag options as GB hands them over (fallback keys included —
  *                           this function strips them before they reach an attempt, so a

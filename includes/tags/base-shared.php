@@ -75,7 +75,7 @@ function bws_base_source_option(): array {
  *
  * @since 1.17.0
  * @since 1.20.0 Rows carry a declared root `arg` (FW-39).
- * @since Unreleased `$family` filters by SourceInterface::get_offering_families() (FW-197).
+ * @since 1.26.0 `$family` filters by SourceInterface::get_offering_families() (FW-197).
  * @param string $family The asking tag family (`image`, `text`, `join`, `table`; a try_ slot asks as
  *                       its base tag). A source that narrows its offering is listed only to the
  *                       families it names; '' names none.
@@ -1017,7 +1017,7 @@ function bws_resolve_post_by_source( array $options, $instance ) {
  * NO function_exists() GUARD: traversal-pipeline.php and slot-fold-compile.php load before
  * this file, and a guard would hide a refusal (see bws_base_read_refused()).
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array       $options     Tag options.
  * @param object|null $instance    GB tag instance.
  * @param array       $serves      Wire kinds this family serves beyond the always-served
@@ -1057,7 +1057,7 @@ function bws_base_read_source( array $options, $instance, array $serves, ?string
  * row (`src:refs,lead_ref`), which the wire's own arm runs: dispatching on the base kind
  * alone would send it to the row arm and lose the step (fold-test-matrix.md §F9c).
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array $res  The settled resolution (bws_base_read_source()'s `res`).
  * @param array $base The factory's base (bws_base_read_source()'s `base`).
  * @return bool True when the row arm reads this tag.
@@ -1073,7 +1073,7 @@ function bws_base_reads_rows( array $res, array $base ): bool {
  * True for a bare tag in a query loop's row only: its fallback is part of the value, so
  * the editor preview shows it too. An empty `rows` chain is left to its shell.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $value The row arm's value.
  * @param array  $res   The settled resolution (bws_base_read_source()'s `res`).
  * @return bool True when the arm states the fallback.
@@ -1657,7 +1657,7 @@ function bws_base_query_context_analog_read( string $tag, array $base, array $op
  * entity kind (id 0) returns null → caller's post path.
  *
  * @since 1.19.0
- * @since Unreleased The `$wire_kind` parameter.
+ * @since 1.26.0 The `$wire_kind` parameter.
  * @param string      $tag       One of text|content|title|permalink|image.
  * @param array       $base      Base resolved source from bws_resolve_base_source().
  * @param array       $options   Tag options.

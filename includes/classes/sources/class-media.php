@@ -3,7 +3,7 @@
  * Media source - `media,<ID>` resolves to one attachment (FW-197).
  *
  * @package BWS_Dynamic_Tags
- * @since Unreleased
+ * @since 1.26.0
  */
 
 namespace BWS\DynamicTags\Sources;
@@ -37,7 +37,7 @@ class Media extends AbstractSource {
 	 * Offered in the editor (FW-197), in the tag families get_offering_families() names. The
 	 * argument is an attachment id and the media-library picker is the control that fills it.
 	 *
-	 * @since Unreleased
+	 * @since 1.26.0
 	 * @return bool
 	 */
 	public function is_selectable_root(): bool {
@@ -48,7 +48,7 @@ class Media extends AbstractSource {
 	 * Only the image family reads a media item as itself; every other tag would offer a root
 	 * that reads the attachment as a post, which the hand-written wire still does.
 	 *
-	 * @since Unreleased
+	 * @since 1.26.0
 	 * @return string[]
 	 */
 	public function get_offering_families(): array {
@@ -59,7 +59,7 @@ class Media extends AbstractSource {
 	 * No ambient meaning: bare `media` is refused at the factory seam (ROOT_ARGLESS_REFUSE)
 	 * before this runs, and nothing else asks.
 	 *
-	 * @since Unreleased
+	 * @since 1.26.0
 	 * @param array  $options  Tag options.
 	 * @param object $instance Block instance.
 	 * @return false
@@ -71,7 +71,7 @@ class Media extends AbstractSource {
 	/**
 	 * `media,<ID>` — the argument, and it is required.
 	 *
-	 * @since Unreleased
+	 * @since 1.26.0
 	 * @return array
 	 */
 	public function get_root_argument(): array {
@@ -89,7 +89,7 @@ class Media extends AbstractSource {
 	 * item) resolves nothing and is terminal, so it never becomes the ambient post.
 	 * Digit validation is bws_strict_digit_id()'s (field-helpers.php), as for `post,<ID>`.
 	 *
-	 * @since Unreleased
+	 * @since 1.26.0
 	 * @param string $arg      Attachment id as authored.
 	 * @param array  $options  Tag options.
 	 * @param object $instance Block instance.

@@ -215,7 +215,7 @@ function bws_get_datetime_range_template_options(): array {
  * and what makes a range is bws_normalize_datetime_options()'s MODE clause.
  *
  * @since 1.6.0
- * @since Unreleased `$range_sep_show_if`.
+ * @since 1.26.0 `$range_sep_show_if`.
  * @param array $range_sep_show_if A `show_if` map for `rangeSep`; empty = always shown.
  * @return array
  */
@@ -230,7 +230,7 @@ function bws_get_datetime_range_leading_options( array $range_sep_show_if = arra
 /**
  * The `show_if` map for the Range Separator on a tag whose reads live in `key` / `use`.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @return array
  */
 function bws_datetime_range_sep_reveal_reads(): array {
@@ -241,7 +241,7 @@ function bws_datetime_range_sep_reveal_reads(): array {
  * The same, on `try_datetime`, whose reads live in its slots: the rule asks every slot, and
  * hangs on the first slot's key only because a `show_if` map needs some option name.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @return array
  */
 function bws_datetime_range_sep_reveal_slots(): array {
@@ -252,7 +252,7 @@ function bws_datetime_range_sep_reveal_slots(): array {
  * The format cluster's option definitions, ungated. Read it through
  * bws_get_datetime_range_leading_options().
  *
- * @since Unreleased
+ * @since 1.26.0
  * @return array
  */
 function bws_datetime_format_cluster(): array {
@@ -366,7 +366,7 @@ function bws_get_base_datetime_range_options(): array {
  * `use` itself, one entry per read, and the registration stays for the wire and the GB
  * option allowlist. use-read-control.js leaves a list alone.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @return array The `use` option definition.
  */
 function bws_get_datetime_use_option(): array {
@@ -396,7 +396,7 @@ function bws_get_datetime_use_option(): array {
  * (bws_datetime_verb_result() is where any other source takes the fallback). The `use` option
  * above lists the same values, so the two cannot name different verbs.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @return array<int, array{value:string, label:string, kinds?:string[]}>
  */
 function bws_get_datetime_read_choices(): array {
@@ -412,7 +412,7 @@ function bws_get_datetime_read_choices(): array {
  * The most reads a datetime tag shows a control for: a start and an end. A third `key` entry
  * is ignored by the normalizer, so the control stops offering Add at this count.
  *
- * @since Unreleased
+ * @since 1.26.0
  */
 const BWS_DATETIME_MAX_READS = 2;
 
@@ -427,7 +427,7 @@ const BWS_DATETIME_MAX_READS = 2;
  * pickers it renders are the field combo, whose Type filter opens on the date and time
  * types (`typeDefault`) and stays reachable to All for a date stored as Text or plain meta.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @return array The `key` option definition.
  */
 function bws_get_datetime_reads_option(): array {
@@ -480,7 +480,7 @@ function bws_get_datetime_reads_option(): array {
  * one) and the only row is the field. The old options stay registered beside it: GenerateBlocks
  * hands them to the modal from the stored tag, and an end-only range (never rewritten) still shows them.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $family `single` or `range`.
  * @return array The `key` option definition.
  */
@@ -500,7 +500,7 @@ function bws_get_datetime_legacy_reads_option( string $family ): array {
  * The old six field options are NOT registered here: only the old tags offer them, and the
  * normalizer still reads them for those tags.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @return array
  */
 function bws_get_base_datetime_options(): array {
@@ -531,7 +531,7 @@ function bws_get_base_datetime_options(): array {
  * template sets `try_per_slot_reads`, so each slot carries its own whole read and a tag-level
  * pair is an unregistered option, ignored (bws_try_run_attempts()).
  *
- * @since Unreleased
+ * @since 1.26.0
  * @return array
  */
 function bws_get_datetime_template_options(): array {
@@ -560,7 +560,7 @@ function bws_get_datetime_template_options(): array {
  *
  * @since 1.0.0
  * @since 1.15.0 First arg is a resolved-source payload (FW-3a).
- * @since Unreleased The first arg is always the payload, and the time half renders through
+ * @since 1.26.0 The first arg is always the payload, and the time half renders through
  *               bws_format_time_display(). A verb read (`verb`) replaces the field parse.
  * @param array  $source   Resolved source (the factory's payload shape).
  * @param array  $options  Tag options.
@@ -626,7 +626,7 @@ function bws_datetime_single_core( array $source, $options, $instance ) {
  *
  * @since 1.0.0
  * @since 1.15.0 First arg is a resolved-source payload (FW-3a).
- * @since Unreleased The first arg is always the payload, and the time half renders through
+ * @since 1.26.0 The first arg is always the payload, and the time half renders through
  *               bws_format_time_display(). Either side may be a verb read.
  * @param array  $source   Resolved source (the factory's payload shape).
  * @param array  $options  Tag options.
@@ -706,7 +706,7 @@ function bws_datetime_range_core( array $source, $options, $instance ) {
  * The term read is kind-dispatched inside
  * bws_parse_combined_date_time(), with no object-id string smuggle (FW-3a).
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param int|false $term_id Resolved term ID.
  * @return array The factory's resolved-source payload.
  */
@@ -722,7 +722,7 @@ function bws_datetime_term_source( $term_id ): array {
  * The resolved source for a post id the datetime cores read (a non-numeric id is the
  * entity-less source).
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param mixed $post_id A post id, or anything else for no entity.
  * @return array The factory's resolved-source payload.
  */
@@ -766,7 +766,7 @@ function bws_datetime_post_source( $post_id ): array {
  * `missing` or `surplus` (`reads` key reads in `use` against `keys` entries in `key`).
  * Nothing about the faults changes what is returned.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array      $options Raw tag options.
  * @param bool       $verbs   Whether `use` is read: the merged tag only. The old tags have no `use`.
  * @param array|null $faults  Out: the inconsistencies forgiven, as above.
@@ -846,7 +846,7 @@ function bws_datetime_reads( array $options, bool $verbs = true, ?array &$faults
  * false for `datetime_single`, true for `datetime_range`. THE one map between a family and its
  * tag name; read it through bws_datetime_family() and bws_datetime_family_tag().
  *
- * @since Unreleased
+ * @since 1.26.0
  */
 const BWS_DATETIME_FAMILY_TAGS = array(
 	'datetime'        => null,
@@ -858,7 +858,7 @@ const BWS_DATETIME_FAMILY_TAGS = array(
  * The family a datetime tag name stands for. A `try_` prefix names the same family, and a
  * name that is no datetime tag reads as null, the merged family: callers pass only datetime names.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param string $tag A datetime tag name (`datetime`, `try_datetime_range`, ...).
  * @return bool|null The `$range` argument for bws_normalize_datetime_options().
  */
@@ -869,7 +869,7 @@ function bws_datetime_family( string $tag ): ?bool {
 /**
  * The base tag name for a datetime family: `datetime`, `datetime_single` or `datetime_range`.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param bool|null $range The family, as bws_datetime_family() returns it.
  * @return string
  */
@@ -911,7 +911,7 @@ function bws_datetime_family_tag( ?bool $range ): string {
  *               wrappers kept their names as external API.
  * @since 1.21.0 Those wrappers deleted — their only known caller, an
  *               integrating plugin's template map, dropped the pin.
- * @since Unreleased `$range` accepts null (the merged tag derives its mode from the
+ * @since 1.26.0 `$range` accepts null (the merged tag derives its mode from the
  *               reads); the `key` option spells one read per `;` entry, and `use` adds the
  *               verbs; `is_range` out.
  * @param array     $options Raw tag options from GenerateBlocks.
@@ -1019,7 +1019,7 @@ function bws_normalize_datetime_options( array $options, ?bool $range = false ):
  * set. Such a tag prints its fallback today (bws_datetime_range_core() reads nothing without a
  * start), and `key` would give it a read, so no migration touches it.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array $options Raw options of a `datetime_range` tag.
  * @return bool
  */
@@ -1053,7 +1053,7 @@ function bws_datetime_legacy_range_is_end_only( array $options ): bool {
  * `$slot_a` is the `try_` form: the same rewrite, with the one `key` written into slot A
  * instead (bws_datetime_legacy_key_to_slot_a()). Null also when A cannot be parsed.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array $options Raw tag options.
  * @param bool  $range   True for `datetime_range`, false for `datetime_single`.
  * @param bool  $slot_a  Write the read into slot A, the `try_datetime` form.
@@ -1114,7 +1114,7 @@ function bws_datetime_legacy_reads_rewrite( array $options, bool $range, bool $s
  * is not handled here: the old name's option cascade folds the slots before the rewrite runs
  * (bws_datetime_legacy_plan() step 1), so slot A is already there by now.
  *
- * @since Unreleased
+ * @since 1.26.0
  * @param array $options Raw tag options, slots already folded.
  * @return array|null Options in canonical order, or null when slot A cannot be parsed.
  */
@@ -1200,9 +1200,9 @@ function bws_datetime_legacy_key_to_slot_a( array $options ): ?array {
  *               (FW-49) — link identity replaces the first-item kind sniff.
  * @since 1.21.0 The `meta_row` list branch — a `rows` chain reads its rows (FW-74).
  * @since 1.21.0 Extracted from the base callbacks, one copy per family.
- * @since Unreleased One function for all three tags: the single and range copies merged,
+ * @since 1.26.0 One function for all three tags: the single and range copies merged,
  *               and `$range` names the family.
- * @since Unreleased The stated fallback links to the sole entity read (FW-191).
+ * @since 1.26.0 The stated fallback links to the sole entity read (FW-191).
  *
  * @param array     $options  Tag options.
  * @param mixed     $instance GB tag instance.
@@ -1387,7 +1387,7 @@ function bws_base_datetime_resolve_value( array $options, $instance, ?bool $rang
  * The preview label is the tag's own: `datetime` for the merged tag, whose mode the preview
  * derives from the reads, and the fixed family's for each old one.
  *
- * @since Unreleased One shell for the three tags, replacing a copy per callback.
+ * @since 1.26.0 One shell for the three tags, replacing a copy per callback.
  *
  * @param mixed     $options  Tag options.
  * @param mixed     $block    GB block.
@@ -1425,7 +1425,7 @@ function bws_base_datetime_shell( $options, $block, $instance, ?bool $range ): s
  * Callback for the `datetime_single` base tag: the single family, whatever its options say.
  *
  * @since 1.6.0
- * @since Unreleased A one-line wrapper over bws_base_datetime_shell().
+ * @since 1.26.0 A one-line wrapper over bws_base_datetime_shell().
  */
 function bws_base_datetime_single_callback( $options, $block, $instance ): string {
 	return bws_base_datetime_shell( $options, $block, $instance, false );
@@ -1435,7 +1435,7 @@ function bws_base_datetime_single_callback( $options, $block, $instance ): strin
  * Callback for the `datetime_range` base tag: the range family, whatever its options say.
  *
  * @since 1.6.0
- * @since Unreleased A one-line wrapper over bws_base_datetime_shell().
+ * @since 1.26.0 A one-line wrapper over bws_base_datetime_shell().
  */
 function bws_base_datetime_range_callback( $options, $block, $instance ): string {
 	return bws_base_datetime_shell( $options, $block, $instance, true );
@@ -1444,7 +1444,7 @@ function bws_base_datetime_range_callback( $options, $block, $instance ): string
 /**
  * Callback for the merged `datetime` base tag: the family is derived from the options.
  *
- * @since Unreleased
+ * @since 1.26.0
  */
 function bws_base_datetime_callback( $options, $block, $instance ): string {
 	return bws_base_datetime_shell( $options, $block, $instance, null );

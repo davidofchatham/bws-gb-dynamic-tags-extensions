@@ -3,7 +3,7 @@ Contributors: david-mitchell
 Requires at least: 6.5
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 1.25.0
+Stable tag: 1.26.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -11,7 +11,7 @@ Tags reimagined. See README.md for overview and CHANGELOG.md for version history
 
 == Upgrade Notice ==
 
-= Unreleased =
+= 1.26.0 =
 ⚠ For developers: bws_loop_item_is_post_or_row() is removed, so custom code that calls it now causes a fatal error. bws_read_field() with no post ID now returns null inside a query loop. Sites with no custom integration code are unaffected.
 
 = 1.23.0 =

@@ -472,7 +472,7 @@ function bws_pipeline_rows_to_sources( $raw, array $parent = array(), $repeater 
  * bws_capture_ambient_signals() (the sole is_tax/get_queried_object/loop read).
  *
  * @since 1.14.0
- * @since Unreleased The `$root` parameter.
+ * @since 1.26.0 The `$root` parameter.
  * @param array  $options  Tag options (src, id, srcTermIn, …).
  * @param object $instance GB tag instance (for loop context + registry resolve).
  * @param array|null $signals Ambient signals (see bws_capture_ambient_signals);

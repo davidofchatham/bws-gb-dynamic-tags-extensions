@@ -3660,7 +3660,7 @@ function bws_fixture_build_page_content( $builder ) {
  * term before the rewrite and nothing after it.
  *
  * @since 1.19.1 C-C2/C-DT1/C-DT2 added
- * @since Unreleased C-C2.7 added (`use:excerpt` with a fallback, FW-116)
+ * @since 1.26.0 C-C2.7 added (`use:excerpt` with a fallback, FW-116)
  * @since 1.20.0 C-TERM1/C-TERM2 added, then C-CONV1..9 and the pinned C-CONV10..14 (FW-39)
  * @since 1.21.0 C-TERM1/C-TERM2 removed with the `term_` family (FW-129)
  * @return string
