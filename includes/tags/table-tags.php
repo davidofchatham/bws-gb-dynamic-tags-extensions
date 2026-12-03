@@ -60,7 +60,7 @@ function bws_register_table_tag(): void {
 	$registered = true;
 
 	bws_gb_register_tag( array(
-		'title'       => __( 'Build Table (Repeater Rows, Related Posts, Terms)', 'generateblocks' ),
+		'title'       => __( 'Build Table (repeater rows, related posts, terms)', 'generateblocks' ),
 		'tag'         => 'table',
 		'type'        => 'cross-source',
 		'supports'    => array(),

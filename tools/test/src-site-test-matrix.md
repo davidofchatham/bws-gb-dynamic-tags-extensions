@@ -61,7 +61,7 @@
 | R3.5 | linkTo dropdown value | "URL Meta/Option Field" |
 | R3.6 | linkKey field | "URL Meta/Option Field" |
 | R3.7 | `try_text`/`try_content`/`try_image` slot 2 | "2: Source", "2: Meta/Option Field", "2: Text Field", "2: Get from taxonomy term?" |
-| R3.8 | tag titles | "Title/Name (Posts, Terms, Users, Archives, Site)", "Format Date/Time (Meta/Option Fields, Post Dates, Current Time)" (tight slash) |
+| R3.8 | tag titles | "Title/Name (posts, terms, users, archives, site)", "Format Date/Time (meta/option fields, post dates, current time)" (tight slash) |
 | R3.9 | datetime field labels | "Date/Time Field", "Start Date/Time Field", "End Date/Time Field" |
 
 ## R4 — no-regression (post / term / try_)

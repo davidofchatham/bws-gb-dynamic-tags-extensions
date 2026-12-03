@@ -1386,7 +1386,7 @@ new GenerateBlocks_Register_Dynamic_Tag( array(
 
 assert_same(
 	'the try_ constructor TAKES a name already taken',
-	'Try: Text (Meta/Option Fields, Titles/Names, Fixed Input)',
+	'Try: Text (meta/option fields, titles/names, fixed input)',
 	GenerateBlocks_Register_Dynamic_Tag::get_tags()['try_text']['title'] ?? null
 );
 assert_same( 'exactly one notice fired, for the one name a stranger held', 1, count( $GLOBALS['bws_doing_it_wrong'] ) );
@@ -1405,7 +1405,7 @@ assert_same(
 	true,
 	(bool) preg_match( '~control-order-test\.php$~', (string) ( $try_kept['previous_source'] ?? '' ) )
 );
-assert_same( 'and carries our title', 'Try: Text (Meta/Option Fields, Titles/Names, Fixed Input)', $try_kept['title'] ?? null );
+assert_same( 'and carries our title', 'Try: Text (meta/option fields, titles/names, fixed input)', $try_kept['title'] ?? null );
 
 // The guard, stated as the thing it prevents: re-entering the constructor must not report a
 // collision with a name we already hold.
@@ -1436,7 +1436,7 @@ $settings_prop->setValue( null, array( 'modifiers' => array( 'try' => false ) ) 
 $settings_prop->setValue( null, null );
 assert_same(
 	'a HIDDEN try_ tag takes a taken name too, and reports it',
-	array( 'Try: Title/Name (Posts, Terms, Users, Archives, Site)', 'kept', 1 ),
+	array( 'Try: Title/Name (posts, terms, users, archives, site)', 'kept', 1 ),
 	array(
 		GenerateBlocks_Register_Dynamic_Tag::get_tags()['try_title']['title'] ?? null,
 		bws_gb_tag_name_collisions()['try_title']['outcome'] ?? null,

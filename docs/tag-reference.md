@@ -757,18 +757,18 @@ In the source-agnostic architecture, each template has one GB tag registration. 
 
 | Template key | Tag title | GB type | Link wrap | Notes |
 |---|---|---|---|---|
-| `text` | `'Text (Meta/Option Fields, Titles/Names, Fixed Input)'` | `'cross-source'` | ✅ | |
-| `content` | `'Content (Posts/Terms, Excerpts, Meta/Option Fields, Bios)'` | `'cross-source'` | ❌ | Long-form; may already contain links |
-| `title` | `'Title/Name (Posts, Terms, Users, Archives, Site)'` | `'cross-source'` | ✅ | Zero options aside from link; shares pipeline with `text use:title`. |
-| `permalink` | `'Permalink (Posts, Terms, Site)'` | `'cross-source'` | ❌ | Output is already a URL |
-| `image` | `'Image (Meta/Option Fields, Featured Image, Site Logo)'` | `'cross-source'` | ❌ | URL output nonsensical to wrap; image linking deferred |
-| `datetime` | `'Format Date/Time (Meta/Option Fields, Post Dates, Current Time)'` | `'cross-source'` | ✅ | **[UNRELEASED]** One tag for a single value and a range: one read prints a single value, two print a range (the rule: the MODE clause of `bws_normalize_datetime_options()`'s PHPDoc). See [§`datetime`](#datetime-unreleased). |
+| `text` | `'Text (meta/option fields, titles/names, fixed input)'` | `'cross-source'` | ✅ | |
+| `content` | `'Content (posts/terms, excerpts, meta/option fields, bios)'` | `'cross-source'` | ❌ | Long-form; may already contain links |
+| `title` | `'Title/Name (posts, terms, users, archives, site)'` | `'cross-source'` | ✅ | Zero options aside from link; shares pipeline with `text use:title`. |
+| `permalink` | `'Permalink (posts, terms, site)'` | `'cross-source'` | ❌ | Output is already a URL |
+| `image` | `'Image (meta/option fields, featured image, site logo)'` | `'cross-source'` | ❌ | URL output nonsensical to wrap; image linking deferred |
+| `datetime` | `'Format Date/Time (meta/option fields, post dates, current time)'` | `'cross-source'` | ✅ | **[UNRELEASED]** One tag for a single value and a range: one read prints a single value, two print a range (the rule: the MODE clause of `bws_normalize_datetime_options()`'s PHPDoc). See [§`datetime`](#datetime-unreleased). |
 | `datetime_single` | `'Date/Time'` | `'cross-source'` | ✅ | **[UNRELEASED]** Deprecated, hidden from the picker. See [§`datetime_single` and `datetime_range`](#datetime_single-and-datetime_range-deprecated-unreleased). |
 | `datetime_range` | `'Date/Time Range'` | `'cross-source'` | ✅ | **[UNRELEASED]** Deprecated, hidden from the picker. See [§`datetime_single` and `datetime_range`](#datetime_single-and-datetime_range-deprecated-unreleased). |
-| `email` | `'Link Email Address (Meta/Option Fields, Fixed Input)'` | `'cross-source'` | `mailto:` (own anchor, not `linkTo`) | Default-ON mailto wrap toggled by `noLink`; `visibility`-gated off `a`/`button`/`img`/`picture`. See [§Email tag](#email-tag). |
-| `phone` | `'Link Phone Number (Meta/Option Fields, Fixed Input)'` | `'cross-source'` | `tel:` (own anchor, not `linkTo`) | Default-ON tel wrap toggled by `noLink`; href rebuilt from stored value (author separators preserved); 2-tier country code; `visibility`-gated off `a`/`button`/`img`/`picture`. See [§Phone tag](#phone-tag). |
-| `join` | `'Join Text (Meta/Option Fields, Titles/Names, Fixed Input)'` | `'cross-source'` | ❌ | **Structural outlier — not a base tag.** Standalone COMBINING tag: absorbs up to 10 base `text` reads as slots and assembles all non-empty values (separator or template mode). No read of its own; no per-slot link-wrap. See [§join](#join). |
-| `table` | `'Build Table (Repeater Rows, Related Posts, Terms)'` | `'cross-source'` | ❌ | **Structural outlier — not a base tag.** Builds a whole `<table>`: one row per resolved source of its chain, one column per folded slot (up to 10). Output is HTML for a text-as-div host, never a `<p>`/`<span>`. See [§Table tag](#table-tag). |
+| `email` | `'Link Email Address (meta/option fields, fixed input)'` | `'cross-source'` | `mailto:` (own anchor, not `linkTo`) | Default-ON mailto wrap toggled by `noLink`; `visibility`-gated off `a`/`button`/`img`/`picture`. See [§Email tag](#email-tag). |
+| `phone` | `'Link Phone Number (meta/option fields, fixed input)'` | `'cross-source'` | `tel:` (own anchor, not `linkTo`) | Default-ON tel wrap toggled by `noLink`; href rebuilt from stored value (author separators preserved); 2-tier country code; `visibility`-gated off `a`/`button`/`img`/`picture`. See [§Phone tag](#phone-tag). |
+| `join` | `'Join Text (meta/option fields, titles/names, fixed input)'` | `'cross-source'` | ❌ | **Structural outlier — not a base tag.** Standalone COMBINING tag: absorbs up to 10 base `text` reads as slots and assembles all non-empty values (separator or template mode). No read of its own; no per-slot link-wrap. See [§join](#join). |
+| `table` | `'Build Table (repeater rows, related posts, terms)'` | `'cross-source'` | ❌ | **Structural outlier — not a base tag.** Builds a whole `<table>`: one row per resolved source of its chain, one column per folded slot (up to 10). Output is HTML for a text-as-div host, never a `<p>`/`<span>`. See [§Table tag](#table-tag). |
 | `call` | `'Call a Custom PHP Function'` | `'post'` | ❌ | **Structural outlier — not a base tag.** Binds the loop-correct post (L1 only), then delegates to an allowlisted site PHP function; output is the function's return string, verbatim + unescaped. Type `'post'` (NOT `'cross-source'`) — no term/site/media/taxonomy features; `src` offers Current + Ref only. Ships with an empty allowlist. See [§Call tag](#call-tag). |
 
 **The `term_` modifier family is REMOVED as of v1.21.0** (FW-129) and registers no tag on any install. Its tags, its option surface, what a `{{term_*}}` string still stored in content does now that nothing registers the name, and the site-dependent question of whose tag a given `term_*` name ever was: [`deprecated-tags-options.md` §The `term_` modifier family](deprecated-tags-options.md#the-term_-modifier-family-removed-in-v1210). The replacement is a base tag with its source set to a term, and the Migration Tool writes it.
@@ -968,7 +968,7 @@ order).
 
 ## `text`
 
-Reads a text field (ACF/meta) or the source's **title/name** analog (`use:title`). Cross-source, link-wrappable, list-mode capable. GB type `'cross-source'`; picker title `'Text (Meta/Option Fields, Titles/Names, Fixed Input)'`.
+Reads a text field (ACF/meta) or the source's **title/name** analog (`use:title`). Cross-source, link-wrappable, list-mode capable. GB type `'cross-source'`; picker title `'Text (meta/option fields, titles/names, fixed input)'`.
 
 **Tag-specific options:** none beyond the shared groups — `text` is the canonical user of [Source](#source-group) + [Field](#field-group) + [Link wrap](#link-wrap-group) + [Fallback](#fallback-group). `use` values: `key` (default, key-mode — **`key` required**), `title` (the analog) or `fixed` (the author's text — **`fixed` required**).
 
@@ -983,7 +983,7 @@ Reads a text field (ACF/meta) or the source's **title/name** analog (`use:title`
 
 ## `content`
 
-Long-form prose: post content / term description (the analog), an excerpt, or a keyed field. Single-result (not list-mode); **not** link-wrappable (may already contain links). GB type `'cross-source'`; picker title `'Content (Posts/Terms, Excerpts, Meta/Option Fields, Bios)'`.
+Long-form prose: post content / term description (the analog), an excerpt, or a keyed field. Single-result (not list-mode); **not** link-wrappable (may already contain links). GB type `'cross-source'`; picker title `'Content (posts/terms, excerpts, meta/option fields, bios)'`.
 
 **Tag-specific options:** `use` values are `content` (default analog — post content / term description; **empty under `src:site`**), `excerpt` (post excerpt; empty under `src:site`), or `key` (**`key` required**). Uses [Source](#source-group) + [Field](#field-group) + [Fallback](#fallback-group); no [Link wrap](#link-wrap-group).
 
@@ -993,7 +993,7 @@ Long-form prose: post content / term description (the analog), an excerpt, or a 
 
 ## `title`
 
-The source's title/name analog — post title / term name / site name. Zero options aside from link-wrap; shares its pipeline with `text use:title`. Cross-source, link-wrappable, list-mode capable. GB type `'cross-source'`; picker title `'Title/Name (Posts, Terms, Users, Archives, Site)'`.
+The source's title/name analog — post title / term name / site name. Zero options aside from link-wrap; shares its pipeline with `text use:title`. Cross-source, link-wrappable, list-mode capable. GB type `'cross-source'`; picker title `'Title/Name (posts, terms, users, archives, site)'`.
 
 **Tag-specific options:** none — no [Field group](#field-group) (the datum is always the analog, no `use`/`key`). Uses [Source](#source-group) + [Link wrap](#link-wrap-group) + [Fallback](#fallback-group).
 
@@ -1006,7 +1006,7 @@ The source's title/name analog — post title / term name / site name. Zero opti
 
 ## `permalink`
 
-The source's URL analog — post URL / term URL / site `home_url()`. Output is already a URL, so it is **not** link-wrappable and has no field options. Single-result. GB type `'cross-source'`; picker title `'Permalink (Posts, Terms, Site)'`.
+The source's URL analog — post URL / term URL / site `home_url()`. Output is already a URL, so it is **not** link-wrappable and has no field options. Single-result. GB type `'cross-source'`; picker title `'Permalink (posts, terms, site)'`.
 
 **Tag-specific options:** none — no [Field group](#field-group), no [Link wrap group](#link-wrap-group). Uses [Source](#source-group) + [Fallback](#fallback-group) (fallback is TBD — see [Fallback group](#fallback-group)).
 
@@ -1016,7 +1016,7 @@ The source's URL analog — post URL / term URL / site `home_url()`. Output is a
 
 ## `image`
 
-A media field: the source's **featured image / site logo** analog (`use:featured`) or a keyed image field. Returns a URL, alt text, caption, or attachment ID per `as`. URL output is nonsensical to wrap, so **no** link-wrap; image-linking deferred. Single-result. GB type `'cross-source'`; picker title `'Image (Meta/Option Fields, Featured Image, Site Logo)'`.
+A media field: the source's **featured image / site logo** analog (`use:featured`) or a keyed image field. Returns a URL, alt text, caption, or attachment ID per `as`. URL output is nonsensical to wrap, so **no** link-wrap; image-linking deferred. Single-result. GB type `'cross-source'`; picker title `'Image (meta/option fields, featured image, site logo)'`.
 
 **[UNRELEASED]** **The media item read.** Under a `media,<ID>` root the item IS the read: `use` and `key` are ignored (a hand-written one changes nothing; the editor hides the group, on the tag and in each slot, and strips the stored pair when the root switches to media: see [`editor-controls.md`](editor-controls.md)), and `as` picks the datum of the image the item stands for. An image attachment is that image. A non-image attachment (audio and video can carry a thumbnail) renders its own thumbnail, `as` reading the thumbnail's datum. An item with no image, or a mode with nothing to say (`as:alt` on an image with no alt text), shows the stated fallback. `as:title` is the image's media title, as it is on every other image read. `src:post,<attachment ID>` and `refs` to attachments keep the featured-image read. Measured on the testbed 2026-12-01 ([`media-root-test-matrix.md`](../tools/test/media-root-test-matrix.md) §MR2): audio with a thumbnail renders that thumbnail (`as:id` its id, `as:url`, `as:alt`, `as:title` and `as:caption` its datum), and audio without one and a PDF render nothing of their own, so the stated fallback shows (with none stated, `as:id` and `as:url` print empty and `as:alt` prints the single-space alt pad). With a stated fallback, a PDF or thumbnail-less audio reads the fallback's caption for `as:caption` and the fallback's title for `as:title`; with none, both print empty. A PDF's generated page previews live in attachment metadata, not `_thumbnail_id`, and the fixture PDF is a stub with none, so a real PDF with generated previews was not measured. In a `try_image` slot the same holds at every position: a slot rooted at `media` reads the item whatever `use` it states, carries or borrows with `use(same)`, and the per-slot key gate does not skip it for want of a key. It states no carry-over of its own, so the slots around it carry over as before (this narrows the implicit-in-slot rule above for media-rooted slots; rows MR5 in [`media-root-test-matrix.md`](../tools/test/media-root-test-matrix.md)).
 
@@ -1037,7 +1037,7 @@ Control order `source → format → fallback` (no `link` group on `image`; `for
 
 ## `datetime` **[UNRELEASED]**
 
-One tag for a single date and time and for a range, registered at `datetime_single`'s place in the base-tag order (FW-81). Link-wrappable, per item in [list mode](#list-mode-limit--sep). GB type `'cross-source'`. Its picker title is `'Format Date/Time (Meta/Option Fields, Post Dates, Current Time)'`. The old four tags (`datetime_single`, `datetime_range` and their `try_` forms) are deprecated: hidden from the picker with GB's `visibility => false`, still registered and rendering, and a `type:'tag'` migration entry stamped `deprecated` names `datetime` or `try_datetime` as each one's replacement. The old pair stays documented in [§`datetime_single` and `datetime_range`](#datetime_single-and-datetime_range-deprecated-unreleased), and the options of all three tags are in one table, [§Datetime options and control order](#datetime-options-and-control-order).
+One tag for a single date and time and for a range, registered at `datetime_single`'s place in the base-tag order (FW-81). Link-wrappable, per item in [list mode](#list-mode-limit--sep). GB type `'cross-source'`. Its picker title is `'Format Date/Time (meta/option fields, post dates, current time)'`. The old four tags (`datetime_single`, `datetime_range` and their `try_` forms) are deprecated: hidden from the picker with GB's `visibility => false`, still registered and rendering, and a `type:'tag'` migration entry stamped `deprecated` names `datetime` or `try_datetime` as each one's replacement. The old pair stays documented in [§`datetime_single` and `datetime_range`](#datetime_single-and-datetime_range-deprecated-unreleased), and the options of all three tags are in one table, [§Datetime options and control order](#datetime-options-and-control-order).
 
 **The mode is never stated.** The `key` option holds the reads: a `;` separates reads, so one entry is a single value and two are a range, and a `+` joins at most two operands inside one entry, a primary field (date, datetime or time) and an optional time field. A third operand is ignored. An empty entry is still a read, an empty one, so `key:a;` is a range with no end. A time-only entry in the end position inherits the start's date. No `key`, or a blank one, is a read-less tag and shows its fallback.
 
@@ -1264,7 +1264,7 @@ neither a base tag nor a modifier: it resolves no read of its own — each slot 
 base `text` read via the extracted seam (`bws_base_text_resolve_value`, 1.14.1), so every current
 and future text behavior (the `'0'`-is-a-real-value rule, the site arm, term/ref list modes,
 query-loop item context, term-analog arm) works inside a join slot by construction. One GB tag
-(`'Join Text (Meta/Option Fields, Titles/Names, Fixed Input)'`, type `'cross-source'`), no prefix fan-out, no per-source variants.
+(`'Join Text (meta/option fields, titles/names, fixed input)'`, type `'cross-source'`), no prefix fan-out, no per-source variants.
 
 **Slots.** Up to **10** (`BWS_JOIN_MAX_SLOTS`), on the **folded slot wire** (v1.17.0 — one option key per slot, [§Folded slot wire](#folded-slot-wire-multislot-containers)). Per slot: a source chain (base `src` values with **site allowed** — the `try_text` site-slot gap is not repeated — plus a `terms` taxonomy step), the field read (text's key/title/fixed enum — `fixed` since FW-141 02, [§Field group](#field-group) — **no "Same as Previous Field" row** because per-slot handlers are not built yet — a hand-written `use(same)` still resolves), and a per-step `limit` (list-mode bound so a term/ref slot reads >1 target; no control surface yet, but migrated and hand-written values round-trip). Slot ≥2 offers `src(same)` — weave several fields off one entity (see J16b in the matrix for real ref carry-forward). A list-mode slot joins its own items with text's default inner `', '` — no per-slot inner separator in v1 ([ADR 0003](adr/0003-join-per-slot-limit-not-sep.md): the v1 decision was to thread the slot limit only). NB the wire-collision that ADR 0003 cited (a slot-1 bare `sep` clashing with the tag-level assembly `sep`) dissolved twice over — first when the assembly key was renamed to `valueSep` (1.16.0, FW-52), then under the fold, where a slot's options live inside its own value. Still deferred.
 

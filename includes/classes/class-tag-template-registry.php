@@ -540,7 +540,7 @@ class TagTemplateRegistry {
 					: '';
 			};
 
-			/* translators: %s: base tag title, e.g. "Permalink (Posts, Terms, Site)" */
+			/* translators: %s: base tag title, e.g. "Permalink (posts, terms, site)" */
 			$title = sprintf( __( 'Try: %s', 'generateblocks' ), $tpl['title'] ?? $tag_name );
 
 			// No native supports on try_ tags. Image size folds into the `as` value
