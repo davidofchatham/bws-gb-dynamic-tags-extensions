@@ -166,6 +166,31 @@ $check(
 	'photo=' . $photo_id . ' stored=' . wp_json_encode( $photo_stored )
 );
 
+// Refs through a non-post field (v61, #184, fold matrix §F27). Each collision page must share its
+// id with the term or user the Linked Records fields store, and those fields must store exactly
+// that id: otherwise the EMPTY rows on /matrix-refs/ pass on the leaking build too.
+$refs_page      = get_page_by_path( 'matrix-refs' );
+$refs_term_hit  = get_page_by_path( 'refs-collision-term' );
+$refs_user_hit  = get_page_by_path( 'refs-collision-user' );
+$refs_stored    = $refs_page ? array(
+	'departments_served'  => get_post_meta( $refs_page->ID, 'departments_served', true ),
+	'home_department'     => get_post_meta( $refs_page->ID, 'home_department', true ),
+	'account_manager'     => get_post_meta( $refs_page->ID, 'account_manager', true ),
+	'account_manager_obj' => get_post_meta( $refs_page->ID, 'account_manager_obj', true ),
+) : array();
+$check(
+	'refs collision pages share their ids with the support term and fixture-author, and the Linked Records fields store those ids (§F27)',
+	$term && $author_user && $refs_term_hit && $refs_user_hit && 'publish' === $refs_term_hit->post_status && 'publish' === $refs_user_hit->post_status
+		&& (int) $refs_term_hit->ID === (int) $term->term_id && (int) $refs_user_hit->ID === (int) $author_user->ID
+		&& array( (string) $term->term_id ) === array_map( 'strval', (array) ( $refs_stored['departments_served'] ?? array() ) )
+		&& (string) $term->term_id === (string) ( $refs_stored['home_department'] ?? '' )
+		&& (string) $author_user->ID === (string) ( $refs_stored['account_manager'] ?? '' )
+		&& (string) $author_user->ID === (string) ( $refs_stored['account_manager_obj'] ?? '' ),
+	'term=' . ( $term ? $term->term_id : 'missing' ) . ' user=' . ( $author_user ? $author_user->ID : 'missing' )
+		. ' term_hit=' . ( $refs_term_hit ? $refs_term_hit->ID : 'missing' ) . ' user_hit=' . ( $refs_user_hit ? $refs_user_hit->ID : 'missing' )
+		. ' stored=' . wp_json_encode( $refs_stored )
+);
+
 // -----------------------------------------------------------------------------
 // External-source contract (#85): the two registered roots, the fixture source's
 // deterministic resolution, and the migration entries the FR3 corpus converts through.

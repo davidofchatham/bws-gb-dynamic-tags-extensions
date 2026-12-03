@@ -1140,6 +1140,24 @@ A slot rooted at `media,<ID>` reads the item at every slot position and never co
 
 **Measured** (testbed, 2026-12-01, build `7306f23`): MR5.1 to MR5.8 all read their Expected value, through `render-tag` and on `/matrix-media-root/`.
 
+## §F27 — a `refs` step through a field that holds term or user ids (#184)
+
+**One page** (blueprint v61): `/matrix-refs/` carries the `Linked Records` fields, two Taxonomy fields on `department` and two User fields, one ID and one Object format each, all pointing at the Support department and Fixture Author. Two builderless pages, `/refs-collision-term/` and `/refs-collision-user/`, are seeded with ids EQUAL to that term's id and that user's id, so a step that reads the stored ids as post ids prints a title instead of nothing. F27.6 and F27.7 are the non-vacuity controls for that collision, and `verify.php` asserts the ids match. The pure pins, every source kind a `refs` step accepts, are `traversal-pipeline-test.php` §#184.
+
+Visible rows carry the same ids as this table.
+
+| # | Tag | Context | Expected |
+|---|---|---|---|
+| F27.1 | `{{title src:refs,related_staff}}` | `/matrix-refs/` | `Jane Partner` — a Relationship field, the control |
+| F27.2 | `{{title src:refs,departments_served}}` | `/matrix-refs/` | EMPTY — a Taxonomy field, ID format; not `Wrong Post: shares the Support department id` |
+| F27.3 | `{{title src:refs,home_department}}` | `/matrix-refs/` | EMPTY — a Taxonomy field, Object format |
+| F27.4 | `{{title src:refs,account_manager}}` | `/matrix-refs/` | EMPTY — a User field, ID format; not `Wrong Post: shares the Fixture Author user id` |
+| F27.5 | `{{title src:refs,account_manager_obj}}` | `/matrix-refs/` | EMPTY — a User field, Object format (a `WP_User` carries an `ID`) |
+| F27.6 | `{{title src:post,<refs-collision-term id>}}` | `/matrix-refs/` | `Wrong Post: shares the Support department id` — the collision exists |
+| F27.7 | `{{title src:post,<refs-collision-user id>}}` | `/matrix-refs/` | `Wrong Post: shares the Fixture Author user id` — the collision exists |
+
+**Measured** (testbed, 2026-12-03, blueprint v61, `render-tag` on `/matrix-refs/`): with the #184 fix stashed, F27.2 to F27.5 each printed the `Wrong Post` title; with it, each prints nothing and F27.1 still reads `Jane Partner`. The front-end page matches, through its page snapshot. Off-page, through `wp eval-file` with values written and removed in the same run: `{{title src:term,<sales id>;refs,departments_served}}` and `{{title src:site;refs,departments_served}}` each printed the `Wrong Post` title before the fix and print nothing after. **Not measured here:** a `refs` step from a user or repeater-row source (`src:user,<id>` reads nothing even without a step, so a user source needs a query loop or an author archive; both are pinned in the pure harness only), a term in a taxonomy whose name holds an underscore, and a nested repeater row (FW-204, still reads as posts).
+
 ## Fail triage
 
 1. **A §F1/§F2/§F8 pair diverges** → the fold seam or the compiler. Run `slot-fold-test.php` +

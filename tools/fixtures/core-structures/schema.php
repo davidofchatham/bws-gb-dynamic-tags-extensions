@@ -956,6 +956,63 @@ function bws_fixture_core_structures_register_acf() {
 		)
 	);
 
+	// --- Linked Records (pages) — a `refs` step through a field whose ids are NOT posts
+	// (#184, fold matrix §F27). A Taxonomy field stores term ids and a User field stores
+	// user ids; read as post ids, each lands on whatever post shares the number. seed.php
+	// creates exactly such a post for each (`import_id_of` in the manifest), so a leak
+	// prints a title instead of nothing. Two return formats per type, because the format
+	// changes the stored SHAPE (a list of ids, a bare id string) and the Object format is
+	// what hands back a WP_User, which carries an `ID`.
+	acf_add_local_field_group(
+		array(
+			'key'      => 'group_bwsfx_linked_records',
+			'title'    => 'Linked Records',
+			'fields'   => array(
+				array(
+					'key'           => 'field_bwsfx_departments_served',
+					'name'          => 'departments_served',
+					'label'         => 'Departments Served',
+					'type'          => 'taxonomy',
+					'taxonomy'      => 'department',
+					'field_type'    => 'multi_select',
+					'save_terms'    => 0,
+					'load_terms'    => 0,
+					'return_format' => 'id',
+				),
+				array(
+					'key'           => 'field_bwsfx_home_department',
+					'name'          => 'home_department',
+					'label'         => 'Home Department',
+					'type'          => 'taxonomy',
+					'taxonomy'      => 'department',
+					'field_type'    => 'select',
+					'save_terms'    => 0,
+					'load_terms'    => 0,
+					'return_format' => 'object',
+				),
+				array(
+					'key'           => 'field_bwsfx_account_manager',
+					'name'          => 'account_manager',
+					'label'         => 'Account Manager',
+					'type'          => 'user',
+					'multiple'      => 0,
+					'return_format' => 'id',
+				),
+				array(
+					'key'           => 'field_bwsfx_account_manager_obj',
+					'name'          => 'account_manager_obj',
+					'label'         => 'Account Manager',
+					'type'          => 'user',
+					'multiple'      => 0,
+					'return_format' => 'object',
+				),
+			),
+			'location' => array(
+				array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'page' ) ),
+			),
+		)
+	);
+
 	// --- Department Details (term meta on department) — term-hop value fields. ---
 	acf_add_local_field_group(
 		array(

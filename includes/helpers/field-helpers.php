@@ -823,29 +823,28 @@ function bws_read_resolved_source( array $source, string $key, $instance ): stri
 }
 
 /**
- * The per-source RETURN-FORMAT reader, beside the value read: (source, key) → the
- * custom-fields plugin's configured return format for that field, or null.
+ * The per-source FIELD-OBJECT lookup: (source, key) → the custom-fields plugin's field
+ * definition for that field on that source, or null. Field config only, never a value.
  *
- * One field-object lookup per call, dispatched by kind. A post answers off its own
- * id, a term off `{taxonomy}_{id}`, the site off `'option'`. A repeater row answers
- * through its PROVENANCE: the parent's object id, then the parent repeater's field object,
- * the sub-field matched by name; the parent may be a post, term, site or user. A query
- * loop's row carries provenance when its enclosing GB Pro loop is known
+ * One lookup per call, dispatched by kind. A post answers off its own id, a term off
+ * `{taxonomy}_{id}`, a user off `user_{id}`, the site off `'option'`. A repeater row
+ * answers through its PROVENANCE: the parent's object id, then the parent repeater's field
+ * object, the sub-field matched by name; the parent may be a post, term, site or user. A
+ * query loop's row carries provenance when its enclosing GB Pro loop is known
  * (bws_loop_row_provenance()).
  *
- * NULL IS THE BOUNDARY, and the caller then parses format-agnostically: no custom-fields
- * plugin, an unknown kind, an id-less post, a field with no return format, a query loop's
- * row with no provenance, and a NESTED row. A nested row records `parent_kind: meta_row` and
- * `parent_id: 0` and nothing about its grandparent, so there is no object to ask; walking
- * up needs the source shape widened (see bws_pipeline_rows_to_sources()).
+ * NULL IS THE BOUNDARY: no custom-fields plugin, an unknown kind, an id-less post or user,
+ * no such field, a query loop's row with no provenance, and a NESTED row. A nested row
+ * records `parent_kind: meta_row` and `parent_id: 0` and nothing about its grandparent, so
+ * there is no object to ask; FW-204 tracks handing definitions down onto rows instead.
  *
- * @since 1.26.0
+ * @since Unreleased
  * @param array  $source One resolved source.
  * @param string $key    Field key (a sub-field's name, for a row).
- * @return string|null Return format, or null.
+ * @return array|null Field definition, or null.
  */
-if ( ! function_exists( 'bws_read_resolved_source_return_format' ) ) {
-function bws_read_resolved_source_return_format( array $source, string $key ): ?string {
+if ( ! function_exists( 'bws_acf_source_field_object' ) ) {
+function bws_acf_source_field_object( array $source, string $key ): ?array {
 	if ( '' === $key || ! function_exists( 'get_field_object' ) ) {
 		return null;
 	}
@@ -861,7 +860,7 @@ function bws_read_resolved_source_return_format( array $source, string $key ): ?
 		$repeater_field = get_field_object( $repeater, $parent, false, false );
 		foreach ( (array) ( $repeater_field['sub_fields'] ?? array() ) as $sub_field ) {
 			if ( ( $sub_field['name'] ?? '' ) === $key ) {
-				return ! empty( $sub_field['return_format'] ) ? (string) $sub_field['return_format'] : null;
+				return is_array( $sub_field ) ? $sub_field : null;
 			}
 		}
 		return null;
@@ -869,13 +868,15 @@ function bws_read_resolved_source_return_format( array $source, string $key ): ?
 
 	switch ( $kind ) {
 		case 'post':
-			// An id-less post has no object to ask: ACF would answer for the CURRENT
-			// post, an entity the source never named. A query loop's repeater row
-			// arrives as a meta_row (above), never as a post with no id.
-			$object_id = (int) ( $source['id'] ?? 0 );
-			if ( $object_id <= 0 ) {
+		case 'user':
+			// An id-less post or user has no object to ask: ACF would answer for the
+			// CURRENT post, an entity the source never named. A query loop's repeater
+			// row arrives as a meta_row (above), never as a post with no id.
+			$entity_id = (int) ( $source['id'] ?? 0 );
+			if ( $entity_id <= 0 ) {
 				return null;
 			}
+			$object_id = ( 'user' === $kind ) ? 'user_' . $entity_id : $entity_id;
 			break;
 		case 'term':
 			$object_id = ( $source['taxonomy'] ?? 'term' ) . '_' . (int) ( $source['id'] ?? 0 );
@@ -888,6 +889,30 @@ function bws_read_resolved_source_return_format( array $source, string $key ): ?
 	}
 
 	$field = get_field_object( $key, $object_id, false, false );
+	return is_array( $field ) ? $field : null;
+}
+}
+
+/**
+ * The per-source RETURN-FORMAT reader, beside the value read: (source, key) → the
+ * custom-fields plugin's configured return format for that field, or null. The field
+ * object comes from bws_acf_source_field_object(), whose PHPDoc owns which sources answer.
+ *
+ * NULL IS THE BOUNDARY, and the caller then parses format-agnostically: every null that
+ * lookup answers, a field with no return format, and a USER source. A user is excluded
+ * here only, because answering it changes how a datetime read on a user parses (FW-205).
+ *
+ * @since 1.26.0
+ * @param array  $source One resolved source.
+ * @param string $key    Field key (a sub-field's name, for a row).
+ * @return string|null Return format, or null.
+ */
+if ( ! function_exists( 'bws_read_resolved_source_return_format' ) ) {
+function bws_read_resolved_source_return_format( array $source, string $key ): ?string {
+	if ( 'user' === ( $source['kind'] ?? '' ) ) {
+		return null;
+	}
+	$field = bws_acf_source_field_object( $source, $key );
 	return ! empty( $field['return_format'] ) ? (string) $field['return_format'] : null;
 }
 }

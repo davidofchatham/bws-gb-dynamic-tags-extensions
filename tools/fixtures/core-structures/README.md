@@ -202,6 +202,7 @@ so the schema survives snapshot restores.
   `WP_Post`, the only shape that reaches the reader's non-array wrap). All carry
   the SAME targets, so the hop's output is an equivalence assertion with no new
   expected values (fold matrix RF1/RF2).
+- Refs through a non-post field (v61, [`fold-test-matrix.md`](../../test/fold-test-matrix.md) §F27): page `matrix-refs` with the `Linked Records` group (two Taxonomy fields on `department`, two User fields, one ID and one Object format each, all pointing at `department-support` and `fixture-author`), plus two builderless pages, `refs-collision-term` and `refs-collision-user`, whose ids equal that term's and that user's. The seeder takes `import_id_of` (`term:<key>` or `user:<key>`) on a post and fails when the id is taken; `verify.php` asserts the match.
 
 ## External-source contract (#85, manifest v8)
 

@@ -2053,6 +2053,88 @@ eq( 'FW-106: …and served when the family serves it', false, bws_base_read_sour
 eq( 'FW-106: the factory reads a passed root over the options', array( 'kind' => 'site' ), bws_resolve_base_source( array(), null, $term_archive, 'site' ) );
 eq( 'FW-106: the ambient seam reads a passed wire kind over the options', null, bws_base_ambient_analog( 'title', term_src( 34 ), array(), null, 'term' ) );
 
+// ── #184 — a `refs` step through a field whose type names a non-post kind ───────
+// ACF's field-object lookup, stubbed: $GLOBALS['stub_field_objects'] keyed
+// '<object id>|<selector>'. Empty everywhere above, so every earlier refs row reads
+// "no field object" and keeps its post read. Declared at top level, so PHP defines it
+// before the first test runs; the empty map is what keeps those rows unchanged.
+$GLOBALS['stub_field_objects'] = array();
+function get_field_object( $selector, $post_id = false, $format_value = true, $load_value = true ) {
+	return $GLOBALS['stub_field_objects'][ $post_id . '|' . $selector ] ?? false;
+}
+
+// The raw values ACF stores for each field type, read as a post would be: the leak
+// is that every one of them becomes post 1.
+$refs_raw = array(
+	'taxonomy_ids'    => array( 1 ),
+	'taxonomy_object' => '1',
+	'user_id'         => '1',
+	'user_object'     => (object) array( 'ID' => 1 ), // WP_User carries an ID.
+);
+$refs_types = array(
+	'taxonomy_ids'    => 'taxonomy',
+	'taxonomy_object' => 'taxonomy',
+	'user_id'         => 'user',
+	'user_object'     => 'user',
+);
+$refs_reader = function ( $step, $source ) use ( $refs_raw ) {
+	return $refs_raw[ $step['field'] ] ?? array( 1 );
+};
+
+// Every source kind a `refs` step accepts, with the ACF object id it is addressed by.
+// The row's field object is found through its parent repeater's sub-fields.
+$refs_sources = array(
+	'post'     => array( post_src( 10 ), 10 ),
+	'term'     => array( array( 'kind' => 'term', 'id' => 20, 'taxonomy' => 'category' ), 'category_20' ),
+	'user'     => array( user_src( 30 ), 'user_30' ),
+	'site'     => array( array( 'kind' => 'site' ), 'option' ),
+	'meta_row' => array( row_prov( array(), 'post', 40, 'rep', 0 ), 40 ),
+);
+
+foreach ( $refs_sources as $kind => list( $src, $object_id ) ) {
+	$GLOBALS['stub_field_objects'] = array();
+	$sub_fields                    = array();
+	foreach ( $refs_types as $field => $type ) {
+		if ( 'meta_row' === $kind ) {
+			$sub_fields[] = array( 'name' => $field, 'type' => $type );
+		} else {
+			$GLOBALS['stub_field_objects'][ $object_id . '|' . $field ] = array( 'type' => $type );
+		}
+	}
+	if ( 'meta_row' === $kind ) {
+		$GLOBALS['stub_field_objects'][ $object_id . '|rep' ] = array( 'type' => 'repeater', 'sub_fields' => $sub_fields );
+	}
+	foreach ( $refs_types as $field => $type ) {
+		eq(
+			"#184: refs from a {$kind} through a {$type} field ({$field}) reaches no post",
+			array(),
+			bws_run_step( array( 'type' => 'refs', 'field' => $field ), $src, $refs_reader )
+		);
+	}
+}
+
+// Controls: what still reads as posts.
+$GLOBALS['stub_field_objects'] = array(
+	'10|rel'   => array( 'type' => 'relationship' ),
+	'10|po'    => array( 'type' => 'post_object' ),
+	'10|num'   => array( 'type' => 'number' ),
+);
+foreach ( array( 'rel' => 'a Relationship field', 'po' => 'a Post Object field', 'num' => 'another field type', 'plain' => 'plain meta with no field object' ) as $field => $what ) {
+	eq(
+		"#184: refs from a post through {$what} still reaches the post",
+		array( array( 'kind' => 'post', 'id' => 1 ) ),
+		bws_run_step( array( 'type' => 'refs', 'field' => $field ), post_src( 10 ), $refs_reader )
+	);
+}
+// A nested row records no grandparent, so there is no field object to ask: post.
+$GLOBALS['stub_field_objects'] = array();
+eq(
+	'#184: refs from a nested row has no field object to ask and keeps its post read',
+	array( array( 'kind' => 'post', 'id' => 1 ) ),
+	bws_run_step( array( 'type' => 'refs', 'field' => 'taxonomy_ids' ), row_prov( array(), 'meta_row', 0, 'inner', 0 ), $refs_reader )
+);
+$GLOBALS['stub_field_objects'] = array();
+
 // ── report ───────────────────────────────────────────────────────────────────
 echo "\n";
 echo 'traversal-pipeline: ' . $GLOBALS['pass'] . ' passed, ' . $GLOBALS['fail'] . " failed\n";

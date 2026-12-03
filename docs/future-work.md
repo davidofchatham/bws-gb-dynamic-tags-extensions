@@ -301,6 +301,28 @@ Open: Whether every `{{content}}` row read states the fallback on an empty resul
 
 Blocked by: decision:whether an empty `{{content}}` row read states the fallback  •  Interacts with: FW-74 (closed; the row arm), FW-194 (closed; the bare loop-row case that keeps its fallback)
 
+#### FW-204 — A nested repeater row cannot find its own field definitions
+
+A row of a repeater held inside another repeater records nothing about the entity above its parent row, so no field definition can be looked up for its sub-fields. Two reads fall back because of it: a `refs` step from such a row cannot tell a Taxonomy or User field from a post reference and reads the ids as posts (#184's one remaining case), and a datetime read cannot learn the field's return format.
+
+Detail home: `bws_acf_source_field_object()` PHPDoc in `field-helpers.php` (which sources answer, and why a nested row cannot); [#184](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/184) decision comment
+
+Progress: Not started. Recording the chain of parent repeaters on each row and walking down from the top was rejected in the #184 grilling (2026-12-03): the same change to the row data, with more lookups.
+
+Open: The proposed fix hands the definitions DOWN: the `rows` step looks up its repeater's field object once and copies each sub-field's definition onto every row it makes, so a nested `rows` step reads them off the parent row with no lookup, at any depth. Whether a query loop's repeater row (which reaches the engine without passing through the `rows` step) gets the same definitions, or keeps its parent lookup.
+
+Blocked by: —  •  Interacts with: #184, FW-203, FW-205, FW-194 (closed; a query loop row's provenance)
+
+#### FW-205 — The return format of a field on a user source
+
+A datetime read on a user source learns the field's configured return format, the way it already does on a post, term, site, or repeater row, instead of parsing the stored value without it.
+
+Detail home: `bws_read_resolved_source_return_format()` PHPDoc in `field-helpers.php`
+
+Progress: The field-object lookup under the format reader answers for a user since #184; the format reader excludes the user case on purpose, because answering it changes how those datetime reads parse. Not started past that.
+
+Blocked by: —  •  Interacts with: #184, FW-204
+
 ### Feature follow-ups & UX
 
 #### FW-9 — Context-aware base tags — the deferred residue
@@ -821,7 +843,19 @@ Progress: One group (Date & time) shipped 1.26.0 as a native `<optgroup>` with i
 
 Open: The post reference group's name (proposed: Post reference). Bold is unchecked on macOS and Safari.
 
-Blocked by: decision:the post reference group's name  •  Interacts with: FW-13 (split from its v2 type-priority work), #184 (`refs` misreads the term and user reference fields this group leaves out)
+Blocked by: decision:the post reference group's name  •  Interacts with: FW-13 (split from its v2 type-priority work), #184 (`refs` misreads the term and user reference fields this group leaves out), FW-203
+
+#### FW-203 — `refs` through Taxonomy and User fields reaches terms and users
+
+A `refs` step whose field is an ACF Taxonomy field lands on the stored terms, and one whose field is a User field lands on the stored users. Since #184 both resolve to nothing.
+
+Detail home: `.scratch/plans/refs-term-user-kinds.md`
+
+Progress: The decision point exists: #184 added the field-type-to-kind map (`bws_pipeline_refs_target_kind()`), and the `refs` case of `bws_run_step()` returns empty for a term or user answer. Not started past that.
+
+Open: Whether the field's config decides the kind or the tag text names it (`refs(terms),<field>`); the plan holds both and what each costs.
+
+Blocked by: decision:whether the field config or the tag text says the kind  •  Interacts with: #184, FW-202 (a term/user reference group beside the post one), FW-204
 
 ### Testing & infrastructure
 

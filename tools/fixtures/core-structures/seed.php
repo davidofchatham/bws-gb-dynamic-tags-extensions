@@ -133,6 +133,11 @@ $field_keys = array(
 		'feature_list'     => 'field_bwsfx_feature_list',
 		// FW-52 image editor rows.
 		'feature_image'    => 'field_bwsfx_feature_image',
+		// Linked Records (v61, #184): term and user ids, resolved from fixture keys below.
+		'departments_served'  => 'field_bwsfx_departments_served',
+		'home_department'     => 'field_bwsfx_home_department',
+		'account_manager'     => 'field_bwsfx_account_manager',
+		'account_manager_obj' => 'field_bwsfx_account_manager_obj',
 	),
 	'option' => array(
 		'org_phone'                  => 'field_bwsfx_org_phone',
@@ -474,11 +479,27 @@ foreach ( $manifest['posts'] as $slug => $def ) {
 	$args['post_date_gmt'] = get_gmt_from_date( $date );
 	$args['edit_date']     = true;
 	++$fixture_position;
+	// `import_id_of` (v61): this post's id must EQUAL a fixture term's or user's id. Without
+	// the match the rows that read it pass whether or not the code under test is right.
+	$wanted_id = 0;
+	if ( isset( $def['import_id_of'] ) ) {
+		list( $of_kind, $of_key ) = explode( ':', $def['import_id_of'], 2 );
+		$of_ids                   = ( 'term' === $of_kind ) ? $term_ids : $user_ids;
+		$wanted_id                = (int) ( $of_ids[ $of_key ] ?? 0 );
+		if ( $wanted_id <= 0 ) {
+			WP_CLI::error( "post {$slug}: import_id_of '{$def['import_id_of']}' names nothing seeded" );
+		}
+		$args['import_id'] = $wanted_id;
+	}
 	if ( $existing ) {
 		$args['ID']         = $existing[0]->ID;
 		$post_ids[ $slug ]  = (int) wp_update_post( $args );
 	} else {
 		$post_ids[ $slug ] = (int) wp_insert_post( $args );
+	}
+	// WordPress silently assigns another id when the requested one is taken.
+	if ( $wanted_id && $post_ids[ $slug ] !== $wanted_id ) {
+		WP_CLI::error( "post {$slug}: wanted id {$wanted_id} ({$def['import_id_of']}), got {$post_ids[ $slug ]}" );
 	}
 }
 $log( 'posts: ' . count( $post_ids ) . ' upserted' );
@@ -755,6 +776,15 @@ foreach ( $manifest['post_fields'] as $slug => $fields ) {
 			$value      = is_array( $value )
 				? array_values( array_filter( array_map( $slug_to_id, $value ) ) )
 				: $slug_to_id( $value );
+		}
+		// Linked Records (v61): fixture term and user keys → their seeded ids.
+		if ( in_array( $name, array( 'departments_served', 'home_department' ), true ) ) {
+			$value = is_array( $value )
+				? array_map( function ( $ref ) use ( $term_ids ) { return $term_ids[ $ref ] ?? 0; }, $value )
+				: ( $term_ids[ $value ] ?? 0 );
+		}
+		if ( in_array( $name, array( 'account_manager', 'account_manager_obj' ), true ) ) {
+			$value = $user_ids[ $value ] ?? 0;
 		}
 		// Resolve an image-field fixture slug → the seeded attachment ID.
 		if ( 'feature_image' === $name && is_string( $value ) && isset( $attachment_ids[ $value ] ) ) {
