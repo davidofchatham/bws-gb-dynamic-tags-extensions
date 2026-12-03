@@ -1097,7 +1097,7 @@ Numbers are the panel position per tag, and `—` marks an option the tag does n
 
 **[UNRELEASED]** Deprecated in favor of [`datetime`](#datetime-unreleased) (FW-81): hidden from the picker, still registered and rendering, and still what a stored `{{datetime_single}}` or `{{datetime_range}}` reads through. The pair stays here for those stored tags, and the Migration Tool rewrites them (the lifecycle is stated under `datetime`). Their options are in [the shared table](#datetime-options-and-control-order).
 
-Format a date/datetime/time field (`datetime_single`) or a start–end **composite string** (`datetime_range`). List mode on `srcTermIn` / `src:ref` (shipped with [#30](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/30) — see [§List mode](#list-mode-limit--sep)). Link-wrappable, per item in list mode. GB types `'cross-source'`; picker titles `'Format Date/Time Fields'` / `'Format Date/Time Fields as Range'`.
+Format a date/datetime/time field (`datetime_single`) or a start–end **composite string** (`datetime_range`). List mode on `srcTermIn` / `src:ref` (shipped with [#30](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/30) — see [§List mode](#list-mode-limit--sep)). Link-wrappable, per item in list mode. GB types `'cross-source'`; registered titles `'Date/Time'` / `'Date/Time Range'`.
 
 **Required:** `datetime_single` needs `key`; `datetime_range` needs `startKey` (`endKey` optional). Options: [the shared table](#datetime-options-and-control-order), columns for these two tags.
 
