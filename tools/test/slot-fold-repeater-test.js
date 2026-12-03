@@ -1979,7 +1979,7 @@ const MEDIA_CONF = rep.foldConfig( { fold: Object.assign( {}, CHAIN_FOLD, {
 	srcRows: [
 		{ value: 'current', label: 'Current' },
 		{ value: 'post', label: 'Post', arg: { label: 'Post', control: 'bws-entity-picker', argless: 'refuse', kind: 'post' } },
-		{ value: 'media', label: 'Media Item', arg: MEDIA_ARG }
+		{ value: 'media', label: 'Specific Media Item', arg: MEDIA_ARG }
 	]
 } ) } );
 const MEDIA_PICKER_STUB = {};
@@ -2032,7 +2032,7 @@ function MEDIA_CONF_FOLD() {
 		noStepRoots: [ 'media' ],
 		srcRows: [
 			{ value: 'current', label: 'Current' },
-			{ value: 'media', label: 'Media Item', arg: MEDIA_ARG }
+			{ value: 'media', label: 'Specific Media Item', arg: MEDIA_ARG }
 		]
 	} );
 }

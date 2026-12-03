@@ -30,7 +30,7 @@ class Media extends AbstractSource {
 	}
 
 	public function get_source_label(): string {
-		return __( 'Media Item', 'generateblocks' );
+		return __( 'Specific Media Item', 'generateblocks' );
 	}
 
 	/**
