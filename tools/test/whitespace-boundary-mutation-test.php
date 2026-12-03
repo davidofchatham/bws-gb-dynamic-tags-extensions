@@ -70,6 +70,9 @@ if ( ! function_exists( 'add_action' ) ) {
 if ( ! function_exists( 'add_filter' ) ) {
 	function add_filter() {}
 }
+if ( ! function_exists( 'absint' ) ) {
+	function absint( $n ) { return abs( (int) $n ); }
+}
 
 // Nothing is held by another plugin: ownership is converter-ownership-test.php's business.
 function bws_gb_tag_name_collisions(): array { return array(); }

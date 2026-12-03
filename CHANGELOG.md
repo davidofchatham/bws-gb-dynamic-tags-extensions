@@ -8,7 +8,7 @@ All notable changes to this project are documented in this file. The format is b
 
 - **The Date/Time tags are rebuilt:**
   - `{{datetime}}` and `{{try_datetime}}` replace the split single/range tags, so it's no longer necessary to switch tags to go from one date/time to a range. *(Added)*
-  - A post's published or modified date, or the current time, can used along with meta fields. *(Added)*
+  - A post's published or modified date, or the current time, can be used along with meta fields. *(Added)*
   - A host of output inconsistencies and issues have been resolved. *(Fixed)*
 - **Pick a media library item as an image tag's source.** `{{image}}` and `{{try_image}}` offer a *Specific Media Item* source; non-image attachments returns their thumbnail if available. *(Added)*
 

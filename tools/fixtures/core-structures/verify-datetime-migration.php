@@ -115,12 +115,12 @@ $after = get_post( $post_id )->post_content;
 $check(
 	'DM1.2 tag door: absent booleans → both flags injected',
 	true,
-	false !== strpos( $after, '{{datetime_single showCurrentYear|showMidnight|key:event_midnight}}' )
+	false !== strpos( $after, '{{datetime showCurrentYear|showMidnight|key:event_midnight}}' )
 );
 $check(
 	'DM1.3 option door: same, and the field key is renamed',
 	true,
-	false !== strpos( $after, '{{datetime_single showCurrentYear|showMidnight|key:event_thisyear}}' )
+	false !== strpos( $after, '{{datetime showCurrentYear|showMidnight|key:event_thisyear}}' )
 );
 
 $rescan   = \BWS\DynamicTags\Admin\TagConverter::scan();
@@ -175,7 +175,7 @@ $after = get_post( $post_id )->post_content;
 $check(
 	'DM3.1 date entry + time_only wire: as:date, no showMidnight',
 	true,
-	false !== strpos( $after, '{{datetime_single as:date|showCurrentYear|key:event_midnight}}' )
+	false !== strpos( $after, '{{datetime as:date|showCurrentYear|key:event_midnight}}' )
 );
 wp_delete_post( $post_id, true );
 
