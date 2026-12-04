@@ -1486,7 +1486,7 @@
 			"name": "Release finalized",
 			"files": [ "bws-gb-dynamic-tags-extensions.php", "readme.txt" ],
 			"symbols": [ "BWS_DYNAMIC_TAGS_VERSION", "Stable tag" ],
-			"manual": "strip the `UNRELEASED` markers and replace the version placeholders, in the same commit as the version bump (the commands are in the rules section)",
+			"manual": "strip the `UNRELEASED` markers, replace the version placeholders, and set readme.txt's `Tested up to` from `env-versions.php`, in the same commit as the version bump (the commands are in the rules section)",
 			"rules": "docs/update-triggers.md#release-finalized"
 		},
 		{
