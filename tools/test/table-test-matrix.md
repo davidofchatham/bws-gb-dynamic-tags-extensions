@@ -2,7 +2,7 @@
 
 **Standing manual regression suite** for `{{table}}`: the shape of the table it assembles (TB), the resolved kind each row can be (TK), what it draws (TP) and what the editor previews (TE). Covers what the pure harnesses structurally cannot: a real repeater, real terms, a real user loop and a real site, read through the real render path.
 
-> **Re-run trigger:** any `{{table}}` row below that a change could move. The update-trigger rows in [`CLAUDE.md`](../../CLAUDE.md#update-triggers) say which: assembly and a11y (`bws_table_assemble`), row production and columns (`bws_table_callback`, `bws_table_columns`, `bws_table_read_cell`), the text-key value grammar, and the presentation controls.
+> **Re-run trigger:** any `{{table}}` row below that a change could move. The `{{table}}` sections in [`update-triggers.md`](../../docs/update-triggers.md#table-assembly--a11y-change) say which: assembly and a11y (`bws_table_assemble`), row production and columns (`bws_table_callback`, `bws_table_columns`, `bws_table_read_cell`), the text-key value grammar, and the presentation controls.
 >
 > **Pure harnesses are the cheap gate, run them FIRST**, they own the algorithms: `table-assemble-test.php`, `table-rows-test.php`, `table-text-align-test.php`, `table-style-test.php`, `table-style-twin-test.php` (needs `node`), `table-style-control-test.js`, `table-style-preview-test.js`. Rows here assert only what needs real WP state or the editor.
 

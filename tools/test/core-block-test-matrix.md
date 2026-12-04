@@ -2,7 +2,7 @@
 
 **Standing manual regression suite** for FW-156: a dynamic tag typed into a core block (paragraph, heading, list item, table, button). What the pure harnesses cannot reach is the half this matrix owns: a real front-end render of a core block through `the_content`, GenerateBlocks' own allowlist gate, a loop item reaching a block GenerateBlocks did not author, and the survey over a real database.
 
-> **Re-run trigger:** the three core-block rows in [`CLAUDE.md`](../../CLAUDE.md#update-triggers) (classification, enabled set / allowlist / loop keys, survey). Run the pure harnesses they name FIRST; they own the algorithms. Then this matrix, then `php tools/test/page-snapshots.php`.
+> **Re-run trigger:** the three core-block sections in [`update-triggers.md`](../../docs/update-triggers.md#core-block-classification-change) (classification, enabled set / allowlist / loop keys, survey). Run the pure harnesses they name FIRST; they own the algorithms. Then this matrix, then `php tools/test/page-snapshots.php`.
 
 **How to run:** every CB1 to CB5 and CB7 row, and CB6.6, CB6.7 and CB6.16, is a visible block on `/matrix-core-blocks/` (blueprint **v41**, `bin/seed.sh testbed core-structures`). Open the page and compare each label's `->` text with what follows it; the page is the instrument, and `page-snapshots.php` pins the rendered output. Recycle the lsphp workers after a source edit and cache-bust the fetch ([`docs/testbed.md`](../../docs/testbed.md) §Two layers of staleness). `render-tag` cannot reach any of these rows: `$block` is empty there, which is what every guard in this matrix keys on.
 
