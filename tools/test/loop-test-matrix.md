@@ -221,3 +221,4 @@ A tag in a GB Pro `post_meta` or `option` query loop cannot tell from the item w
 | LR4.3 | the same with `offset: 1` | `Founders Day 15/07/2031` | **PASS** |
 | LR5.1–5.2 | this page's repeater loop NESTED in a GBQE term loop (Sales, Support) | under each term, `Carmen Diaz 05/03/2031` then `Dev Patel 23/11/2031` — the parent is the page's post | **PASS** |
 | LR5.3–5.4 | a repeater loop NESTED in a post loop over this page and `/matrix-post-meta/` | each page's own rows: `Carmen Diaz 05/03/2031`, `Dev Patel 23/11/2031`, then `Alice Adams 04/03/2030`, `Bob Brown 22/11/2030` — the parent is each item's post | **PASS** |
+| LR6.1 | `{{datetime key:log_date}}` in a loop over `/matrix-repeaters/`'s `duty_log`, a Flexible Content field | `04/03/2030`, then `2030.05.06`: each row reads the return format of its own layout (FW-204). Before: `April 3, 2030`, and nothing for row 2 | **PASS** |

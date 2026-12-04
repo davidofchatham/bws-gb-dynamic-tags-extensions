@@ -2466,6 +2466,19 @@ function bws_fixture_page_content_matrix_loop_rows() {
 		),
 	) );
 
+	$rep_id = function_exists( 'bws_fixture_seeded_post_id' ) ? bws_fixture_seeded_post_id( 'matrix-repeaters', 'page' ) : false;
+
+	$sections[] = bws_fixture_gb_section( 'Loops LR6 - a loop over a FLEXIBLE CONTENT field (duty_log on matrix-repeaters, by id)', array(
+		bws_fixture_gb_query_loop_blocks(
+			array( 'meta_key' => 'duty_log', 'meta_key_id' => (string) (int) $rep_id, 'posts_per_page' => '-1' ),
+			$item( 'lr6', array(
+				'LR6.1 each row\'s date in the return format of its OWN layout (-> 04/03/2030, then 2030.05.06; before FW-204 row 1 read as April 3, 2030 and row 2 printed nothing)' => '{{datetime key:log_date}}',
+			) ),
+			'lr6-flexible-content',
+			'post_meta'
+		),
+	) );
+
 	return implode( "\n\n", $sections );
 }
 
