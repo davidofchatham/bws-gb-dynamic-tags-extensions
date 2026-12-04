@@ -2,8 +2,10 @@
  * Harness for the trigger map (tools/triggers/map.json) and its matcher (tools/triggers/match.js).
  * Run: `node tools/test/trigger-map-test.js` (exits non-zero on failure).
  *
- * WHAT IT HOLDS. The lookup command's output for a mapped and an unmapped file, and that every map
- * entry still points at things that exist: its files, its symbols, its harnesses and its rules link.
+ * WHAT IT HOLDS. The lookup command's output for a mapped and an unmapped file, that every map
+ * entry still points at things that exist (its files, its symbols, its harnesses and its rules
+ * link), and that every shipped file is either in an entry or on the map's exempt list with a
+ * reason. Shipped means tracked by git and not excluded by .distignore.
  *
  * WHAT IT DOES NOT HOLD. That an entry is complete. A trigger nobody wrote down fails nothing.
  */
@@ -88,6 +90,40 @@ function problems( entry ) {
 }
 
 // ---------------------------------------------------------------------------
+// Coverage
+// ---------------------------------------------------------------------------
+
+// release.yml feeds .distignore to rsync, where a slashless pattern matches a name at any depth.
+// shortcut: only slashless patterns using `*` are read; TM4 fails if .distignore grows another form.
+const distignore = fs.readFileSync( path.join( root, '.distignore' ), 'utf8' )
+	.split( /\r?\n/ )
+	.map( ( line ) => line.trim() )
+	.filter( ( line ) => line && ! line.startsWith( '#' ) );
+
+const excluded = distignore.map( ( pattern ) => new RegExp( '^' + pattern.replace( /[.+^${}()|\\]/g, '\\$&' ).replace( /\*/g, '.*' ) + '$' ) );
+const isShipped = ( file ) => ! file.split( '/' ).some( ( part ) => excluded.some( ( glob ) => glob.test( part ) ) );
+
+// An exempt path ending in a slash covers the folder.
+const covers = ( exempt, file ) => exempt.endsWith( '/' ) ? file.startsWith( exempt ) : file === exempt;
+
+function coverageProblems( files, map ) {
+	const out = [];
+	const mapped = new Set( map.triggers.flatMap( ( entry ) => entry.files ) );
+	const exempt = map.exempt || [];
+	for ( const file of files ) {
+		if ( ! mapped.has( file ) && ! exempt.some( ( line ) => covers( line.path, file ) ) ) {
+			out.push( 'no entry and no exempt line: ' + file );
+		}
+	}
+	for ( const line of exempt ) {
+		if ( ! ( line.reason || '' ).trim() ) { out.push( 'exempt line with no reason: ' + line.path ); }
+		if ( ! files.some( ( file ) => covers( line.path, file ) ) ) { out.push( 'exempt line covers no shipped file: ' + line.path ); }
+		if ( [ ...mapped ].some( ( file ) => covers( line.path, file ) ) ) { out.push( 'exempt line covers a file in an entry: ' + line.path ); }
+	}
+	return out;
+}
+
+// ---------------------------------------------------------------------------
 
 console.log( 'TM1 — lookup command' );
 const hit = lookup( 'includes/helpers/taxonomy-helpers.php' );
@@ -132,6 +168,29 @@ for ( const entry of triggers ) {
 	const found = problems( entry );
 	ok( entry.name, found.length === 0, found.join( '\n       ' ) );
 }
+
+console.log( 'TM4 — every shipped file is accounted for' );
+const sample = { triggers: [ { files: [ 'a.php' ] } ], exempt: [ { path: 'libs/', reason: 'vendored' } ] };
+const exempting = ( path_, reason ) => ( { triggers: sample.triggers, exempt: [ { path: path_, reason } ] } );
+function coverage( label, files, map, expected ) {
+	const found = coverageProblems( files, map );
+	ok( label, JSON.stringify( found ) === JSON.stringify( expected ), JSON.stringify( found ) );
+}
+coverage( 'a mapped file and an exempt folder pass', [ 'a.php', 'libs/x/y.php' ], sample, [] );
+coverage( 'a new file fails', [ 'a.php', 'libs/x.php', 'new.php' ], sample, [ 'no entry and no exempt line: new.php' ] );
+coverage( 'an exempt line needs a reason', [ 'a.php', 'b' ], exempting( 'b', ' ' ), [ 'exempt line with no reason: b' ] );
+coverage( 'a stale exempt line fails', [ 'a.php' ], sample, [ 'exempt line covers no shipped file: libs/' ] );
+coverage( 'an exempt file may not also be in an entry', [ 'a.php' ], exempting( 'a.php', 'x' ), [ 'exempt line covers a file in an entry: a.php' ] );
+ok( 'a .distignore name excludes at any depth', ! isShipped( 'tools/x.js' ) && ! isShipped( 'includes/docs/x.md' ) && ! isShipped( 'x.code-workspace' ) );
+ok( 'other files ship', isShipped( 'includes/x.php' ) && isShipped( 'docs-x.md' ) );
+ok( '.distignore holds only slashless patterns', distignore.every( ( pattern ) => ! /[\/?[]/.test( pattern ) ), distignore.join( ', ' ) );
+// A staged deletion leaves the list; a file deleted but not yet staged is skipped here.
+const shipped = execFileSync( 'git', [ 'ls-files', '-z' ], { cwd: root, encoding: 'utf8' } )
+	.split( '\0' )
+	.filter( ( file ) => file && isShipped( file ) && fs.existsSync( path.join( root, file ) ) );
+ok( 'git lists shipped files', shipped.includes( 'autoload.php' ), shipped.length + ' files' );
+const uncovered = coverageProblems( shipped, require( '../triggers/map.json' ) );
+ok( 'the shipped tree is covered', uncovered.length === 0, uncovered.join( '\n       ' ) );
 
 console.log( failures ? '\n' + failures + ' failure(s)' : '\nall passed' );
 process.exit( failures ? 1 : 0 );

@@ -738,7 +738,7 @@
 		},
 		{
 			"name": "Folded slot-value grammar change",
-			"files": [ "includes/helpers/slot-fold.php" ],
+			"files": [ "includes/helpers/slot-fold.php", "assets/js/slot-fold-grammar.js" ],
 			"harnesses": [ "slot-fold-test.php", "slot-fold-twin-test.php" ],
 			"rules": "docs/update-triggers.md#folded-slot-value-grammar-change"
 		},
@@ -1703,6 +1703,41 @@
 			"harnesses": [ "gb-output-boundary-test.php" ],
 			"manual": "`fold-test-matrix.md` §F11b (visible row F11b.3b) and `text-test-matrix.md` §T5 (visible row T5.1b, the zero-plus-fallback pin) against the testbed, both on `/matrix-post-meta/`",
 			"rules": "docs/update-triggers.md#gb-output-boundary-change"
+		},
+		{
+			"name": "Entity picker control change",
+			"files": [ "assets/js/entity-picker-control.js" ],
+			"harnesses": [ "entity-picker-control-test.js" ],
+			"manual": "`tools/test/fold-test-matrix.md` §F20 in the testbed editor, on `/matrix-pinned-roots/`"
+		},
+		{
+			"name": "Class autoloader change",
+			"files": [ "autoload.php" ],
+			"harnesses": [
+				"ai-syntax-hint-test.php",
+				"control-order-test.php",
+				"entry-lifecycle-test.php",
+				"tag-description-test.php"
+			]
+		},
+		{
+			"name": "Deprecated-tag registry facade change",
+			"files": [ "includes/classes/class-deprecated-tag-registry.php" ],
+			"harnesses": [
+				"datetime-migration-test.php",
+				"drop-unrecognized-options-test.php",
+				"modifier-base-migration-test.php",
+				"related-post-src-migration-test.php",
+				"report-run-agreement-census-test.php",
+				"whitespace-boundary-mutation-test.php"
+			]
 		}
+	],
+	"exempt": [
+		{ "path": ".gitattributes", "reason": "Git checkout rules for line endings; the plugin never reads it." },
+		{ "path": "LICENSE", "reason": "License text." },
+		{ "path": "assets/css/settings-page.css", "reason": "Settings page styling; no harness or testbed row reads it." },
+		{ "path": "includes/helpers/diagnostics.php", "reason": "Two opt-in debug-log switches; harnesses stub them and no testbed row reads the log." },
+		{ "path": "libs/", "reason": "Vendored plugin-update-checker, replaced whole from upstream." }
 	]
 }
