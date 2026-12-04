@@ -8,6 +8,8 @@
 # "after" is this checkout (a worktree works), uncommitted changes included; pass a before-ref
 # when the change is already committed. Both arms share the testbed database, so a ref with a
 # different plugin version may write to it on boot (upgrade routine).
+# "before" runs the ref's plugin with THIS checkout's tools/fixtures/: the fixture schema loads
+# from the mounted plugin, and it must describe the data the checkout seeded.
 # <tags-file> holds one tag per line. All tags render in ONE wpcli container per arm.
 # Output lives in .scratch/ab-render/ (gitignored). Run from Git Bash, anywhere.
 set -euo pipefail
@@ -23,6 +25,8 @@ sha=$(git -C "$root" rev-parse --short --verify "$ref^{commit}")
 rm -rf "$out/before-build"
 mkdir "$out/before-build"
 git -C "$root" archive "$sha" | tar -x -C "$out/before-build"
+rm -rf "$out/before-build/tools/fixtures"
+cp -r "$root/tools/fixtures" "$out/before-build/tools/fixtures"
 
 # The first wp call runs unmuted, so a build that cannot boot fails the run instead of
 # rendering every tag empty.
