@@ -1436,7 +1436,7 @@ return array(
 			// degenerate case. Measured the same day: all 23 pages pass unchanged with
 			// the toggle in either position, which is what makes flipping it free.
 			//
-			// Rows that need it ON turn it on and turn it back — src-site-test-matrix.md
+			// Rows that need it ON turn it on and turn it back — email-test-matrix.md
 			// §R6.9 is the one that exists, and it now reads in that direction.
 			'email' => array(
 				'obfuscate' => false,

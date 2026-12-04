@@ -103,22 +103,9 @@ Place on a single post, then a term archive.
 
 Plain WP options (`blogname`, `blogdescription`, `home`) need no ACF.
 
-## R6 — `{{email}}` base tag (1.9.0)
+## R6 — `{{email}}` base tag
 
-Needs an email-valued field: an ACF options-page email field for `src:site` (e.g. `org_email`), and a post/term meta email field for the cross-source rows. `[SUB ...]` = substitute a real key.
-
-| # | Tag | Expected |
-|---|---|---|
-| R6.1 | `{{email src:site\|key:[SUB org_email]}}` | `<a href="mailto:VALUE">VALUE</a>`, clean — the fixture seeds obfuscation OFF (manifest entry owns why). Entity-encoded instead when the toggle is on, which is R6.9 |
-| R6.2 | `{{email src:site\|key:[SUB org_email]\|noLink}}` | plain address, no anchor |
-| R6.3 | `{{email src:site\|key:[SUB org_email]\|subject:Hello there}}` | anchor with `?subject=Hello%20there` in href |
-| R6.4 | `{{email src:site\|key:[SUB org_email]\|subject:Quote\: 20\% off}}` | href subject = `Quote%3A%2020%25%20off` (escaped editor-side, rawurlencoded at render) |
-| R6.5 | `{{email key:[SUB contact_email]}}` (no src) | post/term meta email, wrapped |
-| R6.6 | `{{email src:site\|key:[SUB org_email]\|fallback:dept@example.com}}` with the primary field EMPTY | `dept@example.com`, wrapped (fallback fires) |
-| R6.7 | `{{email src:site\|key:[SUB a non-email text option]}}` | **empty** (invalid → no fallback set → empty) |
-| R6.8 | `{{email src:site}}` (no key) | **empty**; editor preview `[⚠ No field key set]` |
-| R6.9 | Global **Email → Obfuscate** ON, re-run R6.1, then turn it back OFF | `antispambot` entities in both the href and the display text, and NOT double-encoded (VE4 — its output is terminal-escaped and never re-`esc_html`'d). The direction reversed when the fixture default moved to OFF; this is the only row that wants it on, and leaving it on makes every `{{email}}` sweep compare randomized bytes |
-| R6.10 | Try to insert `{{email}}` on a Button / Image / link (`<a>`) element | tag **hidden** in the GB dynamic-tag selector (visibility gate) |
+Moved to [`email-test-matrix.md`](email-test-matrix.md) §R6.
 
 ## R7 — `src:site` slots on the remaining `try_` tags (FW-4, 1.15.0)
 
@@ -142,7 +129,7 @@ editor-only (open any R7 block, check the slot src dropdowns).
 | R7.9 | `{{try_image as:url\|src:site\|use:featured}}` | site logo URL (empty if no logo set — set one to verify positive) |
 | R7.10 | `{{try_image as:url\|src:site}}` | **empty** (key-mode default, no key — NOT the logo; R0.4 parity) |
 | R7.11 | Editor: `try_title`/`try_permalink`/`try_text`/`try_content`/`try_image` slot src dropdowns | "Site" offered in every slot (1 and 2+) |
-| R7.12 | `{{try_email src:site\|key:[SUB org_email]}}` re-run (R6.1 form via try_) | unchanged — mailto self-wrap, no site-sentinel wrap (fallback leg byte-identical) |
+| R7.12 | `{{try_email src:site\|key:[SUB org_email]}}` re-run ([`email-test-matrix.md`](email-test-matrix.md) R6.1 form via try_) | unchanged — mailto self-wrap, no site-sentinel wrap (fallback leg byte-identical) |
 
 ## R8 — `src:site` slots on the two `datetime_` try_ tags (FW-84)
 
@@ -184,8 +171,5 @@ ten-year span.
 - **`use` value selected but ignored** (e.g. excerpt/featured no effect): §B5 — resolver dispatching on key-presence instead of `use`.
 - **`{{…|key:X}}` ignored when no explicit `use`:** §B6 — empty `use` not canonicalized to the stripped first-enum value.
 - **`{{content src:site}}` returns the tagline (not empty):** §B7 — content has no site analog; the content default must resolve empty. (Tagline has no tag path — GB native `{{site_tagline}}` or `key:blogdescription`.)
-- **`{{email}}` display shows `&#x…;` entities as literal text:** antispambot output was double-escaped (`esc_html` on top of `antispambot`) — VE4: emit antispambot output raw.
-- **`{{email …|subject:}}` href subject corrupted / truncated:** VE2 — subject must be `rawurlencode`d once at render, NOT unescaped in PHP (GB's `parse_options` already unescaped `\:`/`\|`).
-- **`{{email}}` wraps a non-email value / outputs `mailto:garbage`:** VE4 — `is_email()` must validate the RAW value before any wrap; invalid → fallback → empty.
 - **R7 site slot empty where base `src:site` works:** a `try_` attempt reads through its base tag's resolve seam (FW-136), so the family's `resolve_fn` is not naming that seam.
 - **R7 link-wrap missing on single-result site slot (link template):** the wrap is gated `$sf && $slnk && count===1` in the registry site arm — check `supports_link_wrap` on the descriptor and that the site leg (not the fallback) dispatched.

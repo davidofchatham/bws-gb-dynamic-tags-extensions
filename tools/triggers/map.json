@@ -1732,7 +1732,7 @@
 		{
 			"name": "Email value change",
 			"files": [ "includes/tags/email-tags.php", "includes/helpers/field-helpers.php" ],
-			"symbols": [ "bws_base_email_resolve_value", "bws_email_finish_values", "bws_resolve_fixed_values", "bws_email_callback" ],
+			"symbols": [ "bws_base_email_resolve_value", "bws_email_finish_values", "bws_email_render_one", "bws_email_obfuscation_enabled", "bws_resolve_fixed_values", "bws_email_callback" ],
 			"manual": "`tools/test/email-test-matrix.md` rows against the testbed"
 		},
 		{
