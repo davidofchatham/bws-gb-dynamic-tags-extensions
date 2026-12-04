@@ -3,7 +3,7 @@
  * strings. The hook blocks only when `git add`, the force flag and a .scratch path sit in
  * ONE command segment.
  *
- * Run:  node tools/test/scratch-add-hook-test.js   (exit 0 = pass, 1 = fail; needs `bash`)
+ * Run:  node tools/test/scratch-add-hook-test.js   (exit 0 = pass, 1 = fail; needs `bash` or `sh`)
  */
 'use strict';
 
@@ -24,16 +24,17 @@ const rows = [
 	['force add elsewhere, piped to a .scratch log', 'git add -f build/x | tee .scratch/log', ALLOW],
 ];
 
-// The hook parses its input with node, so a `bash` without it (WSL's, first on a plain
-// Windows PATH) allows everything.
-if (spawnSync('bash', ['-c', 'command -v node']).status !== 0) {
-	console.log('FAILED - the `bash` on PATH has no `node`; run from Git Bash');
+// The hook parses its input with node, so a shell without it (WSL's `bash`) allows
+// everything. `sh` is the fallback: GitHub Desktop's git ships no `bash`.
+const shell = ['bash', 'sh'].find((s) => spawnSync(s, ['-c', 'command -v node']).status === 0);
+if (!shell) {
+	console.log('FAILED - no `bash` or `sh` on PATH can find `node`; run from Git Bash');
 	process.exit(1);
 }
 
 let failures = 0;
 for (const [label, command, expected] of rows) {
-	const run = spawnSync('bash', ['.claude/hooks/block-scratch-force-add.sh'], {
+	const run = spawnSync(shell, ['.claude/hooks/block-scratch-force-add.sh'], {
 		cwd: path.join(__dirname, '..', '..'),
 		input: JSON.stringify({ tool_input: { command } }),
 		encoding: 'utf8',
