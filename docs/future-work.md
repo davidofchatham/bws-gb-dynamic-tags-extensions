@@ -301,18 +301,6 @@ Open: Whether every `{{content}}` row read states the fallback on an empty resul
 
 Blocked by: decision:whether an empty `{{content}}` row read states the fallback  •  Interacts with: FW-74 (closed; the row arm), FW-194 (closed; the bare loop-row case that keeps its fallback)
 
-#### FW-204 — A nested repeater row cannot find its own field definitions
-
-A row of a repeater held inside another repeater records nothing about the entity above its parent row, so no field definition can be looked up for its sub-fields. Two reads fall back because of it: a `refs` step from such a row cannot tell a Taxonomy or User field from a post reference and reads the ids as posts (#184's one remaining case), and a datetime read cannot learn the field's return format.
-
-Detail home: `bws_acf_source_field_object()` PHPDoc in `field-helpers.php` (which sources answer, and why a nested row cannot); [#184](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/184) decision comment
-
-Progress: Not started. Recording the chain of parent repeaters on each row and walking down from the top was rejected in the #184 grilling (2026-12-03): the same change to the row data, with more lookups.
-
-Open: The proposed fix hands the definitions DOWN: the `rows` step looks up its repeater's field object once and copies each sub-field's definition onto every row it makes, so a nested `rows` step reads them off the parent row with no lookup, at any depth. Whether a query loop's repeater row (which reaches the engine without passing through the `rows` step) gets the same definitions, or keeps its parent lookup.
-
-Blocked by: —  •  Interacts with: #184, FW-203, FW-205, FW-194 (closed; a query loop row's provenance)
-
 #### FW-205 — The return format of a field on a user source
 
 A datetime read on a user source learns the field's configured return format, the way it already does on a post, term, site, or repeater row, instead of parsing the stored value without it.
@@ -321,7 +309,17 @@ Detail home: `bws_read_resolved_source_return_format()` PHPDoc in `field-helpers
 
 Progress: The field-object lookup under the format reader answers for a user since #184; the format reader excludes the user case on purpose, because answering it changes how those datetime reads parse. Not started past that.
 
-Blocked by: —  •  Interacts with: #184, FW-204
+Blocked by: —  •  Interacts with: #184, FW-204 (closed; a repeater row's definitions)
+
+#### FW-207 — A nested GB Pro repeater loop's row finds no field definitions
+
+A row of a query loop whose repeater is named by a dot path finds no definitions for its sub-fields, so a `refs` step from it reads a Taxonomy or User field's ids as posts and a datetime read cannot learn the return format.
+
+Detail home: `bws_loop_row_fields()` PHPDoc in `enclosing-loops.php`
+
+Progress: Not started. Left out of FW-204 by its grilling (2026-12-04).
+
+Blocked by: a measurement of GB Pro's dot-path repeater syntax, recorded in the private shared reference  •  Interacts with: FW-204 (closed; a repeater row's definitions), FW-194 (closed; a query loop row's source)
 
 ### Feature follow-ups & UX
 
@@ -855,7 +853,7 @@ Progress: The decision point exists: #184 added the field-type-to-kind map (`bws
 
 Open: Whether the field's config decides the kind or the tag text names it (`refs(terms),<field>`); the plan holds both and what each costs.
 
-Blocked by: decision:whether the field config or the tag text says the kind  •  Interacts with: #184, FW-202 (a term/user reference group beside the post one), FW-204
+Blocked by: decision:whether the field config or the tag text says the kind  •  Interacts with: #184, FW-202 (a term/user reference group beside the post one), FW-204 (closed; a repeater row's definitions)
 
 ### Testing & infrastructure
 
@@ -1507,6 +1505,7 @@ Append-only ledger of closed, shipped, or cut work — both `FW-N` items deleted
 | FW-194 | A query-loop repeater row is a source the per-source reader cannot serve | Shipped 1.26.0 ([PR #174](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/pull/174)). While GB Pro renders a `post_meta` or `option` repeater loop, the plugin records the loop's repeater, parent and offset (`includes/helpers/enclosing-loops.php`, on `generateblocks_looper_render_loop_items` at 9 and 11), and a bare tag in a row reads a `meta_row` source carrying the provenance a `rows` chain row carries, through each family's row arm (`bws_base_reads_rows()`). A loop-row date parses and prints in its field's return format. Removed: `bws_read_field()`'s repeater-row branch, datetime's value-read exception (FW-3 D5), and `bws_resolve_acf_object_id()`; `bws_loop_item_is_post_or_row()` became `bws_loop_item_is_post()`. FW-195's value-shape date-only guess remains only for a row with no enclosing-loop entry. The `src:rows` content fallback question it surfaced is FW-196; build record [`design-history/fw194-loop-row-source.md`](design-history/fw194-loop-row-source.md) |
 | FW-197 | A specific image as the primary source: the `media,<ID>` root | Shipped 1.26.0 ([PR #178](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/pull/178)). `media,<ID>` is a declaring chain root on the root-argument seam FW-39 built (`Sources\Media`): it resolves a post-kind item, refuses a non-attachment id, a bare `media` and any step after it on every tag, and the image tags read the item itself (an image attachment renders itself, a non-image one its own thumbnail, else the fallback; `use` and `key` are ignored). The source contract gained an offering-families method, so the editor offers Specific Media Item on `{{image}}` and `try_image` only, picks the item through `bws-media-picker`, hides the `use`/`key` group under it and strips the stored pair on a switch. The image fallback takes `media,<ID>` too; a bare id and a URL keep rendering forever and the Migration Tool rewrites them (an unresolvable URL is reported as skipped). Found on the way: a media-rooted `try_image` slot was skipped by the per-slot key gate. Left open: a slot reading `src(same)` over a media root still draws its Field group (a known edge), and attachment meta on the image tags is FW-198 | CHANGELOG (1.26.0); `docs/design-history/media-root.md`; `Sources\Media` PHPDoc; `media-root-test.php`, `media-fallback-test.php`, `media-fallback-migration-test.php`; `tools/test/media-root-test-matrix.md` |
 | FW-201 | Literal text in a datetime format is read as date codes: a lettered Date/Time Separator, escaped text in a custom Format | Shipped 1.26.0 ([PR #183](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/pull/183)), closing [#181](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/181) and [#182](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/182). One escape-aware reader, `bws_date_format_parts()`, sits under every datetime format helper, so a separator such as ` at ` and a Format's `\a\t` print as text on every path; text touching a part that Return As, the year rule or the midnight rule drops goes with it. The separator is escaped in memory only, so no stored value moved | CHANGELOG (1.26.0); `bws_date_format_remove_codes()` PHPDoc; `datetime-test-matrix.md` §D15; build record `docs/design-history/fw201-format-escapes.md` |
+| FW-204 | A nested repeater row cannot find its own field definitions | Shipped **[UNRELEASED]**: each repeater row carries its sub-fields' definitions as `fields`, handed down by the `rows` step and, for a query loop's repeater row, by the loop entry; Flexible Content rows take their own layout's. The four provenance keys, and `bws_acf_parent_object_id()` with them, are gone. A nested query loop is FW-207 | CHANGELOG; `bws_pipeline_row_fields()` PHPDoc; `fold-test-matrix.md` §F23 |
 | #21 | Editor preview: resolve-then-label | Closed 2026-05-19 (commit 9f4fa96), shipped v1.6.2 | Resolve-then-label on all base/modifier/try/datetime callbacks; CHANGELOG v1.6.2 |
 | #26 | Derive try_ slot option DEFS from base builders | Closed 2026-06-26 | `bws_build_slot_traversal_options`; option-DEFINITION derivation only, never the resolve loop |
 | C1 (#2) | Consolidate field extraction logic | Closed 2026-05-01, shipped v1.6.0 | `bws_read_field()`/`bws_read_term_field()` in `content-helpers.php`; CHANGELOG v1.6.0 |

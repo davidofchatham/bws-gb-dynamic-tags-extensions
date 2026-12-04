@@ -258,9 +258,8 @@ function bws_value_looks_time_only( $value ) {
  *
  * INVARIANT: a field's return format is read once per field by
  * `bws_read_resolved_source_return_format()`, which owns the object id the field's
- * config is addressed by (a repeater row's through its provenance, a query loop's row
- * included). This function derives no object id of its own, and
- * `bws_parse_acf_date_value()` takes the format it is given.
+ * config is read from, a repeater row's included. This function derives no object id
+ * of its own, and `bws_parse_acf_date_value()` takes the format it is given.
  *
  * @invariant The VALUE read is a SEPARATE step from the field's format read: the value
  * is read off the resolved source by kind (the read closure below), the format by the
@@ -319,8 +318,8 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
     // factory's step 2d), so there is no exception here.
     //
     // THE VALUE HALF ONLY; the format is the reader beside it (the invariant in this
-    // function's docblock). An answer of null (a row with no provenance, or a nested row:
-    // a value and no format) leaves the parse format-agnostic.
+    // function's docblock). An answer of null (a value and no format) leaves the parse
+    // format-agnostic.
     $read_value = static function ( $field ) use ( $target, $instance ) {
         return $field ? bws_read_resolved_source( $target, $field, $instance ) : null;
     };
@@ -342,8 +341,8 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
     }
 
     // Determine field types. Primary signal: ACF return_format. Fallback when it is
-    // unreachable (a query loop's repeater row whose enclosing loop is unknown, see
-    // bws_loop_row_provenance(); a nested row): inspect the raw value string for
+    // unreachable (e.g. a query loop's repeater row whose enclosing loop is unknown, see
+    // bws_loop_row_fields()): inspect the raw value string for
     // time-only shape and the parsed DateTime for a non-midnight time portion. Without
     // this fallback, time-only end fields lose start-date inheritance and render with
     // today's date (issue #22 follow-up).

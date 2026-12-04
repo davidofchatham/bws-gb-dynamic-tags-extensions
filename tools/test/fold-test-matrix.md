@@ -525,7 +525,7 @@ opposite answers, which is the whole content of this section:
   the factory comes back with a `meta_row` because the tag is standing inside a GB Pro repeater
   loop. The author asked for *here*. **Read the row the loop stands on**: a bare tag takes the
   family's row arm (`bws_base_reads_rows()` owns which tags go there), reading the row through the
-  L2 seam with whatever provenance the enclosing loop supplies.
+  L2 seam with whatever the enclosing loop supplies about it.
 
 The two routes still need OPPOSITE handling where the wire states a chain: `src(rows,…)` from inside
 a row is a nested read, and `src(refs,…)` from inside a row steps OUT of it (F9c.5/F9c.6), which
@@ -547,7 +547,7 @@ seeded `team_members` repeater.
 | F9c.5 | `{{try_text A:src(refs,lead_ref);use(title)}}` | `Jane Partner`, then EMPTY — a relationship sub-field still hops out of the row. Row 2 leaves `lead_ref` blank, and GB hides the empty block, so only one row shows |
 | F9c.6 | `{{text src:refs,lead_ref\|use:title}}` | `Jane Partner`, then EMPTY — F9c.5's BASE twin, **and the only row in this section that a conflated branch breaks.** Added with FW-74 because nothing here failed for it: a chained base tag inside a row follows the WIRE (`post`), so a branch dispatching on the resolved BASE (`meta_row`) filters the chain's post output to rows, finds none, and this hop disappears |
 | F9c.7 | `{{image key:photo\|as:url}}` | the alice photo URL, then the bob one, one per row — the image family's half, added with its row arm (ticket 05). A CONTROL of the same shape as F9c.1: it had no rendered coverage until the photo sub-fields existed |
-| F9c.8 | `{{datetime_single key:contract_start}}` | `2029-03-04`, then `2030-06-10`, one per row — the datetime family's half, added with its row arm (ticket 06). Since FW-194 the row carries its provenance, so the field's `Y-m-d` return format reaches the display, as for §F9.5m's chain rows; before, it printed `March 4, 2029`, then `June 10, 2030`. The loop shapes FW-194 covers (another post, an option loop, an offset, nesting) are `loop-test-matrix.md` §LR. The mutation notes below predate FW-194 and describe the post-arm fallthrough it removed |
+| F9c.8 | `{{datetime_single key:contract_start}}` | `2029-03-04`, then `2030-06-10`, one per row — the datetime family's half, added with its row arm (ticket 06). The row carries its sub-field definitions, so the field's `Y-m-d` return format reaches the display, as for §F9.5m's chain rows; before, it printed `March 4, 2029`, then `June 10, 2030`. The loop shapes FW-194 covers (another post, an option loop, an offset, nesting) are `loop-test-matrix.md` §LR. The mutation notes below predate FW-194 and describe the post-arm fallthrough it removed |
 
 > **F9c.4's REASON WAS REWRITTEN WHEN FW-74 LANDED** (1.21.0), in the arm's own commit, exactly as the note that stood here required. Slot 1 makes a real attempt at a nested repeater now and finds none; the output never moved, so nothing went red — which is why this was a note rather than a test. **The GENUINE nested repeater is now §F23**, on its own page with its own fixture state (blueprint v26). That is where "a nested read works" is measured; F9c.4 keeps the job it has always had, which is that the two arrival routes meet on one page and stay apart.
 
@@ -1059,7 +1059,7 @@ The ids below are resolved at BUILD TIME (`bws_fixture_seeded_term_id()` / `bws_
 
 **Its own page** (`/matrix-repeaters/`, blueprint v26) carrying `duty_roster`: two member rows, each holding a `shifts` repeater of two. The engine has admitted `meta_row` as a `rows` input since 1.17.0 and the base arm has read rows since 1.21.0, but no blueprint post carried a repeater inside a repeater, so the nested case was only ever reachable as a MISS — §F9c.4 states a nested source and passes by finding nothing, which reads identically whether the nested read works or is broken. These rows are the ones that say it works.
 
-**The seeded days INTERLEAVE across the two parents** (Mon/Thu under Priya, Tue/Fri under Luis), so the fan-out order is readable off the string: a read that reached only the first parent, or that grouped the parents wrongly, prints a different sequence rather than the same one. The page carries no other fixture state, which is why F23.0 is there — on a page with one repeater, "the nested read returned nothing" and "this page renders no tags at all" look the same.
+**The seeded days INTERLEAVE across the two parents** (Mon/Thu under Priya, Tue/Fri under Luis), so the fan-out order is readable off the string: a read that reached only the first parent, or that grouped the parents wrongly, prints a different sequence rather than the same one. The page carries no fixture state but its repeating fields, which is why F23.0 is there — on a page this narrow, "the nested read returned nothing" and "this page renders no tags at all" look the same.
 
 | # | Tag | Expected |
 |---|---|---|
@@ -1070,12 +1070,15 @@ The ids below are resolved at BUILD TIME (`bws_fixture_seeded_term_id()` / `bws_
 | F23.4 | `{{text src:rows,duty_roster\|use:key\|key:member\|limit:0}}` | `Priya Raman, Luis Ortega` — the ONE-step control. Without it, an empty F23.1 cannot separate "the second step" from "the repeater" |
 | F23.5 | `{{text src:rows,duty_roster;rows,nope\|use:key\|key:shift_day\|limit:0}}` | **empty** — a nested repeater the rows do not carry, i.e. the shape §F9c.4 has been passing on, here beside a nested read that works |
 | F23.6 | `{{try_text A:src(rows,duty_roster;rows,shifts);use(key);key(shift_day);limit(0)}}` | the SAME four days — the `try_` slot spelling, which is the container §F9c.4 states its claim in |
+| F23.7 | `{{datetime src:rows,duty_roster;rows,shifts\|key:shift_date\|limit:0}}` | `04/03/2030, 07/03/2030, 05/03/2030, 08/03/2030` — `shift_date` returns `d/m/Y`, and the nested row reads that format off its own `fields` (FW-204). A read that ignored it prints `April 3, 2030, July 3, 2030, May 3, 2030, August 3, 2030` |
+| F23.8 | `{{text src:rows,duty_roster;rows,shifts;refs,shift_team\|use:title\|limit:0}}` | **empty** — `shift_team` is a Taxonomy field, which the nested row's `fields` say; never `Wrong Post: shares the Support department id` |
+| F23.9 | `{{datetime src:rows,duty_log\|key:log_date\|limit:0}}` | `04/03/2030, 2030.05.06` — `duty_log` is a Flexible Content field whose two layouts each hold a `log_date` under its own return format (`d/m/Y`, `Y.m.d`); each row reads the format of its OWN layout (FW-204) |
 
 **`limit` is written on every fanning row and that is not decoration.** Chain wire selects an unset default of 0 (§L4), so these rows would fan with no `limit` at all; spelling it keeps each row's slice its own statement rather than a consequence of which spelling the `src` happened to take.
 
-**PROVENANCE IS NOT HERE, because no rendered row can show it.** The four keys a row carries (`parent_kind`, `parent_id`, `repeater`, `index`) are consumed only by the datetime return-format reader, and a nested row reads no format, so the assertion that an inner row's parent is the OUTER ROW rather than the post lives in `verify.php`, reading the real store through `bws_run_step()`. `traversal-pipeline-test.php` pins the same shape against a synthetic reader; what only the testbed reaches is the custom-fields plugin's own nested read, which decides whether the inner repeater arrives as an array of rows at all.
+**THE ROW'S SHAPE IS NOT HERE, because no rendered row shows it directly.** That a row carries its sub-fields' definitions as `fields`, outer and nested, is asserted in `verify.php`, reading the real store through `bws_run_step()`. `traversal-pipeline-test.php` pins the same shape against a synthetic reader; what only the testbed reaches is the custom-fields plugin's own nested read, which decides whether the inner repeater arrives as an array of rows at all.
 
-**Verified live** (`render-tag`, 2026-09-17, blueprint v26): every row above measured against real seeded content. F23.3's original spelling was an unset `limit` expecting one value; the measurement said four, §L4 says why, and the row was rewritten to state a slice it actually makes.
+**Verified live** (`render-tag`, 2026-09-17, blueprint v26): F23.0 to F23.6 measured against real seeded content. F23.7 and F23.8 were measured 2026-12-04 (blueprint v62) against `main`'s code on the same fixtures, which printed `April 3, 2030, July 3, 2030, May 3, 2030, August 3, 2030` and the collision page's title once per shift. F23.9 was measured 2026-12-04 (blueprint v63) against `main`'s code on the same fixtures, which printed `April 3, 2030` and nothing for the second row. F23.3's original spelling was an unset `limit` expecting one value; the measurement said four, §L4 says why, and the row was rewritten to state a slice it actually makes.
 
 ## §F24 — fixed-text read on a `{{join}}` slot (FW-141, ticket 02)
 

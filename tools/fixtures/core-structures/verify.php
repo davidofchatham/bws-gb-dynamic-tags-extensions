@@ -1020,19 +1020,12 @@ if ( $trust_ready ) {
 }
 
 /* ---------------------------------------------------------------------------
- * THE NESTED REPEATER's provenance, read off the real store (blueprint v26, §F23).
+ * THE NESTED REPEATER's rows, read off the real store (blueprint v26, §F23).
  *
- * The four provenance keys are recorded by `bws_pipeline_rows_to_sources()` and consumed
- * only by the datetime return-format reader, which a top-level row date shows but a nested one does not — §F23's page proves the nested
- * VALUES arrive, and this proves the row knows where it came from. The pure harness pins
- * the same shape against a synthetic reader; what it cannot reach is the custom-fields
- * plugin's own nested read, which is the half that decides whether a row's inner repeater
- * arrives as an array of rows at all.
- *
- * `parent_kind` is the key under test: an inner row's parent is the OUTER ROW, not the
- * post the outer repeater hangs on. `parent_id` 0 is not a failure here and is asserted
- * as such — a row carries no id, so the kind is the only thing distinguishing this from
- * a site-parented row.
+ * §F23's page proves the nested VALUES arrive; this reads the rows themselves. The pure
+ * harness pins the same shape against a synthetic reader; what it cannot reach is the
+ * custom-fields plugin's own nested read, which is the half that decides whether a row's
+ * inner repeater arrives as an array of rows at all.
  * ------------------------------------------------------------------------ */
 $roster_page = get_page_by_path( 'matrix-repeaters' );
 $check( 'page matrix-repeaters exists', $roster_page instanceof WP_Post );
@@ -1057,23 +1050,38 @@ if ( $roster_page instanceof WP_Post && function_exists( 'bws_run_step' ) ) {
 	$check( 'nested shifts read off the first outer row: two inner rows', 2 === count( $inner_rows ), 'rows=' . count( $inner_rows ) );
 
 	$first_inner = $inner_rows[0] ?? array();
+	// The definitions the row carries (FW-204), off the real field plugin: the half the
+	// pure harness stubs. §F23.7 and §F23.8 are the visible reads that ride on them.
+	$shift_fields = $first_inner['fields'] ?? array();
 	$check(
-		'nested row provenance names the OUTER ROW as parent (not the post)',
-		'meta_row' === ( $first_inner['parent_kind'] ?? '' ) && 0 === ( $first_inner['parent_id'] ?? -1 ),
-		'parent_kind=' . var_export( $first_inner['parent_kind'] ?? null, true ) . ' parent_id=' . var_export( $first_inner['parent_id'] ?? null, true )
+		'nested row carries its sub-field definitions: shift_date d/m/Y, shift_team a Taxonomy field',
+		'd/m/Y' === ( $shift_fields['shift_date']['return_format'] ?? '' ) && 'taxonomy' === ( $shift_fields['shift_team']['type'] ?? '' ),
+		'fields=' . implode( ',', array_keys( $shift_fields ) )
 	);
+	// The flexible-content half (FW-204): each row's definitions are its own layout's.
+	$log_rows = bws_run_step(
+		array( 'type' => 'rows', 'field' => 'duty_log' ),
+		array( 'kind' => 'post', 'id' => $roster_page->ID )
+	);
+	$log_formats = array_map( function ( $row ) { return $row['fields']['log_date']['return_format'] ?? ''; }, $log_rows );
 	$check(
-		'nested row provenance names the INNER repeater and its own index',
-		'shifts' === ( $first_inner['repeater'] ?? '' ) && 0 === ( $first_inner['index'] ?? -1 ),
-		'repeater=' . var_export( $first_inner['repeater'] ?? null, true ) . ' index=' . var_export( $first_inner['index'] ?? null, true )
+		'flexible-content rows carry their own layout\'s definitions: log_date d/m/Y, then Y.m.d',
+		array( 'd/m/Y', 'Y.m.d' ) === $log_formats,
+		'formats=' . implode( ',', $log_formats )
 	);
-	// The OUTER row's own provenance, as the contrast: same keys, post parent, real id.
-	// Without it, a coercer that stamped `meta_row`/0 on everything would pass above.
+	// Without a stored team, F23.8's EMPTY would pass on unseeded data.
+	$support = get_term_by( 'slug', 'support', 'department' );
+	$check(
+		'nested shift_team is seeded with the Support department',
+		$support && (int) $support->term_id === (int) ( $first_inner['row']['shift_team'] ?? 0 ),
+		'shift_team=' . var_export( $first_inner['row']['shift_team'] ?? null, true )
+	);
+	// The OUTER row's definitions, which the nested row's were taken from.
 	$first_outer = $outer_rows[0] ?? array();
 	$check(
-		'outer row provenance names the POST as parent, with its real id',
-		'post' === ( $first_outer['parent_kind'] ?? '' ) && $roster_page->ID === ( $first_outer['parent_id'] ?? 0 ),
-		'parent_kind=' . var_export( $first_outer['parent_kind'] ?? null, true ) . ' parent_id=' . var_export( $first_outer['parent_id'] ?? null, true )
+		'outer row carries its sub-field definitions: shifts is a repeater',
+		'repeater' === ( $first_outer['fields']['shifts']['type'] ?? '' ),
+		'fields=' . implode( ',', array_keys( $first_outer['fields'] ?? array() ) )
 	);
 }
 

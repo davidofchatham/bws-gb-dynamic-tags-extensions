@@ -224,11 +224,9 @@ function bws_post_custom_text_core( $post_id, $options, $instance ) {
  * Repeater-ROW custom text core — the `meta_row` sibling of the post/term pair (FW-74).
  *
  * Takes the whole RESOLVED SOURCE rather than an entity id, because a repeater row has
- * none: it carries its own `row` array, plus the provenance the producer records on it
- * (`parent_kind`/`parent_id`/`repeater`/`index`, unread here — the datetime
- * return-format reader is their consumer). The read itself is the L2 seam's own `meta_row` arm, so a
- * row reached through a chain and a row reached through the query loop read one key by
- * one rule.
+ * none: it carries its own `row` array (and `fields` definitions, unread here). The read
+ * itself is the L2 seam's own `meta_row` arm, so a row reached through a chain and a row
+ * reached through the query loop read one key by one rule.
  *
  * NO `id` IS MERGED INTO $options and no fallback is emitted. A row is not an entity
  * (CONTEXT.md I12: it has no link identity), and this core is only ever reached from a

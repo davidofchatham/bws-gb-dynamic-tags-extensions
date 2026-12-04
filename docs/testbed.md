@@ -44,7 +44,7 @@ bin/wp.sh testbed bws render-tag '{{...}}' --url=https://testbed.test/<context>/
 `--loop-item=<post_id>` for a synthetic query-loop item, `--porcelain` for output-only. Runs the
 real main query so `is_tax()` / queried-object / current-post are genuine. This is the cheap
 what-if / discovery-row engine — use it before building a page to answer "what does this tag do on
-context X". To compare a list of tags on two builds (before and after a fix), use `tools/debug/ab-render.sh <tags-file> <url> [before-ref]`: it renders the ref (default `HEAD`) and then the checkout it is run from, without switching the git state; a row that reads SAME on both builds means the probe proved nothing for the fix.
+context X". To compare a list of tags on two builds (before and after a fix), use `tools/debug/ab-render.sh <tags-file> <url> [before-ref]`: it renders the ref (default `HEAD`) and then the checkout it is run from, without switching the git state, and both arms load the checkout's `tools/fixtures/`, so only the plugin differs; a row that reads SAME on both builds means the probe proved nothing for the fix.
 
 ### (Re)seed fixture state
 
@@ -174,6 +174,8 @@ php tools/test/page-snapshots.php --capture     # from this repo
 ```
 
 A site that has accumulated other content can differ from that baseline where this blueprint does not own the output: recent comments, an unscoped date archive, WooCommerce's default product category. `fw27-empty-base` exists only in this machine's `sites/testbed/snapshots/`; `wp site empty --yes` and deleting the fixture users re-makes it.
+
+**One exception: capturing on the existing `testbed` is allowed when both hold.** The capture writes only the pages your change is expected to move (every other page prints `[same] ... (left as is)`), and `git diff` on the baseline shows only the rows you added or changed. Anything else written or changed means a clean seed. This proves your rows match; it does not prove the baseline reproduces from a clean seed, which the env's isolation run does.
 
 **NOT ASSERTED, because it differs between two sites holding the same fixtures:** post, term, author and menu-item ids in classes, WooCommerce attributes and quoted tag strings; the upload month in image URLs; WooCommerce's offer expiry date; the theme's navigation and its body classes. A changed post or term id therefore does not show in a diff by itself. Attachment ids ARE asserted, and the manifest pins them. `bws_page_snapshot_normalize()` owns the rules.
 

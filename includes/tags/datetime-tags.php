@@ -1316,7 +1316,7 @@ function bws_base_datetime_resolve_value( array $options, $instance, ?bool $rang
 		//
 		// The core takes the resolved SOURCE: it reads the row's value and its sub-field's
 		// return format off it (bws_read_resolved_source_return_format()); a query loop's
-		// row has that format when its enclosing loop is known (bws_loop_row_provenance()).
+		// row has that format when its enclosing loop is known (bws_loop_row_fields()).
 		//
 		// Link identity stays 0/'post' — a row has none (CONTEXT.md I12), and the plain
 		// string return is how the fold is told so.

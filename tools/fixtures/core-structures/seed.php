@@ -130,6 +130,7 @@ $field_keys = array(
 		// update_field() writes a nested repeater from the same array-of-rows the
 		// manifest spells, reading the inner field's key off the parent's sub_fields.
 		'duty_roster'      => 'field_bwsfx_duty_roster',
+		'duty_log'         => 'field_bwsfx_duty_log',
 		'feature_list'     => 'field_bwsfx_feature_list',
 		// FW-52 image editor rows.
 		'feature_image'    => 'field_bwsfx_feature_image',
@@ -809,6 +810,16 @@ foreach ( $manifest['post_fields'] as $slug => $fields ) {
 				}
 				return $row;
 			}, $value );
+		}
+		// `duty_roster` > `shifts` > `shift_team` (v62): a term key two levels down.
+		if ( 'duty_roster' === $name && is_array( $value ) ) {
+			foreach ( $value as &$member_row ) {
+				foreach ( $member_row['shifts'] as &$shift_row ) {
+					$shift_row['shift_team'] = $term_ids[ $shift_row['shift_team'] ] ?? 0;
+				}
+				unset( $shift_row );
+			}
+			unset( $member_row );
 		}
 		if ( 'contact_email' === $name ) {
 			$key = isset( $contact_email_keys[ $ptype ] ) ? $contact_email_keys[ $ptype ] : null;

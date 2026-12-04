@@ -828,15 +828,11 @@ function bws_read_resolved_source( array $source, string $key, $instance ): stri
  *
  * One lookup per call, dispatched by kind. A post answers off its own id, a term off
  * `{taxonomy}_{id}`, a user off `user_{id}`, the site off `'option'`. A repeater row
- * answers through its PROVENANCE: the parent's object id, then the parent repeater's field
- * object, the sub-field matched by name; the parent may be a post, term, site or user. A
- * query loop's row carries provenance when its enclosing GB Pro loop is known
- * (bws_loop_row_provenance()).
+ * answers off its own `fields` map (bws_pipeline_row_fields()) and nowhere else, with no
+ * lookup.
  *
  * NULL IS THE BOUNDARY: no custom-fields plugin, an unknown kind, an id-less post or user,
- * no such field, a query loop's row with no provenance, and a NESTED row. A nested row
- * records `parent_kind: meta_row` and `parent_id: 0` and nothing about its grandparent, so
- * there is no object to ask; FW-204 tracks handing definitions down onto rows instead.
+ * no such field, a row with no `fields`, and a row whose `fields` lacks the key.
  *
  * @since Unreleased
  * @param array  $source One resolved source.
@@ -852,18 +848,8 @@ function bws_acf_source_field_object( array $source, string $key ): ?array {
 	$kind = $source['kind'] ?? '';
 
 	if ( 'meta_row' === $kind ) {
-		$repeater = (string) ( $source['repeater'] ?? '' );
-		$parent   = bws_acf_parent_object_id( (string) ( $source['parent_kind'] ?? '' ), (int) ( $source['parent_id'] ?? 0 ) );
-		if ( '' === $repeater || null === $parent ) {
-			return null;
-		}
-		$repeater_field = get_field_object( $repeater, $parent, false, false );
-		foreach ( (array) ( $repeater_field['sub_fields'] ?? array() ) as $sub_field ) {
-			if ( ( $sub_field['name'] ?? '' ) === $key ) {
-				return is_array( $sub_field ) ? $sub_field : null;
-			}
-		}
-		return null;
+		$field = $source['fields'][ $key ] ?? null;
+		return is_array( $field ) ? $field : null;
 	}
 
 	switch ( $kind ) {
@@ -914,34 +900,6 @@ function bws_read_resolved_source_return_format( array $source, string $key ): ?
 	}
 	$field = bws_acf_source_field_object( $source, $key );
 	return ! empty( $field['return_format'] ) ? (string) $field['return_format'] : null;
-}
-}
-
-/**
- * The ACF object id a repeater row's PARENT is addressed by, from a row's provenance.
- * The prefixes are the `rows` step's own selectors (bws_pipeline_default_reader()).
- * Null for a parent with no object to ask: a nested row, or an id-less post/term/user.
- *
- * @since 1.26.0
- */
-if ( ! function_exists( 'bws_acf_parent_object_id' ) ) {
-/** @return int|string|null ACF object id (post id, 'term_N', 'user_N' or 'option'), or null. */
-function bws_acf_parent_object_id( string $parent_kind, int $parent_id ) {
-	if ( 'site' === $parent_kind ) {
-		return 'option';
-	}
-	if ( $parent_id <= 0 ) {
-		return null;
-	}
-	switch ( $parent_kind ) {
-		case 'post':
-			return $parent_id;
-		case 'term':
-			return 'term_' . $parent_id;
-		case 'user':
-			return 'user_' . $parent_id;
-	}
-	return null;
 }
 }
 

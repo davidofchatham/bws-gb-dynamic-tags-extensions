@@ -634,6 +634,46 @@ function bws_fixture_core_structures_register_acf() {
 			'key'      => 'group_bwsfx_roster',
 			'title'    => 'Duty Roster',
 			'fields'   => array(
+				// v63 (FW-204, §F23.9): two layouts reuse `log_date` with different return
+				// formats, so a row reading the other layout's definition prints another string.
+				array(
+					'key'     => 'field_bwsfx_duty_log',
+					'name'    => 'duty_log',
+					'label'   => 'Duty Log',
+					'type'    => 'flexible_content',
+					'layouts' => array(
+						'layout_bwsfx_duty_log_inspection' => array(
+							'key'        => 'layout_bwsfx_duty_log_inspection',
+							'name'       => 'inspection',
+							'label'      => 'Inspection',
+							'sub_fields' => array(
+								array(
+									'key'            => 'field_bwsfx_duty_log_inspection_date',
+									'name'           => 'log_date',
+									'label'          => 'Date',
+									'type'           => 'date_picker',
+									'display_format' => 'd/m/Y',
+									'return_format'  => 'd/m/Y',
+								),
+							),
+						),
+						'layout_bwsfx_duty_log_drill'      => array(
+							'key'        => 'layout_bwsfx_duty_log_drill',
+							'name'       => 'drill',
+							'label'      => 'Drill',
+							'sub_fields' => array(
+								array(
+									'key'            => 'field_bwsfx_duty_log_drill_date',
+									'name'           => 'log_date',
+									'label'          => 'Date',
+									'type'           => 'date_picker',
+									'display_format' => 'Y.m.d',
+									'return_format'  => 'Y.m.d',
+								),
+							),
+						),
+					),
+				),
 				array(
 					'key'        => 'field_bwsfx_duty_roster',
 					'name'       => 'duty_roster',
@@ -669,6 +709,27 @@ function bws_fixture_core_structures_register_acf() {
 									'name'  => 'shift_hours',
 									'label' => 'Hours',
 									'type'  => 'text',
+								),
+								// v62 (FW-204, §F23.7/F23.8): two sub-fields whose DEFINITION decides the read,
+								// a day-first return format and a Taxonomy field a `refs` step refuses.
+								array(
+									'key'            => 'field_bwsfx_roster_shift_date',
+									'name'           => 'shift_date',
+									'label'          => 'Date',
+									'type'           => 'date_picker',
+									'display_format' => 'd/m/Y',
+									'return_format'  => 'd/m/Y',
+								),
+								array(
+									'key'           => 'field_bwsfx_roster_shift_team',
+									'name'          => 'shift_team',
+									'label'         => 'Team',
+									'type'          => 'taxonomy',
+									'taxonomy'      => 'department',
+									'field_type'    => 'select',
+									'save_terms'    => 0,
+									'load_terms'    => 0,
+									'return_format' => 'id',
 								),
 							),
 						),
