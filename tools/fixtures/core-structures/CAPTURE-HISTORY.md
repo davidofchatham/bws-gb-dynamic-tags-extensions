@@ -2,6 +2,8 @@
 
 What each capture or re-record of [`env-versions.php`](env-versions.php) moved, newest first. A new capture or re-record adds its entry here. The entries up to 2026-12-02 were moved verbatim from that file's comments.
 
+2026-12-04: RE-RECORDED, NOT RE-CAPTURED, as on 2026-11-05. Pie Calendar (free, 1.3.1.2) joined the active set. All 33 pages matched the baseline with it active, and verify passed with that activation as its one warning. It is not in the dependency record. `captured` is still the capture's date.
+
 2026-12-02: a FIXTURE MOVE and a DEPENDENCY MOVE, re-captured. Blueprint v60 adds D15 (FW-201) to `/matrix-datetime/`, the only page that moved, by added lines only. GB Query Enhancements 1.5.0-beta.1 -> 1.5.0-beta.2 and ACF Pro 6.8.11 -> 6.8.12 moved NO line on any other page. Active set unchanged.
 
 2026-11-27: a FIXTURE and INSTRUMENT MOVE, re-captured from a clean seed (`fw27-empty-base` plus the full family; docs/testbed.md). Blueprint v54 pins dates and attachment ids, and the normalizer stops asserting site-specific ids, upload months, the offer expiry date and the theme's navigation, so all 29 pages moved. The `layout-states` blueprint left the family (its marker block on `ctx-term` is gone); GP Premium's Menu Plus and Blog modules are off. No row was lost: every page's block count matches the previous baseline. No dependency version or active plugin changed.

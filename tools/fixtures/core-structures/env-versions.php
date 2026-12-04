@@ -109,6 +109,7 @@ return array(
 		'ninja-tables-pro/ninja-tables-pro.php',
 		'ninja-tables/ninja-tables.php',
 		'perfmatters/perfmatters.php',
+		'pie-calendar/plugin.php',
 		'redirection/redirection.php',
 		'site-views/site-views.php',
 		'slim-seo/slim-seo.php',
