@@ -1,6 +1,7 @@
 /**
  * The matcher over the trigger map (tools/triggers/map.json). Anything that reads the map for a
  * file goes through matchFile(), so there is one answer to "which triggers does this file fire".
+ * The edit-time hook (.claude/hooks/trigger-map-edit.js) then narrows those entries by symbol.
  *
  * Lookup: `node tools/triggers/match.js <file>`
  */
@@ -9,11 +10,29 @@
 const path = require( 'path' );
 
 const root = path.resolve( __dirname, '../..' );
+const WORKTREE = /^(?:\.worktrees|\.claude\/worktrees)\/[^/]+\//;
 
-/** Every entry naming the file. `file` is absolute or repo-relative. */
+const fromRoot = ( file ) => path.relative( root, path.resolve( root, file ) ).split( path.sep ).join( '/' );
+
+/** The worktree folder `file` sits in, ending in a slash, or ''. */
+const worktreeOf = ( file ) => ( WORKTREE.exec( fromRoot( file ) + '/' ) || [ '' ] )[ 0 ];
+
+/** `file` (absolute or repo-relative) as the map spells it. A worktree's copy is the same file. */
+function repoPath( file ) {
+	return fromRoot( file ).replace( WORKTREE, '' );
+}
+
+const triggers = () => require( './map.json' ).triggers;
+
+/** Every entry naming the file. */
 function matchFile( file ) {
-	const wanted = path.relative( root, path.resolve( root, file ) ).split( path.sep ).join( '/' );
-	return require( './map.json' ).triggers.filter( ( entry ) => entry.files.includes( wanted ) );
+	const wanted = repoPath( file );
+	return triggers().filter( ( entry ) => entry.files.includes( wanted ) );
+}
+
+/** Every file some entry names. */
+function mappedFiles() {
+	return [ ...new Set( triggers().flatMap( ( entry ) => entry.files ) ) ];
 }
 
 /** One entry as printed text. */
@@ -28,7 +47,7 @@ function describe( entry ) {
 	return lines.join( '\n' );
 }
 
-module.exports = { matchFile, describe };
+module.exports = { root, repoPath, worktreeOf, matchFile, mappedFiles, describe };
 
 if ( require.main === module ) {
 	const file = process.argv[ 2 ];
