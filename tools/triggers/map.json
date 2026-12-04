@@ -1484,7 +1484,7 @@
 		},
 		{
 			"name": "Release finalized",
-			"files": [ "bws-gb-dynamic-tags-extensions.php", "readme.txt", "CHANGELOG.md" ],
+			"files": [ "bws-gb-dynamic-tags-extensions.php", "readme.txt" ],
 			"symbols": [ "BWS_DYNAMIC_TAGS_VERSION", "Stable tag" ],
 			"manual": "strip the `UNRELEASED` markers and replace the version placeholders, in the same commit as the version bump (the commands are in the rules section)",
 			"rules": "docs/update-triggers.md#release-finalized"
@@ -1608,6 +1608,7 @@
 	],
 	"exempt": [
 		{ "path": ".gitattributes", "reason": "Git checkout rules for line endings; the plugin never reads it." },
+		{ "path": "CHANGELOG.md", "reason": "Release history; edited with most changes, and a release already fires on the version bump." },
 		{ "path": "LICENSE", "reason": "License text." },
 		{ "path": "assets/css/settings-page.css", "reason": "Settings page styling; no harness or testbed row reads it." },
 		{ "path": "includes/helpers/diagnostics.php", "reason": "Two opt-in debug-log switches; no harness loads the file and no testbed row reads the log." },
