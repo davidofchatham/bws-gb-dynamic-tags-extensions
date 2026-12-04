@@ -634,12 +634,6 @@ The hints are invisible to authors and to the editor, so no one sees one go stal
 
 **Run:** `content-block-markup-test.php`, `content-inline-strip-test.php`, then `content-test-matrix.md` §CT9 and `php tools/test/page-snapshots.php` against the testbed
 
-## New source class / template / option key
-
-**Trigger (moved from the `CLAUDE.md` table row):** New source class / template / option key
-
-**Run:** `tag-reference.md` first; CHANGELOG entry
-
 ## L2 read-seam change
 
 **Trigger (moved from the `CLAUDE.md` table row):** L2 read-seam change — `bws_read_resolved_source_value` in `field-helpers.php` (THE kind dispatch and the post/0 guard), `bws_read_resolved_source` (the string coercion over it, signature fixed since 1.14.0), `bws_read_field_preserving_arrays` (the array-preserving post read the seam and `bws_get_meta_image_data()` share), or its id-based twin `bws_meta_handler_read_preserving_arrays` (the term image getter, the `refs` step's term arm, the author image core), or the format sibling `bws_read_resolved_source_return_format` (a source's ACF return format by kind), or the field-object lookup under it, `bws_acf_source_field_object` (a repeater row answers off its `fields`; also asked by the `rows` step, by `bws_pipeline_refs_target_kind`, the `refs` step's type check, and by `bws_enclosing_loop_enter`, a query loop's repeater definition)

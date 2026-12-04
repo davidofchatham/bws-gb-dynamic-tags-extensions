@@ -502,8 +502,7 @@
 				"includes/tags/phone-tags.php"
 			],
 			"symbols": [ "register_source", "register_modifier_template" ],
-			"manual": "`docs/tag-reference.md` first; CHANGELOG entry",
-			"rules": "docs/update-triggers.md#new-source-class--template--option-key"
+			"manual": "`tag-reference.md` first; CHANGELOG entry"
 		},
 		{
 			"name": "L2 read-seam change",
@@ -631,7 +630,8 @@
 				"bws_get_image_field_options",
 				"bws_build_slot_read_rows",
 				"bws_get_join_options",
-				"generate_base_try_tags"
+				"generate_base_try_tags",
+				"bws_register_base_tags"
 			],
 			"harnesses": [ "slot-options-build-test.php", "use-stripped-default-test.php" ],
 			"rules": "docs/update-triggers.md#field-option-leaf-or-slot-read-change"
@@ -672,7 +672,10 @@
 				"bwsUseRead",
 				"bws_get_text_field_options",
 				"bws_get_content_field_options",
-				"bws_get_image_field_options"
+				"bws_get_image_field_options",
+				"bws_get_contact_field_options",
+				"bws_get_datetime_use_option",
+				"bws_get_datetime_read_choices"
 			],
 			"harnesses": [
 				"use-stripped-default-test.php",
@@ -799,7 +802,12 @@
 				"includes/tags/datetime-tags.php",
 				"includes/tags/table-tags.php"
 			],
-			"symbols": [ "bws_base_read_source", "bws_base_read_refused", "BWS_BASE_WIRE_KINDS_ALWAYS_SERVED" ],
+			"symbols": [
+				"bws_base_read_source",
+				"bws_base_read_refused",
+				"BWS_BASE_WIRE_KINDS_ALWAYS_SERVED",
+				"bws_table_serves"
+			],
 			"harnesses": [ "traversal-pipeline-test.php" ],
 			"manual": "`tools/test/fold-test-matrix.md` §F9.5j–n and `php tools/test/page-snapshots.php` against the testbed",
 			"rules": "docs/update-triggers.md#base-tag-refusal-test-change"
@@ -900,7 +908,8 @@
 				"includes/helpers/field-helpers.php",
 				"includes/helpers/try-slot-loop.php",
 				"includes/tags/base-tags.php",
-				"includes/tags/base-shared.php"
+				"includes/tags/base-shared.php",
+				"assets/js/slot-fold-control.js"
 			],
 			"symbols": [
 				"bws_clamp_limit",
@@ -908,7 +917,8 @@
 				"bws_collect_value_list",
 				"bws_try_run_attempts",
 				"bws_join_callback",
-				"limitOption"
+				"limitOption",
+				"bws_fold_wire_vocabulary"
 			],
 			"manual": "`tools/test/limit-default-test-matrix.md` against the testbed",
 			"rules": "docs/update-triggers.md#limit-default--list-slice-change"
@@ -1007,7 +1017,9 @@
 				"includes/tags/table-tags.php",
 				"includes/helpers/field-helpers.php",
 				"includes/helpers/slot-fold-compile.php",
-				"assets/js/src-chain-control.js"
+				"assets/js/src-chain-control.js",
+				"assets/js/slot-fold-control.js",
+				"includes/helpers/try-slot-loop.php"
 			],
 			"symbols": [
 				"takes_first_usable",
@@ -1015,7 +1027,10 @@
 				"ignore_limits",
 				"bws_fold_chain_to_steps",
 				"bws_base_source_ids_of_kind",
-				"bws-fanning-advisory"
+				"bws-fanning-advisory",
+				"takesFirstUsable",
+				"collapse",
+				"FanningAdvisory"
 			],
 			"harnesses": [
 				"read-bounded-sources-test.php",
