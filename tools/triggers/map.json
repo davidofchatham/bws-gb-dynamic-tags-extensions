@@ -34,6 +34,463 @@
 			"harnesses": [ "loop-item-classify-test.php", "traversal-pipeline-test.php" ],
 			"manual": "`text-test-matrix.md` §T4 against the testbed",
 			"rules": "docs/update-triggers.md#term-archive-criterion-change"
+		},
+		{
+			"name": "New/changed editor preview text",
+			"files": [ "includes/helpers/preview-helpers.php" ],
+			"symbols": [ "bws_build_preview_label" ],
+			"harnesses": [ "preview-label-test.php" ],
+			"manual": "`docs/editor-tag-previews.md` (markers/field-part/warning/example rows)",
+			"rules": "docs/update-triggers.md#newchanged-editor-preview-text"
+		},
+		{
+			"name": "Phone normalize / render / settings change",
+			"files": [ "includes/tags/phone-tags.php" ],
+			"harnesses": [ "phone-normalize-test.php" ],
+			"manual": "`tools/test/phone-test-matrix.md` rows against the testbed (`bws render-tag` / matrix pages; `docs/testbed.md`)",
+			"rules": "docs/update-triggers.md#phone-normalize--render--settings-change"
+		},
+		{
+			"name": "Phone normalize / render / settings change (settings and preview)",
+			"files": [
+				"includes/helpers/preview-helpers.php",
+				"includes/classes/admin/class-settings-page.php"
+			],
+			"symbols": [
+				"phone",
+				"country_code",
+				"strip_leading_cc",
+				"get_phone_country_code",
+				"is_phone_strip_leading_cc_enabled"
+			],
+			"harnesses": [ "phone-normalize-test.php" ],
+			"manual": "`tools/test/phone-test-matrix.md` rows against the testbed (`bws render-tag` / matrix pages; `docs/testbed.md`)",
+			"rules": "docs/update-triggers.md#phone-normalize--render--settings-change"
+		},
+		{
+			"name": "Field-discovery change",
+			"files": [ "includes/rest/field-discovery.php", "assets/js/field-combo-control.js" ],
+			"harnesses": [
+				"field-discovery-test.php",
+				"field-combo-control-test.js",
+				"entity-lookup-test.php",
+				"slot-fold-repeater-test.js",
+				"slot-fold-picker-seam-test.js"
+			],
+			"manual": "`tools/test/field-selector-test-matrix.md`",
+			"rules": "docs/update-triggers.md#field-discovery-change"
+		},
+		{
+			"name": "Field-discovery change (shared files)",
+			"files": [
+				"bws-gb-dynamic-tags-extensions.php",
+				"includes/rest/entity-lookup.php",
+				"assets/js/slot-fold-control.js",
+				"includes/tags/base-shared.php",
+				"includes/tags/datetime-tags.php",
+				"includes/helpers/link-helpers.php"
+			],
+			"symbols": [
+				"bws-field-combo",
+				"bws-dynamic-tags-field-combo-control",
+				"bws_entity_lookup_term_row",
+				"bws_entity_lookup_post_row",
+				"bwsRootArgKinds",
+				"bwsChainKinds",
+				"bws_fold_wire_vocabulary",
+				"predecessorContext"
+			],
+			"harnesses": [
+				"field-discovery-test.php",
+				"field-combo-control-test.js",
+				"entity-lookup-test.php",
+				"slot-fold-repeater-test.js",
+				"slot-fold-picker-seam-test.js"
+			],
+			"manual": "`tools/test/field-selector-test-matrix.md`",
+			"rules": "docs/update-triggers.md#field-discovery-change"
+		},
+		{
+			"name": "Datetime READ CONTROL change",
+			"files": [
+				"assets/js/datetime-read-control.js",
+				"assets/js/option-nodes.js",
+				"assets/js/focus-after.js"
+			],
+			"harnesses": [
+				"datetime-read-control-test.js",
+				"field-combo-control-test.js",
+				"slot-fold-picker-seam-test.js",
+				"slot-fold-repeater-test.js",
+				"editor-filter-chain-test.js",
+				"field-discovery-test.php",
+				"control-order-test.php",
+				"focus-after-test.js"
+			],
+			"manual": "the grouped Type select's render, keyboard navigation and screen-reader announcements are editor-only, measured in the testbed editor",
+			"rules": "docs/update-triggers.md#datetime-read-control-change"
+		},
+		{
+			"name": "Datetime READ CONTROL change (shared files)",
+			"files": [
+				"includes/tags/datetime-tags.php",
+				"includes/tags/base-shared.php",
+				"includes/rest/field-discovery.php",
+				"bws-gb-dynamic-tags-extensions.php",
+				"assets/js/field-combo-control.js",
+				"assets/js/slot-fold-control.js"
+			],
+			"symbols": [
+				"bws_get_datetime_reads_option",
+				"BWS_DATETIME_MAX_READS",
+				"bws_field_type_groups",
+				"bwsFieldTypeGroups",
+				"sharedFilters",
+				"data-bws-focus",
+				"bwsFocusAfter"
+			],
+			"harnesses": [
+				"datetime-read-control-test.js",
+				"field-combo-control-test.js",
+				"slot-fold-picker-seam-test.js",
+				"slot-fold-repeater-test.js",
+				"editor-filter-chain-test.js",
+				"field-discovery-test.php",
+				"control-order-test.php",
+				"focus-after-test.js"
+			],
+			"manual": "the grouped Type select's render, keyboard navigation and screen-reader announcements are editor-only, measured in the testbed editor",
+			"rules": "docs/update-triggers.md#datetime-read-control-change"
+		},
+		{
+			"name": "Text read-seam / link-wrap change",
+			"files": [
+				"includes/tags/base-tags.php",
+				"includes/helpers/link-helpers.php",
+				"includes/helpers/join-helpers.php"
+			],
+			"symbols": [
+				"bws_base_text_resolve_value",
+				"bws_base_text_callback",
+				"bws_wrap_with_link",
+				"bws_resolve_link_url"
+			],
+			"manual": "`tools/test/text-test-matrix.md` rows against the testbed (`bws render-tag`; `docs/testbed.md`)",
+			"rules": "docs/update-triggers.md#text-read-seam--link-wrap-change"
+		},
+		{
+			"name": "Join assembly / slot change",
+			"files": [ "includes/helpers/join-helpers.php" ],
+			"harnesses": [ "join-template-test.php" ],
+			"manual": "`tools/test/join-test-matrix.md` rows against the testbed; a seam-implicating failure routes to the text matrix",
+			"rules": "docs/update-triggers.md#join-assembly--slot-change"
+		},
+		{
+			"name": "Join assembly / slot change (callback and options)",
+			"files": [ "includes/tags/base-tags.php" ],
+			"symbols": [ "bws_join_callback", "bws_get_join_options" ],
+			"harnesses": [ "join-template-test.php" ],
+			"manual": "`tools/test/join-test-matrix.md` rows against the testbed; a seam-implicating failure routes to the text matrix",
+			"rules": "docs/update-triggers.md#join-assembly--slot-change"
+		},
+		{
+			"name": "Datetime change",
+			"files": [ "includes/helpers/datetime-helpers.php", "includes/tags/datetime-tags.php" ],
+			"harnesses": [ "datetime-format-test.php", "datetime-migration-test.php" ],
+			"manual": "`tools/test/datetime-test-matrix.md`",
+			"rules": "docs/update-triggers.md#datetime-change"
+		},
+		{
+			"name": "Datetime change (preview branch)",
+			"files": [ "includes/helpers/preview-helpers.php" ],
+			"symbols": [
+				"bws_normalize_datetime_options",
+				"bws_preview_is_datetime",
+				"bws_preview_datetime_warning",
+				"bws_datetime_fault_text",
+				"bws_preview_datetime_part",
+				"bws_datetime_reads",
+				"bws_datetime_family",
+				"datetime_part"
+			],
+			"harnesses": [ "datetime-format-test.php", "datetime-migration-test.php" ],
+			"manual": "`tools/test/datetime-test-matrix.md`",
+			"rules": "docs/update-triggers.md#datetime-change"
+		},
+		{
+			"name": "Image `as`/`size` change",
+			"files": [ "assets/js/as-size-control.js" ],
+			"harnesses": [ "as-size-fold-test.php" ],
+			"manual": "`tools/test/fw52-order-test-matrix.md`",
+			"rules": "docs/update-triggers.md#image-assize-change"
+		},
+		{
+			"name": "Image `as`/`size` change (shared files)",
+			"files": [
+				"includes/helpers/image-helpers.php",
+				"includes/helpers/preview-helpers.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/image-tags.php",
+				"includes/tags/taxonomy-tags.php",
+				"includes/tags/deprecated-tags.php",
+				"bws-gb-dynamic-tags-extensions.php"
+			],
+			"symbols": [
+				"bws_parse_as_option",
+				"bws_get_image_size_options",
+				"bws-as-size",
+				"bws_migrate_image_as_size_fold",
+				"bws_migrate_image_as_bare_url",
+				"bws_featured_image_core",
+				"bws_custom_image_core",
+				"bws_media_item_image_core",
+				"bws_row_custom_image_core",
+				"bws_user_custom_image_core",
+				"bws_term_custom_image_core"
+			],
+			"harnesses": [ "as-size-fold-test.php" ],
+			"manual": "`tools/test/fw52-order-test-matrix.md`",
+			"rules": "docs/update-triggers.md#image-assize-change"
+		},
+		{
+			"name": "Image FALLBACK shape change",
+			"files": [
+				"includes/helpers/image-helpers.php",
+				"includes/helpers/preview-helpers.php",
+				"includes/tags/deprecated-tags.php",
+				"includes/tags/base-tags.php",
+				"includes/classes/admin/class-tag-converter.php",
+				"includes/classes/sources/class-media.php"
+			],
+			"symbols": [
+				"bws_media_fallback_id",
+				"bws_fallback_is_media_shape",
+				"bws-media-picker",
+				"bws_preview_image_fallback",
+				"bws_migrate_image_fallback_to_media",
+				"bws_image_fallback_skip_reason"
+			],
+			"harnesses": [
+				"media-fallback-test.php",
+				"media-picker-shape-test.js",
+				"media-fallback-migration-test.php",
+				"migration-order-test.php",
+				"report-run-agreement-census-test.php",
+				"preview-label-test.php"
+			],
+			"manual": "against the testbed `tools/test/text-test-matrix.md` T8.29–T8.32 and `verify-migration.php` §4c",
+			"rules": "docs/update-triggers.md#image-fallback-shape-change"
+		},
+		{
+			"name": "Image FALLBACK shape change (media picker control)",
+			"files": [ "assets/js/image-tag-controls.js" ],
+			"harnesses": [
+				"media-fallback-test.php",
+				"media-picker-shape-test.js",
+				"media-fallback-migration-test.php",
+				"migration-order-test.php",
+				"report-run-agreement-census-test.php",
+				"preview-label-test.php"
+			],
+			"manual": "against the testbed `tools/test/text-test-matrix.md` T8.29–T8.32 and `verify-migration.php` §4c",
+			"rules": "docs/update-triggers.md#image-fallback-shape-change"
+		},
+		{
+			"name": "Invisible per-tag editor control or its anchor wrapper",
+			"files": [
+				"assets/js/serialization-order-normalizer.js",
+				"assets/js/slot-fold-migrate.js",
+				"assets/js/as-size-control.js",
+				"assets/js/datetime-read-control.js",
+				"assets/js/editor-conditional-options.js",
+				"assets/js/field-combo-control.js",
+				"assets/js/format-input-control.js",
+				"assets/js/image-tag-controls.js",
+				"assets/js/option-group.js",
+				"assets/js/slot-fold-control.js",
+				"assets/js/src-chain-control.js",
+				"assets/js/table-style-control.js",
+				"assets/js/table-style-preview.js",
+				"assets/js/use-read-control.js"
+			],
+			"harnesses": [ "editor-filter-chain-test.js" ],
+			"rules": "docs/update-triggers.md#invisible-per-tag-editor-control-or-its-anchor-wrapper"
+		},
+		{
+			"name": "`{{table}}` assembly / a11y change",
+			"files": [ "includes/helpers/table-helpers.php", "includes/tags/table-tags.php" ],
+			"symbols": [
+				"bws_table_assemble",
+				"bws_table_html",
+				"BWS_TABLE_INLINE_CSS",
+				"bws_table_rules",
+				"bws_table_style_class",
+				"bws_table_rules_css"
+			],
+			"harnesses": [ "table-assemble-test.php" ],
+			"manual": "`tools/test/table-test-matrix.md` TB and TP rows against the testbed (`docs/testbed.md`); front-end curl to confirm the footer `<style>` prints once",
+			"rules": "docs/update-triggers.md#table-assembly--a11y-change"
+		},
+		{
+			"name": "`{{table}}` row-production or COLUMN change",
+			"files": [ "includes/tags/table-tags.php" ],
+			"symbols": [
+				"bws_table_callback",
+				"bws_table_serves",
+				"bws_table_columns",
+				"bws_table_column_start",
+				"bws_table_read_cell"
+			],
+			"harnesses": [ "table-rows-test.php" ],
+			"manual": "`tools/test/table-test-matrix.md` TB and TK rows (TK = one row-set per resolved kind) and `fold-test-matrix.md` §F22.6 against the testbed (`docs/testbed.md`)",
+			"rules": "docs/update-triggers.md#table-row-production-or-column-change"
+		},
+		{
+			"name": "`{{table}}` text-key VALUE change",
+			"files": [ "assets/js/table-style-grammar.js" ],
+			"harnesses": [ "table-text-align-test.php", "table-style-test.php", "table-style-twin-test.php" ],
+			"rules": "docs/update-triggers.md#table-text-key-value-change"
+		},
+		{
+			"name": "`{{table}}` text-key VALUE change (PHP grammar)",
+			"files": [ "includes/helpers/table-helpers.php" ],
+			"symbols": [
+				"bws_head_args_items",
+				"bws_headed_value_parse",
+				"bws_table_text_value",
+				"bws_table_stripe_parse",
+				"bws_table_border_parse",
+				"bws_table_border_lines",
+				"bws_table_border_radius_parse",
+				"bws_table_text_for_cell",
+				"bws_table_width_value",
+				"bws_table_color_value",
+				"bws_table_font_size_value"
+			],
+			"harnesses": [ "table-text-align-test.php", "table-style-test.php", "table-style-twin-test.php" ],
+			"rules": "docs/update-triggers.md#table-text-key-value-change"
+		},
+		{
+			"name": "`{{table}}` presentation CONTROL change",
+			"files": [ "assets/js/table-style-preview.js", "assets/js/table-style-control.js" ],
+			"harnesses": [
+				"table-style-control-test.js",
+				"table-style-preview-test.js",
+				"table-style-twin-test.php",
+				"editor-filter-chain-test.js",
+				"control-order-test.php",
+				"slot-options-build-test.php"
+			],
+			"manual": "sticky, the pinned/compact measurement and the list-over-preview stacking, the combobox, UnitControl-free size field and screen-reader announcements are editor-only, measured in the testbed editor",
+			"rules": "docs/update-triggers.md#table-presentation-control-change"
+		},
+		{
+			"name": "`{{table}}` presentation CONTROL change (shared files)",
+			"files": [
+				"assets/js/slot-fold-control.js",
+				"includes/helpers/registration-helpers.php",
+				"includes/tags/table-tags.php",
+				"includes/tags/base-shared.php"
+			],
+			"symbols": [
+				"styleOption",
+				"bwsTableStyleUI",
+				"bws_option_visual_groups",
+				"bws_get_table_style_options"
+			],
+			"harnesses": [
+				"table-style-control-test.js",
+				"table-style-preview-test.js",
+				"table-style-twin-test.php",
+				"editor-filter-chain-test.js",
+				"control-order-test.php",
+				"slot-options-build-test.php"
+			],
+			"manual": "sticky, the pinned/compact measurement and the list-over-preview stacking, the combobox, UnitControl-free size field and screen-reader announcements are editor-only, measured in the testbed editor",
+			"rules": "docs/update-triggers.md#table-presentation-control-change"
+		},
+		{
+			"name": "`{{table}}` presentation CONTROL change (PHP rule builder)",
+			"files": [ "includes/helpers/table-helpers.php" ],
+			"symbols": [ "bws_table_rules", "bws_table_style_class", "bws_table_rules_css" ],
+			"harnesses": [ "table-style-twin-test.php" ],
+			"rules": "docs/update-triggers.md#table-presentation-control-change"
+		},
+		{
+			"name": "`{{table}}` editor STYLESHEET change",
+			"files": [ "assets/js/table-editor-style.js" ],
+			"harnesses": [
+				"table-editor-payload-test.php",
+				"table-editor-style-test.js",
+				"table-style-twin-test.php"
+			],
+			"manual": "the `tools/test/table-test-matrix.md` TE6 row in the testbed editor",
+			"rules": "docs/update-triggers.md#table-editor-stylesheet-change"
+		},
+		{
+			"name": "`{{table}}` editor STYLESHEET change (preview payload)",
+			"files": [ "includes/helpers/table-helpers.php", "includes/tags/table-tags.php" ],
+			"symbols": [
+				"bws_table_editor_payload",
+				"bws_table_style_source",
+				"style_src",
+				"data-bws-table-style",
+				"bws_table_html"
+			],
+			"harnesses": [
+				"table-editor-payload-test.php",
+				"table-editor-style-test.js",
+				"table-style-twin-test.php"
+			],
+			"manual": "the `tools/test/table-test-matrix.md` TE6 row in the testbed editor",
+			"rules": "docs/update-triggers.md#table-editor-stylesheet-change"
+		},
+		{
+			"name": "Inline-CSS queue / content-extraction change",
+			"files": [
+				"includes/helpers/content-helpers.php",
+				"includes/classes/content/class-content-processor.php"
+			],
+			"symbols": [
+				"bws_queue_inline_css",
+				"extract_and_queue_inline_styles",
+				"strip_block_comments",
+				"extract_css_from_block_comments",
+				"strip_dynamic_tags"
+			],
+			"harnesses": [ "inline-css-pipeline-test.php" ],
+			"rules": "docs/update-triggers.md#inline-css-queue--content-extraction-change"
+		},
+		{
+			"name": "Content RE-ENTRY guard change",
+			"files": [
+				"includes/classes/content/class-content-processor.php",
+				"includes/helpers/content-helpers.php",
+				"includes/tags/content-tags.php"
+			],
+			"symbols": [
+				"guard",
+				"can_process",
+				"start",
+				"end",
+				"bws_process_post_content",
+				"bws_post_excerpt_core"
+			],
+			"harnesses": [ "inline-css-pipeline-test.php" ],
+			"manual": "against the testbed `verify.php`'s self-excerpt section (a REST edit read of the context-header Element, counted in `get_the_excerpt` entries, not memory), `tools/test/content-test-matrix.md` §CT10 and `php tools/test/page-snapshots.php`",
+			"rules": "docs/update-triggers.md#content-re-entry-guard-change"
+		},
+		{
+			"name": "`{{content}}` block-level wrap change",
+			"files": [ "includes/tags/base-tags.php", "includes/helpers/content-helpers.php" ],
+			"symbols": [
+				"bws_base_content_resolve_value",
+				"bws_markup_inline_tags",
+				"bws_markup_has_block_level_tag"
+			],
+			"harnesses": [ "content-block-markup-test.php", "content-inline-strip-test.php" ],
+			"manual": "`tools/test/content-test-matrix.md` §CT9 and `php tools/test/page-snapshots.php` against the testbed",
+			"rules": "docs/update-triggers.md#content-block-level-wrap-change"
 		}
 	]
 }

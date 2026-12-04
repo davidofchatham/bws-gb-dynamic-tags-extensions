@@ -18,6 +18,10 @@ and have no section here.
 
 ## Field-discovery change
 
+**Trigger (moved from the `CLAUDE.md` table row):** Field-discovery change (`includes/rest/field-discovery.php` transforms, `assets/js/field-combo-control.js`, the enqueue/inline block, a flip of any option to/from `bws-field-combo`, or either half of the root-argument narrowing — the `scope` slug on `bws_entity_lookup_term_row()` / `bws_entity_lookup_post_row()`, and the `window.bwsRootArgKinds` inline; also the Location-filter PRESET and the two inlines it rides — `window.bwsChainKinds` off `bws_fold_wire_vocabulary()`, and `predecessorContext()` in `slot-fold-control.js`, the seam a chain step hands its successor's picker through)
+
+**Run:** `field-discovery-test.php`, `field-combo-control-test.js`, `entity-lookup-test.php`, `slot-fold-repeater-test.js`, `slot-fold-picker-seam-test.js`, `field-selector-test-matrix.md`
+
 **Fires on:** Field-discovery change (`includes/rest/field-discovery.php` transforms, `assets/js/field-combo-control.js`, the enqueue/inline block, or a flip of any option to/from `bws-field-combo`) — and, since the root-argument narrowing landed, the two things OUTSIDE discovery that the narrowing rides: the `scope` slug on `bws_entity_lookup_term_row()` / `bws_entity_lookup_post_row()`, and the `window.bwsRootArgKinds` inline the enqueue path emits
 
 run `php tools/test/field-discovery-test.php` (pure discovery logic) + `node tools/test/field-combo-control-test.js` (the control's display layer) + `php tools/test/entity-lookup-test.php` (the `scope` slug the narrowing matches on) + `node tools/test/slot-fold-repeater-test.js` (the fold containers' hand-off of the root argument) + `tools/test/field-selector-test-matrix.md` rows against the testbed editor (see [testbed.md](testbed.md)).
@@ -32,11 +36,19 @@ run `php tools/test/field-discovery-test.php` (pure discovery logic) + `node too
 
 ## Format-TOKEN change
 
+**Trigger (moved from the `CLAUDE.md` table row):** Format-TOKEN change (`bws_join_format_substitute` = THE token grammar, its two callers `bws_join_wire_format` (render) and `bws_join_preview_format` (preview), the Format control's help/placeholder, or `bws_migrate_join_format_escape`)
+
+**Run:** `join-template-test.php`, `fold-migration-test.php`, `preview-label-test.php`, `fold-test-matrix.md`
+
 **Fires on:** Format-TOKEN change (`bws_join_format_substitute` = THE token grammar, its two callers `bws_join_wire_format` (render) and `bws_join_preview_format` (preview), the Format control's help/placeholder, or `bws_migrate_join_format_escape`)
 
 run `php tools/test/join-template-test.php` (tokenizer, both alphabets) + `php tools/test/fold-migration-test.php` (§M8 escape) + `php tools/test/preview-label-test.php` (the preview reads both alphabets too) + `tools/test/fold-test-matrix.md` §F1.8b/c + §F14.7b/c. Token spelling (ADR 0004) and the wire-era escape-migration gate are documented on `bws_join_wire_format()` and `bws_migrate_join_format_escape()` in `includes/helpers/join-helpers.php` — read there before touching either.
 
 ## Datetime change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Datetime change (any `includes/helpers/datetime-helpers.php` fn, `bws_normalize_datetime_options` or its compat wrappers, the datetime cores/callbacks/option builders, or the datetime preview branch)
+
+**Run:** `datetime-format-test.php`, `datetime-migration-test.php`, `datetime-test-matrix.md`
 
 **Fires on:** Datetime change (any `includes/helpers/datetime-helpers.php` fn, `bws_normalize_datetime_options` or its compat wrappers, the datetime cores/callbacks/option builders, or the datetime preview branch)
 
@@ -49,6 +61,10 @@ run `php tools/test/datetime-format-test.php` (pure formatters + normalizer) + `
 run `php tools/test/datetime-migration-test.php` (equivalence through the SHIPPED normalizer, both migration doors, incl. the six MUTATION-verified guard shapes pinned by name in the file's docblock) + `php tools/test/datetime-format-test.php` (the modern half it reads through) **+ the end-to-end run on the testbed** — `wp eval-file tools/fixtures/core-structures/verify-datetime-migration.php --url=…/matrix-post-meta/`, which is the only place the converter reads REAL stored content and the rewritten wire RENDERS against a real field read. It needs no reseed (it converts its own throwaway draft) and it CANNOT assert byte-identical before/after the way the modifier→base run does: the pre-1.6 renderers were deleted in the 1.6 consolidation, so the legacy tag has nothing to render with — which is exactly why the harness mirrors that deleted `! empty()` read. The inverted-boolean injection rule and the era-evidence gate (incl. why the era list is narrower than the trigger list) are PHPDoc on `MigrationRegistry::apply_datetime_transforms()` / `datetime_legacy_era()`; the era-list derivation itself is a comment beside `$datetime_era_keys` in `deprecated-tags.php`
 
 ## Image `as`/`size` change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Image `as`/`size` change (`bws_parse_as_option`, `bws_get_image_size_options`, the `bws-as-size` control JS, either image migration (`bws_migrate_image_as_size_fold` = the `as`+`size` fold, `bws_migrate_image_as_bare_url` = the bare-`as:url` completion), or the image cores' `as`/size read)
+
+**Run:** `as-size-fold-test.php`, `fw52-order-test-matrix.md`
 
 **Fires on:** Image `as`/`size` change (`bws_parse_as_option`, `bws_get_image_size_options`, the `bws-as-size` control JS, either image migration — the `as`+`size` fold `bws_migrate_image_as_size_fold` or the bare-`as:url` completion `bws_migrate_image_as_bare_url` — or the image cores' `as`/size read)
 
@@ -64,11 +80,19 @@ What a run of `as-size-fold-test.php` does and does not prove for this trigger:
 
 ## Invisible per-tag editor control, or its anchor wrapper
 
+**Trigger (moved from the `CLAUDE.md` table row):** Invisible per-tag editor control added/changed, or any change to how one WRAPS its anchor element (`serialization-order-normalizer.js`, `slot-fold-migrate.js`, or a new filter on `generateblocks.editor.tagSpecificControls`)
+
+**Run:** `editor-filter-chain-test.js`
+
 **Fires on:** Invisible per-tag editor control added/changed, or any change to how one WRAPS its anchor element (`serialization-order-normalizer.js`, `slot-fold-migrate.js`, or a new filter on `generateblocks.editor.tagSpecificControls`)
 
 run `node tools/test/editor-filter-chain-test.js` (loads the shipping files against a priority-honouring `wp.hooks` stub and asserts every invisible control still FIRES). Wrapper-keying (`{ key: element.key }`), node-lessness (#68), and which templates lead with a folded slot and why that causes contention → [`docs/editor-controls.md` §Wrapper mechanics](editor-controls.md#wrapper-mechanics--invisible-per-tag-controls). Priority-20 ties break on ENQUEUE order, so the harness loads in enqueue order too. **Verify by MUTATION** (make a wrap keyless, confirm the suite fails): the mechanism check sweeps EVERY anchor, not just the contested one, because a wrap that is load-bearing for nobody today is exactly the one a reachability-only test lets rot. **So the mutation that proves the node-lessness rule is a PRIORITY change, not a `Fragment`→`div` change** — #68 named the latter and it PASSES 99/99, correctly. The check is conservative about a late `Fragment` carrying a null-rendering sibling (it fails, though React would emit no node): nothing static can tell a null-rendering component from any other, and a wrap behind the group wrapper has an unbroken place to go
 
 ## Editor preview-CONTEXT change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Editor preview-CONTEXT change — `assets/js/editor-preview-context.js`, or any new filter on `generateblocks.editor.preview.context`
+
+**Run:** `editor-preview-context-test.js`
 
 **Fires on:** `assets/js/editor-preview-context.js`, or any new filter registered on `generateblocks.editor.preview.context`
 
@@ -436,6 +460,10 @@ The hints are invisible to authors and to the editor, so no one sees one go stal
 
 ## `{{table}}` editor stylesheet change
 
+**Trigger (moved from the `CLAUDE.md` table row):** `{{table}}` editor STYLESHEET change — the preview payload (`bws_table_editor_payload()` / `bws_table_style_source()` in `table-helpers.php`, the `style_src` key on `bws_table_columns()` records, the `data-bws-table-style` attribute and its REST gate in `bws_table_html()`) or its reader `assets/js/table-editor-style.js`
+
+**Run:** `table-editor-payload-test.php`, `table-editor-style-test.js`, `table-style-twin-test.php`; then the `table-test-matrix.md` TE6 row in the testbed editor
+
 **Fires on:** the preview payload (`bws_table_editor_payload()`, `bws_table_style_source()`, the `style_src` key on `bws_table_columns()` records, the attribute and its REST gate in `bws_table_html()`) or its reader `assets/js/table-editor-style.js`.
 
 **A clean run proves the two halves agree, not that the editor shows it.** `table-editor-payload-test.php` holds the payload's content and that only a styled table in a REST request carries it. `table-editor-style-test.js` hands every `rules` case of the twin corpus to the PHP builder and requires the injected text to equal it, over a DOM stub. Neither can reach what a real canvas does: whether GB's replacement route returns the attribute past kses, whether the canvas is an iframe, and whether React re-rendering a block leaves the stylesheet in place. Those are the testbed's: `table-test-matrix.md` TE6, in the editor, as an administrator.
@@ -443,3 +471,81 @@ The hints are invisible to authors and to the editor, so no one sees one go stal
 **The REST arm is measured through GB's own route.** Call `generateblocks/v1/dynamic-tag-replacements` in-process (`rest_do_request()`, `REST_REQUEST` defined, `bwsEditorPreview` in the context) for a tag taken from `/matrix-table/`, as the administrator and again with `unfiltered_html` removed, and read the attribute off the replacement. A `render-tag` run does not go through GB's kses, so it cannot see this defect at all.
 
 **A payload change is a security change.** The payload is data a replacement can carry, so the script re-validates every value in it through the twin, and puts only a scope class of the PHP shape in a selector. A change that lets a payload value reach a stylesheet without that pass needs the forged-value cases in the node harness extended first, and the harness mutation-checked (loosen the check, confirm the suite fails).
+
+## New/changed editor preview text
+
+**Trigger (moved from the `CLAUDE.md` table row):** New/changed editor preview text (a `bws_build_preview_label` case)
+
+**Run:** `editor-tag-previews.md` (markers/field-part/warning/example rows) + run `php tools/test/preview-label-test.php`
+
+## Phone normalize / render / settings change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Phone normalize / render / settings change (`bws_phone_normalize_tel` + sub-helpers, `bws_base_phone_resolve_value` = the read seam `{{try_phone}}` shares since FW-136, `bws_phone_callback` = the shell over it, `bws_phone_render_one`, phone settings/preview)
+
+**Run:** run `php tools/test/phone-normalize-test.php` (algorithm) + `tools/test/phone-test-matrix.md` rows against the testbed (`bws render-tag` / matrix pages; [docs/testbed.md](testbed.md))
+
+## Datetime READ CONTROL change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Datetime READ CONTROL change (`assets/js/datetime-read-control.js` = the `key` list of reads, `bws_get_datetime_reads_option()` + `BWS_DATETIME_MAX_READS` = its definition, the Type filter's GROUPS: `bws_field_type_groups()` / `window.bwsFieldTypeGroups` / the group arm and the `sharedFilters` prop in `field-combo-control.js`, or `option-nodes.js` = the `<optgroup>` builder the field picker and the fold control's source picker share; or the focus hand-off after an Add, Remove, Add Time Field, or Remove Time Field press, i.e. `assets/js/focus-after.js` and the `data-bws-focus` markers)
+
+**Run:** `datetime-read-control-test.js`, `field-combo-control-test.js`, `slot-fold-picker-seam-test.js`, `slot-fold-repeater-test.js`, `editor-filter-chain-test.js`, `field-discovery-test.php`, `control-order-test.php`, `focus-after-test.js`; the grouped Type select's render, keyboard navigation and screen-reader announcements are editor-only, measured in the testbed editor
+
+## Text read-seam / link-wrap change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Text read-seam / link-wrap change (`bws_base_text_resolve_value`, `bws_base_text_callback`, `bws_wrap_with_link` / `bws_resolve_link_url`, or a new seam absorber e.g. `{{join}}` slots)
+
+**Run:** `tools/test/text-test-matrix.md` rows against the testbed (`bws render-tag`; [docs/testbed.md](testbed.md))
+
+## Join assembly / slot change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Join assembly / slot change (`bws_join_callback`, `bws_get_join_options`, or any `includes/helpers/join-helpers.php` fn)
+
+**Run:** run `php tools/test/join-template-test.php` (pure Steps 1–5 + wire tokens) + `tools/test/join-test-matrix.md` rows against the testbed; a seam-implicating failure routes to the text matrix
+
+## Image FALLBACK shape change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Image FALLBACK shape change — `bws_media_fallback_id()` in `image-helpers.php` (THE reader of a `fallback` value: `media,<ID>`, a bare id, a legacy URL) and `bws_fallback_is_media_shape()` beside it (THE `media…` shape test the reader, the rewrite and its skip all ask), the `bws-media-picker` write and read-back shape in `image-tag-controls.js` (`window.bwsMediaFallbackShape`), `bws_preview_image_fallback()` in `preview-helpers.php`, or the Migration Tool rewrite `bws_migrate_image_fallback_to_media()` and its skip `bws_image_fallback_skip_reason()` in `deprecated-tags.php`
+
+**Run:** `media-fallback-test.php`, `media-picker-shape-test.js`, `media-fallback-migration-test.php`, `migration-order-test.php`, `report-run-agreement-census-test.php`, `preview-label-test.php`; then against the testbed `text-test-matrix.md` T8.29–T8.32 and `verify-migration.php` §4c
+
+## `{{table}}` assembly / a11y change
+
+**Trigger (moved from the `CLAUDE.md` table row):** `{{table}}` assembly / a11y change (`bws_table_assemble` in `includes/helpers/table-helpers.php`, the caption/wrapper markup, `BWS_TABLE_INLINE_CSS`, or the presentation RULE BUILDER `bws_table_rules()` / `bws_table_style_class()` / `bws_table_rules_css()` and the callback's queue-or-inline step)
+
+**Run:** run `php tools/test/table-assemble-test.php` (pure assembly + caption-gated wrapper + rule builder, stripe counting, once-per-id hashing) + [`tools/test/table-test-matrix.md`](../tools/test/table-test-matrix.md) TB and TP rows against the testbed ([docs/testbed.md](testbed.md)); front-end curl to confirm the footer `<style>` prints once
+
+## `{{table}}` row-production or COLUMN change
+
+**Trigger (moved from the `CLAUDE.md` table row):** `{{table}}` row-production or COLUMN change (`bws_table_callback`'s chain read, `bws_table_serves()` = the DERIVED serves list it hands `bws_base_read_refused()`, `bws_table_columns()` / `bws_table_column_start()` / `bws_table_read_cell()` = the columns as folded slots off the row)
+
+**Run:** run `php tools/test/table-rows-test.php`, then [`tools/test/table-test-matrix.md`](../tools/test/table-test-matrix.md) TB and TK rows (TK = one row-set per resolved kind) and `fold-test-matrix.md` §F22.6 against the testbed ([docs/testbed.md](testbed.md))
+
+## `{{table}}` text-key VALUE change
+
+**Trigger (moved from the `CLAUDE.md` table row):** `{{table}}` text-key VALUE change (`bws_head_args_items` = THE `head,args;head,args` tokenizer, `bws_headed_value_parse` = THE `base;header,x` reader over it, `bws_table_text_value` + the width/color/size validators, `bws_table_stripe_parse`, `bws_table_border_parse` / `bws_table_border_lines` / `bws_table_border_radius_parse`, `bws_table_text_for_cell` = the header/body cascade, all in `table-helpers.php`; or their JS twin `assets/js/table-style-grammar.js`)
+
+**Run:** run `php tools/test/table-text-align-test.php`, `table-style-test.php` and `table-style-twin-test.php`; the key RANKS are the Serialization-order row's
+
+## `{{table}}` presentation CONTROL change
+
+**Trigger (moved from the `CLAUDE.md` table row):** `{{table}}` presentation CONTROL change (`assets/js/table-style-preview.js` = the Live Formatting Preview, drawn from the grammar twin's rule builder `bwsTableStyle.rules()`, so a PHP rule-builder change also reruns `table-style-twin-test.php`; `assets/js/table-style-control.js` = the four composites, the member filter, `window.bwsTableStyleUI`; the column card block in `slot-fold-control.js` behind the fold config's `styleOption`; the `style` visual group in `bws_option_visual_groups()`; `bws_get_table_style_options()`)
+
+**Run:** `table-style-control-test.js`, `table-style-preview-test.js`, `table-style-twin-test.php`, `editor-filter-chain-test.js`, `control-order-test.php`, `slot-options-build-test.php`; sticky, the pinned/compact measurement and the list-over-preview stacking, the combobox, UnitControl-free size field and screen-reader announcements are editor-only, measured in the testbed editor
+
+## Inline-CSS queue / content-extraction change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Inline-CSS queue / content-extraction change (`bws_queue_inline_css` in `content-helpers.php`, or the `ContentProcessor` pure transforms `extract_and_queue_inline_styles` / `strip_block_comments` / `extract_css_from_block_comments` / `strip_dynamic_tags`)
+
+**Run:** run `php tools/test/inline-css-pipeline-test.php` (pure dedupe + extraction regexes)
+
+## Content RE-ENTRY guard change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Content RE-ENTRY guard change — `ContentProcessor::guard()` / `can_process()` / `start()` / `end()` in `class-content-processor.php` (THE stack and the rule that refuses a key), or a read that runs under it: `bws_process_post_content()` (key `post:<id>`) and `bws_post_excerpt_core()` (key `excerpt:<id>`, through `guard()`)
+
+**Run:** `php tools/test/inline-css-pipeline-test.php`, then against the testbed `verify.php`'s self-excerpt section (a REST edit read of the context-header Element, counted in `get_the_excerpt` entries, not memory), `content-test-matrix.md` §CT10 and `php tools/test/page-snapshots.php`; a new key kind or a new caller gets its own row there
+
+## `{{content}}` block-level wrap change
+
+**Trigger (moved from the `CLAUDE.md` table row):** `{{content}}` block-level wrap change — `bws_base_content_resolve_value` (the one exit the wrap sits at), `bws_markup_inline_tags` in `content-helpers.php` (THE inline/block vocabulary, which `bws_markup_has_block_level_tag` and the inline-only core-block strip both ask)
+
+**Run:** `content-block-markup-test.php`, `content-inline-strip-test.php`, then `content-test-matrix.md` §CT9 and `php tools/test/page-snapshots.php` against the testbed
