@@ -519,26 +519,21 @@ eq(
 	)
 );
 
-// With the enclosing loop known, the same row carries the keys a `rows` step's
-// row carries, provenance and `fields`; the values still come from the row itself.
-$tp_loop = static function ( $keys ) {
+// With a loop that knows the definitions, the same row carries `fields`, the key a
+// `rows` step's row carries; the values still come from the row itself.
+$tp_loop = static function ( $fields ) {
 	return array(
 		'queried_kind' => null,
 		'queried_id'   => 0,
 		'is_tax'       => false,
-		'loop'         => array( 'in_loop' => true, 'item_post_id' => false, 'loop_item' => array( 'name' => 'x' ), 'row_keys' => $keys ),
+		'loop'         => array( 'in_loop' => true, 'item_post_id' => false, 'loop_item' => array( 'name' => 'x' ), 'row_fields' => $fields ),
 	);
 };
-eq(
-	'repeater row with provenance -> meta_row carrying parent, repeater, index',
-	array( 'kind' => 'meta_row', 'row' => array( 'name' => 'x' ), 'parent_kind' => 'post', 'parent_id' => 42, 'repeater' => 'team_members', 'index' => 1 ),
-	bws_resolve_base_source( array(), null, $tp_loop( array( 'parent_kind' => 'post', 'parent_id' => 42, 'repeater' => 'team_members', 'index' => 1 ) ) )
-);
 $tp_fields = array( 'name' => array( 'name' => 'name', 'type' => 'text' ) );
 eq(
 	'repeater row whose loop knows the definitions -> meta_row carrying fields',
 	array( 'kind' => 'meta_row', 'row' => array( 'name' => 'x' ), 'fields' => $tp_fields ),
-	bws_resolve_base_source( array(), null, $tp_loop( array( 'fields' => $tp_fields ) ) )
+	bws_resolve_base_source( array(), null, $tp_loop( $tp_fields ) )
 );
 eq(
 	'repeater row whose loop was declined (null) -> the row alone',
@@ -1391,93 +1386,30 @@ eq( 'LI empty source -> null', null, bws_source_link_identity( array() ) );
 // meta_row convenience + a reader that returns a fixture repeater for the `rows`
 // step and a sub-field value for a following ref step off the produced meta_row.
 //
-// TWO helpers, because a row is two things here: row_src() is an INPUT (a row handed
-// to a step, provenance-free — the ambient shape), row_prov() is what the coercer
-// PRODUCES. Key order matters: eq() is ===, which compares array key order.
 function row_src( $row ) { return array( 'kind' => 'meta_row', 'row' => $row ); }
-function row_prov( $row, $parent_kind, $parent_id, $repeater, $index ) {
-	return array(
-		'kind'        => 'meta_row',
-		'row'         => $row,
-		'parent_kind' => $parent_kind,
-		'parent_id'   => $parent_id,
-		'repeater'    => $repeater,
-		'index'       => $index,
-	);
-}
 
 // --- coercer (bws_pipeline_rows_to_sources) ---------------------------------
 eq(
 	'rows coercer: array-of-rows -> meta_row[]',
-	array( row_prov( array( 'a' => 1 ), 'post', 4, 'team', 0 ), row_prov( array( 'a' => 2 ), 'post', 4, 'team', 1 ) ),
-	bws_pipeline_rows_to_sources( array( array( 'a' => 1 ), array( 'a' => 2 ) ), post_src( 4 ), 'team' )
+	array( row_src( array( 'a' => 1 ) ), row_src( array( 'a' => 2 ) ) ),
+	bws_pipeline_rows_to_sources( array( array( 'a' => 1 ), array( 'a' => 2 ) ) )
 );
 eq( 'rows coercer: non-array -> []', array(), bws_pipeline_rows_to_sources( 'nope' ) );
 eq( 'rows coercer: empty array -> []', array(), bws_pipeline_rows_to_sources( array() ) );
 eq( 'rows coercer: null -> []', array(), bws_pipeline_rows_to_sources( null ) );
-// The blank row's index is 2, not 1: `index` names the position in the STORE, so a
-// skipped entry still consumes one. Verified by MUTATION 2026-09-16 — moving the
-// coercer's increment inside its is_array() guard fails THIS row and only this row.
 eq(
 	'rows coercer: skips non-array rows, keeps blank row',
-	array( row_prov( array( 'a' => 1 ), 'post', 4, 'team', 0 ), row_prov( array(), 'post', 4, 'team', 2 ) ),
-	bws_pipeline_rows_to_sources( array( array( 'a' => 1 ), 'scalar', array() ), post_src( 4 ), 'team' )
+	array( row_src( array( 'a' => 1 ) ), row_src( array() ) ),
+	bws_pipeline_rows_to_sources( array( array( 'a' => 1 ), 'scalar', array() ) )
 );
 eq(
 	'rows coercer: order preserved',
 	array(
-		row_prov( array( 'n' => 'x' ), 'post', 4, 'team', 0 ),
-		row_prov( array( 'n' => 'y' ), 'post', 4, 'team', 1 ),
-		row_prov( array( 'n' => 'z' ), 'post', 4, 'team', 2 ),
+		row_src( array( 'n' => 'x' ) ),
+		row_src( array( 'n' => 'y' ) ),
+		row_src( array( 'n' => 'z' ) ),
 	),
-	bws_pipeline_rows_to_sources( array( array( 'n' => 'x' ), array( 'n' => 'y' ), array( 'n' => 'z' ) ), post_src( 4 ), 'team' )
-);
-
-// --- PROVENANCE (FW-74 ticket 02) -------------------------------------------
-//
-// Four keys per row: parent kind, parent id, repeater name, store index. Only
-// bws_read_resolved_source_return_format() consumes them, and its harness
-// (read-resolved-source-test.php §R6) builds rows by hand, so these rows are what holds
-// the producer's shape, which is why they pin each key rather than the set.
-//
-// The parent is passed in, never derived: this coercer performs NO read and NO entity
-// lookup (acceptance criterion 4). It cannot — it has no reader and no WP symbol in
-// reach, which is what makes that criterion structural here rather than measured.
-$prov = bws_pipeline_rows_to_sources( array( array( 'n' => 'x' ), array( 'n' => 'y' ) ), post_src( 12 ), 'team_members' );
-eq( 'prov: parent_kind off a post parent', 'post', $prov[0]['parent_kind'] );
-eq( 'prov: parent_id off a post parent', 12, $prov[0]['parent_id'] );
-eq( 'prov: repeater name is the step field', 'team_members', $prov[0]['repeater'] );
-eq( 'prov: index is zero-based', 0, $prov[0]['index'] );
-eq( 'prov: the second row indexes differently', 1, $prov[1]['index'] );
-
-// Every parent kind the `rows` step accepts records ITS OWN kind. site and a parent
-// ROW carry no id, so parent_id is 0 and the KIND is what tells them apart.
-$prov_parent = function ( $parent ) {
-	$row = bws_pipeline_rows_to_sources( array( array() ), $parent, 'r' )[0];
-	return array( $row['parent_kind'], $row['parent_id'] );
-};
-eq( 'prov: term parent', array( 'term', 34 ), $prov_parent( term_src( 34 ) ) );
-eq( 'prov: user parent', array( 'user', 7 ), $prov_parent( user_src( 7 ) ) );
-eq( 'prov: site parent -> kind site, id 0', array( 'site', 0 ), $prov_parent( array( 'kind' => 'site' ) ) );
-
-// A NESTED repeater records the parent ROW, not the outer entity — the row it stepped
-// off is a meta_row, and that is the kind that lands. Driven through bws_run_step so
-// the recorded parent is the one the engine actually hands over, not one the test picked.
-$nested = bws_run_step(
-	array( 'type' => 'rows', 'field' => 'shifts' ),
-	row_prov( array( 'shifts' => array( array( 'day' => 'Mon' ) ) ), 'post', 12, 'team_members', 3 ),
-	function ( $step, $source ) { return $source['row'][ $step['field'] ] ?? array(); }
-);
-eq( 'prov: nested repeater parent is the ROW', 'meta_row', $nested[0]['parent_kind'] );
-eq( 'prov: nested repeater parent has no id', 0, $nested[0]['parent_id'] );
-eq( 'prov: nested repeater names the INNER repeater', 'shifts', $nested[0]['repeater'] );
-eq( 'prov: nested row index is its own', 0, $nested[0]['index'] );
-
-// Provenance-free calls stay non-fatal: an absent parent is empty/0, not a warning.
-eq(
-	'prov: no parent passed -> empty kind, id 0, empty repeater',
-	array( '', 0, '' ),
-	array_values( array_intersect_key( bws_pipeline_rows_to_sources( array( array() ) )[0], array( 'parent_kind' => 1, 'parent_id' => 1, 'repeater' => 1 ) ) )
+	bws_pipeline_rows_to_sources( array( array( 'n' => 'x' ), array( 'n' => 'y' ), array( 'n' => 'z' ) ) )
 );
 
 // --- step input-kind gate (bws_run_step case 'rows') ------------------------
@@ -1487,12 +1419,9 @@ $rows_reader = function ( $step, $source ) {
 	return array( array( 'c' => 'p' ), array( 'c' => 'q' ) );
 };
 foreach ( array( 'post' => post_src( 5 ), 'term' => term_src( 5 ), 'user' => user_src( 5 ), 'meta_row' => row_src( array( 'r' => array() ) ), 'site' => array( 'kind' => 'site' ) ) as $kname => $src ) {
-	// The produced rows also carry the parent's kind/id — the step is where provenance
-	// is stamped, so the gate rows double as the per-parent-kind stamp check.
-	$pid = ( 'meta_row' === $kname || 'site' === $kname ) ? 0 : 5;
 	eq(
 		"rows step accepts {$kname} input",
-		array( row_prov( array( 'c' => 'p' ), $kname, $pid, 'rep', 0 ), row_prov( array( 'c' => 'q' ), $kname, $pid, 'rep', 1 ) ),
+		array( row_src( array( 'c' => 'p' ) ), row_src( array( 'c' => 'q' ) ) ),
 		bws_run_step( array( 'type' => 'rows', 'field' => 'rep' ), $src, $rows_reader )
 	);
 }
@@ -1523,9 +1452,9 @@ $rows_out = bws_run_traversal( array( post_src( 9 ) ), array( array( 'type' => '
 eq(
 	'rows fold: post -> 3 meta_rows',
 	array(
-		row_prov( array( 'name' => 'Ann', 'role' => 'Lead' ), 'post', 9, 'team', 0 ),
-		row_prov( array( 'name' => 'Bo',  'role' => 'Dev' ), 'post', 9, 'team', 1 ),
-		row_prov( array( 'name' => 'Cy',  'role' => '' ), 'post', 9, 'team', 2 ),
+		row_src( array( 'name' => 'Ann', 'role' => 'Lead' ) ),
+		row_src( array( 'name' => 'Bo',  'role' => 'Dev' ) ),
+		row_src( array( 'name' => 'Cy',  'role' => '' ) ),
 	),
 	$rows_out
 );
@@ -1695,7 +1624,7 @@ eq(
 // would pass the row above and fail both of these.
 eq(
 	'D3: a `rows` step is admitted off a pinned TERM root (rows accepts every entity kind)',
-	array( row_prov( array( 'name' => 'Alice' ), 'term', 68, 'team_members', 0 ) ),
+	array( row_src( array( 'name' => 'Alice' ) ) ),
 	bws_run_traversal(
 		array( array( 'kind' => 'term', 'id' => 68 ) ),
 		array( array( 'type' => 'rows', 'field' => 'team_members' ) ),
@@ -1863,20 +1792,13 @@ eq(
 // base is the whole run here — no steps, so the traversal is the gate plus a passthrough,
 // which is all that is needed to state the relationship.
 //
-// A REPEATER ROW IS WHY THE SPLIT EXISTS: it carries its values and its provenance and
+// A REPEATER ROW IS WHY THE SPLIT EXISTS: it carries its values and its definitions and
 // never an id, so the ids selector drops it entirely while the sources selector hands it
 // back whole. An arm reading ids can therefore not reach a row at all, which is the hole
 // the text arm's `meta_row` branch fills.
-$row_src = array(
-	'kind'        => 'meta_row',
-	'row'         => array( 'name' => 'Alice Adams' ),
-	'parent_kind' => 'post',
-	'parent_id'   => 7,
-	'repeater'    => 'team_members',
-	'index'       => 0,
-);
+$row_src = row_src( array( 'name' => 'Alice Adams' ) ) + array( 'fields' => array( 'name' => array( 'name' => 'name' ) ) );
 eq(
-	'FW-74: the sources selector returns the row WHOLE, provenance included',
+	'FW-74: the sources selector returns the row WHOLE, `fields` included',
 	array( $row_src ),
 	bws_base_sources_of_kind( $row_src, array(), 'meta_row' )
 );
@@ -2095,7 +2017,7 @@ $refs_sources = array(
 	'term'     => array( array( 'kind' => 'term', 'id' => 20, 'taxonomy' => 'category' ), 'category_20' ),
 	'user'     => array( user_src( 30 ), 'user_30' ),
 	'site'     => array( array( 'kind' => 'site' ), 'option' ),
-	'meta_row' => array( row_prov( array(), 'post', 40, 'rep', 0 ), 40 ),
+	'meta_row' => array( row_src( array() ), '' ),
 );
 
 foreach ( $refs_sources as $kind => list( $src, $object_id ) ) {
@@ -2109,7 +2031,7 @@ foreach ( $refs_sources as $kind => list( $src, $object_id ) ) {
 		}
 	}
 	if ( 'meta_row' === $kind ) {
-		$GLOBALS['stub_field_objects'][ $object_id . '|rep' ] = array( 'type' => 'repeater', 'sub_fields' => $sub_fields );
+		$src['fields'] = array_column( $sub_fields, null, 'name' );
 	}
 	foreach ( $refs_types as $field => $type ) {
 		eq(
@@ -2138,13 +2060,13 @@ $GLOBALS['stub_field_objects'] = array();
 eq(
 	'#184: refs from a nested row with no `fields` keeps its post read',
 	array( array( 'kind' => 'post', 'id' => 1 ) ),
-	bws_run_step( array( 'type' => 'refs', 'field' => 'taxonomy_ids' ), row_prov( array(), 'meta_row', 0, 'inner', 0 ), $refs_reader )
+	bws_run_step( array( 'type' => 'refs', 'field' => 'taxonomy_ids' ), row_src( array() ), $refs_reader )
 );
 $GLOBALS['stub_field_objects'] = array();
 
 // ── FW-204 — a repeater row carries its sub-fields' definitions ──────────────
 // The `rows` step asks for its field's definition on the PARENT source and hands the
-// sub-field definitions onto every row, name-keyed, beside the provenance keys.
+// sub-field definitions onto every row, name-keyed.
 $shift_date = array( 'name' => 'shift_date', 'type' => 'date_picker', 'return_format' => 'd/m/Y' );
 $shift_team = array( 'name' => 'shift_team', 'type' => 'taxonomy' );
 $shifts_def = array( 'name' => 'shifts', 'type' => 'repeater', 'sub_fields' => array( $shift_date, $shift_team ) );
@@ -2152,9 +2074,9 @@ $roster_def = array( 'name' => 'roster', 'type' => 'repeater', 'sub_fields' => a
 $shift_map  = array( 'shift_date' => $shift_date, 'shift_team' => $shift_team );
 
 eq(
-	'FW-204 coercer: a repeater definition -> `fields` keyed by name, beside the provenance keys',
-	array( row_prov( array( 'a' => 1 ), 'post', 4, 'shifts', 0 ) + array( 'fields' => $shift_map ) ),
-	bws_pipeline_rows_to_sources( array( array( 'a' => 1 ) ), post_src( 4 ), 'shifts', $shifts_def )
+	'FW-204 coercer: a repeater definition -> `fields` keyed by name',
+	array( row_src( array( 'a' => 1 ) ) + array( 'fields' => $shift_map ) ),
+	bws_pipeline_rows_to_sources( array( array( 'a' => 1 ) ), $shifts_def )
 );
 foreach ( array(
 	'no definition'                    => null,
@@ -2163,8 +2085,8 @@ foreach ( array(
 ) as $what => $definition ) {
 	eq(
 		"FW-204 coercer: {$what} -> no `fields` key",
-		array( row_prov( array(), 'post', 4, 'shifts', 0 ) ),
-		bws_pipeline_rows_to_sources( array( array() ), post_src( 4 ), 'shifts', $definition )
+		array( row_src( array() ) ),
+		bws_pipeline_rows_to_sources( array( array() ), $definition )
 	);
 }
 
@@ -2204,7 +2126,7 @@ $log_def   = array(
 eq(
 	'FW-204: two layouts sharing a sub-field name each give their own row its definition',
 	array( array( 'log_date' => $inspected ), array( 'log_date' => $drilled ) ),
-	array_column( bws_pipeline_rows_to_sources( array( array( 'acf_fc_layout' => 'inspection' ), array( 'acf_fc_layout' => 'drill' ) ), post_src( 4 ), 'duty_log', $log_def ), 'fields' )
+	array_column( bws_pipeline_rows_to_sources( array( array( 'acf_fc_layout' => 'inspection' ), array( 'acf_fc_layout' => 'drill' ) ), $log_def ), 'fields' )
 );
 foreach ( array(
 	'a row whose layout is unknown' => array( 'acf_fc_layout' => 'gone' ),
@@ -2212,8 +2134,8 @@ foreach ( array(
 ) as $what => $log_row ) {
 	eq(
 		"FW-204 coercer: {$what} -> no `fields` key",
-		array( row_prov( $log_row, 'post', 4, 'duty_log', 0 ) ),
-		bws_pipeline_rows_to_sources( array( $log_row ), post_src( 4 ), 'duty_log', $log_def )
+		array( row_src( $log_row ) ),
+		bws_pipeline_rows_to_sources( array( $log_row ), $log_def )
 	);
 }
 

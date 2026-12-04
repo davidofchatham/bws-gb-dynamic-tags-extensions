@@ -19,17 +19,11 @@
  *   array( 'kind' => 'term',       'id'  => 34 )       // entity kind — traversable
  *   array( 'kind' => 'user',       'id'  => 7 )        // entity kind — traversable
  *   array( 'kind' => 'meta_row',   'row' => array() )  // entity kind — traversable
- *                                                      // + provenance when a `rows`
- *                                                      // step produced it, or a query
- *                                                      // loop's row has a known
- *                                                      // enclosing loop: parent_kind,
- *                                                      // parent_id, repeater, index
- *                                                      // (bws_pipeline_rows_to_sources(),
- *                                                      // bws_loop_row_fields())
  *                                                      // + `fields`, its sub-field
  *                                                      // definitions by name, when the
- *                                                      // `rows` step or the loop knows
- *                                                      // them (bws_pipeline_row_fields())
+ *                                                      // `rows` step or the enclosing
+ *                                                      // loop knows them
+ *                                                      // (bws_pipeline_row_fields())
  *   array( 'kind' => 'site' )                          // terminal — namespace implicit
  *   array( 'kind' => 'unresolved' )                    // terminal — refusal, see below
  *
@@ -284,14 +278,12 @@ function bws_run_step( array $step, array $source, $reader = null ) {
 			// held in a parent row). site is terminal — a site-option repeater is
 			// read directly by the reader's 'option' selector, but a { kind:'site' }
 			// still carries no id, so allow it: the reader switches on kind.
-			// The coercer takes the PARENT source, the repeater name and that field's
-			// definition on the parent as well as the raw value: this is the one place
-			// they are in hand (see the coercer's PHPDoc). One definition lookup per
-			// parent source, through bws_acf_source_field_object() whatever its kind.
-			$field      = (string) ( $step['field'] ?? '' );
-			$definition = function_exists( 'bws_acf_source_field_object' ) ? bws_acf_source_field_object( $source, $field ) : null;
+			// The coercer takes that field's definition on the PARENT source as well as the
+			// raw value. One definition lookup per parent source, through
+			// bws_acf_source_field_object() whatever its kind.
+			$definition = function_exists( 'bws_acf_source_field_object' ) ? bws_acf_source_field_object( $source, (string) ( $step['field'] ?? '' ) ) : null;
 			$raw        = call_user_func( $reader, $step, $source );
-			return bws_pipeline_rows_to_sources( $raw, $source, $field, $definition );
+			return bws_pipeline_rows_to_sources( $raw, $definition );
 
 		case 'parent':
 			// The input's own hierarchy parent, in the input's own kind (a post's `post_parent`,
@@ -443,71 +435,33 @@ function bws_pipeline_row_fields( ?array $definition, array $row ): array {
  * meta_row); a row that is an empty array is a legitimate blank row and is kept so
  * cell-level blanks read as empty, not as a dropped row.
  *
- * ── PROVENANCE: four keys, recorded here because here is where they are free ──
- *
- * A row records WHERE IT CAME FROM: `parent_kind`, `parent_id`, `repeater`, `index`.
- * bws_read_resolved_source_return_format() reads them to ask the custom-fields plugin
- * for a sub-field's configuration; without them a custom return format would fall
- * through to format-agnostic parsing, which is issue #22's failure mode reached by a
- * new route.
- *
- * FOUR rather than three because ACF's sub-field config is reachable two ways: by the
- * flat meta-key convention (`{repeater}_{index}_{sub}` against the parent selector,
- * which needs the index) or by sub-field key. `have_rows`/`get_sub_field` is off the
- * table — a stateful cursor breaks the pure fold.
- *
- * They are recorded at the PRODUCER because bws_run_step()'s `rows` case already holds
- * the parent source and the repeater name at the moment it calls this coercer, so
- * widening costs no lookup and no extra read, and a shipped source shape is expensive
- * to widen after the fact.
- *
- * `index` counts EVERY entry in $raw, skipped rows included, because it names the
- * position in the STORE (what the flat meta-key convention indexes by), not the
- * position in the output. A parent with no id — `site`, or a parent ROW for a nested
- * repeater — records `parent_id` 0; the kind is what distinguishes those.
- *
+ * A row gets its `fields` here (bws_pipeline_row_fields()), and no key when there are none.
  * The AMBIENT meta_row (a query loop's repeater row, bws_resolve_base_source step 2d)
- * never passes through here: the loop positions it. It carries the same four keys when the
- * enclosing loop is known (bws_loop_row_fields()), plus `fields` when that loop knows
- * them. With no known loop it carries neither.
+ * never passes through here: the loop positions it, and bws_loop_row_fields() answers its
+ * `fields`.
  *
  * @since 1.17.0
- * @since 1.21.0 The four provenance keys (FW-74).
  * @since Unreleased The `fields` key (FW-204).
  * @param mixed      $raw        Raw repeater value (array-of-rows) or anything else.
- * @param array      $parent     The resolved source the repeater was read off (optional —
- *                               absent yields empty/0 provenance, never a fatal).
- * @param string     $repeater   The repeater field name the step named.
- * @param array|null $definition That field's definition on the parent, or null.
- * @return array[] Zero or more { kind:'meta_row', row, parent_kind, parent_id,
- *                 repeater, index[, fields] } sources, order preserved.
+ * @param array|null $definition The repeater field's definition on its parent, or null.
+ * @return array[] Zero or more { kind:'meta_row', row[, fields] } sources, order preserved.
  */
 if ( ! function_exists( 'bws_pipeline_rows_to_sources' ) ) {
-function bws_pipeline_rows_to_sources( $raw, array $parent = array(), $repeater = '', ?array $definition = null ) {
+function bws_pipeline_rows_to_sources( $raw, ?array $definition = null ) {
 	if ( ! is_array( $raw ) || array() === $raw ) {
 		return array();
 	}
-	$parent_kind = (string) ( $parent['kind'] ?? '' );
-	$parent_id   = (int) ( $parent['id'] ?? 0 );
-	$out         = array();
-	$index       = 0;
+	$out = array();
 	foreach ( $raw as $row ) {
-		if ( is_array( $row ) ) {
-			$source = array(
-				'kind'        => 'meta_row',
-				'row'         => $row,
-				'parent_kind' => $parent_kind,
-				'parent_id'   => $parent_id,
-				'repeater'    => (string) $repeater,
-				'index'       => $index,
-			);
-			$fields = bws_pipeline_row_fields( $definition, $row );
-			if ( $fields ) {
-				$source['fields'] = $fields;
-			}
-			$out[] = $source;
+		if ( ! is_array( $row ) ) {
+			continue;
 		}
-		$index++;
+		$source = array( 'kind' => 'meta_row', 'row' => $row );
+		$fields = bws_pipeline_row_fields( $definition, $row );
+		if ( $fields ) {
+			$source['fields'] = $fields;
+		}
+		$out[] = $source;
 	}
 	return $out;
 }
@@ -624,15 +578,14 @@ function bws_resolve_base_source( array $options, $instance, $signals = null, ?s
 			return array( 'kind' => 'user', 'id' => $item_id );
 		}
 
-		// 2d. A repeater row (in a loop, no entity behind it) → meta_row. With what the
-		//     enclosing GB Pro loop says about it when that loop is known
-		//     (bws_loop_row_fields() owns when it is), the same shape a `rows` step
-		//     produces; without it, the row alone (its values still read, its fields'
-		//     formats unknown).
+		// 2d. A repeater row (in a loop, no entity behind it) → meta_row, with the `fields`
+		//     the enclosing GB Pro loop knows (bws_loop_row_fields() owns when), the same
+		//     shape a `rows` step produces; without them, the row alone (its values still
+		//     read, its fields' formats unknown).
 		if ( is_array( $loop['loop_item'] ?? null ) ) {
 			$row = array( 'kind' => 'meta_row', 'row' => $loop['loop_item'] );
-			if ( is_array( $loop['row_keys'] ?? null ) ) {
-				$row += $loop['row_keys'];
+			if ( ! empty( $loop['row_fields'] ) ) {
+				$row['fields'] = $loop['row_fields'];
 			}
 			return $row;
 		}
@@ -755,7 +708,7 @@ function bws_first_post_id_from_sources( array $sources ) {
  *                 is_tax:bool, term_context_unresolved:bool,
  *                 query_context:''|'404'|'search'|'date'|'post_type_archive'|'latest_home',
  *                 query_payload:array, loop:array } `loop` is bws_get_loop_item_context()'s
- *                 answer, plus `row_keys` (array|null) when the item is a repeater row.
+ *                 answer, plus `row_fields` (array|null) when the item is a repeater row.
  */
 if ( ! function_exists( 'bws_capture_ambient_signals' ) ) {
 function bws_capture_ambient_signals( $instance ) {
@@ -829,13 +782,12 @@ function bws_capture_ambient_signals( $instance ) {
 		? bws_get_loop_item_context( $instance )
 		: array( 'in_loop' => false, 'item_post_id' => false, 'loop_item' => null, 'item_kind' => '', 'item_id' => 0 );
 
-	// A repeater row: what the enclosing GB Pro loop says about it (step 2d).
+	// A repeater row: the definitions the enclosing GB Pro loop knows for it (step 2d).
 	// `in_loop` already proved $instance->context is an array.
 	if ( ! empty( $loop['in_loop'] ) && is_array( $loop['loop_item'] ?? null ) && function_exists( 'bws_loop_row_fields' ) ) {
-		$loop['row_keys'] = bws_loop_row_fields(
+		$loop['row_fields'] = bws_loop_row_fields(
 			bws_innermost_enclosing_loop(),
 			$instance->context['generateblocks/queryType'] ?? null,
-			$instance->context['generateblocks/loopIndex'] ?? null,
 			$loop['loop_item']
 		);
 	}

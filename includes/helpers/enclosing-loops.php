@@ -3,7 +3,7 @@
  * Enclosing loops: the GB Pro repeater loops currently rendering around this point.
  *
  * A tag inside a repeater loop's item cannot tell from the item where its row lives: which
- * repeater, which post or options page, which stored row. The loop's own settings say, so
+ * repeater, which post or options page. The loop's own settings say, so
  * this records them, with the repeater's field definition, on
  * `generateblocks_looper_render_loop_items` before the items render and drops them after
  * (the two registrations in hooks.php). The list behaves as a stack: loops nest, and the
@@ -63,8 +63,8 @@ function bws_enclosing_loops( ?array $replace = null ): array {
  * @param mixed $query_type      The loop's query type.
  * @param array $args            The Query's `query` attribute (`queryData['args']`).
  * @param int   $current_post_id get_the_ID() at the moment the loop starts.
- * @return array|null { type, repeater, parent_kind, parent_id, offset }, or null when the
- *                    type is not one of Pro's repeater types.
+ * @return array|null { type, repeater, parent }, `parent` a resolved source, or null when
+ *                    the type is not one of Pro's repeater types.
  */
 if ( ! function_exists( 'bws_enclosing_loop_entry' ) ) {
 function bws_enclosing_loop_entry( $query_type, array $args, int $current_post_id ): ?array {
@@ -73,21 +73,17 @@ function bws_enclosing_loop_entry( $query_type, array $args, int $current_post_i
 	}
 
 	if ( 'option' === $query_type ) {
-		$parent_kind = 'site';
-		$parent_id   = 0;
+		$parent = array( 'kind' => 'site', 'id' => 0 );
 	} else {
-		$target      = $args['meta_key_id'] ?? '';
-		$is_current  = null === $target || '' === $target || 'current' === $target || 0 === absint( $target );
-		$parent_kind = 'post';
-		$parent_id   = $is_current ? max( 0, $current_post_id ) : absint( $target );
+		$target     = $args['meta_key_id'] ?? '';
+		$is_current = null === $target || '' === $target || 'current' === $target || 0 === absint( $target );
+		$parent     = array( 'kind' => 'post', 'id' => $is_current ? max( 0, $current_post_id ) : absint( $target ) );
 	}
 
 	return array(
-		'type'        => $query_type,
-		'repeater'    => is_scalar( $args['meta_key'] ?? null ) ? (string) $args['meta_key'] : '',
-		'parent_kind' => $parent_kind,
-		'parent_id'   => $parent_id,
-		'offset'      => absint( $args['offset'] ?? 0 ),
+		'type'     => $query_type,
+		'repeater' => is_scalar( $args['meta_key'] ?? null ) ? (string) $args['meta_key'] : '',
+		'parent'   => $parent,
 	);
 }
 }
@@ -112,7 +108,7 @@ function bws_enclosing_loop_enter( $output, $query_type = null, $query_data = nu
 	$entry = bws_enclosing_loop_entry( $query_type, $args, function_exists( 'get_the_ID' ) ? (int) get_the_ID() : 0 );
 	if ( null !== $entry ) {
 		$entry['definition'] = function_exists( 'bws_acf_source_field_object' )
-			? bws_acf_source_field_object( array( 'kind' => $entry['parent_kind'], 'id' => $entry['parent_id'] ), $entry['repeater'] )
+			? bws_acf_source_field_object( $entry['parent'], $entry['repeater'] )
 			: null;
 
 		$loops   = bws_enclosing_loops();
@@ -159,8 +155,8 @@ function bws_innermost_enclosing_loop(): ?array {
 }
 
 /**
- * What a query loop's repeater row is told by its enclosing loop (where it lives, and its
- * sub-field definitions), or null when that cannot be known (PURE).
+ * The sub-field definitions a query loop's repeater row gets from its enclosing loop, or
+ * null when they cannot be known (PURE).
  *
  * THE GUARD. An entry describes the row only when all of these hold, and otherwise the
  * answer is null and the row is served from its values alone:
@@ -170,24 +166,19 @@ function bws_innermost_enclosing_loop(): ?array {
  *    inside a repeater, or an entry left behind by a render that threw before priority 11;
  *  - the type is one of the recorded repeater types;
  *  - the repeater name is non-empty and has no `.` (a dot path names a nested repeater by
- *    a fixed row, which the definition lookup cannot walk);
- *  - `loopIndex` is a positive integer.
- *
- * `index` is the row's position in the STORED repeater: the 1-based `loopIndex` less one,
- * plus the query's `offset`.
+ *    a fixed row, which the definition lookup cannot walk; walking the names through the
+ *    definitions, skipping row indexes, needs Pro's dot-path syntax measured first, FW-207).
  *
  * @since 1.26.0
- * @since Unreleased The `fields` key (FW-204).
+ * @since Unreleased Answers the row's `fields` (FW-204).
  * @param array|null $entry      bws_innermost_enclosing_loop().
  * @param mixed      $query_type The block's `generateblocks/queryType`.
- * @param mixed      $loop_index The block's `generateblocks/loopIndex`.
  * @param array      $row        The row, which picks its own definitions out of the
  *                               repeater's (bws_pipeline_row_fields()).
- * @return array|null { parent_kind, parent_id, repeater, index[, fields] } (the keys a
- *                    chain row carries, bws_pipeline_rows_to_sources()), or null.
+ * @return array|null Definitions by sub-field name, or null.
  */
 if ( ! function_exists( 'bws_loop_row_fields' ) ) {
-function bws_loop_row_fields( ?array $entry, $query_type, $loop_index, array $row ): ?array {
+function bws_loop_row_fields( ?array $entry, $query_type, array $row ): ?array {
 	if ( null === $entry || ! is_string( $query_type ) || ( $entry['type'] ?? null ) !== $query_type ) {
 		return null;
 	}
@@ -198,19 +189,7 @@ function bws_loop_row_fields( ?array $entry, $query_type, $loop_index, array $ro
 	if ( '' === $repeater || false !== strpos( $repeater, '.' ) ) {
 		return null;
 	}
-	if ( ! is_numeric( $loop_index ) || (int) $loop_index < 1 ) {
-		return null;
-	}
-	$keys   = array(
-		'parent_kind' => (string) $entry['parent_kind'],
-		'parent_id'   => (int) $entry['parent_id'],
-		'repeater'    => $repeater,
-		'index'       => (int) $loop_index - 1 + (int) ( $entry['offset'] ?? 0 ),
-	);
 	$fields = bws_pipeline_row_fields( $entry['definition'] ?? null, $row );
-	if ( $fields ) {
-		$keys['fields'] = $fields;
-	}
-	return $keys;
+	return $fields ? $fields : null;
 }
 }

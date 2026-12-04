@@ -297,8 +297,8 @@ assert_same( 'R5.16 and none of the three reached the store', array(), $GLOBALS[
 
 echo "\n=== R6 - the return-format reader beside the value read (FW-3) ===\n";
 
-// The reader answers (source, key) -> the ACF return format or null, and a row without
-// `fields` answers off the PARENT repeater's field object, sub-field matched by name. The stub is a
+// The reader answers (source, key) -> the ACF return format or null, and a repeater row
+// answers off its own `fields`, with no lookup. The stub is a
 // model of get_field_object(): keyed "selector@object", it records every lookup so a row
 // can say how many the reader made and against which object. Whether real ACF returns
 // `sub_fields` and `return_format` in that shape is measured on the testbed (the fixture's
@@ -309,13 +309,6 @@ $GLOBALS['acf_field_objects'] = array(
 	'start_date@option'   => array( 'return_format' => 'Y-m-d' ),
 	'start_date@9'        => array( 'return_format' => 'F j, Y' ),
 	'plain@5'             => array( 'type' => 'text' ),
-	'team@5'              => array( 'sub_fields' => array(
-		array( 'name' => 'label', 'return_format' => '' ),
-		array( 'name' => 'review', 'return_format' => 'd/m/Y' ),
-	) ),
-	'team@term_7'         => array( 'sub_fields' => array( array( 'name' => 'review', 'return_format' => 'Y-m-d' ) ) ),
-	'team@option'         => array( 'sub_fields' => array( array( 'name' => 'review', 'return_format' => 'm-d-Y' ) ) ),
-	'team@user_2'         => array( 'sub_fields' => array( array( 'name' => 'review', 'return_format' => 'j M Y' ) ) ),
 );
 $GLOBALS['acf_lookups'] = array();
 if ( ! function_exists( 'get_field_object' ) ) {
@@ -328,11 +321,9 @@ if ( ! function_exists( 'get_field_object' ) ) {
 function fmt_read( array $source, string $key ) {
 	return bws_read_resolved_source_return_format( $source, $key );
 }
-function row_src( string $parent_kind, int $parent_id, string $repeater = 'team' ): array {
-	return array(
-		'kind' => 'meta_row', 'row' => array( 'review' => '04/03/2030' ),
-		'parent_kind' => $parent_kind, 'parent_id' => $parent_id, 'repeater' => $repeater, 'index' => 0,
-	);
+function row_src( array $fields = array() ): array {
+	$row = array( 'kind' => 'meta_row', 'row' => array( 'review' => '04/03/2030' ) );
+	return $fields ? $row + array( 'fields' => $fields ) : $row;
 }
 
 assert_same( 'R6.1 post with an id', 'm/d/Y', fmt_read( POST_SRC, 'start_date' ) );
@@ -344,45 +335,35 @@ assert_same( 'R6.6 an empty key answers null', null, fmt_read( POST_SRC, '' ) );
 
 // An id-less post has no object to ask, even inside a repeater loop whose context names a
 // postId: that is the PAGE's post, whatever post the loop reads (a query loop's row arrives
-// as a meta_row with provenance, R6.8 on).
+// as a meta_row, R6.8 on).
 $loop_inst = (object) array( 'context' => array( 'generateblocks/queryType' => 'post_meta', 'postId' => 9 ) );
 assert_same( 'R6.7 id-less post: no lookup, the loop context\'s postId is not consulted', null, fmt_read( array( 'kind' => 'post', 'id' => 0 ), 'start_date', $loop_inst ) );
 
-assert_same( 'R6.8 row of a post: the repeater\'s sub-field, matched by name', 'd/m/Y', fmt_read( row_src( 'post', 5 ), 'review' ) );
-assert_same( 'R6.9 row of a term', 'Y-m-d', fmt_read( row_src( 'term', 7 ), 'review' ) );
-assert_same( 'R6.10 row of the site', 'm-d-Y', fmt_read( row_src( 'site', 0 ), 'review' ) );
-assert_same( 'R6.11 row of a user', 'j M Y', fmt_read( row_src( 'user', 2 ), 'review' ) );
-assert_same( 'R6.12 a sub-field with an empty return format answers null', null, fmt_read( row_src( 'post', 5 ), 'label' ) );
-assert_same( 'R6.13 a sub-field the repeater lacks answers null', null, fmt_read( row_src( 'post', 5 ), 'absent' ) );
+$fields_row = row_src( array(
+	'label'  => array( 'name' => 'label', 'return_format' => '' ),
+	'review' => array( 'name' => 'review', 'return_format' => 'd/m/Y' ),
+) );
+assert_same( 'R6.8 a repeater row reads its sub-field\'s format off `fields`', 'd/m/Y', fmt_read( $fields_row, 'review' ) );
+assert_same( 'R6.9 a sub-field with an empty return format answers null', null, fmt_read( $fields_row, 'label' ) );
+assert_same( 'R6.10 a sub-field `fields` lacks answers null', null, fmt_read( $fields_row, 'absent' ) );
 
 // THE BOUNDARIES: each answers null, and the date then parses format-agnostically.
-assert_same( 'R6.14 a NESTED row with no `fields` answers null', null, fmt_read( row_src( 'meta_row', 0 ), 'review' ) );
-assert_same( 'R6.15 an ambient row (no provenance) answers null', null, fmt_read( array( 'kind' => 'meta_row', 'row' => array( 'review' => 'x' ) ), 'review' ) );
-assert_same( 'R6.16 a user source answers null (datetime does not serve user)', null, fmt_read( USER_SRC, 'start_date' ) );
-assert_same( 'R6.17 an unknown kind answers null', null, fmt_read( array( 'kind' => 'nonsense' ), 'start_date' ) );
+assert_same( 'R6.11 a row with no `fields` answers null', null, fmt_read( row_src(), 'review' ) );
+assert_same( 'R6.12 a user source answers null (datetime does not serve user)', null, fmt_read( USER_SRC, 'start_date' ) );
+assert_same( 'R6.13 an unknown kind answers null', null, fmt_read( array( 'kind' => 'nonsense' ), 'start_date' ) );
 
-// ONE field-object lookup per field, and none at all where the answer is a boundary.
+// ONE field-object lookup per page-level field, and none at all for a row.
 $GLOBALS['acf_lookups'] = array();
 fmt_read( POST_SRC, 'start_date' );
-assert_same( 'R6.18 one lookup for a page-level field', array( 'start_date@5' ), $GLOBALS['acf_lookups'] );
+assert_same( 'R6.14 one lookup for a page-level field', array( 'start_date@5' ), $GLOBALS['acf_lookups'] );
 $GLOBALS['acf_lookups'] = array();
-fmt_read( row_src( 'post', 5 ), 'review' );
-assert_same( 'R6.19 one lookup for a row sub-field, off the parent repeater', array( 'team@5' ), $GLOBALS['acf_lookups'] );
-$GLOBALS['acf_lookups'] = array();
-fmt_read( row_src( 'meta_row', 0 ), 'review' );
-assert_same( 'R6.20 no lookup for a nested row', array(), $GLOBALS['acf_lookups'] );
-
-// A row carrying `fields` (FW-204) answers off the row: nested or not, with no lookup,
-// and the provenance keys beside it are not consulted.
-$fields_row = row_src( 'meta_row', 0 ) + array( 'fields' => array( 'review' => array( 'name' => 'review', 'return_format' => 'd/m/Y' ) ) );
-$GLOBALS['acf_lookups'] = array();
-assert_same( 'R6.21 a NESTED row reads its sub-field\'s format off `fields`', 'd/m/Y', fmt_read( $fields_row, 'review' ) );
-assert_same( 'R6.22 a sub-field `fields` lacks answers null', null, fmt_read( row_src( 'post', 5 ) + array( 'fields' => array( 'other' => array( 'name' => 'other' ) ) ), 'review' ) );
-assert_same( 'R6.23 neither made a lookup', array(), $GLOBALS['acf_lookups'] );
+fmt_read( $fields_row, 'review' );
+fmt_read( row_src(), 'review' );
+assert_same( 'R6.15 no lookup for a row, with or without `fields`', array(), $GLOBALS['acf_lookups'] );
 
 $flex_def = array( 'type' => 'flexible_content', 'layouts' => array( array( 'name' => 'drill', 'sub_fields' => array( array( 'name' => 'review', 'return_format' => 'm/d/Y' ) ) ) ) );
-$flex_row = bws_pipeline_rows_to_sources( array( array( 'acf_fc_layout' => 'drill' ) ), POST_SRC, 'log', $flex_def )[0];
-assert_same( 'R6.24 a FLEXIBLE-CONTENT row reads the sub-field format of its layout', 'm/d/Y', fmt_read( $flex_row, 'review' ) );
+$flex_row = bws_pipeline_rows_to_sources( array( array( 'acf_fc_layout' => 'drill' ) ), $flex_def )[0];
+assert_same( 'R6.16 a FLEXIBLE-CONTENT row reads the sub-field format of its layout', 'm/d/Y', fmt_read( $flex_row, 'review' ) );
 
 echo "\n";
 echo $failures

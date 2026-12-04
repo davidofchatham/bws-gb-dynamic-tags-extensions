@@ -2316,8 +2316,8 @@ function bws_fixture_page_content_matrix_media_root() {
  *
  * Split axis is the LOOP a repeater row arrives through (FW-194): GB Pro repeater query
  * loops in every shape the enclosing-loops record handles, each reading date sub-fields
- * whose return format reaches the read only when the row's provenance (repeater, parent,
- * stored index) is known. The d/m/Y rows are the readable ones: with the format, 05/03/2031
+ * whose return format reaches the read only when the row carries the sub-field's
+ * definition (`fields`). The d/m/Y rows are the readable ones: with the format, 05/03/2031
  * prints as itself; without it, the format-agnostic parse reads May 3 and prints the
  * default date format instead.
  *
