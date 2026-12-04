@@ -1,0 +1,39 @@
+{
+	"triggers": [
+		{
+			"name": "Editor preview-CONTEXT change",
+			"files": [ "assets/js/editor-preview-context.js" ],
+			"harnesses": [ "editor-preview-context-test.js" ],
+			"rules": "docs/update-triggers.md#editor-preview-context-change"
+		},
+		{
+			"name": "Format-TOKEN change",
+			"files": [
+				"includes/helpers/join-helpers.php",
+				"includes/helpers/preview-helpers.php",
+				"includes/tags/base-tags.php"
+			],
+			"symbols": [
+				"bws_join_format_substitute",
+				"bws_join_wire_format",
+				"bws_join_preview_format",
+				"bws_migrate_join_format_escape",
+				"bws_get_join_options"
+			],
+			"harnesses": [ "join-template-test.php", "fold-migration-test.php", "preview-label-test.php" ],
+			"manual": "`tools/test/fold-test-matrix.md` §F1.8b/c + §F14.7b/c",
+			"rules": "docs/update-triggers.md#format-token-change"
+		},
+		{
+			"name": "Term-archive CRITERION change",
+			"files": [
+				"includes/helpers/taxonomy-helpers.php",
+				"includes/helpers/traversal-pipeline.php"
+			],
+			"symbols": [ "bws_wp_is_term_archive" ],
+			"harnesses": [ "loop-item-classify-test.php", "traversal-pipeline-test.php" ],
+			"manual": "`text-test-matrix.md` §T4 against the testbed",
+			"rules": "docs/update-triggers.md#term-archive-criterion-change"
+		}
+	]
+}
