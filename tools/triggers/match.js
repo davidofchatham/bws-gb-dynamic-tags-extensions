@@ -3,6 +3,8 @@
  * file goes through matchFile(), so there is one answer to "which triggers does this file fire".
  * The edit-time hook (.claude/hooks/trigger-map-edit.js) then narrows those entries by symbol.
  *
+ * An entry's `wholeFiles` fire on any edit even when it has `symbols`; the symbols narrow `files`.
+ *
  * Lookup: `node tools/triggers/match.js <file>`
  */
 'use strict';
@@ -25,21 +27,25 @@ function repoPath( file ) {
 
 const triggers = () => require( './map.json' ).triggers;
 
+/** Every file one entry names. */
+const filesOf = ( entry ) => ( entry.files || [] ).concat( entry.wholeFiles || [] );
+
 /** Every entry naming the file. */
 function matchFile( file ) {
 	const wanted = repoPath( file );
-	return triggers().filter( ( entry ) => entry.files.includes( wanted ) );
+	return triggers().filter( ( entry ) => filesOf( entry ).includes( wanted ) );
 }
 
 /** Every file some entry names. */
 function mappedFiles() {
-	return [ ...new Set( triggers().flatMap( ( entry ) => entry.files ) ) ];
+	return [ ...new Set( triggers().flatMap( filesOf ) ) ];
 }
 
 /** One entry as printed text. */
 function describe( entry ) {
 	const lines = [ entry.name ];
 	if ( entry.symbols ) { lines.push( '  symbols: ' + entry.symbols.join( ', ' ) ); }
+	if ( entry.wholeFiles ) { lines.push( '  any edit: ' + entry.wholeFiles.join( ', ' ) ); }
 	for ( const harness of entry.harnesses || [] ) {
 		lines.push( '  run: ' + ( harness.endsWith( '.js' ) ? 'node' : 'php' ) + ' tools/test/' + harness );
 	}
@@ -61,7 +67,7 @@ function gitFiles( args, cwd ) {
 	return out.split( '\0' ).filter( Boolean ).map( ( name ) => path.join( root, name ) );
 }
 
-module.exports = { root, repoPath, worktreeOf, matchFile, mappedFiles, describe, manualSteps, gitFiles };
+module.exports = { root, repoPath, worktreeOf, filesOf, matchFile, mappedFiles, describe, manualSteps, gitFiles };
 
 if ( require.main === module ) {
 	const file = process.argv[ 2 ];

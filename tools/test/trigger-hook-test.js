@@ -125,6 +125,14 @@ try {
 	const every = call( 'Edit', { file_path: php, old_string: "'", new_string: '"', replace_all: true } ).text;
 	ok( 'replace_all looks at every occurrence', full( every, TERM, TERM_RUN ), every );
 
+	const DISCOVERY = 'Field-discovery change';
+	const DISCOVERY_RUN = 'field-discovery-test.php';
+	const whole = edit( fixture( 'includes/rest/field-discovery.php', [ '<?php', '$a = 1;' ] ), '$a = 1;', '$a = 2;' ).text;
+	ok( 'a whole file of a narrowing entry fires on any edit', full( whole, DISCOVERY, DISCOVERY_RUN ), whole );
+	const link = fixture( 'includes/helpers/link-helpers.php', [ '<?php', '$a = 1;' ] );
+	const narrowed = edit( link, '$a = 1;', '$a = 2;' ).text;
+	ok( 'its other files still narrow by symbol', nameOnly( narrowed, DISCOVERY, DISCOVERY_RUN ), narrowed );
+
 	console.log( 'TH3 — Write' );
 	const rewritten = PHP.join( '\n' ).replace( "$kind = 'term';", "$kind = 'tax';" );
 	const wrote = call( 'Write', { file_path: php, content: rewritten } ).text;

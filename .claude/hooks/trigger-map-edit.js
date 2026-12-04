@@ -2,9 +2,10 @@
  * PreToolUse hook: puts the trigger-map entries for an edit into the editing agent's context.
  * Registered in .claude/settings.json; pinned by tools/test/trigger-hook-test.js.
  *
- * An entry without symbols fires on any edit to its files. An entry with symbols fires when the edit
- * touches one: the changed lines name it, or they sit inside its declaration. A listed file with no
- * symbol touched gets the entry's name only. Each prints once per agent per session.
+ * An entry without symbols fires on any edit to its files, as do an entry's `wholeFiles`. Otherwise an
+ * entry with symbols fires when the edit touches one: the changed lines name it, or they sit inside
+ * its declaration. A listed file with no symbol touched gets the entry's name only. Each prints once
+ * per agent per session.
  *
  * PreToolUse because the file on disk is still the old one, so the edit's own input locates the
  * change. It never blocks: it always exits 0 and sets no permission decision.
@@ -178,8 +179,8 @@ function difference( [ before, after ] ) {
 	return { text: changed.join( '\n' ), around: [ ...around ] };
 }
 
-function touches( entry, differences ) {
-	if ( ! entry.symbols ) { return true; }
+function touches( entry, file, differences ) {
+	if ( ! entry.symbols || ( entry.wholeFiles || [] ).includes( file ) ) { return true; }
 	return entry.symbols.some( ( symbol ) => differences.some( ( { text, around } ) =>
 		word( symbol ).test( text ) || around.some( ( line ) => declares( line, symbol ) )
 	) );
@@ -210,8 +211,9 @@ function context( payload ) {
 	const candidates = new Map();
 	for ( const { file, pairs } of changes( payload.tool_name, payload.tool_input, matcher ) ) {
 		const differences = pairs.map( difference );
+		const repo = matcher.repoPath( file );
 		for ( const entry of matcher.matchFile( file ) ) {
-			( touches( entry, differences ) ? fired : candidates ).set( entry.name, { entry, file: matcher.repoPath( file ) } );
+			( touches( entry, repo, differences ) ? fired : candidates ).set( entry.name, { entry, file: repo } );
 		}
 	}
 	const out = [];

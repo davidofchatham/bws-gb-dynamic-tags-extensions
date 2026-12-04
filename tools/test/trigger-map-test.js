@@ -18,6 +18,7 @@ const { execFileSync } = require( 'child_process' );
 
 const root = path.resolve( __dirname, '../..' );
 const matcher = path.join( root, 'tools/triggers/match.js' );
+const { filesOf } = require( matcher );
 
 let failures = 0;
 function ok( label, pass, detail ) {
@@ -63,12 +64,17 @@ function problems( entry ) {
 	const out = [];
 	if ( ! entry.name ) { out.push( 'entry with no name' ); }
 	if ( ! ( entry.files || [] ).length ) { out.push( 'entry with no files' ); }
-	const present = ( entry.files || [] ).filter( ( file ) => {
+	if ( entry.wholeFiles && ! entry.symbols ) { out.push( 'wholeFiles without symbols' ); }
+	for ( const file of entry.wholeFiles || [] ) {
+		if ( ( entry.files || [] ).includes( file ) ) { out.push( 'file listed twice: ' + file ); }
+	}
+	const present = filesOf( entry ).filter( ( file ) => {
 		const there = fs.existsSync( path.join( root, file ) );
 		if ( ! there ) { out.push( 'missing path: ' + file ); }
 		return there;
 	} );
-	const code = present.map( codeOf ).join( '\n' );
+	// Symbols narrow `files` only, so a whole file naming one does not keep it alive.
+	const code = present.filter( ( file ) => ( entry.files || [] ).includes( file ) ).map( codeOf ).join( '\n' );
 	for ( const symbol of entry.symbols || [] ) {
 		const escaped = symbol.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
 		if ( ! new RegExp( '(?<![\\w])' + escaped + '(?![\\w])' ).test( code ) ) {
@@ -111,7 +117,7 @@ const covers = ( exempt, file ) => exempt.endsWith( '/' ) ? file.startsWith( exe
 
 function coverageProblems( files, map ) {
 	const out = [];
-	const mapped = new Set( map.triggers.flatMap( ( entry ) => entry.files ) );
+	const mapped = new Set( map.triggers.flatMap( filesOf ) );
 	const exempt = map.exempt || [];
 	for ( const file of files ) {
 		if ( ! mapped.has( file ) && ! exempt.some( ( line ) => covers( line.path, file ) ) ) {
@@ -159,6 +165,10 @@ ok( 'the sample entry is clean', problems( good ).length === 0, JSON.stringify( 
 broken( 'missing path', { files: good.files.concat( 'includes/no-such.php' ) }, 'missing path: includes/no-such.php' );
 broken( 'missing symbol', { symbols: [ 'bws_wp_is_term' ] }, 'missing symbol: bws_wp_is_term' );
 broken( 'missing harness', { harnesses: [ 'no-such-test.php' ] }, 'missing harness: no-such-test.php' );
+broken( 'missing whole file', { wholeFiles: [ 'includes/no-such.php' ] }, 'missing path: includes/no-such.php' );
+broken( 'wholeFiles without symbols', { symbols: undefined, wholeFiles: [ 'autoload.php' ] }, 'wholeFiles without symbols' );
+broken( 'file in both lists', { wholeFiles: good.files }, 'file listed twice: ' + good.files[ 0 ] );
+broken( 'a symbol only a whole file names', { symbols: [ 'spl_autoload_register' ], wholeFiles: [ 'autoload.php' ] }, 'missing symbol: spl_autoload_register' );
 broken( 'missing rules file', { rules: 'docs/no-such.md' }, 'rules link does not resolve: docs/no-such.md' );
 broken( 'missing rules anchor', { rules: 'docs/update-triggers.md#no-such' }, 'rules link does not resolve: docs/update-triggers.md#no-such' );
 
@@ -187,6 +197,7 @@ function coverage( label, files, map, expected ) {
 	ok( label, JSON.stringify( found ) === JSON.stringify( expected ), JSON.stringify( found ) );
 }
 coverage( 'a mapped file and an exempt folder pass', [ 'a.php', 'libs/x/y.php' ], sample, [] );
+coverage( 'a whole file is mapped', [ 'a.php', 'w.php', 'libs/x.php' ], { triggers: [ { files: [ 'a.php' ], wholeFiles: [ 'w.php' ] } ], exempt: sample.exempt }, [] );
 coverage( 'a new file fails', [ 'a.php', 'libs/x.php', 'new.php' ], sample, [ 'no entry and no exempt line: new.php' ] );
 coverage( 'an exempt line needs a reason', [ 'a.php', 'b' ], exempting( 'b', ' ' ), [ 'exempt line with no reason: b' ] );
 coverage( 'a stale exempt line fails', [ 'a.php' ], sample, [ 'exempt line covers no shipped file: libs/' ] );
