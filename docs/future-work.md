@@ -855,6 +855,16 @@ Open: Whether the field's config decides the kind or the tag text names it (`ref
 
 Blocked by: decision:whether the field config or the tag text says the kind  •  Interacts with: #184, FW-202 (a term/user reference group beside the post one), FW-204 (closed; a repeater row's definitions)
 
+#### FW-208 — The entity picker sends one request per keystroke
+
+The entity picker browses over REST as the author types, with no debounce and no cache, so typing a nine-letter word sends nine requests. Late responses are already ignored, so the cost is load only.
+
+Detail home: this row
+
+Progress: Not started. Found by reading the code on 2026-12-04.
+
+Blocked by: —  •  Interacts with: FW-147 (the picker's other browse limits)
+
 ### Testing & infrastructure
 
 #### FW-96 — Dependency replay over the harvest corpus
@@ -962,6 +972,26 @@ Detail home: this row
 Progress: Not started.
 
 Blocked by: —  •  Interacts with: FW-97 (fixture reorganization; the same fixture files)
+
+#### FW-209 — The release build checks neither the version nor the tests
+
+Pushing a version tag builds the zip from the tag name and never compares it with the plugin header or `BWS_DYNAMIC_TAGS_VERSION`, publishes empty notes when the CHANGELOG heading is missing, and runs no tests.
+
+Detail home: this row
+
+Progress: Not started.
+
+Blocked by: —  •  Interacts with: —
+
+#### FW-210 — `replay-vacuity-test.php` may be flaky
+
+The harness failed once under `tools/test/run-all.sh`, then passed alone and in later full runs. The cause is unknown, and the failing output was not kept.
+
+Detail home: this row
+
+Progress: Seen once, on 2026-12-04.
+
+Blocked by: —  •  Interacts with: —
 
 ### Docs & vocabulary
 
