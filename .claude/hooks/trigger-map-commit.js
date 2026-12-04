@@ -8,20 +8,21 @@
 const path = require( 'path' );
 const { root, gitFiles, manualSteps } = require( '../../tools/triggers/match.js' );
 
-// `git commit` where a command starts, so the words inside a quoted argument do not count.
-const COMMIT = /(?:^|[;&|({\n])\s*(?:rtk\s+)?git\s+(?:-C\s+("[^"]*"|'[^']*'|\S+)\s+)?commit\b/;
+// `git commit` at the start of the command or after a separator; a separator inside quotes counts too.
+const COMMIT = /(?:^|[;&|({\n])\s*(?:rtk\s+)?git\s+(?:(?:-c\s+\S+|-C\s+("[^"]*"|'[^']*'|\S+))\s+)*commit\b/;
 
 try {
 	const input = JSON.parse( require( 'fs' ).readFileSync( 0, 'utf8' ) );
 	const found = COMMIT.exec( String( input.tool_input.command || '' ) );
 	if ( found ) {
-		// shortcut: reads HEAD of the `-C` folder or the session's; a `cd` inside the command is not followed.
+		// shortcut: reads HEAD of the `-C` folder or the session's, so a `cd` inside the command is not
+		// followed, and a commit that made nothing in a successful command repeats the previous one.
 		const cwd = path.resolve( input.cwd || root, ( found[ 1 ] || '' ).replace( /^["']|["']$/g, '' ) );
-		const steps = manualSteps( gitFiles( [ 'diff-tree', '--root', '--no-commit-id', '-r', 'HEAD' ], cwd ) );
+		const steps = manualSteps( gitFiles( [ 'diff-tree', '--root', '--no-commit-id', '-r', '--diff-merges=first-parent', 'HEAD' ], cwd ) );
 		if ( steps ) {
 			console.log( JSON.stringify( { hookSpecificOutput: {
 				hookEventName: 'PostToolUse',
-				additionalContext: 'Testbed and manual steps for the files in the commit just made:\n\n' + steps,
+				additionalContext: 'Testbed and manual steps for the files in the latest commit:\n\n' + steps,
 			} } ) );
 		}
 	}

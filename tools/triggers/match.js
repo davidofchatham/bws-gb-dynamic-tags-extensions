@@ -51,7 +51,7 @@ function describe( entry ) {
 /** The testbed and manual steps owed for these files, each entry once, or ''. */
 function manualSteps( files ) {
 	const entries = [ ...new Set( files.flatMap( matchFile ) ) ].filter( ( entry ) => entry.manual );
-	// Harnesses are left out: whoever prints this has run the whole suite.
+	// Harnesses are left out: the pre-commit hook runs them all.
 	return entries.map( ( entry ) => describe( { name: entry.name, manual: entry.manual, rules: entry.rules } ) ).join( '\n\n' );
 }
 

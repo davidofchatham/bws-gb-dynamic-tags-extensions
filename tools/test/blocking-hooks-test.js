@@ -36,7 +36,9 @@ const rows = [
 	[SPEC, 'Set-Content', 'Set-Content SPEC.md x', BLOCK],
 	[SPEC, 'Out-File, any case', "'x' | out-file -FilePath SPEC.md", BLOCK],
 	[SPEC, 'Copy-Item', 'Copy-Item a.md SPEC.md', BLOCK],
+	[SPEC, 'the ni alias', 'ni SPEC.md', BLOCK],
 	[SPEC, 'reading SPEC.md', 'Get-Content SPEC.md', ALLOW],
+	[SPEC, 'grep -ni is not the ni alias', 'grep -ni foo SPEC.md', ALLOW],
 	[SPEC, 'a spec under .scratch', 'Set-Content .scratch/x/spec.md x', ALLOW],
 ];
 

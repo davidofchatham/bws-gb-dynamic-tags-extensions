@@ -85,7 +85,7 @@ const after = ( command, cwd ) => {
 	return { status: run.status, event: out && out.hookEventName, text: out ? out.additionalContext : '' };
 };
 
-for ( const command of [ 'git commit -m x', 'rtk git add a && rtk git commit -m x', 'git -C . commit -F -', 'if ($?) { git commit -m x }' ] ) {
+for ( const command of [ 'git commit -m x', 'rtk git add a && rtk git commit -m x', 'git -C . commit -F -', 'git -c core.autocrlf=false commit -m x', 'if ($?) { git commit -m x }' ] ) {
 	const told = after( command );
 	ok( 'after `' + command + '` the steps go into context', told.event === 'PostToolUse' && told.text.includes( entry.manual ), JSON.stringify( told ) );
 }
@@ -98,6 +98,15 @@ ok( 'outside a repository it stays quiet and exits 0', outside.status === 0 && o
 
 const unmapped = commit( 'LICENSE-no-such-file', 0 );
 ok( 'after an unmapped commit nothing is said', after( 'git commit -m x' ).text === '' );
+
+// A merge commit lists what it brought in over its first parent.
+git( 'checkout', '-q', '-b', 'side' );
+commit( entry.files[ 0 ], 0 );
+git( 'checkout', '-q', '-' );
+commit( 'LICENSE-another-file', 0 );
+git( 'merge', '-q', '--no-ff', '--no-commit', 'side' );
+const merged = git( 'commit', '-m', 'merge' );
+ok( 'after a merge commit the steps go into context', merged.status === 0 && after( 'git commit -m merge' ).text.includes( entry.manual ), merged.text );
 ok( 'an unmapped file prints no steps', unmapped.status === 0 && ! unmapped.text.includes( 'manual:' ), unmapped.text );
 
 fs.rmSync( repo, { recursive: true, force: true } );
