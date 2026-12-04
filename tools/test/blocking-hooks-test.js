@@ -30,6 +30,9 @@ const rows = [
 	[FORCE, '.scratch belongs to another line', 'git add -f build/x\ncat .scratch/x.md', ALLOW],
 	[FORCE, '-f belongs to the command after &&', 'git add .scratch/x.md && rm -f y', ALLOW],
 	[FORCE, 'force add elsewhere, piped to a .scratch log', 'git add -f build/x | tee .scratch/log', ALLOW],
+	[FORCE, 'add run with -C', 'git -C repo add -f .scratch/x.md', BLOCK],
+	[FORCE, 'add run with a quoted -C and -c', 'git -c core.autocrlf=false -C "a b" add -f .scratch/x.md', BLOCK],
+	[FORCE, 'plain add run with -C', 'git -C repo add .scratch/x.md', ALLOW],
 	[FORCE, 'PowerShell backslash path', 'git add -f .scratch\\x.md', BLOCK],
 	[FORCE, 'across a PowerShell line continuation', 'git add -f `\n  .scratch/x.md', BLOCK],
 	[SPEC, 'redirect into root SPEC.md', 'echo x > SPEC.md', BLOCK],
@@ -60,8 +63,9 @@ function check(label, got, expected) {
 }
 
 // The citation hook reads the staged diff of the repo it runs in, so it gets a throwaway one.
-// Inherited GIT_* variables (this harness runs under pre-commit) would point it back at the real one.
-const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+// Inherited GIT_* variables (this harness runs under pre-commit) would point it back at the real one,
+// and so would CLAUDE_PROJECT_DIR (it runs under Claude Code too).
+const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_') && key !== 'CLAUDE_PROJECT_DIR'));
 const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'bws-blocking-hooks-test-'));
 const git = (...args) => spawnSync('git', args, { cwd: repo, env });
 
@@ -80,6 +84,13 @@ git('add', 'README.md');
 check(`${CITE}: staged private path, git commit`, run(CITE, 'git commit -m x', repo), BLOCK);
 check(`${CITE}: PowerShell chain`, run(CITE, 'Set-Location .; if ($?) { git commit -m x }', repo), BLOCK);
 check(`${CITE}: another command`, run(CITE, 'git status', repo), ALLOW);
+const there = repo.split(path.sep).join('/');
+fs.mkdirSync(path.join(repo, 'sub'));
+check(`${CITE}: git -C, quoted`, run(CITE, `git -C "${there}" commit -m x`, repo), BLOCK);
+check(`${CITE}: git -C into a subfolder`, run(CITE, 'git -C sub commit -m x', repo), BLOCK);
+check(`${CITE}: git -c before commit`, run(CITE, 'git -c user.name=x commit -m x', repo), BLOCK);
+check(`${CITE}: second commit in a chain`, run(CITE, 'git -C no-such commit -m x; git status', repo), BLOCK);
+check(`${CITE}: git -C into another repository`, run(CITE, `git -C "${there}" commit -m x`, root), ALLOW);
 fs.rmSync(repo, { recursive: true, force: true });
 
 const settings = require('../../.claude/settings.json');

@@ -10,7 +10,7 @@ process.stdin.on("end",()=>{try{process.stdout.write(String(JSON.parse(d).tool_i
 ')
 
 if printf '%s\n' "$COMMAND" | tr ';&|' '\n\n\n' \
-   | grep -E '\bgit\s+add\b' \
+   | grep -E '\bgit(\s+-[cC]\s+("[^"]*"|'\''[^'\'']*'\''|[^[:space:]]+))*\s+add\b' \
    | grep -E '(^|\s)(-f|--force)(\s|$)' \
    | grep -q '\.scratch'; then
   echo "Blocked: .scratch/ is gitignored and nothing under it is ever committed (CLAUDE.md §Spec lifecycle). Force-adding defeats that on purpose." >&2
