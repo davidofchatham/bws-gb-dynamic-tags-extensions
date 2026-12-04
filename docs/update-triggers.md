@@ -108,6 +108,10 @@ run `node tools/test/editor-preview-context-test.js`. It is a CENSUS, not a test
 
 ## Term-archive criterion change
 
+**Trigger (moved from the `CLAUDE.md` table row):** Term-archive CRITERION change — `bws_wp_is_term_archive()` in `taxonomy-helpers.php` (THE one place we ask whether WP queried a term archive), or a call site moving on or off it (`bws_capture_ambient_signals`'s term arm is the one asker; `bws_read_field` has no term-archive branch)
+
+**Run:** `loop-item-classify-test.php`, `traversal-pipeline-test.php`, `text-test-matrix.md` §T4 against the testbed
+
 **Fires on:** `bws_wp_is_term_archive()` (`includes/helpers/taxonomy-helpers.php`), or a call site moving on or off it. Its one asker is `bws_capture_ambient_signals()`'s term arm (`traversal-pipeline.php`). The field read (`bws_read_field()`) has no term-archive branch, and a term archive reaches a term read only through the factory.
 
 **What the run proves:** `loop-item-classify-test.php` §C8.4 stands on a stubbed term archive and pins that `bws_read_field()` IGNORES it: a falsy id reads nothing. It fails if a term-archive read returns to the field read (measured 2026-10-22: written against the branch while it still existed, it went red). `traversal-pipeline-test.php` does NOT reach the predicate: it hands `bws_resolve_base_source()` pre-built signals, so `bws_capture_ambient_signals()` never runs there and its `is_tax` key is a signal name, not this function. Run it to catch a signature break, not for coverage of the criterion. `text-test-matrix.md` §T4 is the only end-to-end read of a real term archive.
@@ -117,6 +121,10 @@ run `node tools/test/editor-preview-context-test.js`. It is a CENSUS, not a test
 **Why this is one owner and not two comparisons.** Two askers once held the criterion separately and drifted apart unobserved — one asked whether WP had queried an archive, the other only what the queried object happened to be. Nothing failed, because no instrument compared them. A second inline copy of the predicate is the defect, not a convenience.
 
 ## Block-CONTEXT key change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Block-CONTEXT key change — `bws_is_query_loop_setup_phase()` in `content-helpers.php` (the setup-phase guard), or ANY new read of a key off `$instance->context` in shipped PHP
+
+**Run:** `block-context-keys-test.php`
 
 **Fires on:** `bws_is_query_loop_setup_phase()` (`includes/helpers/content-helpers.php`), or ANY new read of a key off `$instance->context` anywhere in shipped PHP
 
@@ -134,17 +142,29 @@ run `php tools/test/block-context-keys-test.php`. Two halves: it drives the setu
 
 ## Serialization-order change
 
+**Trigger (moved from the `CLAUDE.md` table row):** Serialization-order change (`bws_serialization_order_sort` or its map-shaped sibling `bws_serialization_order_sort_map` in `includes/helpers/serialization-order.php`, its JS port `serialization-order-normalizer.js`, or the canonical KEY_MAP/group ranks)
+
+**Run:** `serialization-order-test.php`, `datetime-migration-test.php`, `fw52-order-test-matrix.md`
+
 **Fires on:** Serialization-order change (`bws_serialization_order_sort` or its map-shaped sibling `bws_serialization_order_sort_map` in `includes/helpers/serialization-order.php`, its JS port `serialization-order-normalizer.js`, or the canonical KEY_MAP/group ranks)
 
 run `php tools/test/serialization-order-test.php` (pure sort **+ a JS-port twin block that shells to `node`** via `serialization-order-driver.js` — a missing `node` FAILS) + `php tools/test/datetime-migration-test.php` §D6 + `tools/test/fw52-order-test-matrix.md` O-rows against the testbed editor (see [testbed.md](testbed.md)). The three-readers-must-agree invariant is `CONTEXT.md` I17; the folded-slot-key ranking is `docs/tag-reference.md` §Option order; why slot keys are capitals not digits (and must stay that way) is PHPDoc on `bws_serialization_order_sort()` / `bws_serialization_order_parse_slot()` in `serialization-order.php`
 
 ## Option CONTROL order
 
+**Trigger (moved from the `CLAUDE.md` table row):** Option CONTROL order — the ORDER options are registered in, on either constructor (`bws_register_base_tags()`, `TagTemplateRegistry::generate_base_try_tags()` = the `try_` family)
+
+**Run:** `control-order-test.php`
+
 **Fires on:** Option CONTROL order — the ORDER options are registered in, on either constructor (`bws_register_base_tags()`, `TagTemplateRegistry::generate_base_try_tags()` = the `try_` family)
 
 run `php tools/test/control-order-test.php` (stubs GB, registers every tag, reads the arrays as one). Control order IS registration order, and — since 1.17.0 — a correctness property, not taste: a group boxes as one box only where its members register CONTIGUOUSLY. The rationale (why contiguity is a span over the full option list, why it also polices which options a family registers at all, why the bare-by-design list is asserted exercised) is pinned in the harness's own docblock and §1/§4/§5 comments — read there, not here
 
 ## Modifier-family registration gate or GB-type stamp
+
+**Trigger (moved from the `CLAUDE.md` table row):** Modifier-family REGISTRATION GATE or GB-TYPE STAMP — the `is_modifier_enabled( 'try' )` gate in `generate_base_try_tags()`, the `bws_register_modifier_root_migrations()` call in the init pass and the `BWS_TERM_FAMILY_TEMPLATE_KEYS` list it passes, the `deprecated` stamp `MigrationRegistry::register()` puts on tag entries, or the `modifiers` array in `bws_dynamic_tags_activate()`'s seed
+
+**Run:** `control-order-test.php` §C3, then the testbed for the seed arm
 
 **Fires on:** Modifier-family REGISTRATION GATE or GB-TYPE STAMP change — the `is_modifier_enabled( 'try' )` read in `TagTemplateRegistry::generate_base_try_tags()` (which registers the family hidden when off, never skips it), the `bws_register_modifier_root_migrations()` call in the init pass and the `BWS_TERM_FAMILY_TEMPLATE_KEYS` list it passes, the `deprecated` stamp `MigrationRegistry::register()` puts on every `type:'tag'` entry, or the `modifiers` array in `bws_dynamic_tags_activate()`'s seed
 
@@ -155,6 +175,10 @@ run `php tools/test/control-order-test.php` (§C3 asserts that NO `term_*` tag i
 **The gate has one member, `try_`.** An orphaned `modifiers.term` key on an existing settings row is read by nothing and is dropped the next time the page saves.
 
 ## Registration-pass change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Registration-pass change (`bws_prepare_registration_options` in `registration-helpers.php` and the two rules riding it — `bws_option_visual_groups` = which options share a visual box, `bws_drop_chain_flat_options` = which flat controls a chain source retires)
+
+**Run:** `slot-options-build-test.php`, `control-order-test.php`, `editor-filter-chain-test.js`
 
 **Fires on:** Registration-pass change (`bws_prepare_registration_options` in `registration-helpers.php` and the two rules riding it — `bws_option_visual_groups` = which options share a visual box, `bws_drop_chain_flat_options` = which flat controls a chain source retires)
 
@@ -170,11 +194,19 @@ run `php tools/test/control-order-test.php` and `php tools/test/registrar-plugin
 
 ## Chain-ROOT offering change
 
+**Trigger (moved from the `CLAUDE.md` table row):** Chain-ROOT offering change (`is_selectable_root()` on the source contract, `SourceRegistry::get_selectable_roots()`, the `bws_dynamic_tags_chain_roots` filter route + `Sources\CallbackRoot`, or `bws_registered_root_rows()` = the single appender both authoring surfaces read)
+
+**Run:** `slot-options-build-test.php`, `traversal-pipeline-test.php`, `preview-label-test.php`, `registered-roots-test-matrix.md`
+
 **Fires on:** Chain-ROOT offering change (`is_selectable_root()` on the source contract, `SourceRegistry::get_selectable_roots()`, the `bws_dynamic_tags_chain_roots` filter route + `Sources\CallbackRoot`, or `bws_registered_root_rows()` = the single appender both authoring surfaces read)
 
 run `php tools/test/slot-options-build-test.php` (registration output — which rows each enum contains) + `php tools/test/traversal-pipeline-test.php` (resolution, unchanged, mutation-pinned against gating on the offering flag) + `php tools/test/preview-label-test.php` (a rooted tag names its source by label) + `tools/test/registered-roots-test-matrix.md` §FR1/§FR2 against the testbed, and §FR5 in the EDITOR — the enum itself is what an author picks from and no harness renders a control. The three harnesses share one registry bootstrap, `tools/test/lib-source-registry.php`, which loads the SHIPPED classes — a per-harness stub registry would be a second answer to the question under test. The offering-is-not-resolving + offering-is-stated-not-derived invariants are `CONTEXT.md` I18; the one-appender rule is PHPDoc on `bws_registered_root_rows()`
 
 ## Field-option LEAF or slot-read change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Field-option LEAF or slot-read change (`bws_get_text_field_options` / `bws_get_content_field_options` / `bws_get_image_field_options` = the three `use`+`key` LEAVES, `bws_build_slot_read_rows` = the slot READ twin, all `base-shared.php`; or any of their consumers — the base `{{text}}`/`{{content}}`/`{{image}}` registrations, their modifier templates, the try_ slot loop, `bws_get_join_options`)
+
+**Run:** `slot-options-build-test.php`, `use-stripped-default-test.php`
 
 **Fires on:** Field-option leaf or slot-read change (`bws_get_text_field_options` / `bws_get_content_field_options` / `bws_get_image_field_options` = the three `use`+`key` LEAVES, `bws_build_slot_read_rows` = the slot READ twin, all `base-shared.php`; or any of their consumers — the base `{{text}}`/`{{content}}`/`{{image}}` registrations, their modifier templates, the try_ slot loop, `bws_get_join_options`)
 
@@ -183,6 +215,10 @@ run `php tools/test/slot-options-build-test.php` (leaf shape + twin derive, incl
 **Reordering a leaf's `use` rows changes that tag's stripped default**, because the first value IS it. That is a wire-format change, not a UI one — every already-saved tag with no `use` token starts resolving differently. `use-stripped-default-test.php` §1 fails on it rather than letting it ship as a reorder.
 
 ## Stripped-`use`-default change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Stripped-`use`-default change — `BWS_USE_STRIPPED_DEFAULTS` / `bws_use_stripped_default()` / `bws_use_effective()` = THE read rule, a field token implying the mode (`registration-helpers.php`), the first value of any leaf's `use` enum, or a read site recovering an absent `use`; also the rule's editor twin (`use-read-control.js`, fed by `bws_use_read_rules()`)
+
+**Run:** `use-stripped-default-test.php`, `preview-label-test.php`, `slot-fold-test.php`, `editor-filter-chain-test.js`
 
 **Fires on:** `BWS_USE_STRIPPED_DEFAULTS`, `bws_use_stripped_default()`, `BWS_USE_IMPLIED_BY_TOKEN`, `bws_use_effective()` or `bws_use_read_rules()` (all `registration-helpers.php`); the first value of any leaf's `use` enum or its `readTag`; a read site that resolves an absent `use`; or the editor twin (`assets/js/use-read-control.js`, and the `use` arm of `editor-conditional-options.js`).
 
@@ -202,17 +238,29 @@ run `php tools/test/use-stripped-default-test.php`, then `php tools/test/preview
 
 ## `limit` interpretation change
 
+**Trigger (moved from the `CLAUDE.md` table row):** `limit` interpretation change (`bws_clamp_limit` in `field-helpers.php` — THE single interpreter; its four call sites are `bws_resolve_field_values`, `bws_collect_value_list`, `bws_try_run_attempts`, `bws_join_callback`)
+
+**Run:** `limit-clamp-test.php`, `try-slot-loop-test.php`
+
 **Fires on:** `limit` interpretation change (`bws_clamp_limit` in `field-helpers.php` — THE single interpreter; its four call sites are `bws_resolve_field_values`, `bws_collect_value_list`, `bws_try_run_attempts`, `bws_join_callback`)
 
 run `php tools/test/limit-clamp-test.php` (pure clamp rule + the caller slice/early-break contracts) + `php tools/test/try-slot-loop-test.php` (§L4, the bound the try_ walk writes back). Never re-inline the rule at a call site — the copies are what the extraction removed. **`0` = UNLIMITED** (ADR 0005; call-site slice/early-break contract on `bws_clamp_limit()`'s PHPDoc) — a bare `0` truncates to nothing / breaks on the first item, and both read as "limit applied" in review
 
 ## Folded-slot CONTROL change
 
+**Trigger (moved from the `CLAUDE.md` table row):** Folded-slot CONTROL change (`assets/js/slot-fold-control.js` — repeater cardinality, the container seed, removal/compaction + `same` materialization, the `inferIntent` advisory, the field-picker bridges — `stepContext` / `fieldContext`, whose hand-off to the REAL picker only `slot-fold-picker-seam-test.js` sees; and the focus hand-off after a self-removing Add or Remove, i.e. the `window.bwsFocusAfter` calls, the `data-bws-focus` markers and `assets/js/focus-after.js`, which owns where focus goes)
+
+**Run:** `slot-fold-repeater-test.js`, `slot-fold-picker-seam-test.js`, `focus-after-test.js`
+
 **Fires on:** Folded-slot CONTROL change (`assets/js/slot-fold-control.js` — repeater cardinality, the container seed, removal/compaction + `same` materialization, the `inferIntent` advisory, the field-picker bridges)
 
 run `node tools/test/slot-fold-repeater-test.js`. Compaction-is-JS-only, the container-dependent seed/read axis, and the hand-authors-no-vocabulary (incl. `flatAxes`) rules are documented in the file's own header comment and the `seedSlot()`/`legacyKeys()` docblocks — see also [`docs/editor-controls.md` §Fold control (JS)](editor-controls.md#fold-control-js). **An absent chain is DISPLAYED as the root it spells** (`defaultRoot` at every ordinal, because absence renders as the ambient entity and only an explicit `same` carries) — a `SelectControl` whose value matches no row paints its FIRST row while believing nothing is selected, so the row on screen cannot be picked (selecting the displayed value fires no change event) and `+ Add step`, needing a step to append to, never appears. Display only: a commit that would merely restate slot 1's default root is stripped back to absence (`stripDefaultRoot`), so looking at a slot cannot change its wire — but a slot ≥2's `same` IS written on purpose (absence there is a RESET, not a carry-over) and must never be stripped, and its explicit `src(current)` is kept too, since absence there was the legacy spelling of a carry-over. A `{{table}}` column has no carry-over (`carriesOver()`), so its lone `inherit` default root strips at EVERY ordinal. The rendered tree is the subject, so `slot-fold-repeater-test.js` asserts it through a recording `createElement`, not through the exports. **The focus hand-off** (`window.bwsFocusAfter`, the `data-bws-focus` markers) is held in two halves: `focus-after-test.js` runs the rule and the lookup against a stub DOM, and the focus rows at the end of `slot-fold-repeater-test.js` (and `datetime-read-control-test.js` §D12) hold what each button asks for. A clean run says nothing about where a real browser puts focus or what a screen reader announces: re-measure in the testbed editor with a real Enter on each button ([`editor-controls.md` §Keyboard focus after Add and Remove](editor-controls.md#keyboard-focus-after-add-and-remove))
 
 ## Folded-slot REGISTRATION or RESOLUTION change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Folded-slot REGISTRATION or RESOLUTION change (`bws_build_fold_slot_options` in `base-shared.php` = the `fold` config every container's control reads; `bws_fold_slot_struct` / `bws_fold_slot_chain_options` in `slot-fold.php` = the render seam; or a container's slot loop — `bws_join_callback`, `generate_base_try_tags()`'s slot loop, `bws_build_join_preview_label`, `bws_build_try_preview_label`)
+
+**Run:** `slot-options-build-test.php`, `slot-fold-test.php`, `preview-label-test.php`, `slot-fold-repeater-test.js`
 
 **Fires on:** Folded-slot REGISTRATION or RESOLUTION change (`bws_build_fold_slot_options` in `base-shared.php` = the `fold` config every container's control reads; `bws_fold_slot_struct` / `bws_fold_slot_chain_options` in `slot-fold.php` = the render seam; or a container's slot loop — `bws_join_callback`, `generate_base_try_tags()`'s slot loop, `bws_build_join_preview_label`, `bws_build_try_preview_label`)
 
@@ -248,11 +296,19 @@ run `php tools/test/modifier-base-migration-test.php` (mapping rows + target der
 
 ## Folded slot-value grammar change
 
+**Trigger (moved from the `CLAUDE.md` table row):** Folded slot-value grammar change (anything in `includes/helpers/slot-fold.php` — separators, brackets, tokenizer/splitters, chain steps, read precedence, `bws_fold_from_flat`)
+
+**Run:** `slot-fold-test.php`, `slot-fold-twin-test.php`
+
 **Fires on:** Folded slot-value grammar change (anything in `includes/helpers/slot-fold.php` — separators, brackets, tokenizer/splitters, chain steps, read precedence, `bws_fold_from_flat`)
 
 run `php tools/test/slot-fold-test.php` (grammar validator + round-trip + legacy mapping) **AND `php tools/test/slot-fold-twin-test.php`** (PHP↔JS agreement; needs `node`). See the file header on `includes/helpers/slot-fold.php` for the PHP/JS ownership split (second twin pair, same rule: `slot-fold-migrate.php` ↔ `slot-fold-migrate.js`, see the fold-MIGRATION row) and the `bws_fold_from_flat()` PHPDoc for the `src:current` mapping rule. Verify by MUTATION, not by a green count — `slot-fold-test.php` states the practice and the coverage gaps it guards against beside the relevant corpora
 
 ## Step INPUT-KIND change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Step INPUT-KIND change — `BWS_TRAVERSAL_STEP_INPUT_KINDS` in `traversal-pipeline.php` (which kinds each step type accepts), or the `accepts` derive in `bws_fold_wire_vocabulary()` (`base-shared.php` — since #70 the vocabulary helper assembles the per-slug step record the editor filters by; since V9 the engine list is keyed by the wire slugs themselves — no translation step)
+
+**Run:** `traversal-pipeline-test.php`, `slot-options-build-test.php`, `slot-fold-repeater-test.js`
 
 **Fires on:** Step INPUT-KIND change — `BWS_TRAVERSAL_STEP_INPUT_KINDS` in `traversal-pipeline.php` (which kinds each step type accepts), or the `accepts` derive in `bws_fold_wire_vocabulary()` (`base-shared.php` — since #70 the vocabulary helper assembles the per-slug step record the editor filters by; since V9 the engine list is keyed by the wire slugs themselves — no translation step)
 
@@ -260,11 +316,19 @@ run `php tools/test/traversal-pipeline-test.php` (the engine still refuses what 
 
 ## Chain COMPILE change
 
+**Trigger (moved from the `CLAUDE.md` table row):** Chain COMPILE change (`includes/helpers/slot-fold-compile.php` — the `BWS_FOLD_STEP_TYPES` slug→arg-key map (V9 narrowed it: engine types ARE the wire slugs, the map carries only which key a step's argument rides), the root-vs-hop split, the depth-0 chain read, or either assembler that now lives there: `bws_field_values_assemble_steps` / `bws_wrapper_ref_steps`) — or the engine's PER-HOP limit in `bws_run_traversal`
+
+**Run:** `fold-chain-compile-test.php`, `traversal-pipeline-test.php`, `slot-fold-test.php`
+
 **Fires on:** Chain COMPILE change (`includes/helpers/slot-fold-compile.php` — the `BWS_FOLD_STEP_TYPES` slug→arg-key map (V9 narrowed it: engine types ARE the wire slugs, the map carries only which key a step's argument rides), the root-vs-hop split, the depth-0 chain read, or either assembler that now lives there: `bws_field_values_assemble_steps` / `bws_wrapper_ref_steps`) — or the engine's PER-HOP limit in `bws_run_traversal`
 
 run `php tools/test/fold-chain-compile-test.php` (compile + limit — equivalence is the load-bearing property, per its own header and §C2b/§C5/§C6) **and** `php tools/test/traversal-pipeline-test.php` (which now LOADS both assemblers instead of copying them — the copies drifted the moment the compiler landed) + `php tools/test/slot-fold-test.php` (the slot flattener still owns the flat triple). The compile rules a reader would otherwise re-derive — root-vs-step split (`CONTEXT.md` [I14]), argless-fanning-step handling, unknown-slug handling, and when a step's `limit` is emitted — are stated in `slot-fold-compile.php`'s own file header
 
 ## `try_` slot LOOP change
+
+**Trigger (moved from the `CLAUDE.md` table row):** `try_` slot LOOP change — `bws_try_run_attempts()` in `includes/helpers/try-slot-loop.php` (attempt cardinality, the carry hand-off, the per-slot read gate, the bound written back, first-non-empty-wins), the shell around it in `TagTemplateRegistry::generate_base_try_tags()`, or a family's `resolve_fn` descriptor key
+
+**Run:** `try-slot-loop-test.php`, `slot-fold-test.php`, `control-order-test.php`, then against the testbed `fold-test-matrix.md`, `text-test-matrix.md` §T8 and `php tools/test/page-snapshots.php`
 
 **Fires on:** `try_` slot LOOP change — `bws_try_run_attempts()` in `includes/helpers/try-slot-loop.php` (attempt cardinality, the carry hand-off, the per-slot read gate, the bound written back, first-non-empty-wins), the shell around it in `TagTemplateRegistry::generate_base_try_tags()` (media-block guard, the one link wrap, fallback and preview label), or a family's `resolve_fn` descriptor key moving to a different function
 
@@ -278,6 +342,10 @@ run `php tools/test/try-slot-loop-test.php` (the walk, driven with a recorder in
 
 ## Base-tag REFUSAL TEST change
 
+**Trigger (moved from the `CLAUDE.md` table row):** Base-tag REFUSAL TEST or SOURCE-READ change — `bws_base_read_source()` in `base-shared.php` (THE source read steps every base family and both `{{table}}` sites run, and their order), `bws_base_read_refused()` beside it (the three refusals, of which the UNSERVED-KIND one is the newest), `BWS_BASE_WIRE_KINDS_ALWAYS_SERVED` beside it, or the `$serves` list at any of the eight `bws_base_read_source()` call sites
+
+**Run:** `traversal-pipeline-test.php`, then against the testbed `fold-test-matrix.md` §F9.5j–n and `php tools/test/page-snapshots.php`
+
 **Fires on:** anything in the arms' refusal test or the source read it sits in — `bws_base_read_source()` (the steps and their order) and `bws_base_read_refused()` in `includes/tags/base-shared.php`, the `BWS_BASE_WIRE_KINDS_ALWAYS_SERVED` constant beside it, or the `$serves` list a family hands `bws_base_read_source()`, the one caller of the test (eight sites: five in `base-tags.php`, one in `datetime-tags.php`, two in `table-tags.php`).
 
 run `php tools/test/traversal-pipeline-test.php` (the four FW-74 refusal cases at its tail — added with the refusal, and three of them fail by name under the wire-vs-base mutation below), then against the testbed `fold-test-matrix.md` §F9.5j–§F9.5n — the five refusal-plus-control pairs on `/matrix-post-meta/` — and `php tools/test/page-snapshots.php`.
@@ -290,11 +358,19 @@ run `php tools/test/traversal-pipeline-test.php` (the four FW-74 refusal cases a
 
 ## ANY fold change that moves rendered output or the editor slot UI
 
+**Trigger (moved from the `CLAUDE.md` table row):** ANY fold change that can move rendered output or the editor's slot UI (i.e. any of the five fold rows above)
+
+**Run:** `fold-test-matrix.md`
+
 **Fires on:** ANY fold change that can move rendered output or the editor's slot UI (i.e. any of the five fold rows above)
 
 ALSO run `tools/test/fold-test-matrix.md` against the testbed (see [testbed.md](testbed.md)). It owns what no pure harness can reach: real ACF/meta reads, the container ARMS, and the editor. Three things it pins that are easy to get wrong from code alone — **the legacy↔folded pairs CROSS on the source axis** (legacy absence = carry-over, folded absence = RESET, so folded `N:key(x)` twins legacy `N-src:current\|N-key:x`); **§F9 records four DIVERGENCES that are real and deliberately unfixed** (chain wire on a BASE tag can read a different entity, because ~10 sites read flat `srcTermIn` and ~6 compare `src` to `'ref'`/`'site'` to pick an arm — do NOT patch a row there with a guard, and if one starts passing, the arm refactor landed); and **a SKIP is indistinguishable from an empty read in rendered output**, so the skip's evidence is the pure harness plus the editor preview flag, never the front end. Rows whose expectation is EMPTY use `bws_fixture_gb_empty_row` — GB hides the whole block when a tag renders nothing, taking the row's own label with it, so a single-block row reads as MISSING FIXTURE
 
 ## SLOT SOURCE HAND-OFF change
+
+**Trigger (moved from the `CLAUDE.md` table row):** SLOT SOURCE HAND-OFF change — `bws_fold_slot_chain_options()` in `slot-fold.php` (the seam that replaced the deleted `bws_fold_slot_flat_options()`, FW-71), the `same` merge it delegates to (`bws_fold_chain_join()` in `slot-fold-compile.php`), either container's slot loop, or the shared preview source namer extracted out of `bws_build_preview_label()`
+
+**Run:** `slot-fold-test.php`, `slot-fold-twin-test.php`, `preview-label-test.php`, `fold-test-matrix.md`
 
 **Fires on:** SLOT SOURCE HAND-OFF change — `bws_fold_slot_chain_options()` in `slot-fold.php` (the seam that replaced the deleted `bws_fold_slot_flat_options()`, FW-71), the `same` merge it delegates to (`bws_fold_chain_join()` in `slot-fold-compile.php`), either container's slot loop, or the shared preview source namer extracted out of `bws_build_preview_label()`
 
@@ -348,6 +424,10 @@ run `php tools/test/converter-ownership-test.php`, `php tools/test/migrate-strin
 
 ## `limit`-default / list-slice change
 
+**Trigger (moved from the `CLAUDE.md` table row):** `limit`-default / list-slice change (`bws_clamp_limit` or any of its four call sites; also the `limit` help text, which states the `0` affordance)
+
+**Run:** `limit-default-test-matrix.md`
+
 **Fires on:** `limit`-default / list-slice change (`bws_clamp_limit` or any of its four call sites; also the `limit` help text, which states the `0` affordance)
 
 run `tools/test/limit-default-test-matrix.md` against the testbed (see [testbed.md](testbed.md)). **Unset `limit` MUST stay 1 on every pre-existing tag** (ADR 0005; L1 rows), and each L1 row asserts single-value AND a single `<a>` — linking is per item (FW-85), so a silent 1→many flip multiplies the anchors while every one of them still reads fine. L3 rows pin `0`/`-1` = unlimited (ADR 0005) and the `is_numeric()` guard that keeps a typo off that path
@@ -355,6 +435,10 @@ run `tools/test/limit-default-test-matrix.md` against the testbed (see [testbed.
 ---
 
 ## Source-gate change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Source-gate change (`bws_is_source_usable` in `source-usable.php` and the `bws_dynamic_tags_source_visible` filter inside it, or the `$gate` thread through `bws_run_traversal` — the initial list and every hop, before the limit slice); also a new caller of the L2 seam, or a change to which key checks a seam arm runs
+
+**Run:** `traversal-pipeline-test.php`, `read-resolved-source-test.php`, `fold-test-matrix.md` §F17 + §F18, `verify.php`'s gate section, `tools/debug/seam-gate-probe.php`
 
 **Fires on:** source-gate change (`bws_is_source_usable()` in `includes/helpers/source-usable.php` together with the `bws_dynamic_tags_source_visible` filter inside it, or the `$gate` parameter threading it through `bws_run_traversal` and applying it to the initial source list and each hop's emissions)
 
@@ -549,3 +633,39 @@ The hints are invisible to authors and to the editor, so no one sees one go stal
 **Trigger (moved from the `CLAUDE.md` table row):** `{{content}}` block-level wrap change — `bws_base_content_resolve_value` (the one exit the wrap sits at), `bws_markup_inline_tags` in `content-helpers.php` (THE inline/block vocabulary, which `bws_markup_has_block_level_tag` and the inline-only core-block strip both ask)
 
 **Run:** `content-block-markup-test.php`, `content-inline-strip-test.php`, then `content-test-matrix.md` §CT9 and `php tools/test/page-snapshots.php` against the testbed
+
+## New source class / template / option key
+
+**Trigger (moved from the `CLAUDE.md` table row):** New source class / template / option key
+
+**Run:** `tag-reference.md` first; CHANGELOG entry
+
+## L2 read-seam change
+
+**Trigger (moved from the `CLAUDE.md` table row):** L2 read-seam change — `bws_read_resolved_source_value` in `field-helpers.php` (THE kind dispatch and the post/0 guard), `bws_read_resolved_source` (the string coercion over it, signature fixed since 1.14.0), `bws_read_field_preserving_arrays` (the array-preserving post read the seam and `bws_get_meta_image_data()` share), or its id-based twin `bws_meta_handler_read_preserving_arrays` (the term image getter, the `refs` step's term arm, the author image core), or the format sibling `bws_read_resolved_source_return_format` (a source's ACF return format by kind), or the field-object lookup under it, `bws_acf_source_field_object` (a repeater row answers off its `fields`; also asked by the `rows` step, by `bws_pipeline_refs_target_kind`, the `refs` step's type check, and by `bws_enclosing_loop_enter`, a query loop's repeater definition)
+
+**Run:** `read-resolved-source-test.php` (§R6 pins the format arms), `datetime-format-test.php`, `user-image-core-test.php`, `loop-item-classify-test.php`, `traversal-pipeline-test.php` (§#184 pins the `refs` type check), then `fold-test-matrix.md` §F27 against the testbed
+
+## Resolved-source SHAPE change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Resolved-source SHAPE change — a key added to or removed from what a step's coercer produces: `bws_pipeline_rows_to_sources` (the `fields` key a repeater row carries, built by `bws_pipeline_row_fields` and read by `bws_acf_source_field_object`), `bws_pipeline_ref_to_posts` or `bws_pipeline_terms_to_sources`, all `traversal-pipeline.php`, plus the file-header typedef that states the shape
+
+**Run:** `traversal-pipeline-test.php` (its expectations ARE the shape — a key added, removed or reordered fails it by name), `fold-chain-compile-test.php`, `read-resolved-source-test.php` §R6 (the consumer, on hand-built rows)
+
+## Base-tag TITLE or DESCRIPTION change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Base-tag TITLE or DESCRIPTION change — a `title` or `description` key on a base tag's registration or its template descriptor, `TagTemplateRegistry::TRY_DESCRIPTION_OPENING` (the shared opening of every generated `try_` description), the README tag overview's "Description" and "Picker name" cells, or the `Try: %s` format
+
+**Run:** `php tools/test/tag-description-test.php` (lint + README tie; requires the real registration files and `README.md`), `control-order-test.php` (pins two `try_` titles)
+
+## Query-loop ITEM RECOGNITION change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Query-loop ITEM RECOGNITION change — `bws_classify_loop_item` and the three shape readers beside it (`bws_loop_item_term_id` / `bws_loop_item_user_id` / `bws_loop_item_post_id`, the last with its `bws_loop_item_url_key` comparison) in `field-helpers.php`, `bws_read_field`'s no-id refusal (a falsy id reads nothing, whatever the loop item is), the shape returned by `bws_get_loop_item_context`, or step 2 of `bws_resolve_base_source` (which maps a recognized kind onto a source kind); also the ENCLOSING LOOPS a query loop's repeater row gets its `fields` from (`includes/helpers/enclosing-loops.php`: `bws_enclosing_loop_enter` / `_leave` on `generateblocks_looper_render_loop_items` at 9 and 11 in `hooks.php`, `bws_loop_row_fields` = the guard, read by `bws_capture_ambient_signals`), and `bws_base_reads_rows` (which tags a family's row arm reads)
+
+**Run:** `enclosing-loops-test.php`, `loop-item-classify-test.php`, `traversal-pipeline-test.php`, `loop-test-matrix.md` §QL7 + §QLP + `context-test-matrix.md` §C-PROD rows against the testbed
+
+## Collapsing-capability change
+
+**Trigger (moved from the `CLAUDE.md` table row):** Collapsing-capability change — `takes_first_usable` on a template record, the selector (`bws_read_bounded_sources` in `field-helpers.php`) or a consumer swap, the `$ignore_limits` thread (`bws_fold_chain_to_steps` → both assemblers → `bws_base_source_ids_of_kind`), the editor suppression conditional, or the `bws-fanning-advisory` control
+
+**Run:** `read-bounded-sources-test.php`, `fold-chain-compile-test.php`, `control-order-test.php`, `editor-filter-chain-test.js`, `fold-test-matrix.md` §F15

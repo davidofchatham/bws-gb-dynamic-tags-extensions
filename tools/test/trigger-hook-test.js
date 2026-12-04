@@ -104,7 +104,7 @@ try {
 	const sub = edit( js, 'const a = 1;', 'const a = 3;', { session_id: 'one', agent_id: 'a1' } );
 	ok( 'a subagent gets it too', full( sub.text, PREVIEW, PREVIEW_RUN ), sub.text );
 	ok( 'that subagent gets it once', edit( js, 'const a = 1;', 'const a = 5;', { session_id: 'one', agent_id: 'a1' } ).text === '' );
-	const unmapped = edit( fixture( 'README.md', [ 'x' ] ), 'x', 'y' );
+	const unmapped = edit( fixture( 'no-such-file.md', [ 'x' ] ), 'x', 'y' );
 	ok( 'unmapped file prints nothing', unmapped.text === '' && unmapped.status === 0, unmapped.text );
 
 	console.log( 'TH2 — narrowing by symbol' );

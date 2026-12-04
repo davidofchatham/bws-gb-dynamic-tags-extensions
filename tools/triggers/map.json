@@ -491,6 +491,540 @@
 			"harnesses": [ "content-block-markup-test.php", "content-inline-strip-test.php" ],
 			"manual": "`tools/test/content-test-matrix.md` §CT9 and `php tools/test/page-snapshots.php` against the testbed",
 			"rules": "docs/update-triggers.md#content-block-level-wrap-change"
+		},
+		{
+			"name": "New source class / template / option key",
+			"files": [
+				"includes/classes/class-source-registry.php",
+				"includes/classes/class-tag-template-registry.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/email-tags.php",
+				"includes/tags/phone-tags.php"
+			],
+			"symbols": [ "register_source", "register_modifier_template" ],
+			"manual": "`docs/tag-reference.md` first; CHANGELOG entry",
+			"rules": "docs/update-triggers.md#new-source-class--template--option-key"
+		},
+		{
+			"name": "L2 read-seam change",
+			"files": [
+				"includes/helpers/field-helpers.php",
+				"includes/helpers/datetime-helpers.php",
+				"includes/helpers/image-helpers.php",
+				"includes/helpers/taxonomy-helpers.php",
+				"includes/helpers/enclosing-loops.php",
+				"includes/helpers/traversal-pipeline.php",
+				"includes/hooks.php",
+				"includes/tags/image-tags.php",
+				"includes/tags/content-tags.php",
+				"includes/tags/table-tags.php"
+			],
+			"symbols": [
+				"bws_read_resolved_source_value",
+				"bws_read_resolved_source",
+				"bws_read_field_preserving_arrays",
+				"bws_meta_handler_read_preserving_arrays",
+				"bws_read_resolved_source_return_format",
+				"bws_acf_source_field_object",
+				"bws_pipeline_refs_target_kind",
+				"bws_enclosing_loop_enter"
+			],
+			"harnesses": [
+				"read-resolved-source-test.php",
+				"datetime-format-test.php",
+				"user-image-core-test.php",
+				"loop-item-classify-test.php",
+				"traversal-pipeline-test.php"
+			],
+			"manual": "`tools/test/fold-test-matrix.md` §F27 against the testbed",
+			"rules": "docs/update-triggers.md#l2-read-seam-change"
+		},
+		{
+			"name": "Serialization-order change",
+			"files": [ "includes/helpers/serialization-order.php", "assets/js/serialization-order-normalizer.js" ],
+			"harnesses": [ "serialization-order-test.php", "datetime-migration-test.php" ],
+			"manual": "`tools/test/fw52-order-test-matrix.md`",
+			"rules": "docs/update-triggers.md#serialization-order-change"
+		},
+		{
+			"name": "Option CONTROL order",
+			"files": [ "includes/tags/base-tags.php", "includes/classes/class-tag-template-registry.php" ],
+			"symbols": [ "bws_register_base_tags", "generate_base_try_tags" ],
+			"harnesses": [ "control-order-test.php" ],
+			"rules": "docs/update-triggers.md#option-control-order"
+		},
+		{
+			"name": "Modifier-family REGISTRATION GATE or GB-TYPE STAMP",
+			"files": [
+				"includes/classes/class-tag-template-registry.php",
+				"includes/classes/admin/class-settings-page.php",
+				"includes/tags/deprecated-tags.php",
+				"bws-gb-dynamic-tags-extensions.php"
+			],
+			"symbols": [
+				"is_modifier_enabled",
+				"generate_base_try_tags",
+				"bws_register_modifier_root_migrations",
+				"BWS_TERM_FAMILY_TEMPLATE_KEYS",
+				"bws_dynamic_tags_activate"
+			],
+			"harnesses": [ "control-order-test.php" ],
+			"manual": "the testbed for the seed arm",
+			"rules": "docs/update-triggers.md#modifier-family-registration-gate-or-gb-type-stamp"
+		},
+		{
+			"name": "Modifier-family REGISTRATION GATE or GB-TYPE STAMP (deprecated stamp)",
+			"files": [ "includes/classes/class-migration-registry.php" ],
+			"symbols": [ "register" ],
+			"harnesses": [ "control-order-test.php" ],
+			"manual": "the testbed for the seed arm",
+			"rules": "docs/update-triggers.md#modifier-family-registration-gate-or-gb-type-stamp"
+		},
+		{
+			"name": "Registration-pass change",
+			"files": [ "includes/helpers/registration-helpers.php" ],
+			"symbols": [ "bws_prepare_registration_options", "bws_option_visual_groups", "bws_drop_chain_flat_options" ],
+			"harnesses": [ "slot-options-build-test.php", "control-order-test.php", "editor-filter-chain-test.js" ],
+			"rules": "docs/update-triggers.md#registration-pass-change"
+		},
+		{
+			"name": "Chain-ROOT offering change",
+			"files": [ "includes/classes/sources/class-callback-root.php" ],
+			"harnesses": [ "slot-options-build-test.php", "traversal-pipeline-test.php", "preview-label-test.php" ],
+			"manual": "`tools/test/registered-roots-test-matrix.md`",
+			"rules": "docs/update-triggers.md#chain-root-offering-change"
+		},
+		{
+			"name": "Chain-ROOT offering change (shared files)",
+			"files": [
+				"includes/classes/class-source-interface.php",
+				"includes/classes/class-abstract-source.php",
+				"includes/classes/class-source-registry.php",
+				"includes/classes/sources/class-current-post.php",
+				"includes/classes/sources/class-media.php",
+				"includes/classes/sources/class-taxonomy-term.php",
+				"includes/tags/base-shared.php",
+				"bws-gb-dynamic-tags-extensions.php"
+			],
+			"symbols": [
+				"is_selectable_root",
+				"get_selectable_roots",
+				"bws_dynamic_tags_chain_roots",
+				"CallbackRoot",
+				"bws_registered_root_rows"
+			],
+			"harnesses": [ "slot-options-build-test.php", "traversal-pipeline-test.php", "preview-label-test.php" ],
+			"manual": "`tools/test/registered-roots-test-matrix.md`",
+			"rules": "docs/update-triggers.md#chain-root-offering-change"
+		},
+		{
+			"name": "Field-option LEAF or slot-read change",
+			"files": [
+				"includes/tags/base-shared.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/table-tags.php",
+				"includes/classes/class-tag-template-registry.php"
+			],
+			"symbols": [
+				"bws_get_text_field_options",
+				"bws_get_content_field_options",
+				"bws_get_image_field_options",
+				"bws_build_slot_read_rows",
+				"bws_get_join_options",
+				"generate_base_try_tags"
+			],
+			"harnesses": [ "slot-options-build-test.php", "use-stripped-default-test.php" ],
+			"rules": "docs/update-triggers.md#field-option-leaf-or-slot-read-change"
+		},
+		{
+			"name": "Stripped-`use`-default change",
+			"files": [ "assets/js/use-read-control.js" ],
+			"harnesses": [
+				"use-stripped-default-test.php",
+				"preview-label-test.php",
+				"slot-fold-test.php",
+				"editor-filter-chain-test.js"
+			],
+			"rules": "docs/update-triggers.md#stripped-use-default-change"
+		},
+		{
+			"name": "Stripped-`use`-default change (shared files)",
+			"files": [
+				"includes/helpers/registration-helpers.php",
+				"includes/helpers/preview-helpers.php",
+				"includes/tags/base-shared.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/datetime-tags.php",
+				"includes/tags/table-tags.php",
+				"includes/tags/email-tags.php",
+				"includes/tags/phone-tags.php",
+				"includes/tags/image-tags.php",
+				"bws-gb-dynamic-tags-extensions.php",
+				"assets/js/editor-conditional-options.js"
+			],
+			"symbols": [
+				"BWS_USE_STRIPPED_DEFAULTS",
+				"bws_use_stripped_default",
+				"bws_use_effective",
+				"BWS_USE_IMPLIED_BY_TOKEN",
+				"bws_use_read_rules",
+				"readTag",
+				"bwsUseRead",
+				"bws_get_text_field_options",
+				"bws_get_content_field_options",
+				"bws_get_image_field_options"
+			],
+			"harnesses": [
+				"use-stripped-default-test.php",
+				"preview-label-test.php",
+				"slot-fold-test.php",
+				"editor-filter-chain-test.js"
+			],
+			"rules": "docs/update-triggers.md#stripped-use-default-change"
+		},
+		{
+			"name": "`limit` interpretation change",
+			"files": [
+				"includes/helpers/field-helpers.php",
+				"includes/helpers/try-slot-loop.php",
+				"includes/tags/base-tags.php"
+			],
+			"symbols": [
+				"bws_clamp_limit",
+				"bws_resolve_field_values",
+				"bws_collect_value_list",
+				"bws_try_run_attempts",
+				"bws_join_callback"
+			],
+			"harnesses": [ "limit-clamp-test.php", "try-slot-loop-test.php" ],
+			"rules": "docs/update-triggers.md#limit-interpretation-change"
+		},
+		{
+			"name": "Folded-slot CONTROL change",
+			"files": [ "assets/js/slot-fold-control.js", "assets/js/focus-after.js" ],
+			"harnesses": [ "slot-fold-repeater-test.js", "slot-fold-picker-seam-test.js", "focus-after-test.js" ],
+			"rules": "docs/update-triggers.md#folded-slot-control-change"
+		},
+		{
+			"name": "Folded-slot REGISTRATION or RESOLUTION change",
+			"files": [
+				"includes/tags/base-shared.php",
+				"includes/helpers/slot-fold.php",
+				"includes/tags/base-tags.php",
+				"includes/classes/class-tag-template-registry.php",
+				"includes/helpers/preview-helpers.php",
+				"includes/tags/table-tags.php",
+				"includes/helpers/try-slot-loop.php"
+			],
+			"symbols": [
+				"bws_build_fold_slot_options",
+				"bws_fold_slot_struct",
+				"bws_fold_slot_chain_options",
+				"bws_join_callback",
+				"generate_base_try_tags",
+				"bws_build_join_preview_label",
+				"bws_build_try_preview_label"
+			],
+			"harnesses": [
+				"slot-options-build-test.php",
+				"slot-fold-test.php",
+				"preview-label-test.php",
+				"slot-fold-repeater-test.js"
+			],
+			"rules": "docs/update-triggers.md#folded-slot-registration-or-resolution-change"
+		},
+		{
+			"name": "Folded slot-value grammar change",
+			"files": [ "includes/helpers/slot-fold.php" ],
+			"harnesses": [ "slot-fold-test.php", "slot-fold-twin-test.php" ],
+			"rules": "docs/update-triggers.md#folded-slot-value-grammar-change"
+		},
+		{
+			"name": "Step INPUT-KIND change",
+			"files": [ "includes/helpers/traversal-pipeline.php", "includes/tags/base-shared.php" ],
+			"symbols": [ "BWS_TRAVERSAL_STEP_INPUT_KINDS", "bws_fold_wire_vocabulary" ],
+			"harnesses": [ "traversal-pipeline-test.php", "slot-options-build-test.php", "slot-fold-repeater-test.js" ],
+			"rules": "docs/update-triggers.md#step-input-kind-change"
+		},
+		{
+			"name": "Resolved-source SHAPE change",
+			"files": [ "includes/helpers/traversal-pipeline.php", "includes/helpers/enclosing-loops.php" ],
+			"symbols": [
+				"bws_pipeline_rows_to_sources",
+				"bws_pipeline_row_fields",
+				"bws_pipeline_ref_to_posts",
+				"bws_pipeline_terms_to_sources"
+			],
+			"harnesses": [ "traversal-pipeline-test.php", "fold-chain-compile-test.php", "read-resolved-source-test.php" ],
+			"rules": "docs/update-triggers.md#resolved-source-shape-change"
+		},
+		{
+			"name": "Chain COMPILE change",
+			"files": [ "includes/helpers/slot-fold-compile.php" ],
+			"harnesses": [ "fold-chain-compile-test.php", "traversal-pipeline-test.php", "slot-fold-test.php" ],
+			"rules": "docs/update-triggers.md#chain-compile-change"
+		},
+		{
+			"name": "Chain COMPILE change (engine's per-hop limit)",
+			"files": [ "includes/helpers/traversal-pipeline.php" ],
+			"symbols": [ "bws_run_traversal" ],
+			"harnesses": [ "fold-chain-compile-test.php", "traversal-pipeline-test.php", "slot-fold-test.php" ],
+			"rules": "docs/update-triggers.md#chain-compile-change"
+		},
+		{
+			"name": "`try_` slot LOOP change",
+			"files": [ "includes/helpers/try-slot-loop.php" ],
+			"harnesses": [ "try-slot-loop-test.php", "slot-fold-test.php", "control-order-test.php" ],
+			"manual": "`tools/test/fold-test-matrix.md`, `text-test-matrix.md` §T8 and `php tools/test/page-snapshots.php` against the testbed",
+			"rules": "docs/update-triggers.md#try_-slot-loop-change"
+		},
+		{
+			"name": "`try_` slot LOOP change (shell and resolve_fn)",
+			"files": [
+				"includes/classes/class-tag-template-registry.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/email-tags.php",
+				"includes/tags/phone-tags.php"
+			],
+			"symbols": [ "generate_base_try_tags", "bws_try_run_attempts", "resolve_fn" ],
+			"harnesses": [ "try-slot-loop-test.php", "slot-fold-test.php", "control-order-test.php" ],
+			"manual": "`tools/test/fold-test-matrix.md`, `text-test-matrix.md` §T8 and `php tools/test/page-snapshots.php` against the testbed",
+			"rules": "docs/update-triggers.md#try_-slot-loop-change"
+		},
+		{
+			"name": "Base-tag REFUSAL TEST or SOURCE-READ change",
+			"files": [
+				"includes/tags/base-shared.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/datetime-tags.php",
+				"includes/tags/table-tags.php"
+			],
+			"symbols": [ "bws_base_read_source", "bws_base_read_refused", "BWS_BASE_WIRE_KINDS_ALWAYS_SERVED" ],
+			"harnesses": [ "traversal-pipeline-test.php" ],
+			"manual": "`tools/test/fold-test-matrix.md` §F9.5j–n and `php tools/test/page-snapshots.php` against the testbed",
+			"rules": "docs/update-triggers.md#base-tag-refusal-test-change"
+		},
+		{
+			"name": "ANY fold change that can move rendered output or the editor slot UI",
+			"files": [
+				"assets/js/slot-fold-control.js",
+				"assets/js/focus-after.js",
+				"includes/helpers/slot-fold.php",
+				"includes/helpers/slot-fold-compile.php",
+				"includes/helpers/slot-fold-migrate.php",
+				"assets/js/slot-fold-migrate.js"
+			],
+			"manual": "`tools/test/fold-test-matrix.md` against the testbed",
+			"rules": "docs/update-triggers.md#any-fold-change-that-moves-rendered-output-or-the-editor-slot-ui"
+		},
+		{
+			"name": "ANY fold change that can move rendered output or the editor slot UI (shared files)",
+			"files": [
+				"includes/tags/base-shared.php",
+				"includes/tags/base-tags.php",
+				"includes/classes/class-tag-template-registry.php",
+				"includes/helpers/preview-helpers.php",
+				"includes/tags/table-tags.php",
+				"includes/helpers/try-slot-loop.php",
+				"includes/helpers/traversal-pipeline.php",
+				"includes/tags/deprecated-tags.php",
+				"includes/classes/class-migration-registry.php"
+			],
+			"symbols": [
+				"bws_build_fold_slot_options",
+				"bws_fold_slot_struct",
+				"bws_fold_slot_chain_options",
+				"bws_join_callback",
+				"generate_base_try_tags",
+				"bws_build_join_preview_label",
+				"bws_build_try_preview_label",
+				"try_slot_axes",
+				"bws_register_option_migrations",
+				"bws_fold_slot_flat_axes",
+				"flatAxes",
+				"tag_level",
+				"entry_matches",
+				"walk_option_migrations",
+				"apply_option_migration",
+				"find_option_migrations",
+				"parse_tag_string",
+				"bws_run_traversal"
+			],
+			"manual": "`tools/test/fold-test-matrix.md` against the testbed",
+			"rules": "docs/update-triggers.md#any-fold-change-that-moves-rendered-output-or-the-editor-slot-ui"
+		},
+		{
+			"name": "SLOT SOURCE HAND-OFF change",
+			"files": [
+				"includes/helpers/slot-fold.php",
+				"includes/helpers/slot-fold-compile.php",
+				"includes/tags/base-tags.php",
+				"includes/classes/class-tag-template-registry.php",
+				"includes/helpers/preview-helpers.php",
+				"includes/helpers/try-slot-loop.php"
+			],
+			"symbols": [
+				"bws_fold_slot_chain_options",
+				"bws_fold_chain_join",
+				"bws_join_callback",
+				"generate_base_try_tags",
+				"bws_preview_source_segments"
+			],
+			"harnesses": [ "slot-fold-test.php", "slot-fold-twin-test.php", "preview-label-test.php" ],
+			"manual": "`tools/test/fold-test-matrix.md`",
+			"rules": "docs/update-triggers.md#slot-source-hand-off-change"
+		},
+		{
+			"name": "Base-tag TITLE or DESCRIPTION change",
+			"files": [
+				"includes/tags/base-tags.php",
+				"includes/tags/email-tags.php",
+				"includes/tags/phone-tags.php",
+				"includes/tags/fn-tags.php",
+				"includes/tags/table-tags.php",
+				"includes/classes/class-tag-template-registry.php"
+			],
+			"symbols": [ "title", "description", "TRY_DESCRIPTION_OPENING", "Try: %s" ],
+			"harnesses": [ "tag-description-test.php", "control-order-test.php" ],
+			"rules": "docs/update-triggers.md#base-tag-title-or-description-change"
+		},
+		{
+			"name": "Base-tag TITLE or DESCRIPTION change (README tag overview)",
+			"files": [ "README.md" ],
+			"harnesses": [ "tag-description-test.php", "control-order-test.php" ],
+			"rules": "docs/update-triggers.md#base-tag-title-or-description-change"
+		},
+		{
+			"name": "`limit`-default / list-slice change",
+			"files": [
+				"includes/helpers/field-helpers.php",
+				"includes/helpers/try-slot-loop.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/base-shared.php"
+			],
+			"symbols": [
+				"bws_clamp_limit",
+				"bws_resolve_field_values",
+				"bws_collect_value_list",
+				"bws_try_run_attempts",
+				"bws_join_callback",
+				"limitOption"
+			],
+			"manual": "`tools/test/limit-default-test-matrix.md` against the testbed",
+			"rules": "docs/update-triggers.md#limit-default--list-slice-change"
+		},
+		{
+			"name": "Source-gate change",
+			"files": [ "includes/helpers/source-usable.php" ],
+			"harnesses": [ "traversal-pipeline-test.php", "read-resolved-source-test.php" ],
+			"manual": "`tools/test/fold-test-matrix.md` §F17 + §F18, `verify.php`'s gate section, `tools/debug/seam-gate-probe.php`",
+			"rules": "docs/update-triggers.md#source-gate-change"
+		},
+		{
+			"name": "Source-gate change (shared files)",
+			"files": [
+				"includes/helpers/traversal-pipeline.php",
+				"includes/helpers/field-helpers.php",
+				"includes/tags/base-shared.php",
+				"includes/tags/table-tags.php",
+				"includes/helpers/datetime-helpers.php",
+				"includes/tags/image-tags.php",
+				"includes/tags/content-tags.php"
+			],
+			"symbols": [
+				"bws_is_source_usable",
+				"bws_run_traversal",
+				"gate",
+				"bws_read_resolved_source",
+				"bws_read_resolved_source_value"
+			],
+			"harnesses": [ "traversal-pipeline-test.php", "read-resolved-source-test.php" ],
+			"manual": "`tools/test/fold-test-matrix.md` §F17 + §F18, `verify.php`'s gate section, `tools/debug/seam-gate-probe.php`",
+			"rules": "docs/update-triggers.md#source-gate-change"
+		},
+		{
+			"name": "Block-CONTEXT key change",
+			"files": [
+				"includes/helpers/content-helpers.php",
+				"includes/tags/content-tags.php",
+				"includes/helpers/enclosing-loops.php",
+				"includes/helpers/field-helpers.php",
+				"includes/helpers/traversal-pipeline.php",
+				"includes/classes/class-tag-template-registry.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/datetime-tags.php",
+				"includes/tags/email-tags.php",
+				"includes/tags/fn-tags.php",
+				"includes/tags/phone-tags.php",
+				"includes/tags/table-tags.php"
+			],
+			"symbols": [ "bws_is_query_loop_setup_phase", "instance->context", "inst->context", "block->context" ],
+			"harnesses": [ "block-context-keys-test.php" ],
+			"rules": "docs/update-triggers.md#block-context-key-change"
+		},
+		{
+			"name": "Query-loop ITEM RECOGNITION change",
+			"files": [ "includes/helpers/enclosing-loops.php" ],
+			"harnesses": [ "enclosing-loops-test.php", "loop-item-classify-test.php", "traversal-pipeline-test.php" ],
+			"manual": "`tools/test/loop-test-matrix.md` §QL7 + §QLP + `context-test-matrix.md` §C-PROD rows against the testbed",
+			"rules": "docs/update-triggers.md#query-loop-item-recognition-change"
+		},
+		{
+			"name": "Query-loop ITEM RECOGNITION change (shared files)",
+			"files": [
+				"includes/helpers/field-helpers.php",
+				"includes/helpers/traversal-pipeline.php",
+				"includes/hooks.php",
+				"includes/tags/base-shared.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/datetime-tags.php"
+			],
+			"symbols": [
+				"bws_classify_loop_item",
+				"bws_loop_item_term_id",
+				"bws_loop_item_user_id",
+				"bws_loop_item_post_id",
+				"bws_loop_item_url_key",
+				"bws_read_field",
+				"bws_get_loop_item_context",
+				"bws_resolve_base_source",
+				"bws_enclosing_loop_enter",
+				"bws_enclosing_loop_leave",
+				"bws_loop_row_fields",
+				"bws_base_reads_rows",
+				"generateblocks_looper_render_loop_items"
+			],
+			"harnesses": [ "enclosing-loops-test.php", "loop-item-classify-test.php", "traversal-pipeline-test.php" ],
+			"manual": "`tools/test/loop-test-matrix.md` §QL7 + §QLP + `context-test-matrix.md` §C-PROD rows against the testbed",
+			"rules": "docs/update-triggers.md#query-loop-item-recognition-change"
+		},
+		{
+			"name": "Collapsing-capability change",
+			"files": [
+				"includes/classes/class-tag-template-registry.php",
+				"includes/tags/base-shared.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/table-tags.php",
+				"includes/helpers/field-helpers.php",
+				"includes/helpers/slot-fold-compile.php",
+				"assets/js/src-chain-control.js"
+			],
+			"symbols": [
+				"takes_first_usable",
+				"bws_read_bounded_sources",
+				"ignore_limits",
+				"bws_fold_chain_to_steps",
+				"bws_base_source_ids_of_kind",
+				"bws-fanning-advisory"
+			],
+			"harnesses": [
+				"read-bounded-sources-test.php",
+				"fold-chain-compile-test.php",
+				"control-order-test.php",
+				"editor-filter-chain-test.js"
+			],
+			"manual": "`tools/test/fold-test-matrix.md` §F15",
+			"rules": "docs/update-triggers.md#collapsing-capability-change"
 		}
 	]
 }
