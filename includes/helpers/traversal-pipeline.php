@@ -441,7 +441,7 @@ function bws_pipeline_row_fields( ?array $definition, array $row ): array {
  * `fields`.
  *
  * @since 1.17.0
- * @since Unreleased The `fields` key (FW-204).
+ * @since Unreleased The `fields` key.
  * @param mixed      $raw        Raw repeater value (array-of-rows) or anything else.
  * @param array|null $definition The repeater field's definition on its parent, or null.
  * @return array[] Zero or more { kind:'meta_row', row[, fields] } sources, order preserved.

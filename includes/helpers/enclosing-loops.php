@@ -167,10 +167,10 @@ function bws_innermost_enclosing_loop(): ?array {
  *  - the type is one of the recorded repeater types;
  *  - the repeater name is non-empty and has no `.` (a dot path names a nested repeater by
  *    a fixed row, which the definition lookup cannot walk; walking the names through the
- *    definitions, skipping row indexes, needs Pro's dot-path syntax measured first, FW-207).
+ *    definitions needs Pro's dot-path syntax measured first, FW-207).
  *
  * @since 1.26.0
- * @since Unreleased Answers the row's `fields` (FW-204).
+ * @since Unreleased Answers the row's `fields`.
  * @param array|null $entry      bws_innermost_enclosing_loop().
  * @param mixed      $query_type The block's `generateblocks/queryType`.
  * @param array      $row        The row, which picks its own definitions out of the
