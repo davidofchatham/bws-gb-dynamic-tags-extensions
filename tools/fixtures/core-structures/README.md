@@ -55,6 +55,8 @@ wp-litespeed env `bin/seed-all.sh <site>`.
 |---|---|
 | `manifest.php` | Data contract — what the seeded site contains, keyed by stable fixture slugs. Consumers pin `version`. |
 | `HISTORY.md` | What each manifest `version` added or changed, newest first. A version bump adds its entry here. |
+| `env-versions.php` | The dependency versions and active plugins the committed snapshot baseline was captured under. |
+| `CAPTURE-HISTORY.md` | What each capture or re-record of that file moved, newest first. A new capture or re-record adds its entry here. |
 | `schema.php` | Code — CPT/taxonomy registration, ACF groups, options page, registered meta. Loaded at runtime by the mu-plugin stub `seed.php` installs. |
 | `seed.php` | Idempotent applier — reads the manifest, upserts by fixture slug. `wp eval-file`-able. |
 | `blocks.php` | GB block markup generator (4 shapes) — builds the matrix pages' content from tag strings. |
