@@ -1587,7 +1587,8 @@ function bws_site_resolve_value( string $tag, array $options, $instance ): strin
 		if ( 'content' === $tag && function_exists( 'bws_render_block_content' ) ) {
 			return bws_render_block_content( $raw, 'option:' . $key );
 		}
-		return $raw;
+		// text prints the value as markup; image and title reads are not markup.
+		return 'text' === $tag ? bws_sanitize_rich_content( $raw ) : $raw;
 	}
 
 	// Analog `use` tokens: the intrinsic site analog per tag.

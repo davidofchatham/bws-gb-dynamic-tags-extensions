@@ -1031,6 +1031,9 @@ function bws_pipeline_default_reader( array $step, array $source ) {
 				}
 				return get_user_meta( $user_row_id, $field, true );
 			case 'site':
+				if ( ! function_exists( 'bws_site_key_readable' ) || ! bws_site_key_readable( $field ) ) {
+					return array();
+				}
 				return $has_get_field ? get_field( $field, 'option' ) : get_option( $field );
 			case 'meta_row':
 				$row = $source['row'] ?? array();
@@ -1079,6 +1082,9 @@ function bws_pipeline_default_reader( array $step, array $source ) {
 				// The options store, via the SAME 'option' selector the `rows` arm
 				// uses — a globally configured "featured partner" reads the way a
 				// per-post one does. Non-ACF fallback mirrors the other kinds'.
+				if ( ! function_exists( 'bws_site_key_readable' ) || ! bws_site_key_readable( $field ) ) {
+					return '';
+				}
 				return function_exists( 'get_field' ) ? get_field( $field, 'option' ) : get_option( $field );
 			case 'meta_row':
 				$row = $source['row'] ?? array();

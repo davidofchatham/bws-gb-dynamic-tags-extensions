@@ -30,7 +30,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 if ( ! function_exists( 'bws_sanitize_rich_content' ) ) {
 function bws_sanitize_rich_content( $content ) {
-	if ( empty( $content ) ) {
+	// A stored zero is a value.
+	if ( empty( $content ) && '0' !== $content ) {
 		return '';
 	}
 
@@ -346,7 +347,8 @@ if ( ! function_exists( 'bws_process_post_content' ) ) {
 function bws_process_post_content( $post_id, $args = array() ) {
 	$post_id = (int) $post_id;
 
-	if ( ! $post_id ) {
+	// The body is read raw, so core's password gate does not apply on its own.
+	if ( ! $post_id || post_password_required( $post_id ) ) {
 		return '';
 	}
 

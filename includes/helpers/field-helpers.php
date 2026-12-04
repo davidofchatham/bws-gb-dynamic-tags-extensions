@@ -103,16 +103,29 @@ function bws_field_key_disallowed( string $key ): bool {
  */
 if ( ! function_exists( 'bws_site_read_option' ) ) {
 function bws_site_read_option( string $key ): string {
-	if ( '' === $key
-		|| ! function_exists( 'bws_site_allowlist_ok' )
-		|| ! bws_site_allowlist_ok( $key )
-		|| bws_site_option_withheld_from_user( $key )
-		|| ! class_exists( 'GenerateBlocks_Meta_Handler' )
-	) {
+	if ( ! bws_site_key_readable( $key ) || ! class_exists( 'GenerateBlocks_Meta_Handler' ) ) {
 		return '';
 	}
 	$value = GenerateBlocks_Meta_Handler::get_option( $key );
 	return is_string( $value ) ? $value : '';
+}
+}
+
+/**
+ * Whether a site option may be read now: BOTH gates named on bws_site_read_option().
+ * Any read of the options store that cannot go through that reader (a `rows` or `refs`
+ * step needs the array) asks here first.
+ *
+ * @since Unreleased
+ * @param string $key Option key, optionally dot-notated.
+ * @return bool
+ */
+if ( ! function_exists( 'bws_site_key_readable' ) ) {
+function bws_site_key_readable( string $key ): bool {
+	return '' !== $key
+		&& function_exists( 'bws_site_allowlist_ok' )
+		&& bws_site_allowlist_ok( $key )
+		&& ! bws_site_option_withheld_from_user( $key );
 }
 }
 
@@ -140,8 +153,6 @@ function bws_site_read_option( string $key ): string {
  * THE POLARITY IS DELIBERATE AND IS WHY THE NAME SAYS "withheld". Its neighbour
  * bws_gb_option_allowed_for_current_user() is true-for-ALLOW; this is true-for-REFUSE, and
  * two adjacent predicates of opposite sense is how a call site ends up missing a negation.
- * Both call sites therefore read `if ( bws_site_option_withheld_from_user( $key ) ) return '';`
- * with no `!` next to the empty return.
  *
  * @since 1.19.2
  * @param string $key Option key, optionally dot-notated.

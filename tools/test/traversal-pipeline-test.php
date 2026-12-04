@@ -2139,6 +2139,18 @@ foreach ( array(
 	);
 }
 
+// ── The options store behind a site `rows` / `refs` step is allowlist-gated ──
+if ( ! function_exists( 'bws_site_allowlist_ok' ) ) {
+	function bws_site_allowlist_ok( string $key ): bool { return 'open_key' === $key; }
+}
+if ( ! function_exists( 'get_option' ) ) {
+	function get_option( $name, $default = false ) { return array( array( 'v' => $name ) ); }
+}
+foreach ( array( 'rows', 'refs' ) as $step_type ) {
+	eq( "site {$step_type}: a key off the allowlist reads nothing", array(), (array) ( bws_pipeline_default_reader( array( 'type' => $step_type, 'field' => 'secret_key' ), array( 'kind' => 'site' ) ) ?: array() ) );
+	eq( "site {$step_type}: an allowlisted key still reads", true, ! empty( bws_pipeline_default_reader( array( 'type' => $step_type, 'field' => 'open_key' ), array( 'kind' => 'site' ) ) ) );
+}
+
 // ── report ───────────────────────────────────────────────────────────────────
 echo "\n";
 echo 'traversal-pipeline: ' . $GLOBALS['pass'] . ' passed, ' . $GLOBALS['fail'] . " failed\n";

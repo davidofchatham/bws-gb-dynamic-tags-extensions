@@ -51,6 +51,8 @@ function wp_get_attachment_image_src( $id, $size ) {
 	return wp_attachment_is_image( $id ) ? array( "https://example.test/img-$id-$size.jpg", 10, 10 ) : false;
 }
 function esc_url( $u ) { return $u; }
+function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES, 'UTF-8', false ); }
+function bws_sanitize_rich_content( $s ) { return (string) $s; }
 // Stubs for bws_process_meta_image_value() and the dashicon handler, which the keyed-field `title` assertions reach.
 function absint( $v ) { return abs( (int) $v ); }
 function sanitize_html_class( $c ) { return preg_replace( '/[^A-Za-z0-9_\-]/', '', (string) $c ); }

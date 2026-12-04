@@ -122,7 +122,7 @@ function bws_term_custom_text_core( $term_id, $options, $instance ) {
 		return '';
 	}
 	$raw   = bws_read_term_field( $key, (int) $term->term_id );
-	$value = ( is_scalar( $raw ) && null !== $raw && false !== $raw && '' !== $raw ) ? (string) $raw : '';
+	$value = ( is_scalar( $raw ) && null !== $raw && false !== $raw && '' !== $raw ) ? bws_sanitize_rich_content( (string) $raw ) : '';
 	if ( '' === $value ) {
 		return '' !== $fallback
 			? bws_gb_tag_output(

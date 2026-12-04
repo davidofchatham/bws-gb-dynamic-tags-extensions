@@ -51,7 +51,7 @@ function bws_post_content_core( $post_id, $options, $instance ) {
 		}
 
 		$raw   = bws_read_field( $key, $instance, $post_id );
-		$value = ( is_scalar( $raw ) && null !== $raw && false !== $raw && '' !== $raw ) ? (string) $raw : null;
+		$value = ( is_scalar( $raw ) && null !== $raw && false !== $raw && '' !== $raw ) ? bws_sanitize_rich_content( (string) $raw ) : null;
 
 		if ( null === $value || '' === $value ) {
 			return '' !== $fallback
@@ -201,7 +201,7 @@ function bws_post_custom_text_core( $post_id, $options, $instance ) {
 	}
 
 	$raw   = bws_read_field( $key, $instance, $post_id );
-	$value = ( is_scalar( $raw ) && null !== $raw && false !== $raw && '' !== $raw ) ? (string) $raw : null;
+	$value = ( is_scalar( $raw ) && null !== $raw && false !== $raw && '' !== $raw ) ? bws_sanitize_rich_content( (string) $raw ) : null;
 
 	if ( null === $value || '' === $value ) {
 		return '' !== $fallback
@@ -246,7 +246,7 @@ function bws_row_custom_text_core( array $source, $options, $instance ) {
 		return '';
 	}
 
-	$value = bws_read_resolved_source( $source, $key, $instance );
+	$value = bws_sanitize_rich_content( bws_read_resolved_source( $source, $key, $instance ) );
 
 	return '' === $value ? '' : bws_gb_tag_output( $value, $options, $instance );
 }

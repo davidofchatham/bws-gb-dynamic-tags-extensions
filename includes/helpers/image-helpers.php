@@ -129,14 +129,15 @@ function bws_get_attachment_data( $attachment_id, $return_type = 'url', $size = 
 		case 'id':
 			return (string) $attachment_id;
 
+		// Alt and title usually land in an attribute; a caption may carry links.
 		case 'alt':
-			return get_post_meta( $attachment_id, '_wp_attachment_image_alt', true );
+			return esc_attr( (string) get_post_meta( $attachment_id, '_wp_attachment_image_alt', true ) );
 
 		case 'caption':
-			return wp_get_attachment_caption( $attachment_id );
+			return bws_sanitize_rich_content( (string) wp_get_attachment_caption( $attachment_id ) );
 
 		case 'title':
-			return (string) $attachment->post_title;
+			return esc_attr( (string) $attachment->post_title );
 
 		case 'url':
 		default:

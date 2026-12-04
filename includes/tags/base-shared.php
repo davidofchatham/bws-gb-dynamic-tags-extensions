@@ -1506,7 +1506,7 @@ function bws_base_user_analog_read( string $tag, int $user_id, array $options, $
 				return '';
 			}
 			$raw   = get_user_meta( $user_id, $key, true );
-			$value = ( is_scalar( $raw ) && '' !== (string) $raw ) ? (string) $raw : '';
+			$value = ( is_scalar( $raw ) && '' !== (string) $raw ) ? bws_sanitize_rich_content( (string) $raw ) : '';
 			if ( '' === $value ) {
 				return '' !== $fallback
 					? bws_gb_tag_output( $fallback, $options, $instance )
