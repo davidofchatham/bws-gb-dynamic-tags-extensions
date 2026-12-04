@@ -16,7 +16,7 @@
  *   that gap. The extractor's static CSS queue is replaced here by a returned
  *   accumulator so the pure regex is exercised in isolation.
  *
- * Keep in sync with those functions on any change (CLAUDE.md §Update triggers —
+ * Keep in sync with those functions on any change (docs/update-triggers.md —
  * text read-seam / content pipeline; the table family also references this for the
  * shared queue helper).
  *

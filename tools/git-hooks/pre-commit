@@ -1,0 +1,11 @@
+#!/bin/sh
+# Versioned pre-commit hook. Install: cp tools/git-hooks/pre-commit .git/hooks/pre-commit
+# A failing harness blocks the commit; the printed testbed and manual steps never do.
+root=$(git rev-parse --show-toplevel)
+
+# The suite must not inherit the variables that bind git to this commit's index.
+(unset $(git rev-parse --local-env-vars); "$root/tools/test/run-all.sh")
+status=$?
+
+node "$root/tools/triggers/match.js" --staged
+exit $status

@@ -1,0 +1,1616 @@
+{
+	"triggers": [
+		{
+			"name": "Editor preview-CONTEXT change",
+			"files": [ "assets/js/editor-preview-context.js" ],
+			"harnesses": [ "editor-preview-context-test.js" ],
+			"rules": "docs/update-triggers.md#editor-preview-context-change"
+		},
+		{
+			"name": "Format-TOKEN change",
+			"files": [
+				"includes/helpers/join-helpers.php",
+				"includes/helpers/preview-helpers.php",
+				"includes/tags/base-tags.php"
+			],
+			"symbols": [
+				"bws_join_format_substitute",
+				"bws_join_wire_format",
+				"bws_join_preview_format",
+				"bws_migrate_join_format_escape",
+				"bws_get_join_options"
+			],
+			"harnesses": [ "join-template-test.php", "fold-migration-test.php", "preview-label-test.php" ],
+			"manual": "`tools/test/fold-test-matrix.md` §F1.8b/c + §F14.7b/c",
+			"rules": "docs/update-triggers.md#format-token-change"
+		},
+		{
+			"name": "Term-archive CRITERION change",
+			"files": [
+				"includes/helpers/taxonomy-helpers.php",
+				"includes/helpers/traversal-pipeline.php"
+			],
+			"symbols": [ "bws_wp_is_term_archive" ],
+			"harnesses": [ "loop-item-classify-test.php", "traversal-pipeline-test.php" ],
+			"manual": "`text-test-matrix.md` §T4 against the testbed",
+			"rules": "docs/update-triggers.md#term-archive-criterion-change"
+		},
+		{
+			"name": "New/changed editor preview text",
+			"files": [ "includes/helpers/preview-helpers.php" ],
+			"symbols": [ "bws_build_preview_label" ],
+			"harnesses": [ "preview-label-test.php" ],
+			"manual": "`docs/editor-tag-previews.md` (markers/field-part/warning/example rows)",
+			"rules": "docs/update-triggers.md#newchanged-editor-preview-text"
+		},
+		{
+			"name": "Phone normalize / render / settings change",
+			"files": [ "includes/tags/phone-tags.php" ],
+			"harnesses": [ "phone-normalize-test.php" ],
+			"manual": "`tools/test/phone-test-matrix.md` rows against the testbed (`bws render-tag` / matrix pages; `docs/testbed.md`)",
+			"rules": "docs/update-triggers.md#phone-normalize--render--settings-change"
+		},
+		{
+			"name": "Phone normalize / render / settings change (settings and preview)",
+			"files": [
+				"includes/helpers/preview-helpers.php",
+				"includes/classes/admin/class-settings-page.php"
+			],
+			"symbols": [
+				"phone",
+				"country_code",
+				"strip_leading_cc",
+				"get_phone_country_code",
+				"is_phone_strip_leading_cc_enabled"
+			],
+			"harnesses": [ "phone-normalize-test.php" ],
+			"manual": "`tools/test/phone-test-matrix.md` rows against the testbed (`bws render-tag` / matrix pages; `docs/testbed.md`)",
+			"rules": "docs/update-triggers.md#phone-normalize--render--settings-change"
+		},
+		{
+			"name": "Field-discovery change",
+			"files": [
+				"bws-gb-dynamic-tags-extensions.php",
+				"includes/rest/entity-lookup.php",
+				"assets/js/slot-fold-control.js",
+				"includes/tags/base-shared.php",
+				"includes/tags/datetime-tags.php",
+				"includes/helpers/link-helpers.php"
+			],
+			"symbols": [
+				"bws-field-combo",
+				"bws-dynamic-tags-field-combo-control",
+				"bws_entity_lookup_term_row",
+				"bws_entity_lookup_post_row",
+				"bwsRootArgKinds",
+				"bwsChainKinds",
+				"bws_fold_wire_vocabulary",
+				"predecessorContext"
+			],
+			"wholeFiles": [ "includes/rest/field-discovery.php", "assets/js/field-combo-control.js" ],
+			"harnesses": [
+				"field-discovery-test.php",
+				"field-combo-control-test.js",
+				"entity-lookup-test.php",
+				"slot-fold-repeater-test.js",
+				"slot-fold-picker-seam-test.js"
+			],
+			"manual": "`tools/test/field-selector-test-matrix.md`",
+			"rules": "docs/update-triggers.md#field-discovery-change"
+		},
+		{
+			"name": "Datetime READ CONTROL change",
+			"files": [
+				"includes/tags/datetime-tags.php",
+				"includes/tags/base-shared.php",
+				"includes/rest/field-discovery.php",
+				"bws-gb-dynamic-tags-extensions.php",
+				"assets/js/field-combo-control.js",
+				"assets/js/slot-fold-control.js"
+			],
+			"symbols": [
+				"bws_get_datetime_reads_option",
+				"BWS_DATETIME_MAX_READS",
+				"bws_field_type_groups",
+				"bwsFieldTypeGroups",
+				"sharedFilters",
+				"data-bws-focus",
+				"bwsFocusAfter"
+			],
+			"wholeFiles": [
+				"assets/js/datetime-read-control.js",
+				"assets/js/option-nodes.js",
+				"assets/js/focus-after.js"
+			],
+			"harnesses": [
+				"datetime-read-control-test.js",
+				"field-combo-control-test.js",
+				"slot-fold-picker-seam-test.js",
+				"slot-fold-repeater-test.js",
+				"editor-filter-chain-test.js",
+				"field-discovery-test.php",
+				"control-order-test.php",
+				"focus-after-test.js"
+			],
+			"manual": "the grouped Type select's render, keyboard navigation and screen-reader announcements are editor-only, measured in the testbed editor",
+			"rules": "docs/update-triggers.md#datetime-read-control-change"
+		},
+		{
+			"name": "Text read-seam / link-wrap change",
+			"files": [
+				"includes/tags/base-tags.php",
+				"includes/helpers/link-helpers.php",
+				"includes/helpers/join-helpers.php"
+			],
+			"symbols": [
+				"bws_base_text_resolve_value",
+				"bws_base_text_callback",
+				"bws_wrap_with_link",
+				"bws_resolve_link_url"
+			],
+			"manual": "`tools/test/text-test-matrix.md` rows against the testbed (`bws render-tag`; `docs/testbed.md`)",
+			"rules": "docs/update-triggers.md#text-read-seam--link-wrap-change"
+		},
+		{
+			"name": "Join assembly / slot change",
+			"files": [ "includes/helpers/join-helpers.php" ],
+			"harnesses": [ "join-template-test.php" ],
+			"manual": "`tools/test/join-test-matrix.md` rows against the testbed; a seam-implicating failure routes to the text matrix",
+			"rules": "docs/update-triggers.md#join-assembly--slot-change"
+		},
+		{
+			"name": "Join assembly / slot change (callback and options)",
+			"files": [ "includes/tags/base-tags.php" ],
+			"symbols": [ "bws_join_callback", "bws_get_join_options" ],
+			"harnesses": [ "join-template-test.php" ],
+			"manual": "`tools/test/join-test-matrix.md` rows against the testbed; a seam-implicating failure routes to the text matrix",
+			"rules": "docs/update-triggers.md#join-assembly--slot-change"
+		},
+		{
+			"name": "Datetime change",
+			"files": [ "includes/helpers/datetime-helpers.php", "includes/tags/datetime-tags.php" ],
+			"harnesses": [ "datetime-format-test.php", "datetime-migration-test.php" ],
+			"manual": "`tools/test/datetime-test-matrix.md`",
+			"rules": "docs/update-triggers.md#datetime-change"
+		},
+		{
+			"name": "Datetime change (preview branch)",
+			"files": [ "includes/helpers/preview-helpers.php" ],
+			"symbols": [
+				"bws_normalize_datetime_options",
+				"bws_preview_is_datetime",
+				"bws_preview_datetime_warning",
+				"bws_datetime_fault_text",
+				"bws_preview_datetime_part",
+				"bws_datetime_reads",
+				"bws_datetime_family",
+				"datetime_part"
+			],
+			"harnesses": [ "datetime-format-test.php", "datetime-migration-test.php" ],
+			"manual": "`tools/test/datetime-test-matrix.md`",
+			"rules": "docs/update-triggers.md#datetime-change"
+		},
+		{
+			"name": "Image `as`/`size` change",
+			"files": [
+				"includes/helpers/image-helpers.php",
+				"includes/helpers/preview-helpers.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/image-tags.php",
+				"includes/tags/taxonomy-tags.php",
+				"includes/tags/deprecated-tags.php",
+				"bws-gb-dynamic-tags-extensions.php"
+			],
+			"symbols": [
+				"bws_parse_as_option",
+				"bws_get_image_size_options",
+				"bws-as-size",
+				"bws_migrate_image_as_size_fold",
+				"bws_migrate_image_as_bare_url",
+				"bws_featured_image_core",
+				"bws_custom_image_core",
+				"bws_media_item_image_core",
+				"bws_row_custom_image_core",
+				"bws_user_custom_image_core",
+				"bws_term_custom_image_core"
+			],
+			"wholeFiles": [ "assets/js/as-size-control.js" ],
+			"harnesses": [ "as-size-fold-test.php" ],
+			"manual": "`tools/test/fw52-order-test-matrix.md`",
+			"rules": "docs/update-triggers.md#image-assize-change"
+		},
+		{
+			"name": "Image FALLBACK shape change",
+			"files": [
+				"includes/helpers/image-helpers.php",
+				"includes/helpers/preview-helpers.php",
+				"includes/tags/deprecated-tags.php",
+				"includes/tags/base-tags.php",
+				"includes/classes/admin/class-tag-converter.php",
+				"includes/classes/sources/class-media.php"
+			],
+			"symbols": [
+				"bws_media_fallback_id",
+				"bws_fallback_is_media_shape",
+				"bws-media-picker",
+				"bws_preview_image_fallback",
+				"bws_migrate_image_fallback_to_media",
+				"bws_image_fallback_skip_reason"
+			],
+			"harnesses": [
+				"media-fallback-test.php",
+				"media-picker-shape-test.js",
+				"media-fallback-migration-test.php",
+				"migration-order-test.php",
+				"report-run-agreement-census-test.php",
+				"preview-label-test.php"
+			],
+			"manual": "against the testbed `tools/test/text-test-matrix.md` T8.29–T8.32 and `verify-migration.php` §4c",
+			"rules": "docs/update-triggers.md#image-fallback-shape-change"
+		},
+		{
+			"name": "Image FALLBACK shape change (media picker control)",
+			"files": [ "assets/js/image-tag-controls.js" ],
+			"harnesses": [
+				"media-fallback-test.php",
+				"media-picker-shape-test.js",
+				"media-fallback-migration-test.php",
+				"migration-order-test.php",
+				"report-run-agreement-census-test.php",
+				"preview-label-test.php"
+			],
+			"manual": "against the testbed `tools/test/text-test-matrix.md` T8.29–T8.32 and `verify-migration.php` §4c",
+			"rules": "docs/update-triggers.md#image-fallback-shape-change"
+		},
+		{
+			"name": "Invisible per-tag editor control or its anchor wrapper",
+			"files": [
+				"assets/js/serialization-order-normalizer.js",
+				"assets/js/slot-fold-migrate.js",
+				"assets/js/as-size-control.js",
+				"assets/js/datetime-read-control.js",
+				"assets/js/editor-conditional-options.js",
+				"assets/js/field-combo-control.js",
+				"assets/js/format-input-control.js",
+				"assets/js/image-tag-controls.js",
+				"assets/js/option-group.js",
+				"assets/js/slot-fold-control.js",
+				"assets/js/src-chain-control.js",
+				"assets/js/table-style-control.js",
+				"assets/js/table-style-preview.js",
+				"assets/js/use-read-control.js"
+			],
+			"harnesses": [ "editor-filter-chain-test.js" ],
+			"rules": "docs/update-triggers.md#invisible-per-tag-editor-control-or-its-anchor-wrapper"
+		},
+		{
+			"name": "`{{table}}` assembly / a11y change",
+			"files": [ "includes/helpers/table-helpers.php", "includes/tags/table-tags.php" ],
+			"symbols": [
+				"bws_table_assemble",
+				"bws_table_html",
+				"BWS_TABLE_INLINE_CSS",
+				"bws_table_rules",
+				"bws_table_style_class",
+				"bws_table_rules_css"
+			],
+			"harnesses": [ "table-assemble-test.php" ],
+			"manual": "`tools/test/table-test-matrix.md` TB and TP rows against the testbed (`docs/testbed.md`); front-end curl to confirm the footer `<style>` prints once",
+			"rules": "docs/update-triggers.md#table-assembly--a11y-change"
+		},
+		{
+			"name": "`{{table}}` row-production or COLUMN change",
+			"files": [ "includes/tags/table-tags.php" ],
+			"symbols": [
+				"bws_table_callback",
+				"bws_table_serves",
+				"bws_table_columns",
+				"bws_table_column_start",
+				"bws_table_read_cell"
+			],
+			"harnesses": [ "table-rows-test.php" ],
+			"manual": "`tools/test/table-test-matrix.md` TB and TK rows (TK = one row-set per resolved kind) and `fold-test-matrix.md` §F22.6 against the testbed (`docs/testbed.md`)",
+			"rules": "docs/update-triggers.md#table-row-production-or-column-change"
+		},
+		{
+			"name": "`{{table}}` text-key VALUE change",
+			"files": [ "assets/js/table-style-grammar.js" ],
+			"harnesses": [ "table-text-align-test.php", "table-style-test.php", "table-style-twin-test.php" ],
+			"rules": "docs/update-triggers.md#table-text-key-value-change"
+		},
+		{
+			"name": "`{{table}}` text-key VALUE change (PHP grammar)",
+			"files": [ "includes/helpers/table-helpers.php" ],
+			"symbols": [
+				"bws_head_args_items",
+				"bws_headed_value_parse",
+				"bws_table_text_value",
+				"bws_table_stripe_parse",
+				"bws_table_border_parse",
+				"bws_table_border_lines",
+				"bws_table_border_radius_parse",
+				"bws_table_text_for_cell",
+				"bws_table_width_value",
+				"bws_table_color_value",
+				"bws_table_font_size_value"
+			],
+			"harnesses": [ "table-text-align-test.php", "table-style-test.php", "table-style-twin-test.php" ],
+			"rules": "docs/update-triggers.md#table-text-key-value-change"
+		},
+		{
+			"name": "`{{table}}` presentation CONTROL change",
+			"files": [
+				"assets/js/slot-fold-control.js",
+				"includes/helpers/registration-helpers.php",
+				"includes/tags/table-tags.php",
+				"includes/tags/base-shared.php"
+			],
+			"symbols": [
+				"styleOption",
+				"bwsTableStyleUI",
+				"bws_option_visual_groups",
+				"bws_get_table_style_options"
+			],
+			"wholeFiles": [ "assets/js/table-style-preview.js", "assets/js/table-style-control.js" ],
+			"harnesses": [
+				"table-style-control-test.js",
+				"table-style-preview-test.js",
+				"table-style-twin-test.php",
+				"editor-filter-chain-test.js",
+				"control-order-test.php",
+				"slot-options-build-test.php"
+			],
+			"manual": "sticky, the pinned/compact measurement and the list-over-preview stacking, the combobox, UnitControl-free size field and screen-reader announcements are editor-only, measured in the testbed editor",
+			"rules": "docs/update-triggers.md#table-presentation-control-change"
+		},
+		{
+			"name": "`{{table}}` presentation CONTROL change (PHP rule builder)",
+			"files": [ "includes/helpers/table-helpers.php" ],
+			"symbols": [ "bws_table_rules", "bws_table_style_class", "bws_table_rules_css" ],
+			"harnesses": [ "table-style-twin-test.php" ],
+			"rules": "docs/update-triggers.md#table-presentation-control-change"
+		},
+		{
+			"name": "`{{table}}` editor STYLESHEET change",
+			"files": [ "assets/js/table-editor-style.js" ],
+			"harnesses": [
+				"table-editor-payload-test.php",
+				"table-editor-style-test.js",
+				"table-style-twin-test.php"
+			],
+			"manual": "the `tools/test/table-test-matrix.md` TE6 row in the testbed editor",
+			"rules": "docs/update-triggers.md#table-editor-stylesheet-change"
+		},
+		{
+			"name": "`{{table}}` editor STYLESHEET change (preview payload)",
+			"files": [ "includes/helpers/table-helpers.php", "includes/tags/table-tags.php" ],
+			"symbols": [
+				"bws_table_editor_payload",
+				"bws_table_style_source",
+				"style_src",
+				"data-bws-table-style",
+				"bws_table_html"
+			],
+			"harnesses": [
+				"table-editor-payload-test.php",
+				"table-editor-style-test.js",
+				"table-style-twin-test.php"
+			],
+			"manual": "the `tools/test/table-test-matrix.md` TE6 row in the testbed editor",
+			"rules": "docs/update-triggers.md#table-editor-stylesheet-change"
+		},
+		{
+			"name": "Inline-CSS queue / content-extraction change",
+			"files": [
+				"includes/helpers/content-helpers.php",
+				"includes/classes/content/class-content-processor.php"
+			],
+			"symbols": [
+				"bws_queue_inline_css",
+				"extract_and_queue_inline_styles",
+				"strip_block_comments",
+				"extract_css_from_block_comments",
+				"strip_dynamic_tags"
+			],
+			"harnesses": [ "inline-css-pipeline-test.php" ],
+			"rules": "docs/update-triggers.md#inline-css-queue--content-extraction-change"
+		},
+		{
+			"name": "Content RE-ENTRY guard change",
+			"files": [
+				"includes/classes/content/class-content-processor.php",
+				"includes/helpers/content-helpers.php",
+				"includes/tags/content-tags.php"
+			],
+			"symbols": [
+				"guard",
+				"can_process",
+				"start",
+				"end",
+				"bws_process_post_content",
+				"bws_post_excerpt_core"
+			],
+			"harnesses": [ "inline-css-pipeline-test.php" ],
+			"manual": "against the testbed `verify.php`'s self-excerpt section (a REST edit read of the context-header Element, counted in `get_the_excerpt` entries, not memory), `tools/test/content-test-matrix.md` §CT10 and `php tools/test/page-snapshots.php`",
+			"rules": "docs/update-triggers.md#content-re-entry-guard-change"
+		},
+		{
+			"name": "`{{content}}` block-level wrap change",
+			"files": [ "includes/tags/base-tags.php", "includes/helpers/content-helpers.php" ],
+			"symbols": [
+				"bws_base_content_resolve_value",
+				"bws_markup_inline_tags",
+				"bws_markup_has_block_level_tag"
+			],
+			"harnesses": [ "content-block-markup-test.php", "content-inline-strip-test.php" ],
+			"manual": "`tools/test/content-test-matrix.md` §CT9 and `php tools/test/page-snapshots.php` against the testbed",
+			"rules": "docs/update-triggers.md#content-block-level-wrap-change"
+		},
+		{
+			"name": "New source class / template / option key",
+			"files": [
+				"includes/classes/class-source-registry.php",
+				"includes/classes/class-tag-template-registry.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/email-tags.php",
+				"includes/tags/phone-tags.php"
+			],
+			"symbols": [ "register_source", "register_modifier_template" ],
+			"manual": "`tag-reference.md` first; CHANGELOG entry"
+		},
+		{
+			"name": "L2 read-seam change",
+			"files": [
+				"includes/helpers/field-helpers.php",
+				"includes/helpers/datetime-helpers.php",
+				"includes/helpers/image-helpers.php",
+				"includes/helpers/taxonomy-helpers.php",
+				"includes/helpers/enclosing-loops.php",
+				"includes/helpers/traversal-pipeline.php",
+				"includes/hooks.php",
+				"includes/tags/image-tags.php",
+				"includes/tags/content-tags.php",
+				"includes/tags/table-tags.php"
+			],
+			"symbols": [
+				"bws_read_resolved_source_value",
+				"bws_read_resolved_source",
+				"bws_read_field_preserving_arrays",
+				"bws_meta_handler_read_preserving_arrays",
+				"bws_read_resolved_source_return_format",
+				"bws_acf_source_field_object",
+				"bws_pipeline_refs_target_kind",
+				"bws_enclosing_loop_enter"
+			],
+			"harnesses": [
+				"read-resolved-source-test.php",
+				"datetime-format-test.php",
+				"user-image-core-test.php",
+				"loop-item-classify-test.php",
+				"traversal-pipeline-test.php"
+			],
+			"manual": "`tools/test/fold-test-matrix.md` §F27 against the testbed",
+			"rules": "docs/update-triggers.md#l2-read-seam-change"
+		},
+		{
+			"name": "Serialization-order change",
+			"files": [ "includes/helpers/serialization-order.php", "assets/js/serialization-order-normalizer.js" ],
+			"harnesses": [ "serialization-order-test.php", "datetime-migration-test.php" ],
+			"manual": "`tools/test/fw52-order-test-matrix.md`",
+			"rules": "docs/update-triggers.md#serialization-order-change"
+		},
+		{
+			"name": "Option CONTROL order",
+			"files": [ "includes/tags/base-tags.php", "includes/classes/class-tag-template-registry.php" ],
+			"symbols": [ "bws_register_base_tags", "generate_base_try_tags" ],
+			"harnesses": [ "control-order-test.php" ],
+			"rules": "docs/update-triggers.md#option-control-order"
+		},
+		{
+			"name": "Modifier-family REGISTRATION GATE or GB-TYPE STAMP",
+			"files": [
+				"includes/classes/class-tag-template-registry.php",
+				"includes/classes/admin/class-settings-page.php",
+				"includes/tags/deprecated-tags.php",
+				"bws-gb-dynamic-tags-extensions.php"
+			],
+			"symbols": [
+				"is_modifier_enabled",
+				"generate_base_try_tags",
+				"bws_register_modifier_root_migrations",
+				"BWS_TERM_FAMILY_TEMPLATE_KEYS",
+				"bws_dynamic_tags_activate"
+			],
+			"harnesses": [ "control-order-test.php" ],
+			"manual": "the testbed for the seed arm",
+			"rules": "docs/update-triggers.md#modifier-family-registration-gate-or-gb-type-stamp"
+		},
+		{
+			"name": "Modifier-family REGISTRATION GATE or GB-TYPE STAMP (deprecated stamp)",
+			"files": [ "includes/classes/class-migration-registry.php" ],
+			"symbols": [ "register" ],
+			"harnesses": [ "control-order-test.php" ],
+			"manual": "the testbed for the seed arm",
+			"rules": "docs/update-triggers.md#modifier-family-registration-gate-or-gb-type-stamp"
+		},
+		{
+			"name": "Registration-pass change",
+			"files": [ "includes/helpers/registration-helpers.php" ],
+			"symbols": [ "bws_prepare_registration_options", "bws_option_visual_groups", "bws_drop_chain_flat_options" ],
+			"harnesses": [ "slot-options-build-test.php", "control-order-test.php", "editor-filter-chain-test.js" ],
+			"rules": "docs/update-triggers.md#registration-pass-change"
+		},
+		{
+			"name": "Chain-ROOT offering change",
+			"files": [
+				"includes/classes/class-source-interface.php",
+				"includes/classes/class-abstract-source.php",
+				"includes/classes/class-source-registry.php",
+				"includes/classes/sources/class-current-post.php",
+				"includes/classes/sources/class-media.php",
+				"includes/classes/sources/class-taxonomy-term.php",
+				"includes/tags/base-shared.php",
+				"bws-gb-dynamic-tags-extensions.php"
+			],
+			"symbols": [
+				"is_selectable_root",
+				"get_selectable_roots",
+				"bws_dynamic_tags_chain_roots",
+				"CallbackRoot",
+				"bws_registered_root_rows"
+			],
+			"wholeFiles": [ "includes/classes/sources/class-callback-root.php" ],
+			"harnesses": [ "slot-options-build-test.php", "traversal-pipeline-test.php", "preview-label-test.php" ],
+			"manual": "`tools/test/registered-roots-test-matrix.md`",
+			"rules": "docs/update-triggers.md#chain-root-offering-change"
+		},
+		{
+			"name": "Field-option LEAF or slot-read change",
+			"files": [
+				"includes/tags/base-shared.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/table-tags.php",
+				"includes/classes/class-tag-template-registry.php"
+			],
+			"symbols": [
+				"bws_get_text_field_options",
+				"bws_get_content_field_options",
+				"bws_get_image_field_options",
+				"bws_build_slot_read_rows",
+				"bws_get_join_options",
+				"generate_base_try_tags",
+				"bws_register_base_tags"
+			],
+			"harnesses": [ "slot-options-build-test.php", "use-stripped-default-test.php" ],
+			"rules": "docs/update-triggers.md#field-option-leaf-or-slot-read-change"
+		},
+		{
+			"name": "Stripped-`use`-default change",
+			"files": [
+				"includes/helpers/registration-helpers.php",
+				"includes/helpers/preview-helpers.php",
+				"includes/tags/base-shared.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/datetime-tags.php",
+				"includes/tags/table-tags.php",
+				"includes/tags/email-tags.php",
+				"includes/tags/phone-tags.php",
+				"includes/tags/image-tags.php",
+				"bws-gb-dynamic-tags-extensions.php",
+				"assets/js/editor-conditional-options.js"
+			],
+			"symbols": [
+				"BWS_USE_STRIPPED_DEFAULTS",
+				"bws_use_stripped_default",
+				"bws_use_effective",
+				"BWS_USE_IMPLIED_BY_TOKEN",
+				"bws_use_read_rules",
+				"readTag",
+				"bwsUseRead",
+				"bws_get_text_field_options",
+				"bws_get_content_field_options",
+				"bws_get_image_field_options",
+				"bws_get_contact_field_options",
+				"bws_get_datetime_use_option",
+				"bws_get_datetime_read_choices"
+			],
+			"wholeFiles": [ "assets/js/use-read-control.js" ],
+			"harnesses": [
+				"use-stripped-default-test.php",
+				"preview-label-test.php",
+				"slot-fold-test.php",
+				"editor-filter-chain-test.js"
+			],
+			"rules": "docs/update-triggers.md#stripped-use-default-change"
+		},
+		{
+			"name": "`limit` interpretation change",
+			"files": [
+				"includes/helpers/field-helpers.php",
+				"includes/helpers/try-slot-loop.php",
+				"includes/tags/base-tags.php"
+			],
+			"symbols": [
+				"bws_clamp_limit",
+				"bws_resolve_field_values",
+				"bws_collect_value_list",
+				"bws_try_run_attempts",
+				"bws_join_callback"
+			],
+			"harnesses": [ "limit-clamp-test.php", "try-slot-loop-test.php" ],
+			"rules": "docs/update-triggers.md#limit-interpretation-change"
+		},
+		{
+			"name": "Folded-slot CONTROL change",
+			"files": [ "assets/js/slot-fold-control.js", "assets/js/focus-after.js" ],
+			"harnesses": [ "slot-fold-repeater-test.js", "slot-fold-picker-seam-test.js", "focus-after-test.js" ],
+			"rules": "docs/update-triggers.md#folded-slot-control-change"
+		},
+		{
+			"name": "Folded-slot REGISTRATION or RESOLUTION change",
+			"files": [
+				"includes/tags/base-shared.php",
+				"includes/helpers/slot-fold.php",
+				"includes/tags/base-tags.php",
+				"includes/classes/class-tag-template-registry.php",
+				"includes/helpers/preview-helpers.php",
+				"includes/tags/table-tags.php",
+				"includes/helpers/try-slot-loop.php"
+			],
+			"symbols": [
+				"bws_build_fold_slot_options",
+				"bws_fold_slot_struct",
+				"bws_fold_slot_chain_options",
+				"bws_join_callback",
+				"generate_base_try_tags",
+				"bws_build_join_preview_label",
+				"bws_build_try_preview_label"
+			],
+			"harnesses": [
+				"slot-options-build-test.php",
+				"slot-fold-test.php",
+				"preview-label-test.php",
+				"slot-fold-repeater-test.js"
+			],
+			"rules": "docs/update-triggers.md#folded-slot-registration-or-resolution-change"
+		},
+		{
+			"name": "Folded slot-value grammar change",
+			"files": [ "includes/helpers/slot-fold.php", "assets/js/slot-fold-grammar.js" ],
+			"harnesses": [ "slot-fold-test.php", "slot-fold-twin-test.php" ],
+			"rules": "docs/update-triggers.md#folded-slot-value-grammar-change"
+		},
+		{
+			"name": "Step INPUT-KIND change",
+			"files": [ "includes/helpers/traversal-pipeline.php", "includes/tags/base-shared.php" ],
+			"symbols": [ "BWS_TRAVERSAL_STEP_INPUT_KINDS", "bws_fold_wire_vocabulary" ],
+			"harnesses": [ "traversal-pipeline-test.php", "slot-options-build-test.php", "slot-fold-repeater-test.js" ],
+			"rules": "docs/update-triggers.md#step-input-kind-change"
+		},
+		{
+			"name": "Resolved-source SHAPE change",
+			"files": [ "includes/helpers/traversal-pipeline.php", "includes/helpers/enclosing-loops.php" ],
+			"symbols": [
+				"bws_pipeline_rows_to_sources",
+				"bws_pipeline_row_fields",
+				"bws_pipeline_ref_to_posts",
+				"bws_pipeline_terms_to_sources"
+			],
+			"harnesses": [ "traversal-pipeline-test.php", "fold-chain-compile-test.php", "read-resolved-source-test.php" ],
+			"rules": "docs/update-triggers.md#resolved-source-shape-change"
+		},
+		{
+			"name": "Chain COMPILE change",
+			"files": [ "includes/helpers/slot-fold-compile.php" ],
+			"harnesses": [ "fold-chain-compile-test.php", "traversal-pipeline-test.php", "slot-fold-test.php" ],
+			"rules": "docs/update-triggers.md#chain-compile-change"
+		},
+		{
+			"name": "Chain COMPILE change (engine's per-hop limit)",
+			"files": [ "includes/helpers/traversal-pipeline.php" ],
+			"symbols": [ "bws_run_traversal" ],
+			"harnesses": [ "fold-chain-compile-test.php", "traversal-pipeline-test.php", "slot-fold-test.php" ],
+			"rules": "docs/update-triggers.md#chain-compile-change"
+		},
+		{
+			"name": "`try_` slot LOOP change",
+			"files": [ "includes/helpers/try-slot-loop.php" ],
+			"harnesses": [ "try-slot-loop-test.php", "slot-fold-test.php", "control-order-test.php" ],
+			"manual": "`tools/test/fold-test-matrix.md`, `text-test-matrix.md` §T8 and `php tools/test/page-snapshots.php` against the testbed",
+			"rules": "docs/update-triggers.md#try_-slot-loop-change"
+		},
+		{
+			"name": "`try_` slot LOOP change (shell and resolve_fn)",
+			"files": [
+				"includes/classes/class-tag-template-registry.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/email-tags.php",
+				"includes/tags/phone-tags.php"
+			],
+			"symbols": [ "generate_base_try_tags", "bws_try_run_attempts", "resolve_fn" ],
+			"harnesses": [ "try-slot-loop-test.php", "slot-fold-test.php", "control-order-test.php" ],
+			"manual": "`tools/test/fold-test-matrix.md`, `text-test-matrix.md` §T8 and `php tools/test/page-snapshots.php` against the testbed",
+			"rules": "docs/update-triggers.md#try_-slot-loop-change"
+		},
+		{
+			"name": "Base-tag REFUSAL TEST or SOURCE-READ change",
+			"files": [
+				"includes/tags/base-shared.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/datetime-tags.php",
+				"includes/tags/table-tags.php"
+			],
+			"symbols": [
+				"bws_base_read_source",
+				"bws_base_read_refused",
+				"BWS_BASE_WIRE_KINDS_ALWAYS_SERVED",
+				"bws_table_serves"
+			],
+			"harnesses": [ "traversal-pipeline-test.php" ],
+			"manual": "`tools/test/fold-test-matrix.md` §F9.5j–n and `php tools/test/page-snapshots.php` against the testbed",
+			"rules": "docs/update-triggers.md#base-tag-refusal-test-change"
+		},
+		{
+			"name": "ANY fold change that can move rendered output or the editor slot UI",
+			"files": [
+				"includes/tags/base-shared.php",
+				"includes/tags/base-tags.php",
+				"includes/classes/class-tag-template-registry.php",
+				"includes/helpers/preview-helpers.php",
+				"includes/tags/table-tags.php",
+				"includes/helpers/try-slot-loop.php",
+				"includes/helpers/traversal-pipeline.php",
+				"includes/tags/deprecated-tags.php",
+				"includes/classes/class-migration-registry.php"
+			],
+			"symbols": [
+				"bws_build_fold_slot_options",
+				"bws_fold_slot_struct",
+				"bws_fold_slot_chain_options",
+				"bws_join_callback",
+				"generate_base_try_tags",
+				"bws_build_join_preview_label",
+				"bws_build_try_preview_label",
+				"try_slot_axes",
+				"bws_register_option_migrations",
+				"bws_fold_slot_flat_axes",
+				"flatAxes",
+				"tag_level",
+				"entry_matches",
+				"walk_option_migrations",
+				"apply_option_migration",
+				"find_option_migrations",
+				"parse_tag_string",
+				"bws_run_traversal"
+			],
+			"wholeFiles": [
+				"assets/js/slot-fold-control.js",
+				"assets/js/focus-after.js",
+				"includes/helpers/slot-fold.php",
+				"includes/helpers/slot-fold-compile.php",
+				"includes/helpers/slot-fold-migrate.php",
+				"assets/js/slot-fold-migrate.js"
+			],
+			"manual": "`tools/test/fold-test-matrix.md` against the testbed",
+			"rules": "docs/update-triggers.md#any-fold-change-that-moves-rendered-output-or-the-editor-slot-ui"
+		},
+		{
+			"name": "SLOT SOURCE HAND-OFF change",
+			"files": [
+				"includes/helpers/slot-fold.php",
+				"includes/helpers/slot-fold-compile.php",
+				"includes/tags/base-tags.php",
+				"includes/classes/class-tag-template-registry.php",
+				"includes/helpers/preview-helpers.php",
+				"includes/helpers/try-slot-loop.php"
+			],
+			"symbols": [
+				"bws_fold_slot_chain_options",
+				"bws_fold_chain_join",
+				"bws_join_callback",
+				"generate_base_try_tags",
+				"bws_preview_source_segments"
+			],
+			"harnesses": [ "slot-fold-test.php", "slot-fold-twin-test.php", "preview-label-test.php" ],
+			"manual": "`tools/test/fold-test-matrix.md`",
+			"rules": "docs/update-triggers.md#slot-source-hand-off-change"
+		},
+		{
+			"name": "Base-tag TITLE or DESCRIPTION change",
+			"files": [
+				"includes/tags/base-tags.php",
+				"includes/tags/email-tags.php",
+				"includes/tags/phone-tags.php",
+				"includes/tags/fn-tags.php",
+				"includes/tags/table-tags.php",
+				"includes/classes/class-tag-template-registry.php"
+			],
+			"symbols": [ "title", "description", "TRY_DESCRIPTION_OPENING", "Try: %s" ],
+			"harnesses": [ "tag-description-test.php", "control-order-test.php" ],
+			"rules": "docs/update-triggers.md#base-tag-title-or-description-change"
+		},
+		{
+			"name": "Base-tag TITLE or DESCRIPTION change (README tag overview)",
+			"files": [ "README.md" ],
+			"harnesses": [ "tag-description-test.php", "control-order-test.php" ],
+			"rules": "docs/update-triggers.md#base-tag-title-or-description-change"
+		},
+		{
+			"name": "`limit`-default / list-slice change",
+			"files": [
+				"includes/helpers/field-helpers.php",
+				"includes/helpers/try-slot-loop.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/base-shared.php",
+				"assets/js/slot-fold-control.js"
+			],
+			"symbols": [
+				"bws_clamp_limit",
+				"bws_resolve_field_values",
+				"bws_collect_value_list",
+				"bws_try_run_attempts",
+				"bws_join_callback",
+				"limitOption",
+				"bws_fold_wire_vocabulary"
+			],
+			"manual": "`tools/test/limit-default-test-matrix.md` against the testbed",
+			"rules": "docs/update-triggers.md#limit-default--list-slice-change"
+		},
+		{
+			"name": "Source-gate change",
+			"files": [
+				"includes/helpers/traversal-pipeline.php",
+				"includes/helpers/field-helpers.php",
+				"includes/tags/base-shared.php",
+				"includes/tags/table-tags.php",
+				"includes/helpers/datetime-helpers.php",
+				"includes/tags/image-tags.php",
+				"includes/tags/content-tags.php"
+			],
+			"symbols": [
+				"bws_is_source_usable",
+				"bws_run_traversal",
+				"gate",
+				"bws_read_resolved_source",
+				"bws_read_resolved_source_value"
+			],
+			"wholeFiles": [ "includes/helpers/source-usable.php" ],
+			"harnesses": [ "traversal-pipeline-test.php", "read-resolved-source-test.php" ],
+			"manual": "`tools/test/fold-test-matrix.md` §F17 + §F18, `verify.php`'s gate section, `tools/debug/seam-gate-probe.php`",
+			"rules": "docs/update-triggers.md#source-gate-change"
+		},
+		{
+			"name": "Block-CONTEXT key change",
+			"files": [
+				"includes/helpers/content-helpers.php",
+				"includes/tags/content-tags.php",
+				"includes/helpers/enclosing-loops.php",
+				"includes/helpers/field-helpers.php",
+				"includes/helpers/traversal-pipeline.php",
+				"includes/classes/class-tag-template-registry.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/datetime-tags.php",
+				"includes/tags/email-tags.php",
+				"includes/tags/fn-tags.php",
+				"includes/tags/phone-tags.php",
+				"includes/tags/table-tags.php"
+			],
+			"symbols": [ "bws_is_query_loop_setup_phase", "instance->context", "inst->context", "block->context" ],
+			"harnesses": [ "block-context-keys-test.php" ],
+			"rules": "docs/update-triggers.md#block-context-key-change"
+		},
+		{
+			"name": "Query-loop ITEM RECOGNITION change",
+			"files": [
+				"includes/helpers/field-helpers.php",
+				"includes/helpers/traversal-pipeline.php",
+				"includes/hooks.php",
+				"includes/tags/base-shared.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/datetime-tags.php"
+			],
+			"symbols": [
+				"bws_classify_loop_item",
+				"bws_loop_item_term_id",
+				"bws_loop_item_user_id",
+				"bws_loop_item_post_id",
+				"bws_loop_item_url_key",
+				"bws_read_field",
+				"bws_get_loop_item_context",
+				"bws_resolve_base_source",
+				"bws_enclosing_loop_enter",
+				"bws_enclosing_loop_leave",
+				"bws_loop_row_fields",
+				"bws_base_reads_rows",
+				"generateblocks_looper_render_loop_items"
+			],
+			"wholeFiles": [ "includes/helpers/enclosing-loops.php" ],
+			"harnesses": [ "enclosing-loops-test.php", "loop-item-classify-test.php", "traversal-pipeline-test.php" ],
+			"manual": "`tools/test/loop-test-matrix.md` §QL7 + §QLP + `context-test-matrix.md` §C-PROD rows against the testbed",
+			"rules": "docs/update-triggers.md#query-loop-item-recognition-change"
+		},
+		{
+			"name": "Collapsing-capability change",
+			"files": [
+				"includes/classes/class-tag-template-registry.php",
+				"includes/tags/base-shared.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/table-tags.php",
+				"includes/helpers/field-helpers.php",
+				"includes/helpers/slot-fold-compile.php",
+				"assets/js/src-chain-control.js",
+				"assets/js/slot-fold-control.js",
+				"includes/helpers/try-slot-loop.php"
+			],
+			"symbols": [
+				"takes_first_usable",
+				"bws_read_bounded_sources",
+				"ignore_limits",
+				"bws_fold_chain_to_steps",
+				"bws_base_source_ids_of_kind",
+				"bws-fanning-advisory",
+				"takesFirstUsable",
+				"collapse",
+				"FanningAdvisory"
+			],
+			"harnesses": [
+				"read-bounded-sources-test.php",
+				"fold-chain-compile-test.php",
+				"control-order-test.php",
+				"editor-filter-chain-test.js"
+			],
+			"manual": "`tools/test/fold-test-matrix.md` §F15",
+			"rules": "docs/update-triggers.md#collapsing-capability-change"
+		},
+		{
+			"name": "Pre-1.6 DATETIME migration change",
+			"files": [ "includes/classes/class-migration-registry.php", "includes/tags/deprecated-tags.php" ],
+			"symbols": [
+				"apply_datetime_transforms",
+				"datetime_legacy_era",
+				"datetime_era_options",
+				"bws_register_nxm_tag_migrations"
+			],
+			"harnesses": [ "datetime-migration-test.php", "datetime-format-test.php" ],
+			"rules": "docs/update-triggers.md#pre-16-datetime-migration-change"
+		},
+		{
+			"name": "OLD-DATETIME-TAG rewrite change",
+			"files": [
+				"includes/tags/datetime-tags.php",
+				"includes/tags/deprecated-tags.php",
+				"assets/js/datetime-read-control.js"
+			],
+			"symbols": [
+				"bws_datetime_legacy_reads_rewrite",
+				"bws_datetime_legacy_range_is_end_only",
+				"bws_datetime_legacy_tag_map",
+				"bws_datetime_legacy_plan",
+				"bws_migrate_datetime_legacy_tag",
+				"legacyRewrite",
+				"legacyHold"
+			],
+			"harnesses": [
+				"datetime-migration-test.php",
+				"report-run-agreement-census-test.php",
+				"entry-lifecycle-test.php"
+			],
+			"manual": "`verify-migration.php` §4b and `php tools/test/page-snapshots.php` against the testbed (reseed after, it mutates the corpus)",
+			"rules": "docs/update-triggers.md#old-datetime-tag-rewrite-change"
+		},
+		{
+			"name": "New/changed fixture state a matrix or discovery row assumes",
+			"files": [
+				"tools/fixtures/core-structures/manifest.php",
+				"tools/fixtures/core-structures/schema.php",
+				"tools/fixtures/core-structures/blocks.php"
+			],
+			"manual": "update the `core-structures` blueprint (`tools/fixtures/core-structures/` — manifest = data, schema = code, blocks = page markup), reseed (`bin/seed.sh testbed core-structures`), re-run `verify.php`, and re-capture the page-snapshot baseline in the SAME commit (new fixture output moves pages by design); keep matrices linking, not duplicating"
+		},
+		{
+			"name": "New `*-test-matrix.md` rows for a tag family",
+			"files": [
+				"tools/test/call-test-matrix.md",
+				"tools/test/content-test-matrix.md",
+				"tools/test/context-test-matrix.md",
+				"tools/test/core-block-test-matrix.md",
+				"tools/test/datetime-test-matrix.md",
+				"tools/test/email-test-matrix.md",
+				"tools/test/field-selector-test-matrix.md",
+				"tools/test/fold-test-matrix.md",
+				"tools/test/fw52-order-test-matrix.md",
+				"tools/test/join-test-matrix.md",
+				"tools/test/limit-default-test-matrix.md",
+				"tools/test/loop-test-matrix.md",
+				"tools/test/media-root-test-matrix.md",
+				"tools/test/phone-test-matrix.md",
+				"tools/test/registered-roots-test-matrix.md",
+				"tools/test/src-site-test-matrix.md",
+				"tools/test/table-test-matrix.md",
+				"tools/test/text-test-matrix.md"
+			],
+			"manual": "ALSO generate them as visible GB blocks in `blocks.php` (see [docs/testbed.md](docs/testbed.md) \"make them VISIBLE\" — mandatory, missed twice); reseed + curl the front end + re-capture the page-snapshot baseline; matrix links, page shows"
+		},
+		{
+			"name": "Page-snapshot instrument or baseline change",
+			"files": [ "tools/fixtures/core-structures/verify.php" ],
+			"symbols": [
+				"snapshot_lib",
+				"bws_page_snapshot_env_drift",
+				"bws_page_snapshot_pages",
+				"bws_page_snapshot_compare_all",
+				"snap",
+				"snap_row",
+				"snap_detail"
+			],
+			"wholeFiles": [
+				"tools/test/page-snapshots.php",
+				"tools/fixtures/core-structures/env-versions.php",
+				"tools/test/snapshots/ctx-404.html",
+				"tools/test/snapshots/ctx-author.html",
+				"tools/test/snapshots/ctx-date-202607.html",
+				"tools/test/snapshots/ctx-home-latest.html",
+				"tools/test/snapshots/ctx-pta-staff.html",
+				"tools/test/snapshots/ctx-search.html",
+				"tools/test/snapshots/ctx-term.html",
+				"tools/test/snapshots/page-matrix-content.html",
+				"tools/test/snapshots/page-matrix-core-blocks.html",
+				"tools/test/snapshots/page-matrix-datetime.html",
+				"tools/test/snapshots/page-matrix-fixture-roots.html",
+				"tools/test/snapshots/page-matrix-gate.html",
+				"tools/test/snapshots/page-matrix-links.html",
+				"tools/test/snapshots/page-matrix-loop-rows.html",
+				"tools/test/snapshots/page-matrix-loops.html",
+				"tools/test/snapshots/page-matrix-media-root.html",
+				"tools/test/snapshots/page-matrix-parent-leaf.html",
+				"tools/test/snapshots/page-matrix-parent-mid.html",
+				"tools/test/snapshots/page-matrix-parent.html",
+				"tools/test/snapshots/page-matrix-pinned-roots.html",
+				"tools/test/snapshots/page-matrix-post-meta.html",
+				"tools/test/snapshots/page-matrix-products.html",
+				"tools/test/snapshots/page-matrix-refs.html",
+				"tools/test/snapshots/page-matrix-repeaters.html",
+				"tools/test/snapshots/page-matrix-self-excerpt.html",
+				"tools/test/snapshots/page-matrix-table.html",
+				"tools/test/snapshots/page-matrix-terms-junk.html",
+				"tools/test/snapshots/page-matrix-terms-mixed.html",
+				"tools/test/snapshots/page-matrix-terms-valid.html",
+				"tools/test/snapshots/post-home-lead.html",
+				"tools/test/snapshots/product-desk-riser.html",
+				"tools/test/snapshots/staff-jane-partner.html",
+				"tools/test/snapshots/staff-tom-associate.html"
+			],
+			"harnesses": [ "page-snapshot-normalize-test.php" ],
+			"manual": "`php tools/test/page-snapshots.php` against the testbed",
+			"rules": "docs/update-triggers.md#page-snapshot-instrument-or-baseline-change"
+		},
+		{
+			"name": "Base-tag name-COLLISION boundary change",
+			"files": [ "bws-gb-dynamic-tags-extensions.php", "includes/classes/admin/class-settings-page.php" ],
+			"symbols": [
+				"bws_gb_recheck_tag_ownership",
+				"wp_loaded",
+				"get_tag_collision_status",
+				"tag_rows_html",
+				"bws_gb_registration_marker",
+				"bws_collisions",
+				"bws_collision",
+				"bws_c_state",
+				"bws_c_states",
+				"bws_c_owner",
+				"bws-conflict-none"
+			],
+			"wholeFiles": [ "includes/helpers/gb-registration-boundary.php" ],
+			"harnesses": [ "control-order-test.php", "registrar-plugin-name-test.php" ],
+			"rules": "docs/update-triggers.md#base-tag-name-collision-boundary-change"
+		},
+		{
+			"name": "Fold MIGRATION change",
+			"files": [
+				"includes/classes/class-tag-template-registry.php",
+				"includes/helpers/slot-fold.php",
+				"includes/tags/base-shared.php",
+				"includes/tags/table-tags.php",
+				"includes/classes/class-migration-registry.php",
+				"includes/tags/deprecated-tags.php",
+				"includes/helpers/registration-helpers.php",
+				"assets/js/slot-fold-control.js",
+				"assets/js/src-chain-control.js"
+			],
+			"symbols": [
+				"try_slot_axes",
+				"bws_register_option_migrations",
+				"bws_fold_slot_flat_axes",
+				"flatAxes",
+				"tag_level",
+				"entry_matches",
+				"walk_option_migrations",
+				"apply_option_migration",
+				"find_option_migrations",
+				"parse_tag_string"
+			],
+			"wholeFiles": [ "includes/helpers/slot-fold-migrate.php", "assets/js/slot-fold-migrate.js" ],
+			"harnesses": [
+				"migration-report-test.php",
+				"fold-migration-test.php",
+				"slot-options-build-test.php",
+				"slot-fold-repeater-test.js",
+				"slot-fold-test.php",
+				"whitespace-boundary-mutation-test.php"
+			],
+			"rules": "docs/update-triggers.md#fold-migration-change"
+		},
+		{
+			"name": "Option-migration ORDER change",
+			"files": [ "includes/tags/deprecated-tags.php" ],
+			"symbols": [ "bws_register_option_migrations" ],
+			"harnesses": [ "migration-order-test.php" ],
+			"manual": "a new constraint gets a pair in it, not only a comment",
+			"rules": "docs/update-triggers.md#option-migration-order-change"
+		},
+		{
+			"name": "Tag-entry LIFECYCLE or registration-form change",
+			"files": [
+				"includes/classes/class-migration-registry.php",
+				"includes/tags/deprecated-tags.php",
+				"includes/helpers/gb-registration-boundary.php"
+			],
+			"symbols": [
+				"lifecycle",
+				"is_entry_live",
+				"get_by_type_and_liveness",
+				"bws_register_deprecated_tags",
+				"hidden",
+				"bws_gb_register_tag"
+			],
+			"harnesses": [ "entry-lifecycle-test.php", "migration-order-test.php", "control-order-test.php" ],
+			"rules": "docs/update-triggers.md#tag-entry-lifecycle-or-registration-form-change"
+		},
+		{
+			"name": "Related-post SOURCE-CLASS or `related_post` SRC-TOKEN change",
+			"files": [
+				"includes/classes/sources/class-related-post.php",
+				"includes/classes/sources/class-second-related-post.php",
+				"includes/classes/sources/class-post-term-related-post.php",
+				"includes/classes/sources/class-term-related-post.php",
+				"includes/tags/deprecated-tags.php",
+				"includes/classes/class-migration-registry.php"
+			],
+			"symbols": [
+				"resolve_id",
+				"bws_migrate_related_post_src",
+				"related_post_src_keys",
+				"related_post_src_values",
+				"related_post_src_tags",
+				"match_option_values",
+				"entry_matches"
+			],
+			"harnesses": [ "related-post-src-migration-test.php", "fold-migration-test.php" ],
+			"rules": "docs/update-triggers.md#related-post-source-class-or-related_post-src-token-change"
+		},
+		{
+			"name": "`rel` → `ref` repair change",
+			"files": [ "includes/tags/deprecated-tags.php" ],
+			"symbols": [ "bws_migrate_rel_to_ref", "rel_fix", "try_rel_keys", "related_post_src_tags" ],
+			"harnesses": [ "related-post-src-migration-test.php" ],
+			"rules": "docs/update-triggers.md#rel--ref-repair-change"
+		},
+		{
+			"name": "MODIFIER → BASE migration change",
+			"files": [ "includes/tags/deprecated-tags.php", "includes/classes/admin/class-tag-converter.php" ],
+			"symbols": [
+				"bws_migrate_modifier_root_chain",
+				"bws_modifier_base_options",
+				"bws_modifier_base_target",
+				"bws_modifier_root_transform",
+				"bws_register_modifier_root_migrations",
+				"resolve_full_chain",
+				"bws_modifier_root_facts",
+				"bws_modifier_skip_reason",
+				"BWS_MODIFIER_SKIP_REASONS",
+				"bws_modifier_skip_report_lines",
+				"bws_modifier_skip_reason_for_tag",
+				"bws_modifier_argless_rewrite",
+				"bws_modifier_entry_root",
+				"modifier_root"
+			],
+			"harnesses": [ "modifier-base-migration-test.php", "fold-migration-test.php" ],
+			"manual": "`registered-roots-test-matrix.md`, `context-test-matrix.md` §C-CONV",
+			"rules": "docs/update-triggers.md#modifier--base-migration-change"
+		},
+		{
+			"name": "Harvest/replay verification change",
+			"files": [
+				"tools/harvest-replay/replay-tags.php",
+				"tools/harvest-replay/diff-replays.php",
+				"tools/harvest-replay/run-converter.php",
+				"tools/harvest-replay/replay-verdict.php"
+			],
+			"harnesses": [ "replay-source-identity-test.php", "replay-verdict-test.php", "replay-vacuity-test.php" ],
+			"manual": "then *see detail* in the rules section",
+			"rules": "docs/update-triggers.md#harvestreplay-verification-change"
+		},
+		{
+			"name": "GB Pro PATTERN-CACHE reconcile change",
+			"files": [
+				"includes/classes/admin/class-tag-converter.php",
+				"bws-gb-dynamic-tags-extensions.php",
+				"tools/harvest-replay/run-converter.php",
+				"includes/classes/admin/class-settings-page.php",
+				"assets/js/admin-tag-scanner.js"
+			],
+			"symbols": [
+				"ajax_scan",
+				"ajax_migrate",
+				"bws_dynamic_tags_rebuild_allowlist_on_upgrade",
+				"PatternCache",
+				"bws_dynamic_tags_content_written",
+				"format_status",
+				"bws-pattern-cache-status",
+				"setPatternCacheLine"
+			],
+			"wholeFiles": [ "includes/classes/admin/class-pattern-cache.php" ],
+			"harnesses": [ "pattern-cache-test.php", "replay-verdict-test.php" ],
+			"rules": "docs/update-triggers.md#gb-pro-pattern-cache-reconcile-change"
+		},
+		{
+			"name": "Converter OWNERSHIP-GUARD change",
+			"files": [
+				"includes/helpers/gb-registration-boundary.php",
+				"includes/classes/admin/class-tag-converter.php",
+				"includes/classes/class-migration-registry.php",
+				"includes/tags/deprecated-tags.php"
+			],
+			"symbols": [
+				"bws_gb_tag_held_by_other",
+				"bws_gb_registered_tags_now",
+				"apply_if_owned",
+				"classify_tag",
+				"migrate_string",
+				"transform_tag",
+				"drop_unrecognized_options"
+			],
+			"wholeFiles": [ "includes/helpers/converter-ownership.php" ],
+			"harnesses": [ "converter-ownership-test.php", "migrate-string-test.php", "drop-unrecognized-options-test.php" ],
+			"manual": "`verify.php`'s converter-ownership block against the testbed",
+			"rules": "docs/update-triggers.md#converter-ownership-guard-change"
+		},
+		{
+			"name": "Scan-report CHANNEL change",
+			"files": [
+				"includes/classes/admin/class-tag-converter.php",
+				"includes/helpers/converter-ownership.php",
+				"includes/tags/deprecated-tags.php",
+				"assets/js/admin-tag-scanner.js",
+				"includes/classes/admin/class-settings-page.php"
+			],
+			"symbols": [
+				"report_channels",
+				"classify_tag",
+				"scan_content",
+				"option_present",
+				"ajax_ownership_optin",
+				"bws_converter_ownership_report_lines",
+				"bws_modifier_skip_report_lines",
+				"renderChannels",
+				"declinedRow",
+				"hasMigratableWork",
+				"bws-scan-declined",
+				"bws-scan-skipped",
+				"bws-scan-exemption",
+				"bws-scan-exemption-line",
+				"bws-declined-list",
+				"bws-skipped-list"
+			],
+			"harnesses": [
+				"migration-report-test.php",
+				"report-run-agreement-census-test.php",
+				"converter-ownership-test.php",
+				"fold-migration-test.php",
+				"modifier-base-migration-test.php"
+			],
+			"rules": "docs/update-triggers.md#scan-report-channel-change"
+		},
+		{
+			"name": "Block-widget SCAN ROW or WRITE change",
+			"files": [
+				"includes/helpers/core-block-survey.php",
+				"includes/classes/admin/class-tag-converter.php",
+				"includes/classes/admin/class-settings-page.php",
+				"assets/js/admin-tag-scanner.js"
+			],
+			"symbols": [
+				"bws_block_widget_rows",
+				"bws_block_widget_rows_of",
+				"bws_block_widget_placements",
+				"scan_widgets",
+				"scan_content",
+				"parse_row_ids",
+				"migrate_widget_option",
+				"migrate_widgets",
+				"restore_widget_option",
+				"restore_widgets",
+				"widget_backup_line",
+				"ajax_restore_widgets",
+				"WIDGET_BACKUP_OPTION",
+				"renderResults",
+				"bws-widget-restore",
+				"restoreWrap",
+				"restoreBtn",
+				"restoreLine",
+				"restoreResult",
+				"setWidgetBackup",
+				"bws_restore_widgets",
+				"bws-widget-restore-btn",
+				"bws-widget-restore-line"
+			],
+			"harnesses": [
+				"widget-scan-test.php",
+				"widget-migrate-test.php",
+				"migrate-string-test.php",
+				"core-block-survey-test.php",
+				"converter-ownership-test.php"
+			],
+			"manual": "`core-block-test-matrix.md` §CB6 (CB6.6 to CB6.12, and CB6.15 for `locations`) and `verify-migration.php` §5 against the testbed",
+			"rules": "docs/update-triggers.md#block-widget-scan-row-or-write-change"
+		},
+		{
+			"name": "Core-block CLASSIFICATION change",
+			"files": [
+				"includes/helpers/link-helpers.php",
+				"includes/helpers/content-helpers.php",
+				"includes/helpers/core-block-picker.php",
+				"includes/helpers/core-block-tags.php",
+				"includes/classes/class-tag-template-registry.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/datetime-tags.php",
+				"includes/tags/email-tags.php",
+				"includes/tags/phone-tags.php",
+				"includes/tags/table-tags.php"
+			],
+			"symbols": [
+				"bws_core_block_kind",
+				"BWS_CORE_BLOCK_KINDS",
+				"bws_core_block_is_inline_only",
+				"bws_core_block_is_link",
+				"bws_core_blocks_declared_kinds",
+				"bws_content_strip_for_host",
+				"bws_markup_strip_to_inline",
+				"bws_host_unlinked_options",
+				"bws_core_blocks_picker_cells",
+				"bws_table_callback"
+			],
+			"harnesses": [
+				"core-block-classification-test.php",
+				"content-inline-strip-test.php",
+				"button-host-unlinked-test.php",
+				"table-rows-test.php",
+				"core-block-picker-test.php",
+				"content-block-markup-test.php"
+			],
+			"manual": "`core-block-test-matrix.md` and `php tools/test/page-snapshots.php` against the testbed",
+			"rules": "docs/update-triggers.md#core-block-classification-change"
+		},
+		{
+			"name": "Core-block ENABLED SET, GB allowlist or loop-key change",
+			"files": [ "includes/classes/admin/class-settings-page.php", "includes/hooks.php" ],
+			"symbols": [
+				"core_blocks",
+				"bws_core_blocks_clean",
+				"bws_core_blocks_allow",
+				"bws_core_blocks_add_loop_context"
+			],
+			"wholeFiles": [ "includes/helpers/core-block-tags.php" ],
+			"harnesses": [ "core-block-tags-test.php", "core-block-picker-test.php" ],
+			"manual": "`verify.php`'s P2c (the picker's `unfiltered_html` note states the scope it pins), `core-block-test-matrix.md` and `php tools/test/page-snapshots.php` against the testbed (nothing selected must stay byte-identical)",
+			"rules": "docs/update-triggers.md#core-block-enabled-set-gb-allowlist-or-loop-key-change"
+		},
+		{
+			"name": "Core-block SURVEY change",
+			"files": [
+				"includes/helpers/core-block-picker.php",
+				"includes/classes/admin/class-tag-converter.php",
+				"includes/classes/admin/class-settings-page.php"
+			],
+			"symbols": [
+				"bws_core_blocks_survey_walk",
+				"bws_core_blocks_survey_count_html",
+				"bws_core_blocks_survey_status",
+				"bws_core_blocks_survey_status_html"
+			],
+			"wholeFiles": [ "includes/helpers/core-block-survey.php", "assets/js/block-picker.js" ],
+			"harnesses": [
+				"core-block-survey-test.php",
+				"located-walk-test.php",
+				"core-block-picker-test.php",
+				"core-block-picker-test.js"
+			],
+			"manual": "the scan, the Migration Tool link's scroll (`core-block-test-matrix.md` CB6.13, CB6.14) and the Save prompt are measured in the browser on the testbed",
+			"rules": "docs/update-triggers.md#core-block-survey-change"
+		},
+		{
+			"name": "AI-SYNTAX HINT change",
+			"files": [
+				"includes/helpers/gb-registration-boundary.php",
+				"includes/helpers/slot-fold-compile.php",
+				"includes/helpers/link-helpers.php",
+				"includes/tags/base-shared.php",
+				"includes/classes/class-source-registry.php",
+				"includes/classes/class-source-interface.php",
+				"includes/classes/class-abstract-source.php",
+				"includes/classes/sources/class-callback-root.php",
+				"includes/classes/sources/class-current-post.php",
+				"includes/classes/sources/class-media.php",
+				"includes/classes/sources/class-taxonomy-term.php"
+			],
+			"symbols": [
+				"GENERATEPRESS_AI_VERSION",
+				"aiSyntax",
+				"bws_ai_syntax_hints_for",
+				"BWS_FOLD_STEP_TYPES",
+				"bws_get_link_options",
+				"is_selectable_root",
+				"get_selectable_roots",
+				"bws_registered_root_rows",
+				"bws_get_text_field_options",
+				"bws_get_content_field_options",
+				"bws_get_image_field_options"
+			],
+			"wholeFiles": [ "includes/helpers/ai-syntax-hints.php" ],
+			"harnesses": [ "ai-syntax-hint-test.php" ],
+			"rules": "docs/update-triggers.md#ai-syntax-hint-change"
+		},
+		{
+			"name": "Pipeline / helper internals change",
+			"files": [ "includes/helpers/content-helpers.php", "includes/classes/content/class-content-processor.php" ],
+			"manual": "`post-content-processing-reference.md` (if content-rendering) or PHPDoc only (if narrow)"
+		},
+		{
+			"name": "Dependency version change on the fixture site",
+			"files": [ "tools/fixtures/core-structures/env-versions.php" ],
+			"manual": "`php tools/test/page-snapshots.php`; for GeneratePress AI also `tools/debug/gpai-exposure-check.php` (active, then deactivated) and `tools/debug/gpai-mcp-roundtrip.sh`",
+			"rules": "docs/update-triggers.md#dependency-version-change"
+		},
+		{
+			"name": "New GB constraint discovered",
+			"files": [ "docs/gb-constraints.md" ],
+			"manual": "`gb-constraints.md`; if it forces a design change, note the response in `tag-reference.md`"
+		},
+		{
+			"name": "New option rename",
+			"files": [ "includes/tags/deprecated-tags.php" ],
+			"symbols": [ "option_renames" ],
+			"manual": "`deprecated-tags-options.md` tracker + `tag-reference.md` if it affects current names"
+		},
+		{
+			"name": "Release finalized",
+			"files": [ "bws-gb-dynamic-tags-extensions.php", "readme.txt", "CHANGELOG.md" ],
+			"symbols": [ "BWS_DYNAMIC_TAGS_VERSION", "Stable tag" ],
+			"manual": "strip the `UNRELEASED` markers and replace the version placeholders, in the same commit as the version bump (the commands are in the rules section)",
+			"rules": "docs/update-triggers.md#release-finalized"
+		},
+		{
+			"name": "Falsy-replacement guard change",
+			"files": [ "includes/hooks.php" ],
+			"manual": "`verify.php`'s zero-guard section, then `php tools/test/page-snapshots.php` against the testbed (visible rows: text matrix §T5 on `/matrix-post-meta/`)",
+			"rules": "docs/update-triggers.md#falsy-replacement-guard-change"
+		},
+		{
+			"name": "GB trust-model consumption change",
+			"files": [
+				"bws-gb-dynamic-tags-extensions.php",
+				"includes/rest/entity-lookup.php",
+				"includes/rest/field-discovery.php",
+				"includes/helpers/field-helpers.php",
+				"includes/helpers/link-helpers.php",
+				"includes/tags/base-tags.php",
+				"tools/fixtures/core-structures/verify.php"
+			],
+			"symbols": [
+				"bws_gb_user_can_author_dynamic_data",
+				"bws_gb_option_allowed_for_current_user",
+				"permission_callback",
+				"bws_site_read_option",
+				"bws_read_field",
+				"GenerateBlocks_Dynamic_Tag_Security",
+				"trust_ready",
+				"trust_content",
+				"trust_deny",
+				"trust_author",
+				"gate_sec",
+				"prev_trust_user",
+				"trust_admins",
+				"trust_admin_id",
+				"p2b_id",
+				"p2b_request",
+				"p2b_response",
+				"p2b_error",
+				"gate_stored_id",
+				"gate_rest",
+				"gate_on",
+				"gate_off"
+			],
+			"wholeFiles": [ "includes/helpers/gb-trust-boundary.php" ],
+			"harnesses": [ "gb-trust-boundary-test.php" ],
+			"manual": "`verify.php`'s GB-trust-model section against the testbed",
+			"rules": "docs/update-triggers.md#gb-trust-model-consumption-change"
+		},
+		{
+			"name": "GB output-BOUNDARY change",
+			"files": [
+				"includes/helpers/converter-ownership.php",
+				"includes/classes/class-tag-template-registry.php",
+				"includes/helpers/content-helpers.php",
+				"includes/helpers/datetime-helpers.php",
+				"includes/helpers/image-helpers.php",
+				"includes/tags/base-shared.php",
+				"includes/tags/base-tags.php",
+				"includes/tags/content-tags.php",
+				"includes/tags/datetime-tags.php",
+				"includes/tags/image-tags.php",
+				"includes/tags/table-tags.php",
+				"includes/tags/taxonomy-tags.php"
+			],
+			"symbols": [ "BWS_GB_TAG_OUTPUT_OPTIONS", "bws_gb_tag_output", "bws_safe_content_output" ],
+			"wholeFiles": [ "includes/helpers/gb-output-boundary.php" ],
+			"harnesses": [ "gb-output-boundary-test.php" ],
+			"manual": "`fold-test-matrix.md` §F11b (visible row F11b.3b) and `text-test-matrix.md` §T5 (visible row T5.1b, the zero-plus-fallback pin) against the testbed, both on `/matrix-post-meta/`",
+			"rules": "docs/update-triggers.md#gb-output-boundary-change"
+		},
+		{
+			"name": "Entity picker control change",
+			"files": [ "assets/js/entity-picker-control.js" ],
+			"harnesses": [ "entity-picker-control-test.js" ],
+			"manual": "`tools/test/registered-roots-test-matrix.md` §FR5.5 in the testbed editor"
+		},
+		{
+			"name": "`{{call}}` function-call change",
+			"files": [ "includes/tags/fn-tags.php" ],
+			"harnesses": [ "call-tag-test.php" ],
+			"manual": "`tools/test/call-test-matrix.md` rows against the testbed"
+		},
+		{
+			"name": "Media root change",
+			"files": [ "includes/tags/image-tags.php" ],
+			"symbols": [ "bws_media_item_image_core" ],
+			"wholeFiles": [ "includes/classes/sources/class-media.php" ],
+			"harnesses": [ "media-root-test.php" ],
+			"manual": "`tools/test/media-root-test-matrix.md` rows against the testbed"
+		},
+		{
+			"name": "Email value change",
+			"files": [ "includes/tags/email-tags.php", "includes/helpers/field-helpers.php" ],
+			"symbols": [ "bws_base_email_resolve_value", "bws_email_finish_values", "bws_email_render_one", "bws_email_obfuscation_enabled", "bws_resolve_fixed_values", "bws_email_callback" ],
+			"manual": "`tools/test/email-test-matrix.md` rows against the testbed"
+		},
+		{
+			"name": "Class autoloader change",
+			"files": [ "autoload.php" ],
+			"harnesses": [
+				"ai-syntax-hint-test.php",
+				"control-order-test.php",
+				"entry-lifecycle-test.php",
+				"tag-description-test.php"
+			]
+		},
+		{
+			"name": "Deprecated-tag registry facade change",
+			"files": [ "includes/classes/class-deprecated-tag-registry.php" ],
+			"harnesses": [
+				"datetime-migration-test.php",
+				"drop-unrecognized-options-test.php",
+				"modifier-base-migration-test.php",
+				"related-post-src-migration-test.php",
+				"report-run-agreement-census-test.php",
+				"whitespace-boundary-mutation-test.php"
+			]
+		}
+	],
+	"exempt": [
+		{ "path": ".gitattributes", "reason": "Git checkout rules for line endings; the plugin never reads it." },
+		{ "path": "LICENSE", "reason": "License text." },
+		{ "path": "assets/css/settings-page.css", "reason": "Settings page styling; no harness or testbed row reads it." },
+		{ "path": "includes/helpers/diagnostics.php", "reason": "Two opt-in debug-log switches; no harness loads the file and no testbed row reads the log." },
+		{ "path": "libs/", "reason": "Vendored plugin-update-checker, replaced whole from upstream." }
+	]
+}

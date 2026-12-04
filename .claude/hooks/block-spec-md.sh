@@ -16,7 +16,8 @@ SEGMENTS=$(printf '%s' "$COMMAND" | sed -E 's/->/@@/g; s/(&&|\|\||;|\|)/\n/g')
 BLOCKED=0
 while IFS= read -r SEG; do
   if echo "$SEG" | grep -qE '(^|[^./A-Za-z0-9_-])SPEC\.md\b' \
-     && echo "$SEG" | grep -qE '(>{1,2}|\btouch\b|\bcp\b|\bmv\b|\btee\b|\bNew-Item\b)'; then
+     && { echo "$SEG" | grep -qE '(>{1,2}|\btouch\b|\bcp\b|\bmv\b|\btee\b)' \
+          || echo "$SEG" | grep -qiE '(^|[[:space:]{(])ni[[:space:]]|\b(New-Item|Set-Content|Add-Content|Out-File|Tee-Object|Copy-Item|Move-Item|Rename-Item)\b'; }; then
     BLOCKED=1
   fi
 done <<< "$SEGMENTS"
