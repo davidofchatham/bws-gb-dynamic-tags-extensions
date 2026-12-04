@@ -254,13 +254,18 @@ function bws_phone_normalize_tel( string $raw, string $cc, bool $stripCc ): stri
 		}
 		if ( $digit_count >= 7 ) {
 			$lower = strtolower( substr( $raw, $i ) );
-			if ( 'x' === $ch || '#' === $ch || ',' === $ch || ';' === $ch || 0 === strncmp( $lower, 'ext', 3 ) ) {
+			if ( 'x' === $lower[0] || '#' === $ch || ',' === $ch || ';' === $ch || 0 === strncmp( $lower, 'ext', 3 ) ) {
 				$cut = $i;
 				break;
 			}
 		}
 	}
 	$national_part = substr( $raw, 0, $cut );
+
+	// A written `(0)` is the national trunk prefix, never dialed with a country code.
+	if ( $is_intl || '' !== $cc ) {
+		$national_part = preg_replace( '/\(\s*0\s*\)/', ' ', $national_part );
+	}
 
 	// 3. Capture author's separator boundaries (group lengths).
 	$groups = preg_split( '/\D+/', $national_part, -1, PREG_SPLIT_NO_EMPTY );

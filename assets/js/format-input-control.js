@@ -30,23 +30,15 @@
 
 	function escapeForTagString( str ) {
 		if ( 'string' !== typeof str ) { return ''; }
-		return str.replace( /\\/g, '\\\\' ).replace( /:/g, '\\:' ).replace( /\|/g, '\\|' );
+		// Only `:` and `|`: GB unescapes nothing else, so a doubled backslash would
+		// reach PHP doubled and break `\a\t` in a date format.
+		return str.replace( /[:|]/g, '\\$&' );
 	}
 
 	function unescapeFromTagString( str ) {
 		if ( 'string' !== typeof str ) { return ''; }
-		// Walk the string treating `\` + next-char as a literal escape. Single-pass
-		// avoids placeholder collisions with characters that may appear in the format.
-		var out = '';
-		for ( var i = 0; i < str.length; i++ ) {
-			if ( '\\' === str[ i ] && i + 1 < str.length ) {
-				out += str[ i + 1 ];
-				i++;
-			} else {
-				out += str[ i ];
-			}
-		}
-		return out;
+		// The inverse of escapeForTagString(): any other backslash is the author's.
+		return str.replace( /\\([:|])/g, '$1' );
 	}
 
 	function FormatInputControl( props ) {

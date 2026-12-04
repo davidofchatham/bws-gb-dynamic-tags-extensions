@@ -1137,19 +1137,18 @@ function bws_format_multi_day_range( $start, $end, $format, $separator, $omit_cu
     $end_format = $format;
     $same_month_range = false;
 
-    // Same-month consolidation collapses the END side to a bare day number
-    // (e.g. "August 1–9"). That collapse is only valid when the format is
-    // pure-date with no per-day-varying tokens:
-    //   - day-name tokens (l, D, N) differ across days, so a bare-day end loses them;
-    //   - time tokens (g:i A, etc.) differ start vs end, and extract_day() would
-    //     drop the end time entirely while the start keeps it — producing lopsided
-    //     output like "April 1, 2026 3:27 PM–30".
-    // When either is present, fall through to the same-year branch, which keeps
-    // the full format on the end side.
-    $blocks_day_collapse = bws_date_format_has_code( $format, 'lDN' ) || $utils['has_time']( $format );
+    // Same-month consolidation prints "Month D–D, Year", so only a format whose codes
+    // are exactly a month name, then a day, then an optional four-digit year may take
+    // it. Anything else (day-first, numeric month, day name, time) would be reordered or
+    // lose a part, and falls through to the same-year branch.
+    $codes = '';
+    foreach ( bws_date_format_parts( $format ) as $part ) {
+        $codes .= $part['code'] ? $part['raw'] : '';
+    }
+    $can_collapse = 1 === preg_match( '/^[FM][jd]S?Y?$/', $codes );
 
     // Same month and year - show "Month Day–Day, Year"
-    if ( ! $blocks_day_collapse && $start->format( 'F Y' ) === $end->format( 'F Y' ) ) {
+    if ( $can_collapse && $start->format( 'F Y' ) === $end->format( 'F Y' ) ) {
         $same_month_range = true;
         // Start: Full date without year (e.g., "January 10")
         $start_format = $utils['remove_year']( $format );
@@ -1196,7 +1195,8 @@ function bws_format_multi_day_range( $start, $end, $format, $separator, $omit_cu
 
     // For same month ranges, add year at the end
     if ( $same_month_range ) {
-        $show_year = ! $omit_current_year || $start->format( 'Y' ) !== $current_year;
+        $show_year = false !== strpos( $codes, 'Y' )
+            && ( ! $omit_current_year || $start->format( 'Y' ) !== $current_year );
         if ( $show_year ) {
             return $start_formatted . $separator . $end_formatted . ', ' . $start->format( 'Y' );
         }

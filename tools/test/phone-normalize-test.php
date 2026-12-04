@@ -102,5 +102,11 @@ if ( preg_match( '/^\+?[\d-]+$/', $inj ) ) {
 	echo "  FAIL value leaked non-digit/hyphen text: '{$inj}'\n";
 }
 
+echo "\nwritten (0) and capital extension\n";
+check( '+CC (0) dropped',          '+44 (0)20 7946 0958', '',   false, '+44-20-7946-0958' );
+check( '(0) dropped under CC',     '(0)20 7946 0958',     '44', false, '+44-20-7946-0958' );
+check( '(0) kept without a CC',    '(0)20 7946 0958',     '',   false, '0-20-7946-0958' );
+check( 'capital X severs extension','(555) 123-4567 X 89','',   false, '555-123-4567' );
+
 echo "\n" . ( $failures ? "FAILED {$failures}/{$count}\n" : "PASSED {$count}/{$count}\n" );
 exit( $failures ? 1 : 0 );

@@ -779,6 +779,17 @@ assert_same( 'R4 same month collapse: end side bare day + trailing year',
 	'August 1–9, 2030',
 	bws_format_date_range( dt( '2030-08-01 12:00' ), dt( '2030-08-09 12:00' ), 'F j, Y', $opts_plain )
 );
+foreach ( array(
+	'j F Y' => '1 August–9 August 2030',
+	'd/m/Y' => '01/08–09/08/2030',
+	'F Y'   => 'August–August 2030',
+	'F j'   => 'August 1–9',
+) as $r4_format => $r4_expect ) {
+	assert_same( "R4b same month, format '{$r4_format}': no reordered or invented parts",
+		$r4_expect,
+		bws_format_date_range( dt( '2030-08-01 12:00' ), dt( '2030-08-09 12:00' ), $r4_format, $opts_plain )
+	);
+}
 assert_same( 'R5 same month, current year, omit → no trailing year',
 	'April 1–9',
 	bws_format_date_range( dt( $cy . '-04-01 12:00' ), dt( $cy . '-04-09 12:00' ), 'F j, Y', $opts_plain )
