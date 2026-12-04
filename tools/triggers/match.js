@@ -8,6 +8,7 @@
 'use strict';
 
 const path = require( 'path' );
+const { execFileSync } = require( 'child_process' );
 
 const root = path.resolve( __dirname, '../..' );
 const WORKTREE = /^(?:\.worktrees|\.claude\/worktrees)\/[^/]+\//;
@@ -47,13 +48,31 @@ function describe( entry ) {
 	return lines.join( '\n' );
 }
 
-module.exports = { root, repoPath, worktreeOf, matchFile, mappedFiles, describe };
+/** The testbed and manual steps owed for these files, each entry once, or ''. */
+function manualSteps( files ) {
+	const entries = [ ...new Set( files.flatMap( matchFile ) ) ].filter( ( entry ) => entry.manual );
+	// Harnesses are left out: whoever prints this has run the whole suite.
+	return entries.map( ( entry ) => describe( { name: entry.name, manual: entry.manual, rules: entry.rules } ) ).join( '\n\n' );
+}
+
+/** The files a git diff command lists, as paths the matcher takes. Throws if git fails. */
+function gitFiles( args, cwd ) {
+	const out = execFileSync( 'git', [ ...args, '--name-only', '--no-renames', '-z' ], { cwd, encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'ignore' ] } );
+	return out.split( '\0' ).filter( Boolean ).map( ( name ) => path.join( root, name ) );
+}
+
+module.exports = { root, repoPath, worktreeOf, matchFile, mappedFiles, describe, manualSteps, gitFiles };
 
 if ( require.main === module ) {
 	const file = process.argv[ 2 ];
 	if ( ! file ) {
-		console.error( 'Usage: node tools/triggers/match.js <file>' );
+		console.error( 'Usage: node tools/triggers/match.js <file> | --staged' );
 		process.exit( 2 );
+	}
+	if ( file === '--staged' ) {
+		const steps = manualSteps( gitFiles( [ 'diff', '--cached' ] ) );
+		if ( steps ) { console.log( 'Testbed and manual steps for the staged files (not blocking):\n\n' + steps ); }
+		process.exit( 0 );
 	}
 	const entries = matchFile( path.resolve( file ) );
 	console.log( entries.length ? entries.map( describe ).join( '\n\n' ) : 'No trigger entries for ' + file );

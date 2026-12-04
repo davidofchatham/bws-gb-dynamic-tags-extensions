@@ -6,7 +6,7 @@
 INPUT=$(cat)
 COMMAND=$(printf '%s' "$INPUT" | node -e '
 let d="";process.stdin.on("data",c=>d+=c);
-process.stdin.on("end",()=>{try{process.stdout.write(String(JSON.parse(d).tool_input.command||"").replace(/\\\r?\n/g," "))}catch(e){}});
+process.stdin.on("end",()=>{try{process.stdout.write(String(JSON.parse(d).tool_input.command||"").replace(/[\\`]\r?\n/g," "))}catch(e){}});
 ')
 
 if printf '%s\n' "$COMMAND" | tr ';&|' '\n\n\n' \

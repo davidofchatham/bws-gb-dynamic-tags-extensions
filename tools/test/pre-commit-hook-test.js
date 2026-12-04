@@ -1,0 +1,105 @@
+/**
+ * Harness for the git pre-commit hook (tools/git-hooks/pre-commit) and the Claude hook that repeats
+ * its steps after a commit (.claude/hooks/trigger-map-commit.js).
+ * Run: `node tools/test/pre-commit-hook-test.js` (exits non-zero on failure; needs `git` and `sh`).
+ *
+ * HOW. Commits in a throwaway repo holding the shipped hooks, matcher and map, with a stand-in
+ * run-all.sh that passes or fails on demand.
+ *
+ * WHAT IT DOES NOT HOLD. That the git hook is installed in this clone, or that Claude Code puts the
+ * Claude hook's output into an agent's context. That needs a real session.
+ */
+'use strict';
+
+const fs = require( 'fs' );
+const os = require( 'os' );
+const path = require( 'path' );
+const { spawnSync } = require( 'child_process' );
+
+const root = path.resolve( __dirname, '../..' );
+const repo = fs.mkdtempSync( path.join( os.tmpdir(), 'bws-pre-commit-test-' ) );
+
+// This harness runs under the hook too, where git exports GIT_DIR and friends: inherited, they
+// would point every command below at the real repository.
+const env = Object.fromEntries( Object.entries( process.env ).filter( ( [ key ] ) => ! key.startsWith( 'GIT_' ) ) );
+
+let failures = 0;
+function ok( label, pass, detail ) {
+	if ( ! pass ) { failures++; }
+	console.log( ( pass ? '  ok   ' : '  FAIL ' ) + label + ( pass || ! detail ? '' : '\n       ' + detail ) );
+}
+
+const git = ( ...args ) => {
+	const run = spawnSync( 'git', args, { cwd: repo, env, encoding: 'utf8' } );
+	return { status: run.status, text: ( run.stdout || '' ) + ( run.stderr || '' ) };
+};
+
+function write( file, text ) {
+	const target = path.join( repo, file );
+	fs.mkdirSync( path.dirname( target ), { recursive: true } );
+	fs.writeFileSync( target, text );
+}
+
+/** Stages `file` and commits it with a run-all.sh that exits `suite`. */
+function commit( file, suite ) {
+	write( 'tools/test/run-all.sh', '#!/bin/sh\necho "SUITE GIT_INDEX_FILE=[$GIT_INDEX_FILE]"\nexit ' + suite + '\n' );
+	fs.chmodSync( path.join( repo, 'tools/test/run-all.sh' ), 0o755 );
+	write( file, String( Math.random() ) );
+	git( 'add', file );
+	return git( 'commit', '-m', 'row' );
+}
+
+git( 'init', '-q' );
+git( 'config', 'user.name', 'harness' );
+git( 'config', 'user.email', 'harness@example.invalid' );
+git( 'config', 'commit.gpgsign', 'false' );
+// A global core.hooksPath would otherwise decide whether the copied hook runs at all.
+git( 'config', 'core.hooksPath', '.git/hooks' );
+for ( const file of [ 'tools/git-hooks/pre-commit', 'tools/triggers/match.js', 'tools/triggers/map.json', '.claude/hooks/trigger-map-commit.js' ] ) {
+	write( file, fs.readFileSync( path.join( root, file ), 'utf8' ) );
+}
+fs.mkdirSync( path.join( repo, '.git/hooks' ), { recursive: true } );
+fs.copyFileSync( path.join( repo, 'tools/git-hooks/pre-commit' ), path.join( repo, '.git/hooks/pre-commit' ) );
+fs.chmodSync( path.join( repo, '.git/hooks/pre-commit' ), 0o755 );
+
+const { triggers } = require( '../triggers/map.json' );
+const entry = triggers.find( ( candidate ) => candidate.manual );
+
+const failed = commit( entry.files[ 0 ], 1 );
+ok( 'a failing suite blocks the commit', failed.status !== 0 && git( 'rev-parse', '--verify', 'HEAD' ).status !== 0, failed.text );
+
+const passed = commit( entry.files[ 0 ], 0 );
+ok( 'a passing suite commits', passed.status === 0, passed.text );
+ok( 'the staged file prints its entry and manual step', passed.text.includes( entry.name ) && passed.text.includes( entry.manual ), passed.text );
+ok( 'the suite runs without git\'s own variables', passed.text.includes( 'GIT_INDEX_FILE=[]' ), passed.text );
+
+// The Claude hook that repeats the steps after the commit, for the commit the rows above made.
+const after = ( command, cwd ) => {
+	const run = spawnSync( process.execPath, [ path.join( repo, '.claude/hooks/trigger-map-commit.js' ) ], {
+		cwd: repo,
+		env,
+		input: JSON.stringify( { tool_input: { command }, cwd: cwd || repo } ),
+		encoding: 'utf8',
+	} );
+	const out = run.stdout.trim() ? JSON.parse( run.stdout ).hookSpecificOutput : null;
+	return { status: run.status, event: out && out.hookEventName, text: out ? out.additionalContext : '' };
+};
+
+for ( const command of [ 'git commit -m x', 'rtk git add a && rtk git commit -m x', 'git -C . commit -F -', 'if ($?) { git commit -m x }' ] ) {
+	const told = after( command );
+	ok( 'after `' + command + '` the steps go into context', told.event === 'PostToolUse' && told.text.includes( entry.manual ), JSON.stringify( told ) );
+}
+for ( const command of [ 'git status', 'git log --grep="git commit"' ] ) {
+	const quiet = after( command );
+	ok( 'after `' + command + '` nothing is said', quiet.status === 0 && quiet.text === '', JSON.stringify( quiet ) );
+}
+const outside = after( 'git commit -m x', os.tmpdir() );
+ok( 'outside a repository it stays quiet and exits 0', outside.status === 0 && outside.text === '', JSON.stringify( outside ) );
+
+const unmapped = commit( 'LICENSE-no-such-file', 0 );
+ok( 'after an unmapped commit nothing is said', after( 'git commit -m x' ).text === '' );
+ok( 'an unmapped file prints no steps', unmapped.status === 0 && ! unmapped.text.includes( 'manual:' ), unmapped.text );
+
+fs.rmSync( repo, { recursive: true, force: true } );
+console.log( failures ? '\n' + failures + ' failure(s)' : '\nall passed' );
+process.exit( failures ? 1 : 0 );

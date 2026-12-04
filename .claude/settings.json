@@ -1,5 +1,13 @@
 {
   "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/trigger-map-commit.js\"" }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Edit|Write|mcp__serena__(replace_content|replace_in_files|replace_symbol_body|insert_after_symbol|insert_before_symbol|rename_symbol|safe_delete_symbol)",
@@ -8,12 +16,11 @@
         ]
       },
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           { "type": "command", "command": "bash .claude/hooks/block-spec-md.sh" },
           { "type": "command", "command": "bash .claude/hooks/block-scratch-force-add.sh" },
-          { "type": "command", "command": "bash .claude/hooks/block-private-path-citation.sh" },
-          { "type": "command", "command": "bash .claude/hooks/commit-update-triggers-reminder.sh" }
+          { "type": "command", "command": "bash .claude/hooks/block-private-path-citation.sh" }
         ]
       }
     ]
