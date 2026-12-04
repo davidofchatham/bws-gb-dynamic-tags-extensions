@@ -1,7 +1,7 @@
 <?php
 /**
- * Pure harness: the enclosing-loops record and the repeater-row provenance built from it
- * (includes/helpers/enclosing-loops.php).
+ * Pure harness: the enclosing-loops record and what a repeater row is told from it, its
+ * provenance and its sub-field definitions (includes/helpers/enclosing-loops.php).
  *
  * Drives the two filter callbacks with constructed Looper blocks, the way GB core calls
  * `generateblocks_looper_render_loop_items`, and asserts what a row inside would be told.
@@ -19,6 +19,15 @@ function absint( $v ) {
 	return abs( (int) $v );
 }
 
+// The field-object lookup, stubbed: it answers by repeater name and records each question.
+$GLOBALS['stub_definitions'] = array();
+$GLOBALS['stub_lookups']     = array();
+function bws_acf_source_field_object( array $source, string $key ): ?array {
+	$GLOBALS['stub_lookups'][] = array( $source, $key );
+	return $GLOBALS['stub_definitions'][ $key ] ?? null;
+}
+
+require __DIR__ . '/../../includes/helpers/traversal-pipeline.php';
 require __DIR__ . '/../../includes/helpers/enclosing-loops.php';
 
 $failures = 0;
@@ -45,8 +54,8 @@ function looper( array $query ) {
 }
 
 /** What a row of the innermost loop is told, given its block context. */
-function row_told( $query_type, $loop_index ) {
-	return bws_loop_row_provenance( bws_innermost_enclosing_loop(), $query_type, $loop_index );
+function row_told( $query_type, $loop_index, array $row = array() ) {
+	return bws_loop_row_fields( bws_innermost_enclosing_loop(), $query_type, $loop_index, $row );
 }
 
 echo "\n=== E1 - one post_meta loop ===\n";
@@ -133,7 +142,47 @@ bws_enclosing_loop_enter( '', 'post_meta', null, looper( array() ) );
 assert_same( 'E6.7 a nameless repeater is told nothing', null, row_told( 'post_meta', 1 ) );
 bws_enclosing_loop_leave( '', 'post_meta' );
 
-assert_same( 'E6.8 a non-repeater entry handed in directly is told nothing', null, bws_loop_row_provenance( array( 'type' => 'WP_Query', 'repeater' => 'x', 'parent_kind' => 'post', 'parent_id' => 1, 'offset' => 0 ), 'WP_Query', 1 ) );
+assert_same( 'E6.8 a non-repeater entry handed in directly is told nothing', null, bws_loop_row_fields( array( 'type' => 'WP_Query', 'repeater' => 'x', 'parent_kind' => 'post', 'parent_id' => 1, 'offset' => 0 ), 'WP_Query', 1, array() ) );
+
+echo "\n=== E7 - the repeater's definition: looked up once per loop, handed onto each row ===\n";
+
+$date = array( 'name' => 'shift_date', 'type' => 'date_picker', 'return_format' => 'd/m/Y' );
+$log  = array( 'name' => 'log_date', 'type' => 'date_picker', 'return_format' => 'Y.m.d' );
+$GLOBALS['stub_definitions'] = array(
+	'shifts'       => array( 'type' => 'repeater', 'sub_fields' => array( $date ) ),
+	'outer.0.in'   => array( 'type' => 'repeater', 'sub_fields' => array( $date ) ),
+	'duty_log'     => array( 'type' => 'flexible_content', 'layouts' => array( array( 'name' => 'drill', 'sub_fields' => array( $log ) ) ) ),
+);
+$GLOBALS['stub_the_id'] = 42;
+
+bws_enclosing_loops( array() );
+$GLOBALS['stub_lookups'] = array();
+bws_enclosing_loop_enter( '', 'post_meta', null, looper( array( 'meta_key' => 'shifts' ) ) );
+assert_same( 'E7.1 a matching entry hands its fields on', array( 'shift_date' => $date ), row_told( 'post_meta', 1 )['fields'] );
+row_told( 'post_meta', 2 );
+assert_same( 'E7.2 one lookup per loop, on the loop\'s parent, however many rows ask', array( array( array( 'kind' => 'post', 'id' => 42 ), 'shifts' ) ), $GLOBALS['stub_lookups'] );
+assert_same( 'E7.3 a type mismatch gives none', null, row_told( 'option', 1 ) );
+bws_enclosing_loop_leave( '', 'post_meta' );
+assert_same( 'E7.4 no entry gives none', null, row_told( 'post_meta', 1 ) );
+
+$GLOBALS['stub_lookups'] = array();
+bws_enclosing_loop_enter( '', 'option', null, looper( array( 'meta_key' => 'shifts' ) ) );
+assert_same( 'E7.5 an option loop asks the site', array( 'kind' => 'site', 'id' => 0 ), $GLOBALS['stub_lookups'][0][0] );
+bws_enclosing_loop_leave( '', 'option' );
+
+bws_enclosing_loop_enter( '', 'post_meta', null, looper( array( 'meta_key' => 'outer.0.in' ) ) );
+assert_same( 'E7.6 a dot-path repeater gives none', null, row_told( 'post_meta', 1 ) );
+bws_enclosing_loop_leave( '', 'post_meta' );
+
+bws_enclosing_loop_enter( '', 'post_meta', null, looper( array( 'meta_key' => 'duty_log' ) ) );
+assert_same( 'E7.7 a Flexible Content row takes its own layout\'s fields', array( 'log_date' => $log ), row_told( 'post_meta', 1, array( 'acf_fc_layout' => 'drill' ) )['fields'] );
+bws_enclosing_loop_leave( '', 'post_meta' );
+
+bws_enclosing_loop_enter( '', 'post_meta', null, looper( array( 'meta_key' => 'unknown_field' ) ) );
+assert_same( 'E7.8 no definition leaves the key off', false, array_key_exists( 'fields', row_told( 'post_meta', 1 ) ) );
+bws_enclosing_loop_leave( '', 'post_meta' );
+
+assert_same( 'E7.9 the entry builder looks nothing up', false, array_key_exists( 'definition', bws_enclosing_loop_entry( 'post_meta', array( 'meta_key' => 'shifts' ), 42 ) ) );
 
 echo "\n{$count} assertions, {$failures} failures\n";
 exit( $failures ? 1 : 0 );

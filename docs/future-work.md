@@ -303,11 +303,11 @@ Blocked by: decision:whether an empty `{{content}}` row read states the fallback
 
 #### FW-204 — A nested repeater row cannot find its own field definitions
 
-A row of a query loop over a nested repeater or a Flexible Content field finds no field definition for its sub-fields. Two reads fall back because of it: a `refs` step from such a row cannot tell a Taxonomy or User field from a post reference and reads the ids as posts, and a datetime read cannot learn the field's return format.
+A row of a query loop over a nested repeater finds no field definition for its sub-fields. Two reads fall back because of it: a `refs` step from such a row cannot tell a Taxonomy or User field from a post reference and reads the ids as posts, and a datetime read cannot learn the field's return format.
 
 Detail home: `.scratch/fw-204-row-field-definitions/spec.md`
 
-Progress: Decided in the FW-204 grilling (2026-12-04). Rows produced by `rows` steps (nested repeater, flexible content) are built; query loop rows and removing the provenance keys remain. Each row carries its sub-field definitions, handed down by the `rows` step and, for a query loop's repeater row, by the loop entry; flexible-content rows take their own layout's; the four provenance keys go. Recording the chain of parent repeaters on each row was rejected in the #184 grilling (2026-12-03): the same change to the row data, with more lookups.
+Progress: Decided in the FW-204 grilling (2026-12-04). Rows produced by `rows` steps (nested repeater, flexible content) and query loop rows are built; removing the provenance keys remains, and the nested query loop is out of its scope. Each row carries its sub-field definitions, handed down by the `rows` step and, for a query loop's repeater row, by the loop entry; flexible-content rows take their own layout's; the four provenance keys go. Recording the chain of parent repeaters on each row was rejected in the #184 grilling (2026-12-03): the same change to the row data, with more lookups.
 
 Blocked by: —  •  Interacts with: #184, FW-203, FW-205, FW-194 (closed; a query loop row's provenance)
 

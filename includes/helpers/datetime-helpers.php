@@ -342,7 +342,7 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
 
     // Determine field types. Primary signal: ACF return_format. Fallback when it is
     // unreachable (e.g. a query loop's repeater row whose enclosing loop is unknown, see
-    // bws_loop_row_provenance()): inspect the raw value string for
+    // bws_loop_row_fields()): inspect the raw value string for
     // time-only shape and the parsed DateTime for a non-midnight time portion. Without
     // this fallback, time-only end fields lose start-date inheritance and render with
     // today's date (issue #22 follow-up).

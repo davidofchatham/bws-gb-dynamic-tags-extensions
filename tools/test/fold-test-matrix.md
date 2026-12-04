@@ -525,7 +525,7 @@ opposite answers, which is the whole content of this section:
   the factory comes back with a `meta_row` because the tag is standing inside a GB Pro repeater
   loop. The author asked for *here*. **Read the row the loop stands on**: a bare tag takes the
   family's row arm (`bws_base_reads_rows()` owns which tags go there), reading the row through the
-  L2 seam with whatever provenance the enclosing loop supplies.
+  L2 seam with whatever the enclosing loop supplies about it.
 
 The two routes still need OPPOSITE handling where the wire states a chain: `src(rows,…)` from inside
 a row is a nested read, and `src(refs,…)` from inside a row steps OUT of it (F9c.5/F9c.6), which

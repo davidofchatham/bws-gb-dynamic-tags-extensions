@@ -207,7 +207,7 @@ $vocabulary = array(
 	'generateblocks/queryId'   => 'GB — generateblocks/query providesContext, from the block\'s uniqueId.',
 	'generateblocks/queryType' => 'GB — generateblocks/query providesContext (WP_Query, post_meta, …).',
 	'generateblocks/loopItem'  => 'GB — set per iteration by the looper; the plugin\'s loop discriminator.',
-	'generateblocks/loopIndex' => 'GB — set per iteration by the looper, 1-based; a repeater row\'s stored index with the query offset (bws_loop_row_provenance()).',
+	'generateblocks/loopIndex' => 'GB — set per iteration by the looper, 1-based; a repeater row\'s stored index with the query offset (bws_loop_row_fields()).',
 	'generateblocks/queryData' => 'GB — the Query block hands it to its Looper; read off the looper filter\'s $block for the repeater name, parent and offset (enclosing-loops.php).',
 
 	// --- Provided by WordPress core. Bare by core convention; GB passes it through

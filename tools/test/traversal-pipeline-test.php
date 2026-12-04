@@ -519,14 +519,14 @@ eq(
 	)
 );
 
-// FW-194: with the enclosing loop known, the same row carries its provenance, the four
-// keys a `rows` step's row carries; the values still come from the row itself.
-$tp_loop = static function ( $prov ) {
+// With the enclosing loop known, the same row carries the keys a `rows` step's
+// row carries, provenance and `fields`; the values still come from the row itself.
+$tp_loop = static function ( $keys ) {
 	return array(
 		'queried_kind' => null,
 		'queried_id'   => 0,
 		'is_tax'       => false,
-		'loop'         => array( 'in_loop' => true, 'item_post_id' => false, 'loop_item' => array( 'name' => 'x' ), 'row_provenance' => $prov ),
+		'loop'         => array( 'in_loop' => true, 'item_post_id' => false, 'loop_item' => array( 'name' => 'x' ), 'row_keys' => $keys ),
 	);
 };
 eq(
@@ -534,8 +534,14 @@ eq(
 	array( 'kind' => 'meta_row', 'row' => array( 'name' => 'x' ), 'parent_kind' => 'post', 'parent_id' => 42, 'repeater' => 'team_members', 'index' => 1 ),
 	bws_resolve_base_source( array(), null, $tp_loop( array( 'parent_kind' => 'post', 'parent_id' => 42, 'repeater' => 'team_members', 'index' => 1 ) ) )
 );
+$tp_fields = array( 'name' => array( 'name' => 'name', 'type' => 'text' ) );
 eq(
-	'repeater row whose provenance was declined (null) -> the row alone',
+	'repeater row whose loop knows the definitions -> meta_row carrying fields',
+	array( 'kind' => 'meta_row', 'row' => array( 'name' => 'x' ), 'fields' => $tp_fields ),
+	bws_resolve_base_source( array(), null, $tp_loop( array( 'fields' => $tp_fields ) ) )
+);
+eq(
+	'repeater row whose loop was declined (null) -> the row alone',
 	array( 'kind' => 'meta_row', 'row' => array( 'name' => 'x' ) ),
 	bws_resolve_base_source( array(), null, $tp_loop( null ) )
 );

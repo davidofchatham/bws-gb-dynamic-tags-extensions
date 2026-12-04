@@ -25,11 +25,11 @@
  *                                                      // enclosing loop: parent_kind,
  *                                                      // parent_id, repeater, index
  *                                                      // (bws_pipeline_rows_to_sources(),
- *                                                      // bws_loop_row_provenance())
+ *                                                      // bws_loop_row_fields())
  *                                                      // + `fields`, its sub-field
- *                                                      // definitions by name, when a
- *                                                      // `rows` step knows them
- *                                                      // (bws_pipeline_row_fields())
+ *                                                      // definitions by name, when the
+ *                                                      // `rows` step or the loop knows
+ *                                                      // them (bws_pipeline_row_fields())
  *   array( 'kind' => 'site' )                          // terminal — namespace implicit
  *   array( 'kind' => 'unresolved' )                    // terminal — refusal, see below
  *
@@ -468,7 +468,8 @@ function bws_pipeline_row_fields( ?array $definition, array $row ): array {
  *
  * The AMBIENT meta_row (a query loop's repeater row, bws_resolve_base_source step 2d)
  * never passes through here: the loop positions it. It carries the same four keys when the
- * enclosing loop is known (bws_loop_row_provenance()), and none otherwise.
+ * enclosing loop is known (bws_loop_row_fields()), plus `fields` when that loop knows
+ * them. With no known loop it carries neither.
  *
  * @since 1.17.0
  * @since 1.21.0 The four provenance keys (FW-74).
@@ -623,15 +624,15 @@ function bws_resolve_base_source( array $options, $instance, $signals = null, ?s
 			return array( 'kind' => 'user', 'id' => $item_id );
 		}
 
-		// 2d. A repeater row (in a loop, no entity behind it) → meta_row. With the
-		//     row's provenance when the enclosing GB Pro loop is known
-		//     (bws_loop_row_provenance() owns when it is), the same shape a `rows` step
+		// 2d. A repeater row (in a loop, no entity behind it) → meta_row. With what the
+		//     enclosing GB Pro loop says about it when that loop is known
+		//     (bws_loop_row_fields() owns when it is), the same shape a `rows` step
 		//     produces; without it, the row alone (its values still read, its fields'
 		//     formats unknown).
 		if ( is_array( $loop['loop_item'] ?? null ) ) {
 			$row = array( 'kind' => 'meta_row', 'row' => $loop['loop_item'] );
-			if ( is_array( $loop['row_provenance'] ?? null ) ) {
-				$row += $loop['row_provenance'];
+			if ( is_array( $loop['row_keys'] ?? null ) ) {
+				$row += $loop['row_keys'];
 			}
 			return $row;
 		}
@@ -754,7 +755,7 @@ function bws_first_post_id_from_sources( array $sources ) {
  *                 is_tax:bool, term_context_unresolved:bool,
  *                 query_context:''|'404'|'search'|'date'|'post_type_archive'|'latest_home',
  *                 query_payload:array, loop:array } `loop` is bws_get_loop_item_context()'s
- *                 answer, plus `row_provenance` (array|null) when the item is a repeater row.
+ *                 answer, plus `row_keys` (array|null) when the item is a repeater row.
  */
 if ( ! function_exists( 'bws_capture_ambient_signals' ) ) {
 function bws_capture_ambient_signals( $instance ) {
@@ -828,13 +829,14 @@ function bws_capture_ambient_signals( $instance ) {
 		? bws_get_loop_item_context( $instance )
 		: array( 'in_loop' => false, 'item_post_id' => false, 'loop_item' => null, 'item_kind' => '', 'item_id' => 0 );
 
-	// A repeater row: where it lives, when the enclosing GB Pro loop says (step 2d).
+	// A repeater row: what the enclosing GB Pro loop says about it (step 2d).
 	// `in_loop` already proved $instance->context is an array.
-	if ( ! empty( $loop['in_loop'] ) && is_array( $loop['loop_item'] ?? null ) && function_exists( 'bws_loop_row_provenance' ) ) {
-		$loop['row_provenance'] = bws_loop_row_provenance(
+	if ( ! empty( $loop['in_loop'] ) && is_array( $loop['loop_item'] ?? null ) && function_exists( 'bws_loop_row_fields' ) ) {
+		$loop['row_keys'] = bws_loop_row_fields(
 			bws_innermost_enclosing_loop(),
 			$instance->context['generateblocks/queryType'] ?? null,
-			$instance->context['generateblocks/loopIndex'] ?? null
+			$instance->context['generateblocks/loopIndex'] ?? null,
+			$loop['loop_item']
 		);
 	}
 

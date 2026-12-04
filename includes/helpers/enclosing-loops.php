@@ -4,18 +4,19 @@
  *
  * A tag inside a repeater loop's item cannot tell from the item where its row lives: which
  * repeater, which post or options page, which stored row. The loop's own settings say, so
- * this records them on `generateblocks_looper_render_loop_items` before the items render
- * and drops them after (the two registrations in hooks.php). The list behaves as a stack:
- * loops nest, and the innermost is always the last entry.
+ * this records them, with the repeater's field definition, on
+ * `generateblocks_looper_render_loop_items` before the items render and drops them after
+ * (the two registrations in hooks.php). The list behaves as a stack: loops nest, and the
+ * innermost is always the last entry.
  *
  * ONLY THE TWO REPEATER TYPES ARE RECORDED (`post_meta`, `option`). A core `WP_Query` loop
  * renders its items BEFORE the filter runs (GenerateBlocks core, `class-looper.php`), so no
  * bracket on the filter can enclose every loop type, and this list makes no claim about
- * them. bws_loop_row_provenance() owns when an entry describes a row.
+ * them. bws_loop_row_fields() owns when an entry describes a row.
  *
  * DEPENDS ON THE ITEMS RENDERING BETWEEN THOSE TWO CALLBACKS. If that stops holding, the
- * row is served from its values with no provenance (its format is then unknown): degraded,
- * never a wrong row.
+ * row is served from its values alone (its fields' definitions are then unknown):
+ * degraded, never a wrong row.
  *
  * Per request, in memory, no WordPress state written.
  *
@@ -93,7 +94,8 @@ function bws_enclosing_loop_entry( $query_type, array $args, int $current_post_i
 
 /**
  * `generateblocks_looper_render_loop_items` at priority 9: record a repeater loop before
- * its items render. Returns the output untouched.
+ * its items render, and look the repeater's field definition up on the loop's parent,
+ * once for all its rows (`definition` on the entry, or null). Returns the output untouched.
  *
  * @since 1.26.0
  * @param string $output     The looper output so far.
@@ -109,6 +111,10 @@ function bws_enclosing_loop_enter( $output, $query_type = null, $query_data = nu
 		: array();
 	$entry = bws_enclosing_loop_entry( $query_type, $args, function_exists( 'get_the_ID' ) ? (int) get_the_ID() : 0 );
 	if ( null !== $entry ) {
+		$entry['definition'] = function_exists( 'bws_acf_source_field_object' )
+			? bws_acf_source_field_object( array( 'kind' => $entry['parent_kind'], 'id' => $entry['parent_id'] ), $entry['repeater'] )
+			: null;
+
 		$loops   = bws_enclosing_loops();
 		$loops[] = $entry;
 		bws_enclosing_loops( $loops );
@@ -142,7 +148,7 @@ function bws_enclosing_loop_leave( $output, $query_type = null ) {
  * The innermost enclosing repeater loop, or null when none is rendering.
  *
  * @since 1.26.0
- * @return array|null An entry (bws_enclosing_loop_entry()'s shape), or null.
+ * @return array|null An entry (bws_enclosing_loop_entry()'s shape plus `definition`), or null.
  */
 if ( ! function_exists( 'bws_innermost_enclosing_loop' ) ) {
 function bws_innermost_enclosing_loop(): ?array {
@@ -153,7 +159,8 @@ function bws_innermost_enclosing_loop(): ?array {
 }
 
 /**
- * Where a query loop's repeater row lives, or null when that cannot be known (PURE).
+ * What a query loop's repeater row is told by its enclosing loop (where it lives, and its
+ * sub-field definitions), or null when that cannot be known (PURE).
  *
  * THE GUARD. An entry describes the row only when all of these hold, and otherwise the
  * answer is null and the row is served from its values alone:
@@ -163,21 +170,24 @@ function bws_innermost_enclosing_loop(): ?array {
  *    inside a repeater, or an entry left behind by a render that threw before priority 11;
  *  - the type is one of the recorded repeater types;
  *  - the repeater name is non-empty and has no `.` (a dot path names a nested repeater by
- *    a fixed row, which the format lookup cannot walk);
+ *    a fixed row, which the definition lookup cannot walk);
  *  - `loopIndex` is a positive integer.
  *
  * `index` is the row's position in the STORED repeater: the 1-based `loopIndex` less one,
  * plus the query's `offset`.
  *
  * @since 1.26.0
+ * @since Unreleased The `fields` key (FW-204).
  * @param array|null $entry      bws_innermost_enclosing_loop().
  * @param mixed      $query_type The block's `generateblocks/queryType`.
  * @param mixed      $loop_index The block's `generateblocks/loopIndex`.
- * @return array|null { parent_kind, parent_id, repeater, index } (the provenance keys a
+ * @param array      $row        The row, which picks its own definitions out of the
+ *                               repeater's (bws_pipeline_row_fields()).
+ * @return array|null { parent_kind, parent_id, repeater, index[, fields] } (the keys a
  *                    chain row carries, bws_pipeline_rows_to_sources()), or null.
  */
-if ( ! function_exists( 'bws_loop_row_provenance' ) ) {
-function bws_loop_row_provenance( ?array $entry, $query_type, $loop_index ): ?array {
+if ( ! function_exists( 'bws_loop_row_fields' ) ) {
+function bws_loop_row_fields( ?array $entry, $query_type, $loop_index, array $row ): ?array {
 	if ( null === $entry || ! is_string( $query_type ) || ( $entry['type'] ?? null ) !== $query_type ) {
 		return null;
 	}
@@ -191,11 +201,16 @@ function bws_loop_row_provenance( ?array $entry, $query_type, $loop_index ): ?ar
 	if ( ! is_numeric( $loop_index ) || (int) $loop_index < 1 ) {
 		return null;
 	}
-	return array(
+	$keys   = array(
 		'parent_kind' => (string) $entry['parent_kind'],
 		'parent_id'   => (int) $entry['parent_id'],
 		'repeater'    => $repeater,
 		'index'       => (int) $loop_index - 1 + (int) ( $entry['offset'] ?? 0 ),
 	);
+	$fields = bws_pipeline_row_fields( $entry['definition'] ?? null, $row );
+	if ( $fields ) {
+		$keys['fields'] = $fields;
+	}
+	return $keys;
 }
 }

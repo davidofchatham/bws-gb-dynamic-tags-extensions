@@ -832,7 +832,7 @@ function bws_read_resolved_source( array $source, string $key, $instance ): stri
  * with no lookup. A row without it answers through its PROVENANCE: the parent's object id,
  * then the parent repeater's field object, the sub-field matched by name; the parent may be
  * a post, term, site or user. A query loop's row carries provenance when its enclosing GB
- * Pro loop is known (bws_loop_row_provenance()).
+ * Pro loop is known, and `fields` when that loop knows them (bws_loop_row_fields()).
  *
  * NULL IS THE BOUNDARY: no custom-fields plugin, an unknown kind, an id-less post or user,
  * no such field, a row whose `fields` lacks the key, and a row with neither `fields` nor a
