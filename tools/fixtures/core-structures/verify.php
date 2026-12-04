@@ -1075,6 +1075,17 @@ if ( $roster_page instanceof WP_Post && function_exists( 'bws_run_step' ) ) {
 		'd/m/Y' === ( $shift_fields['shift_date']['return_format'] ?? '' ) && 'taxonomy' === ( $shift_fields['shift_team']['type'] ?? '' ),
 		'fields=' . implode( ',', array_keys( $shift_fields ) )
 	);
+	// The flexible-content half (FW-204): each row's definitions are its own layout's.
+	$log_rows = bws_run_step(
+		array( 'type' => 'rows', 'field' => 'duty_log' ),
+		array( 'kind' => 'post', 'id' => $roster_page->ID )
+	);
+	$log_formats = array_map( function ( $row ) { return $row['fields']['log_date']['return_format'] ?? ''; }, $log_rows );
+	$check(
+		'flexible-content rows carry their own layout\'s definitions: log_date d/m/Y, then Y.m.d',
+		array( 'd/m/Y', 'Y.m.d' ) === $log_formats,
+		'formats=' . implode( ',', $log_formats )
+	);
 	// Without a stored team, F23.8's EMPTY would pass on unseeded data.
 	$support = get_term_by( 'slug', 'support', 'department' );
 	$check(

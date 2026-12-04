@@ -130,6 +130,7 @@ $field_keys = array(
 		// update_field() writes a nested repeater from the same array-of-rows the
 		// manifest spells, reading the inner field's key off the parent's sub_fields.
 		'duty_roster'      => 'field_bwsfx_duty_roster',
+		'duty_log'         => 'field_bwsfx_duty_log',
 		'feature_list'     => 'field_bwsfx_feature_list',
 		// FW-52 image editor rows.
 		'feature_image'    => 'field_bwsfx_feature_image',

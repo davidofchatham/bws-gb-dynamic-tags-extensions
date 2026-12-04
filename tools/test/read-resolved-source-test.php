@@ -380,6 +380,10 @@ assert_same( 'R6.21 a NESTED row reads its sub-field\'s format off `fields`', 'd
 assert_same( 'R6.22 a sub-field `fields` lacks answers null', null, fmt_read( row_src( 'post', 5 ) + array( 'fields' => array( 'other' => array( 'name' => 'other' ) ) ), 'review' ) );
 assert_same( 'R6.23 neither made a lookup', array(), $GLOBALS['acf_lookups'] );
 
+$flex_def = array( 'type' => 'flexible_content', 'layouts' => array( array( 'name' => 'drill', 'sub_fields' => array( array( 'name' => 'review', 'return_format' => 'm/d/Y' ) ) ) ) );
+$flex_row = bws_pipeline_rows_to_sources( array( array( 'acf_fc_layout' => 'drill' ) ), POST_SRC, 'log', $flex_def )[0];
+assert_same( 'R6.24 a FLEXIBLE-CONTENT row reads the sub-field format of its layout', 'm/d/Y', fmt_read( $flex_row, 'review' ) );
+
 echo "\n";
 echo $failures
 	? "FAILED - {$failures} of {$count} assertions\n"

@@ -2,6 +2,10 @@
 
 One entry per `version` of [`manifest.php`](manifest.php), newest first. A version bump adds its entry here, not in the manifest. Entries v62 to v3 were moved verbatim from the manifest's comments, which held no v2 entry.
 
+## v63
+
+FLEXIBLE-CONTENT ROW DEFINITIONS (FW-204) - the `Duty Roster` group gains a `duty_log` Flexible Content field with layouts `inspection` and `drill`, each a `log_date` Date Picker under its own return format (d/m/Y, Y.m.d), seeded on page-matrix-repeaters, with row F23.9. Additive; that page's snapshot moves, no other page's.
+
 ## v62
 
 NESTED-ROW DEFINITIONS (FW-204) - `duty_roster` > `shifts` gains `shift_date` (Date Picker, return format d/m/Y) and `shift_team` (Taxonomy on `department`), seeded on page-matrix-repeaters, with rows F23.7 and F23.8. Additive; that page's snapshot moves, no other page's.

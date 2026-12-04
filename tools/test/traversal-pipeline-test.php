@@ -2184,6 +2184,33 @@ eq(
 );
 $GLOBALS['stub_field_objects'] = array();
 
+// A flexible-content row takes ITS OWN layout's sub-fields, picked by `acf_fc_layout`.
+$inspected = array( 'name' => 'log_date', 'type' => 'date_picker', 'return_format' => 'd/m/Y' );
+$drilled   = array( 'name' => 'log_date', 'type' => 'date_picker', 'return_format' => 'm/d/Y' );
+$log_def   = array(
+	'name'    => 'duty_log',
+	'type'    => 'flexible_content',
+	'layouts' => array(
+		'layout_a' => array( 'name' => 'inspection', 'sub_fields' => array( $inspected ) ),
+		'layout_b' => array( 'name' => 'drill', 'sub_fields' => array( $drilled ) ),
+	),
+);
+eq(
+	'FW-204: two layouts sharing a sub-field name each give their own row its definition',
+	array( array( 'log_date' => $inspected ), array( 'log_date' => $drilled ) ),
+	array_column( bws_pipeline_rows_to_sources( array( array( 'acf_fc_layout' => 'inspection' ), array( 'acf_fc_layout' => 'drill' ) ), post_src( 4 ), 'duty_log', $log_def ), 'fields' )
+);
+foreach ( array(
+	'a row whose layout is unknown' => array( 'acf_fc_layout' => 'gone' ),
+	'a row naming no layout'        => array(),
+) as $what => $log_row ) {
+	eq(
+		"FW-204 coercer: {$what} -> no `fields` key",
+		array( row_prov( $log_row, 'post', 4, 'duty_log', 0 ) ),
+		bws_pipeline_rows_to_sources( array( $log_row ), post_src( 4 ), 'duty_log', $log_def )
+	);
+}
+
 // ── report ───────────────────────────────────────────────────────────────────
 echo "\n";
 echo 'traversal-pipeline: ' . $GLOBALS['pass'] . ' passed, ' . $GLOBALS['fail'] . " failed\n";

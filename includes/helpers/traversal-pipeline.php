@@ -403,7 +403,8 @@ function bws_pipeline_terms_to_sources( $raw ) {
 /**
  * The sub-field definitions a ROW carries as its `fields`, keyed by name: THE rule for
  * what a field definition says about one row it produced (PURE). A repeater definition
- * gives its `sub_fields`; anything else gives none.
+ * gives its `sub_fields`; a flexible-content definition gives the `sub_fields` of the
+ * layout whose `name` is the row's `acf_fc_layout`; anything else gives none.
  *
  * The map describes the field that PRODUCED the row, never the source above it, which is
  * why a nested `rows` step finds its own definition on the parent row alone.
@@ -415,7 +416,11 @@ function bws_pipeline_terms_to_sources( $raw ) {
  */
 if ( ! function_exists( 'bws_pipeline_row_fields' ) ) {
 function bws_pipeline_row_fields( ?array $definition, array $row ): array {
-	if ( 'repeater' !== ( $definition['type'] ?? '' ) ) {
+	$type = $definition['type'] ?? '';
+	if ( 'flexible_content' === $type ) {
+		$layouts    = array_column( (array) ( $definition['layouts'] ?? array() ), null, 'name' );
+		$definition = $layouts[ $row['acf_fc_layout'] ?? '' ] ?? null;
+	} elseif ( 'repeater' !== $type ) {
 		return array();
 	}
 	return array_column( (array) ( $definition['sub_fields'] ?? array() ), null, 'name' );

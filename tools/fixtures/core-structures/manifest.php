@@ -15,7 +15,7 @@
 
 return array(
 	'blueprint' => 'core-structures',
-	'version'   => 62, // A version bump adds its entry to HISTORY.md, beside this file.
+	'version'   => 63, // A version bump adds its entry to HISTORY.md, beside this file.
 
 	// The root of the blueprint family: it composes on nothing, and says so. A family
 	// blueprint with no `composes_on` at all fails the env's manifest check.
@@ -1137,6 +1137,11 @@ return array(
 		// ignored the d/m/Y return format would swap day and month and still print a date.
 		// `shift_team` is the Support department, whose id a collision page shares (v61).
 		'page-matrix-repeaters' => array(
+			// Flexible content (v63, §F23.9): day of month 12 or under, as `shift_date`.
+			'duty_log'    => array(
+				array( 'acf_fc_layout' => 'inspection', 'log_date' => '20300304' ),
+				array( 'acf_fc_layout' => 'drill', 'log_date' => '20300506' ),
+			),
 			'duty_roster' => array(
 				array(
 					'member' => 'Priya Raman',

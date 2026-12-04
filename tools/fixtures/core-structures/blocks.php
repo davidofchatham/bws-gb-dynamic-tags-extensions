@@ -2152,14 +2152,15 @@ function bws_fixture_page_content_matrix_pinned_roots() {
 /**
  * Page content: matrix-repeaters (page-matrix-repeaters).
  *
- * Split axis is REPEATER DEPTH, not source-state: every row here reads the `duty_roster`
+ * Split axis is REPEATER DEPTH, not source-state: the rows read the `duty_roster`
  * repeater seeded on this page, and what separates them is how many `rows` steps the
- * chain takes. The visible half of fold-test-matrix.md §F23.
+ * chain takes; F23.9 reads the page's `duty_log` Flexible Content field instead. The
+ * visible half of fold-test-matrix.md §F23.
  *
  * WHY A PAGE OF ITS OWN, when the repeater corpus otherwise lives on matrix-post-meta.
  * The nested read is a TWO-STEP chain, and on a page carrying every family's state a
- * failed second step still meets something that answers; here the page holds nothing
- * else, so an unexpected value has one possible source. It also keeps the field the
+ * failed second step still meets something that answers; here the page holds no other
+ * family's state, so an unexpected value has one possible source. It also keeps the field the
  * chain-step control is driven against openable in the editor without loading the ~380
  * blocks matrix-post-meta carries.
  *
@@ -2177,7 +2178,7 @@ function bws_fixture_page_content_matrix_repeaters() {
 	$sections = array();
 
 	$sections[] = bws_fixture_gb_section( 'Fold F23 - a GENUINE nested repeater (row inside a row)', array(
-		// The non-vacuity control. This page holds ONE repeater and nothing else, so
+		// The non-vacuity control. This page holds repeating fields and nothing else, so
 		// without a row that reads the page itself, a page rendering no dynamic tags at
 		// all would look exactly like a nested read returning nothing.
 		bws_fixture_gb_row( 'F23.0 the ambient control: this page renders our tags at all (-> Matrix: Nested Repeaters)', '{{text use:title}}' ),
@@ -2189,6 +2190,7 @@ function bws_fixture_page_content_matrix_repeaters() {
 		bws_fixture_gb_row( 'F23.6 the try_ slot spelling of F23.1, which is the container F9c.4 states its claim in (-> the SAME four days)', '{{try_text A:src(rows,duty_roster;rows,shifts);use(key);key(shift_day);limit(0)}}' ),
 		bws_fixture_gb_row( 'F23.7 a date read off a NESTED row honors the d/m/Y return format of the sub-field (-> 04/03/2030, 07/03/2030, 05/03/2030, 08/03/2030; a read that ignored it prints April 3, July 3, May 3, August 3)', '{{datetime src:rows,duty_roster;rows,shifts|key:shift_date|limit:0}}' ),
 		bws_fixture_gb_empty_row( 'F23.8 a refs step off a NESTED row refuses a Taxonomy sub-field (-> EMPTY, never Wrong Post: shares the Support department id)', '{{text src:rows,duty_roster;rows,shifts;refs,shift_team|use:title|limit:0}}' ),
+		bws_fixture_gb_row( 'F23.9 a date read off a FLEXIBLE CONTENT row honors the return format of its own layout (-> 04/03/2030, 2030.05.06; a read that ignored the d/m/Y layout prints April 3)', '{{datetime src:rows,duty_log|key:log_date|limit:0}}' ),
 	) );
 
 	// QL6.2 is NOT a depth row. It rides this page because it needs a repeater query loop
