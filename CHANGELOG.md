@@ -6,12 +6,25 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
+- **Field values are filtered before they print.** `{{text}}` and `{{content}}` keep only the HTML GenerateBlocks allows in post content, so a field that stores a script or other disallowed markup now prints without it. Image alt and title are escaped.
+- **A `rows` or `refs` step from the site source reads only allowed options.** An option that is not a registered ACF options-page field, and not added through the `generateblocks_dynamic_tags_allowed_options` filter, now reads as empty.
 - **A repeater row passed to the `bws_dynamic_tags_source_visible` filter no longer carries `parent_kind`, `parent_id`, `repeater` or `index`.** A callback that reads them finds nothing. The row's values are still under `row`, and its sub-field definitions, when known, are under `fields`.
 
 ### Fixed
 
+- **Converting a tag that holds a literal pipe keeps its value.** The tag converter no longer splits an option such as `subject:Quote \| Sales` in two.
+- **A backslash typed in a Format box reaches the date.** The editor no longer doubles it, so `\a\t` prints "at". A Format saved with doubled backslashes needs them removed by hand.
+- **A date range in one month follows the Format.** A day-first or numeric Format such as `j F Y` or `d/m/Y` prints each date in full, and a Format with no year no longer gains one.
+- **A phone link drops a written `(0)` from an international number, and a capital `X` extension is not dialed.**
+- **The tag converter reports a post it could not save.** If the revision or the content write fails, the row says so and the content is left alone. A post with revisions turned off is marked "no revision".
 - **A `refs` source through a Taxonomy or User field no longer prints an unrelated post.** A Taxonomy field stores term IDs and a User field stores user IDs, and a `refs` step (such as `src:refs,home_department`) read them as post IDs, so the tag printed whichever post shared the number. It now finds nothing and prints the tag's fallback, whatever the field's return format and whether the field is read from a post, term, user, the site, or a repeater row, including a row of a repeater nested inside another repeater or of a Flexible Content field. Relationship and Post Object fields, and post IDs stored in plain meta, read as before. A field in a row of a query loop over a nested repeater still reads its IDs as posts. *(#184)*
 - **A date read from a row of a nested repeater or a Flexible Content field follows the sub-field's return format.** A `{{datetime}}` tag reading through two `rows` steps (such as `src:rows,duty_roster;rows,shifts`), or one `rows` step over a Flexible Content field, had to guess the format, so on a day/month/year field March 4 (04/03/2030) printed as April 3, and a format it could not guess printed nothing. It now reads the date with the sub-field's return format (in Flexible Content, the one in the row's own layout, in a query loop over the field too), as it already did for a row of a top-level repeater.
+
+### Security
+
+- **`{{content}}` no longer prints the body of a password-protected post** to a visitor who has not entered the password.
+- **Stored field values can no longer carry script into a page** through `{{text}}`, `{{content}}`, or image alt, title, and caption.
+- **The site-option allowlist now covers `rows` and `refs` steps.**
 
 ## [1.26.0] — 2026-12-03
 
