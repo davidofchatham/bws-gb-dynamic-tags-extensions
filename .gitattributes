@@ -1,3 +1,5 @@
-# Shell scripts must check out with LF: a fixture script runs inside WSL against the
-# wp-litespeed env, and a CRLF line ending rides into its commands as a stray carriage return.
-tools/fixtures/**/*.sh text eol=lf
+# Shell scripts must check out with LF: they run under bash (Git Bash or WSL), and a CRLF
+# line ending rides into their commands as a stray carriage return. Git hooks carry no
+# extension, so they are named by folder.
+*.sh text eol=lf
+tools/git-hooks/* text eol=lf
