@@ -175,6 +175,8 @@ php tools/test/page-snapshots.php --capture     # from this repo
 
 A site that has accumulated other content can differ from that baseline where this blueprint does not own the output: recent comments, an unscoped date archive, WooCommerce's default product category. `fw27-empty-base` exists only in this machine's `sites/testbed/snapshots/`; `wp site empty --yes` and deleting the fixture users re-makes it.
 
+**One exception: capturing on the existing `testbed` is allowed when both hold.** The capture writes only the pages your change is expected to move (every other page prints `[same] ... (left as is)`), and `git diff` on the baseline shows only the rows you added or changed. Anything else written or changed means a clean seed. This proves your rows match; it does not prove the baseline reproduces from a clean seed, which the env's isolation run does.
+
 **NOT ASSERTED, because it differs between two sites holding the same fixtures:** post, term, author and menu-item ids in classes, WooCommerce attributes and quoted tag strings; the upload month in image URLs; WooCommerce's offer expiry date; the theme's navigation and its body classes. A changed post or term id therefore does not show in a diff by itself. Attachment ids ARE asserted, and the manifest pins them. `bws_page_snapshot_normalize()` owns the rules.
 
 **The page set comes from the blueprint manifest**, not from a list kept in the script: every
