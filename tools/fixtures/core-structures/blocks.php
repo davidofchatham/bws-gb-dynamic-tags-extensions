@@ -3575,8 +3575,35 @@ function bws_fixture_page_content_matrix_parent_mid() {
 	return bws_fixture_gb_text_block( 'This is the body of the middle page in the parent chain.', 'parent-mid-body' );
 }
 
+/**
+ * Page content: matrix-refs (page-matrix-refs). Fold matrix §F27, #184. A `refs` step through
+ * the page's Taxonomy and User fields must print nothing: a post shares each stored id (the two
+ * collision pages), so a step that read them as post ids prints that post's title. The two
+ * pinned-root rows at the end are the non-vacuity controls: they read the collision pages
+ * directly.
+ *
+ * @return string
+ */
+function bws_fixture_page_content_matrix_refs() {
+	$term_hit = function_exists( 'bws_fixture_seeded_post_id' ) ? bws_fixture_seeded_post_id( 'refs-collision-term', 'page' ) : false;
+	$user_hit = function_exists( 'bws_fixture_seeded_post_id' ) ? bws_fixture_seeded_post_id( 'refs-collision-user', 'page' ) : false;
+	if ( ! $term_hit || ! $user_hit ) {
+		return bws_fixture_gb_text_block( 'Fold F27 needs the two collision pages; reseed core-structures.', 'refs-missing' );
+	}
+	return bws_fixture_gb_section( 'Fold F27 - a refs step through a field that holds term or user ids (#184)', array(
+		bws_fixture_gb_row( 'F27.1 a Relationship field, the control (-> Jane Partner)', '{{title src:refs,related_staff}}' ),
+		bws_fixture_gb_empty_row( 'F27.2 a Taxonomy field, ID format - EMPTY, not Wrong Post', '{{title src:refs,departments_served}}' ),
+		bws_fixture_gb_empty_row( 'F27.3 a Taxonomy field, Object format - EMPTY, not Wrong Post', '{{title src:refs,home_department}}' ),
+		bws_fixture_gb_empty_row( 'F27.4 a User field, ID format - EMPTY, not Wrong Post', '{{title src:refs,account_manager}}' ),
+		bws_fixture_gb_empty_row( 'F27.5 a User field, Object format - EMPTY, not Wrong Post', '{{title src:refs,account_manager_obj}}' ),
+		bws_fixture_gb_row( 'F27.6 the post that shares the Support department id exists (-> Wrong Post: shares the Support department id)', "{{title src:post,{$term_hit}}}" ),
+		bws_fixture_gb_row( 'F27.7 the post that shares the Fixture Author user id exists (-> Wrong Post: shares the Fixture Author user id)', "{{title src:post,{$user_hit}}}" ),
+	) );
+}
+
 function bws_fixture_build_page_content( $builder ) {
 	$map = array(
+		'matrix_refs'          => 'bws_fixture_page_content_matrix_refs',
 		'matrix_parent_leaf'   => 'bws_fixture_page_content_matrix_parent_leaf',
 		'matrix_parent_top'    => 'bws_fixture_page_content_matrix_parent_top',
 		'matrix_parent_mid'    => 'bws_fixture_page_content_matrix_parent_mid',

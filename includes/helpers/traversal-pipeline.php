@@ -258,6 +258,13 @@ function bws_run_step( array $step, array $source, $reader = null ) {
 			// unreachable while `src:site` and `src:ref` were alternative values of one
 			// flat option; a chain (`src:site;refs,x`) makes it authorable, and it
 			// would have failed SILENTLY.
+
+			// Term and user ids must never reach the post coercer below, which would turn
+			// them into whatever posts share the numbers (bws_pipeline_refs_target_kind()
+			// says which ids those are). Landing on terms and users instead is FW-203.
+			if ( 'post' !== bws_pipeline_refs_target_kind( $source, (string) ( $step['field'] ?? '' ) ) ) {
+				return array();
+			}
 			$raw = call_user_func( $reader, $step, $source );
 			return bws_pipeline_ref_to_posts( $raw );
 
@@ -290,6 +297,30 @@ function bws_run_step( array $step, array $source, $reader = null ) {
 		default:
 			return array(); // Unknown step type.
 	}
+}
+}
+
+/**
+ * The resolved-source KIND a `refs` step's field holds ids of, decided by the field's
+ * own type: a Taxonomy field holds terms, a User field holds users, and every other
+ * case holds posts. "Every other case" includes a Relationship or Post Object field, a
+ * field of another type, and no field object at all (no custom-fields plugin, plain
+ * meta, a nested repeater row), so post ids stored without a relationship field keep
+ * reading as posts.
+ *
+ * @since Unreleased
+ * @param array  $source The resolved source the step reads from.
+ * @param string $field  The step's field key.
+ * @return string 'post', 'term' or 'user'.
+ */
+if ( ! function_exists( 'bws_pipeline_refs_target_kind' ) ) {
+function bws_pipeline_refs_target_kind( array $source, string $field ): string {
+	$object = function_exists( 'bws_acf_source_field_object' ) ? bws_acf_source_field_object( $source, $field ) : null;
+	$kinds  = array(
+		'taxonomy' => 'term',
+		'user'     => 'user',
+	);
+	return $kinds[ $object['type'] ?? '' ] ?? 'post';
 }
 }
 
