@@ -16,8 +16,6 @@ Triggers with nothing to say beyond "update that doc" stay in their map entry, o
 
 **Run:** `field-discovery-test.php`, `field-combo-control-test.js`, `entity-lookup-test.php`, `slot-fold-repeater-test.js`, `slot-fold-picker-seam-test.js`, `field-selector-test-matrix.md`
 
-**Fires on:** Field-discovery change (`includes/rest/field-discovery.php` transforms, `assets/js/field-combo-control.js`, the enqueue/inline block, or a flip of any option to/from `bws-field-combo`) — and, since the root-argument narrowing landed, the two things OUTSIDE discovery that the narrowing rides: the `scope` slug on `bws_entity_lookup_term_row()` / `bws_entity_lookup_post_row()`, and the `window.bwsRootArgKinds` inline the enqueue path emits
-
 run `php tools/test/field-discovery-test.php` (pure discovery logic) + `node tools/test/field-combo-control-test.js` (the control's display layer) + `php tools/test/entity-lookup-test.php` (the `scope` slug the narrowing matches on) + `node tools/test/slot-fold-repeater-test.js` (the fold containers' hand-off of the root argument) + `tools/test/field-selector-test-matrix.md` rows against the testbed editor (see [testbed.md](testbed.md)).
 
 **THE NARROWING SPANS THREE FILES AND NO ONE OF THEM FAILS ALONE.** What decides that a root argument narrows, and what its scope is matched against, is stated at `rootArgFromState()`'s JSDoc and the comment beside it in `assets/js/field-combo-control.js`; what matters here is that the failure is silent. Break any of the three — drop `scope` from an entity row, drop a slug from the map, stop handing the root argument to a step's picker — and the picker silently stops narrowing rather than erroring, which reads exactly like an entity that has no fields of its own. That is why the run above reaches past discovery: the JS harness holds the match rule, `entity-lookup-test.php` holds the slug being a SLUG and not the translated group heading, and `slot-fold-repeater-test.js` holds the hand-off from both fold containers. **What none of them sees is the inline map itself** — it is emitted by the enqueue path from `bws_registered_root_rows()` and has no harness; the matrix's M12 rows are where a missing map shows up.
@@ -42,7 +40,7 @@ run `php tools/test/join-template-test.php` (tokenizer, both alphabets) + `php t
 
 **Run:** `datetime-format-test.php`, `datetime-migration-test.php`, `datetime-test-matrix.md`
 
-run `php tools/test/datetime-format-test.php` (pure formatters + normalizer) + `tools/test/datetime-test-matrix.md` D-rows against the testbed (see [testbed.md](testbed.md)). **A polarity change to `showMidnight`/`showCurrentYear` also moves the MIGRATION** — the normalizer is the modern half of that equivalence, so run `php tools/test/datetime-migration-test.php` too (row below)
+run `php tools/test/datetime-format-test.php` (pure formatters + normalizer) + `tools/test/datetime-test-matrix.md` D-rows against the testbed (see [testbed.md](testbed.md)). **A polarity change to `showMidnight`/`showCurrentYear` also moves the MIGRATION** — the normalizer is the modern half of that equivalence, so run `php tools/test/datetime-migration-test.php` too (see §Pre-1.6 DATETIME migration change)
 
 ## Pre-1.6 DATETIME migration change
 
@@ -57,8 +55,6 @@ run `php tools/test/datetime-migration-test.php` (equivalence through the SHIPPE
 **Trigger:** Image `as`/`size` change (`bws_parse_as_option`, `bws_get_image_size_options`, the `bws-as-size` control JS, either image migration (`bws_migrate_image_as_size_fold` = the `as`+`size` fold, `bws_migrate_image_as_bare_url` = the bare-`as:url` completion), or the image cores' `as`/size read)
 
 **Run:** `as-size-fold-test.php`, `fw52-order-test-matrix.md`
-
-**Fires on:** Image `as`/`size` change (`bws_parse_as_option`, `bws_get_image_size_options`, the `bws-as-size` control JS, either image migration — the `as`+`size` fold `bws_migrate_image_as_size_fold` or the bare-`as:url` completion `bws_migrate_image_as_bare_url` — or the image cores' `as`/size read)
 
 run `php tools/test/as-size-fold-test.php` (**loads the real `image-helpers.php` + `deprecated-tags.php` since 1.17.0** — the two inline copies it carried are gone) + `tools/test/fw52-order-test-matrix.md` O4 rows against the testbed editor (see [testbed.md](testbed.md)).
 
@@ -84,8 +80,6 @@ run `node tools/test/editor-filter-chain-test.js` (loads the shipping files agai
 
 **Run:** `editor-preview-context-test.js`
 
-**Fires on:** `assets/js/editor-preview-context.js`, or any new filter registered on `generateblocks.editor.preview.context`
-
 run `node tools/test/editor-preview-context-test.js`. It is a CENSUS, not a test of one file: every `.js` under `assets/js/` mentioning the hook is discovered by reading the tree (recursively, so a registrar in a subdirectory cannot escape it), loaded against a `wp.hooks` stub, and held to the same rules — so a second callback added later is covered by a case nobody wrote. The stub is a floor, not a guarantee: a registrar that CALLS a `wp` function the stub omits fails the run, while one that merely reads an absent property loads quietly, so extending the stub falls to whoever adds such a file.
 
 **What it proves:** that a callback returns the SAME object for the same input context (the property GB Query Enhancements' term/user query hooks depend on — see [`coresident/gb-query-enhancements.md`](coresident/gb-query-enhancements.md#its-term-and-user-query-hooks-loop-on-a-fresh-preview-context-object)), that a CHANGED context still produces a changed object rather than a frozen first render, that the input is not mutated, and that an absent context neither throws nor destabilizes.
@@ -98,11 +92,9 @@ run `node tools/test/editor-preview-context-test.js`. It is a CENSUS, not a test
 
 ## Term-archive criterion change
 
-**Trigger:** Term-archive CRITERION change — `bws_wp_is_term_archive()` in `taxonomy-helpers.php` (THE one place we ask whether WP queried a term archive), or a call site moving on or off it (`bws_capture_ambient_signals`'s term arm is the one asker; `bws_read_field` has no term-archive branch)
+**Trigger:** Term-archive CRITERION change — `bws_wp_is_term_archive()` in `includes/helpers/taxonomy-helpers.php` (THE one place we ask whether WP queried a term archive), or a call site moving on or off it. Its one asker is `bws_capture_ambient_signals()`'s term arm (`traversal-pipeline.php`). The field read (`bws_read_field()`) has no term-archive branch, and a term archive reaches a term read only through the factory.
 
 **Run:** `loop-item-classify-test.php`, `traversal-pipeline-test.php`, `text-test-matrix.md` §T4 against the testbed
-
-**Fires on:** `bws_wp_is_term_archive()` (`includes/helpers/taxonomy-helpers.php`), or a call site moving on or off it. Its one asker is `bws_capture_ambient_signals()`'s term arm (`traversal-pipeline.php`). The field read (`bws_read_field()`) has no term-archive branch, and a term archive reaches a term read only through the factory.
 
 **What the run proves:** `loop-item-classify-test.php` §C8.4 stands on a stubbed term archive and pins that `bws_read_field()` IGNORES it: a falsy id reads nothing. It fails if a term-archive read returns to the field read (measured 2026-10-22: written against the branch while it still existed, it went red). `traversal-pipeline-test.php` does NOT reach the predicate: it hands `bws_resolve_base_source()` pre-built signals, so `bws_capture_ambient_signals()` never runs there and its `is_tax` key is a signal name, not this function. Run it to catch a signature break, not for coverage of the criterion. `text-test-matrix.md` §T4 is the only end-to-end read of a real term archive.
 
@@ -115,8 +107,6 @@ run `node tools/test/editor-preview-context-test.js`. It is a CENSUS, not a test
 **Trigger:** Block-CONTEXT key change — `bws_is_query_loop_setup_phase()` in `content-helpers.php` (the setup-phase guard), or ANY new read of a key off `$instance->context` in shipped PHP
 
 **Run:** `block-context-keys-test.php`
-
-**Fires on:** `bws_is_query_loop_setup_phase()` (`includes/helpers/content-helpers.php`), or ANY new read of a key off `$instance->context` anywhere in shipped PHP
 
 run `php tools/test/block-context-keys-test.php`. Two halves: it drives the setup-phase guard against context shapes captured off a real GB render, and it CENSUSES the tree for every literal `->context['…']` subscript, failing on a key the file has not recorded a provenance for.
 
@@ -148,11 +138,9 @@ run `php tools/test/control-order-test.php` (stubs GB, registers every tag, read
 
 ## Modifier-family registration gate or GB-type stamp
 
-**Trigger:** Modifier-family REGISTRATION GATE or GB-TYPE STAMP — the `is_modifier_enabled( 'try' )` gate in `generate_base_try_tags()`, the `bws_register_modifier_root_migrations()` call in the init pass and the `BWS_TERM_FAMILY_TEMPLATE_KEYS` list it passes, the `deprecated` stamp `MigrationRegistry::register()` puts on tag entries, or the `modifiers` array in `bws_dynamic_tags_activate()`'s seed
+**Trigger:** Modifier-family REGISTRATION GATE or GB-TYPE STAMP — the `is_modifier_enabled( 'try' )` read in `TagTemplateRegistry::generate_base_try_tags()` (which registers the family hidden when off, never skips it), the `bws_register_modifier_root_migrations()` call in the init pass and the `BWS_TERM_FAMILY_TEMPLATE_KEYS` list it passes, the `deprecated` stamp `MigrationRegistry::register()` puts on every `type:'tag'` entry, or the `modifiers` array in `bws_dynamic_tags_activate()`'s seed
 
 **Run:** `control-order-test.php` §C3, then the testbed for the seed arm
-
-**Fires on:** Modifier-family REGISTRATION GATE or GB-TYPE STAMP change — the `is_modifier_enabled( 'try' )` read in `TagTemplateRegistry::generate_base_try_tags()` (which registers the family hidden when off, never skips it), the `bws_register_modifier_root_migrations()` call in the init pass and the `BWS_TERM_FAMILY_TEMPLATE_KEYS` list it passes, the `deprecated` stamp `MigrationRegistry::register()` puts on every `type:'tag'` entry, or the `modifiers` array in `bws_dynamic_tags_activate()`'s seed
 
 run `php tools/test/control-order-test.php` (§C3 asserts that NO `term_*` tag is registered while exactly the nine shipped `term_*` tags still have a converter entry (and no `term_datetime`), stamped `deprecated` and listed under Retired — the two halves the removal's minor-not-major claim rests on; the harness writes the nine names out itself, so editing `BWS_TERM_FAMILY_TEMPLATE_KEYS` fails it by name until the literal moves too; §C6 re-runs the `try_` constructor with the setting off and back on, asserting every `try_` tag stays registered, hidden and with GB holding `visibility: false` while off, listed with `try_email`'s and `try_phone`'s tagName gate while on, and the two hidden templates' `try_` forms hidden either way), then measure the seed arm no harness can reach, on the testbed.
 
@@ -174,8 +162,6 @@ run `php tools/test/slot-options-build-test.php` §The REGISTRATION pass + `php 
 
 **Run:** `control-order-test.php` (§9 tree scan + §10 driven collision, both directions), `registrar-plugin-name-test.php`
 
-**Fires on:** Base-tag name-COLLISION boundary change — the `try_` family included, which takes the same path (FW-178) (anything in `includes/helpers/gb-registration-boundary.php` — `bws_gb_register_tag` = the plugin's one registration site, `bws_gb_recheck_tag_ownership` = the late `wp_loaded` re-read, `bws_gb_tags_we_registered`, `bws_gb_tag_name_collisions` = the per-request record every report surface reads, `bws_gb_report_tag_collision` = the notice channel and its dedupe, `bws_gb_collision_other_parties` = the one place the record's field pairs are read as parties, `bws_gb_other_registrar_phrase`, `bws_gb_registrar_plugin_name` = the owner name derived off the registrar's file, `bws_gb_tag_registrar_file`, `bws_gb_tag_is_still_ours` = the one ownership comparison the late re-read and the marker share, `bws_gb_registration_marker` = the pure decision behind each tag row's registration marker — the `wp_loaded` hook in the plugin bootstrap, or the settings page's read of the record (`SettingsPage::get_tag_collision_status()`, the Tag Name Conflicts block) or of the marker (`SettingsPage::tag_rows_html()`))
-
 run `php tools/test/control-order-test.php` and `php tools/test/registrar-plugin-name-test.php`. §9 re-reads the tree and fails by file and line if any shipped file constructs GB's registrar itself; §10 drives a collision through the boundary in both directions and reads back the overwrite (on a probe name, and in arm F on the real `try_` constructor, listed and hidden), the record, the fired notices and their subjects, with a free-name arm and a still-ours arm so "reports on everything" cannot pass either, a re-entry arm so "collided with ourselves" cannot pass, and a dedupe arm (E2) driving both halves of the notice key on one name — the same direction twice must speak once, a change of direction on that name must still speak. The merge case arm E already built is read back through `bws_gb_collision_other_parties()`, so a surface showing one party of a three-way contest fails here rather than on the page. Mutation-checked 2026-08-26: a stray construction added to `includes/hooks.php` fails §9 by file and line; deciding ownership by presence rather than callable identity fails nine of §10's assertions; restoring `__FUNCTION__` as the notice subject fails two; dropping the outcome from the notice dedupe key fails four, and removing the dedupe altogether fails four; making the parties accessor discard the earlier party on a merged record fails two. Mutation-checked 2026-11-24 (FW-178): restoring a `try_` skip of a taken name fails twelve; dropping the boundary's re-entry guard (a name GB still holds for us is no collision) fails nine
 
 **What a green run does NOT prove.** §10 registers SYNTHETIC names into the harness's GB stub and calls the late re-read directly, so it holds the rules without the ordering they rest on — that base registration runs at `init` priority 20, later than most extensions, and that the re-read runs on `wp_loaded`, after all of `init`. No harness sees either hook. That half is measured against the fixture site: `wp --require=<file>` loads before WordPress boots, so `WP_CLI::add_wp_hook( 'init', …, 5 )` puts a stranger's `text` tag in front of ours and `…, 99 )` puts one behind it, and the same run reads back the ownership, the record and a real `_doing_it_wrong()` via the `doing_it_wrong_run` action. Both directions measured 2026-08-26. What NEITHER instrument sees is a registrar later than `wp_loaded` — a tag registered on `template_redirect` still renders and is still not reported. That limit is stated at `bws_gb_recheck_tag_ownership()`. `control-order-test.php` §C5 drives `bws_gb_registration_marker()` over the real record and the stub registry (hidden, listed, migration-only and the collision pointer each produced). And NO harness renders the settings page: `SettingsPage::get_tag_collision_status()` and the Tag Name Conflicts markup it feeds are held by the accessor's pins plus an eyeball, not by an assertion over HTML. NOR does `control-order-test.php` reach `bws_gb_registrar_plugin_name()`: naming an owner needs `WP_PLUGIN_DIR`, a plugin folder and readable headers, none of which its stubbed world has, so every path through it returns `''` there and its assertions pass on the fallback. `registrar-plugin-name-test.php` is what holds that function — it builds a real temp tree (plugin folder, single-file plugin, must-use file, theme, core) and pins the pure half: re-absolutizing an ABSPATH-relative path, root matching, the folder-vs-single-file split, memoization, and every `''` answer. **Its `WP_PLUGIN_DIR` is deliberately spelt with a `/wp-content/../wp-content/` detour**, so the plain prefix test cannot match and only the realpath arm can answer — that is how the symlinked-plugins-directory case is pinned on a machine where making a symlink needs elevation, and an assertion in §1 fails if the spelling is ever tidied. What it does NOT pin is `get_plugins()` / `get_plugin_data()` / `wp_get_theme()` themselves, which are stubbed: what those return on a real site is measured on the fixture, where GB Query Enhancements holds `term_title` and `wp eval` reads back `GB Query Enhancements` as the owner, with the phrase `GB Query Enhancements ("Term Title", wp-content/plugins/gb-query-enhancements/includes/Dynamic_Tags.php)` (measured 2026-08-28)
@@ -194,19 +180,15 @@ run `php tools/test/slot-options-build-test.php` (registration output — which 
 
 **Run:** `slot-options-build-test.php`, `use-stripped-default-test.php`
 
-**Fires on:** Field-option leaf or slot-read change (`bws_get_text_field_options` / `bws_get_content_field_options` / `bws_get_image_field_options` = the three `use`+`key` LEAVES, `bws_build_slot_read_rows` = the slot READ twin, all `base-shared.php`; or any of their consumers — the base `{{text}}`/`{{content}}`/`{{image}}` registrations, their modifier templates, the try_ slot loop, `bws_get_join_options`)
-
 run `php tools/test/slot-options-build-test.php` (leaf shape + twin derive, incl. the byte-exact combining case) + `php tools/test/use-stripped-default-test.php` (a leaf's FIRST value is its tag's stripped default, and the map states it). See the leaves' PHPDoc (`includes/tags/base-shared.php`) for why a consumer must never re-inline the enum.
 
 **Reordering a leaf's `use` rows changes that tag's stripped default**, because the first value IS it. That is a wire-format change, not a UI one — every already-saved tag with no `use` token starts resolving differently. `use-stripped-default-test.php` §1 fails on it rather than letting it ship as a reorder.
 
 ## Stripped-`use`-default change
 
-**Trigger:** Stripped-`use`-default change — `BWS_USE_STRIPPED_DEFAULTS` / `bws_use_stripped_default()` / `bws_use_effective()` = THE read rule, a field token implying the mode (`registration-helpers.php`), the first value of any leaf's `use` enum, or a read site recovering an absent `use`; also the rule's editor twin (`use-read-control.js`, fed by `bws_use_read_rules()`)
+**Trigger:** Stripped-`use`-default change — `BWS_USE_STRIPPED_DEFAULTS`, `bws_use_stripped_default()`, `BWS_USE_IMPLIED_BY_TOKEN` (a field token implying the mode), `bws_use_effective()` = THE read rule, or `bws_use_read_rules()` (all `registration-helpers.php`); the first value of any leaf's `use` enum or its `readTag`; a read site recovering an absent `use`; or the rule's editor twin (`assets/js/use-read-control.js`, fed by `bws_use_read_rules()`, and the `use` arm of `editor-conditional-options.js`)
 
 **Run:** `use-stripped-default-test.php`, `preview-label-test.php`, `slot-fold-test.php`, `editor-filter-chain-test.js`
-
-**Fires on:** `BWS_USE_STRIPPED_DEFAULTS`, `bws_use_stripped_default()`, `BWS_USE_IMPLIED_BY_TOKEN`, `bws_use_effective()` or `bws_use_read_rules()` (all `registration-helpers.php`); the first value of any leaf's `use` enum or its `readTag`; a read site that resolves an absent `use`; or the editor twin (`assets/js/use-read-control.js`, and the `use` arm of `editor-conditional-options.js`).
 
 run `php tools/test/use-stripped-default-test.php`, then `php tools/test/preview-label-test.php` and `php tools/test/slot-fold-test.php` (both are driven with these values), `node tools/test/editor-filter-chain-test.js` (holds the editor twin to `bws_use_effective()` case for case), and `tools/test/fold-test-matrix.md` §F-slot rows against the testbed if a value actually moved.
 
@@ -236,8 +218,6 @@ run `php tools/test/limit-clamp-test.php` (pure clamp rule + the caller slice/ea
 
 **Run:** `slot-fold-repeater-test.js`, `slot-fold-picker-seam-test.js`, `focus-after-test.js`
 
-**Fires on:** Folded-slot CONTROL change (`assets/js/slot-fold-control.js` — repeater cardinality, the container seed, removal/compaction + `same` materialization, the `inferIntent` advisory, the field-picker bridges)
-
 run `node tools/test/slot-fold-repeater-test.js`. Compaction-is-JS-only, the container-dependent seed/read axis, and the hand-authors-no-vocabulary (incl. `flatAxes`) rules are documented in the file's own header comment and the `seedSlot()`/`legacyKeys()` docblocks — see also [`docs/editor-controls.md` §Fold control (JS)](editor-controls.md#fold-control-js). **An absent chain is DISPLAYED as the root it spells** (`defaultRoot` at every ordinal, because absence renders as the ambient entity and only an explicit `same` carries) — a `SelectControl` whose value matches no row paints its FIRST row while believing nothing is selected, so the row on screen cannot be picked (selecting the displayed value fires no change event) and `+ Add step`, needing a step to append to, never appears. Display only: a commit that would merely restate slot 1's default root is stripped back to absence (`stripDefaultRoot`), so looking at a slot cannot change its wire — but a slot ≥2's `same` IS written on purpose (absence there is a RESET, not a carry-over) and must never be stripped, and its explicit `src(current)` is kept too, since absence there was the legacy spelling of a carry-over. A `{{table}}` column has no carry-over (`carriesOver()`), so its lone `inherit` default root strips at EVERY ordinal. The rendered tree is the subject, so `slot-fold-repeater-test.js` asserts it through a recording `createElement`, not through the exports. **The focus hand-off** (`window.bwsFocusAfter`, the `data-bws-focus` markers) is held in two halves: `focus-after-test.js` runs the rule and the lookup against a stub DOM, and the focus rows at the end of `slot-fold-repeater-test.js` (and `datetime-read-control-test.js` §D12) hold what each button asks for. A clean run says nothing about where a real browser puts focus or what a screen reader announces: re-measure in the testbed editor with a real Enter on each button ([`editor-controls.md` §Keyboard focus after Add and Remove](editor-controls.md#keyboard-focus-after-add-and-remove))
 
 ## Folded-slot REGISTRATION or RESOLUTION change
@@ -262,7 +242,7 @@ run `php tools/test/fold-migration-test.php` (cascade + derived container config
 
 **Run:** `related-post-src-migration-test.php`, `fold-migration-test.php`
 
-run `php tools/test/related-post-src-migration-test.php` (rewrite + value gate + report/run agreement) + `php tools/test/fold-migration-test.php` (the cascade the entry rides). All four `resolve_id()` bodies are inert by decision (do not "restore" one) — see each class's own `resolve_id()` PHPDoc, which also covers why registration stays. `bws_migrate_related_post_src()`'s PHPDoc covers which token migrates, the `key`→`ref` copy, and the value gate. `BWS_FOLD_RETIRED_SRC_TOKENS` (`slot-fold.php`) and its PHPDoc cover why the mount path declines instead. When `ref` and `rel` are both present, `src` decides which wins — see the `rel` → `ref` row below for the full rule
+run `php tools/test/related-post-src-migration-test.php` (rewrite + value gate + report/run agreement) + `php tools/test/fold-migration-test.php` (the cascade the entry rides). All four `resolve_id()` bodies are inert by decision (do not "restore" one) — see each class's own `resolve_id()` PHPDoc, which also covers why registration stays. `bws_migrate_related_post_src()`'s PHPDoc covers which token migrates, the `key`→`ref` copy, and the value gate. `BWS_FOLD_RETIRED_SRC_TOKENS` (`slot-fold.php`) and its PHPDoc cover why the mount path declines instead. When `ref` and `rel` are both present, `src` decides which wins — see §`rel` → `ref` repair change for the full rule
 
 ## `rel` → `ref` repair change
 
@@ -277,8 +257,6 @@ run `php tools/test/related-post-src-migration-test.php` §R4 + §R5 + §R7. Eve
 **Trigger:** MODIFIER → BASE migration change — `bws_migrate_modifier_root_chain()` / `bws_modifier_base_options()` / `bws_modifier_base_target()` / `bws_modifier_root_transform()` / the ENTRY GENERATOR `bws_register_modifier_root_migrations()` in `deprecated-tags.php`, or `TagConverter::resolve_full_chain()`; also the two rules the transform reads a family's ROOT through — `bws_modifier_root_facts()` (takes_arg / term-context, both off the source contract) and `bws_modifier_skip_reason()` + `BWS_MODIFIER_SKIP_REASONS` (the skip channel's closed reason set) + `bws_modifier_skip_report_lines()` (its wording, censused against the enum); also the scan report's two READERS of that machinery and the root they both ride — `bws_modifier_skip_reason_for_tag()`, `bws_modifier_argless_rewrite()` (the D40 exemption population), `bws_modifier_entry_root()`, or the `modifier_root` key the entry generator records for them
 
 **Run:** `modifier-base-migration-test.php`, `fold-migration-test.php`, `registered-roots-test-matrix.md`, `context-test-matrix.md` §C-CONV
-
-**Fires on:** MODIFIER → BASE migration change — `bws_migrate_modifier_root_chain()` / `bws_modifier_base_options()` / `bws_modifier_base_target()` / `bws_modifier_root_transform()` / the ENTRY GENERATOR `bws_register_modifier_root_migrations()` in `deprecated-tags.php`, or `TagConverter::resolve_full_chain()`; also `bws_modifier_root_facts()` and `bws_modifier_skip_reason()` + `BWS_MODIFIER_SKIP_REASONS`
 
 run `php tools/test/modifier-base-migration-test.php` (mapping rows + target derivation + report/run agreement + the transitive chain + §V5 the generator) + `php tools/test/fold-migration-test.php` (the base-tag chain entry this hands its `limit` to, and the cascade both ride) **and, for anything that can move rewritten wire or rendered output, the end-to-end run on the testbed** — `wp eval-file tools/fixtures/core-structures/verify-migration.php --url=…/matrix-fixture-roots/`, then RESEED (it converts the corpus in place, which is what makes it repeatable). That is the only place the rewritten wire is RENDERED through the real factory; the harness sees strings. The corpus is eyeballable too — `tools/test/registered-roots-test-matrix.md` §FR3 (the six pre-conversion shapes) beside §FR4 (the base wire each must become), so the byte-identical property reads off one digit; **any §FR3 row read against an unreseeded site is reading post-conversion wire**. Every rule this row used to restate is PHPDoc at its own site: the per-shape mapping table, why this is a WHOLE-STRING transform and never a declarative rename plus an injected `src`, why `src:site` DROPS both sidecars and `src:current` maps to the ROOT, why both relationship spellings are read here (the sibling repair structurally cannot reach a tag this renames), and why the tag-level `limit` is left alone → `bws_modifier_base_options()`; rename chaining under a cycle guard, and why converter-only is safe here → `bws_migrate_modifier_root_chain()`; which tags get an entry, the supplied-never-derived prefix, never-overwrites, and the liveness MARKER (FW-38) → `bws_register_modifier_root_migrations()`, which is INTERNAL and slated for retirement (FW-150). §V1b + §V4.9 pin the both-spellings rule (mutation-verified; §V4.9 runs BOTH converter steps because the shape only strands between them); §V3.4 pins the two `limit` routes landing on identical wire
 
@@ -314,13 +292,11 @@ run `php tools/test/fold-chain-compile-test.php` (compile + limit — equivalenc
 
 ## `try_` slot LOOP change
 
-**Trigger:** `try_` slot LOOP change — `bws_try_run_attempts()` in `includes/helpers/try-slot-loop.php` (attempt cardinality, the carry hand-off, the per-slot read gate, the bound written back, first-non-empty-wins), the shell around it in `TagTemplateRegistry::generate_base_try_tags()`, or a family's `resolve_fn` descriptor key
+**Trigger:** `try_` slot LOOP change — `bws_try_run_attempts()` in `includes/helpers/try-slot-loop.php` (attempt cardinality, the carry hand-off, the per-slot read gate, the bound written back, first-non-empty-wins), the shell around it in `TagTemplateRegistry::generate_base_try_tags()` (media-block guard, the one link wrap, fallback and preview label), or a family's `resolve_fn` descriptor key
 
 **Run:** `try-slot-loop-test.php`, `slot-fold-test.php`, `control-order-test.php`, then against the testbed `fold-test-matrix.md`, `text-test-matrix.md` §T8 and `php tools/test/page-snapshots.php`
 
-**Fires on:** `try_` slot LOOP change — `bws_try_run_attempts()` in `includes/helpers/try-slot-loop.php` (attempt cardinality, the carry hand-off, the per-slot read gate, the bound written back, first-non-empty-wins), the shell around it in `TagTemplateRegistry::generate_base_try_tags()` (media-block guard, the one link wrap, fallback and preview label), or a family's `resolve_fn` descriptor key moving to a different function
-
-This was two triggers until FW-136, and it is one now because one of them lost its surface rather than its reason: the `try_` slot ARM trigger watched a kind→arm table and the dispatch that read it, both deleted once the ninth `supports_try` family read through its base tag's own resolve seam. What is left of how a `try_` tag renders is this loop over those seams. Which kinds a seam refuses is the base tag's, under the Base-tag REFUSAL TEST row below.
+This was two triggers until FW-136, and it is one now because one of them lost its surface rather than its reason: the `try_` slot ARM trigger watched a kind→arm table and the dispatch that read it, both deleted once the ninth `supports_try` family read through its base tag's own resolve seam. What is left of how a `try_` tag renders is this loop over those seams. Which kinds a seam refuses is the base tag's, under §Base-tag REFUSAL TEST change.
 
 run `php tools/test/try-slot-loop-test.php` (the walk, driven with a recorder in place of a family's resolve seam) + `php tools/test/slot-fold-test.php` + `php tools/test/control-order-test.php`, then against the testbed `tools/test/fold-test-matrix.md` (§F9b as a before/after DIFF), `text-test-matrix.md` §T8 and `php tools/test/page-snapshots.php`.
 
@@ -330,11 +306,9 @@ run `php tools/test/try-slot-loop-test.php` (the walk, driven with a recorder in
 
 ## Base-tag REFUSAL TEST change
 
-**Trigger:** Base-tag REFUSAL TEST or SOURCE-READ change — `bws_base_read_source()` in `base-shared.php` (THE source read steps every base family and both `{{table}}` sites run, and their order), `bws_base_read_refused()` beside it (the three refusals, of which the UNSERVED-KIND one is the newest), `BWS_BASE_WIRE_KINDS_ALWAYS_SERVED` beside it, or the `$serves` list at any of the eight `bws_base_read_source()` call sites
+**Trigger:** Base-tag REFUSAL TEST or SOURCE-READ change — `bws_base_read_source()` in `includes/tags/base-shared.php` (THE source read steps every base family and both `{{table}}` sites run, and their order, and the one caller of the refusal test), `bws_base_read_refused()` beside it (the three refusals, the UNSERVED-KIND one among them), `BWS_BASE_WIRE_KINDS_ALWAYS_SERVED` beside it, or the `$serves` list a family hands `bws_base_read_source()` (eight call sites: five in `base-tags.php`, one in `datetime-tags.php`, two in `table-tags.php`)
 
 **Run:** `traversal-pipeline-test.php`, then against the testbed `fold-test-matrix.md` §F9.5j–n and `php tools/test/page-snapshots.php`
-
-**Fires on:** anything in the arms' refusal test or the source read it sits in — `bws_base_read_source()` (the steps and their order) and `bws_base_read_refused()` in `includes/tags/base-shared.php`, the `BWS_BASE_WIRE_KINDS_ALWAYS_SERVED` constant beside it, or the `$serves` list a family hands `bws_base_read_source()`, the one caller of the test (eight sites: five in `base-tags.php`, one in `datetime-tags.php`, two in `table-tags.php`).
 
 run `php tools/test/traversal-pipeline-test.php` (the four FW-74 refusal cases at its tail — added with the refusal, and three of them fail by name under the wire-vs-base mutation below), then against the testbed `fold-test-matrix.md` §F9.5j–§F9.5n — the five refusal-plus-control pairs on `/matrix-post-meta/` — and `php tools/test/page-snapshots.php`.
 
@@ -346,7 +320,7 @@ run `php tools/test/traversal-pipeline-test.php` (the four FW-74 refusal cases a
 
 ## ANY fold change that moves rendered output or the editor slot UI
 
-**Trigger:** ANY fold change that can move rendered output or the editor's slot UI (i.e. any of the five fold rows above)
+**Trigger:** ANY fold change that can move rendered output or the editor's slot UI (i.e. any of §Folded-slot CONTROL change, §Folded-slot REGISTRATION or RESOLUTION change, §Fold MIGRATION change, §Folded slot-value grammar change, and §Chain COMPILE change)
 
 **Run:** `fold-test-matrix.md`
 
@@ -365,8 +339,6 @@ run `php tools/test/slot-fold-test.php` (§P13/§P14 equivalence — two chain-w
 **Trigger:** Harvest/replay verification change — `tools/harvest-replay/replay-tags.php`, `diff-replays.php`, `run-converter.php` or `replay-verdict.php` = the verdict rules extracted so a harness can reach them (this repo), or `bin/harvest-tags.sh` + `fixtures/harvest/harvest-tags.php` (the ENV repo)
 
 **Run:** `replay-source-identity-test.php`, `replay-verdict-test.php`, `replay-vacuity-test.php`, then *see detail*
-
-**Fires on:** Harvest/replay verification change — `tools/harvest-replay/replay-tags.php`, `diff-replays.php`, `run-converter.php` or `replay-verdict.php` (this repo), or `bin/harvest-tags.sh` + `fixtures/harvest/harvest-tags.php` (the ENV repo)
 
 read `tools/harvest-replay/README.md` FIRST — it owns what the instrument is, why the replays' baselines differ and conflating them makes one invisible, the two-artifact seam and why it cannot be one, and the harvest-side stratification a replay result must be read against. Then the touched file's own header, which is the authority on its own mechanism; every assertion the diff makes (build identity, census digest, non-vacuity, the migration run's expected row loss) is listed in `diff-replays.php`'s header. It is a REGRESSION instrument, not a coverage one: it answers "did this break wire that EXISTS", and nothing in the wild exercises a capability that was never authorable
 
@@ -406,8 +378,6 @@ run `php tools/test/pattern-cache-test.php` (pure decision logic) **and** the te
 
 **Run:** `converter-ownership-test.php`, `migrate-string-test.php`, `drop-unrecognized-options-test.php`, then against the testbed `verify.php`'s converter-ownership block
 
-**Fires on:** Converter OWNERSHIP-GUARD change — `includes/helpers/converter-ownership.php` (`bws_converter_tag_ownership` = the pure predicate, `bws_converter_rewrite_allowed` = the WordPress-side gatherer, `bws_gb_tag_held_by_other` + `bws_gb_registered_tags_now` in `gb-registration-boundary.php` = the live-registry witness it asks, `BWS_CONVERTER_OWNERSHIP_REASONS` = the closed reason enum, `BWS_CONVERTER_OWNERSHIP_OPTIN_OPTION` = the per-name opt-in the scan report writes, `BWS_GB_PASSTHROUGH_TAG_OPTIONS` = the GB-owned keys the guard treats as known vocabulary, `bws_converter_known_options` = THE set of recognized keys both the guard and the drop below read, `bws_converter_drop_unrecognized_options` = the discard behind a tag entry's `drop_unrecognized_options` flag, applied by `MigrationRegistry::transform_tag()`), `TagConverter::apply_if_owned()` = the ONE place that class asks the guard, or a rewrite loop in `TagConverter::migrate_string()` (the shared rewriter `migrate_post()` calls)
-
 run `php tools/test/converter-ownership-test.php`, `php tools/test/migrate-string-test.php` (MS3 drives a flagged and an unflagged entry end to end) and `php tools/test/drop-unrecognized-options-test.php` (pins WHICH shipped entries carry the flag, so a fourth gaining it fails by name; mutation-checked 2026-11-02: unsetting it on `post_content` fails D1.1 and D2.1 to D2.3, setting it on `post_custom_text` fails D1.1 and D3.1). §O9 holds the drop helper: unrecognized keys go, recognized ones stay in order, a clean tag comes back byte-identical. §O1 drives the four states, §O2 holds the invariant from both sides (a contested name refuses whatever its options look like; unknown vocabulary never authorizes anything), §O3 the fail-closed direction, §O4 the census, §O5 the facts about the gatherer a harness can read statically, §O6 the REAL known set against wire the shipped transforms emit, §O7 that no rewrite loop bypasses the guard, §O8 the registry witness driven with a fake registry (a stranger's entry, a name still ours, a name whose callable we lost, an empty registry). Then run `verify.php`'s converter-ownership block against the testbed: with GB Query Enhancements active, stored `term_title` and `term_description` must classify as declined (`name_not_ours`), `term_text` and `term_name` must still convert, and the decline line must name the plugin. Mutation-checked 2026-10-30 for the registry witness: dropping `$held_by_other` from the predicate fails §O2.10 to §O2.14, passing a literal `false` from the gatherer fails §O5.8 and §O5.10, and ignoring "still ours" in the helper fails §O8.4. Mutation-checked 2026-09-11, eleven mutations, every one caught by name: removing the record's refusal fails 8, letting an empty known-option set wave through fails §O3.1, a reason listed with no case fails 3, a reason returned but unlisted fails 9, ignoring the opt-in fails 3, checking the migrated name rather than the stored one fails §O5.3, dropping `BWS_GB_TAG_OUTPUT_OPTIONS` from the known set fails §O5.4, dropping `limit` from the canonical key map fails §O6.1, not stripping the slot prefix fails §O5.7, adding an UNGATED third rewrite loop to `migrate_string()` (where the loops live since FW-73) fails §O7.2, and asking the guard from a second place fails §O7.3. The invariant itself ("the converter never rewrites a tag name we cannot prove we own without an explicit per-name opt-in") and the axis that decides a contested name are the PHPDoc on `bws_converter_tag_ownership()`; why the known set is the canonical key map rather than a tag's registered options is the PHPDoc on `bws_converter_known_options()`; why the guard is asked from one method rather than inline in each loop is the PHPDoc on `apply_if_owned()` — read there, not here.
 
 **§O6 GUARDS THE OPPOSITE FAILURE, and that is why it is not more of §O1.** Every other section holds the guard to refusing; this one holds it to not refusing everything. A known set that is too narrow does not damage content, it silently stops the scanner converting anything, and the shape it takes is a key that is legal wire and registered nowhere (`limit` since 1.17.0, ADR 0004). Measured 2026-09-11 against the real registration pass: a registration-derived known set refused four of nine ordinary conversions.
@@ -428,11 +398,9 @@ run `tools/test/limit-default-test-matrix.md` against the testbed (see [testbed.
 
 ## Source-gate change
 
-**Trigger:** Source-gate change (`bws_is_source_usable` in `source-usable.php` and the `bws_dynamic_tags_source_visible` filter inside it, or the `$gate` thread through `bws_run_traversal` — the initial list and every hop, before the limit slice); also a new caller of the L2 seam, or a change to which key checks a seam arm runs
+**Trigger:** Source-gate change (`bws_is_source_usable()` in `includes/helpers/source-usable.php` and the `bws_dynamic_tags_source_visible` filter inside it, or the `$gate` thread through `bws_run_traversal` — the initial source list and every hop's emissions, before the limit slice); also a new caller of the L2 seam, or a change to which key checks a seam arm runs
 
 **Run:** `traversal-pipeline-test.php`, `read-resolved-source-test.php`, `fold-test-matrix.md` §F17 + §F18, `verify.php`'s gate section, `tools/debug/seam-gate-probe.php`
-
-**Fires on:** source-gate change (`bws_is_source_usable()` in `includes/helpers/source-usable.php` together with the `bws_dynamic_tags_source_visible` filter inside it, or the `$gate` parameter threading it through `bws_run_traversal` and applying it to the initial source list and each hop's emissions)
 
 run `php tools/test/traversal-pipeline-test.php`, then the fold matrix's [§F17](../tools/test/fold-test-matrix.md) and [§F18](../tools/test/fold-test-matrix.md) rows and `verify.php`'s gate section against the testbed (see [testbed.md](testbed.md)).
 
@@ -457,8 +425,6 @@ run `php tools/test/traversal-pipeline-test.php`, then the fold matrix's [§F17]
 **Trigger:** Page-snapshot instrument or baseline change (`tools/test/page-snapshots.php`, the committed baseline under `tools/test/snapshots/`, `tools/fixtures/core-structures/env-versions.php`, or `verify.php`'s snapshot section)
 
 **Run:** `php tools/test/page-snapshot-normalize-test.php`, then `php tools/test/page-snapshots.php` against the testbed
-
-**Fires on:** page-snapshot instrument or baseline change — `tools/test/page-snapshots.php`, the committed baseline under `tools/test/snapshots/`, the dependency record `tools/fixtures/core-structures/env-versions.php`, or `verify.php`'s snapshot section
 
 run `php tools/test/page-snapshot-normalize-test.php` (the pure half — normalization, diffing, deriving the page set), then `php tools/test/page-snapshots.php` against the testbed. [`testbed.md`](testbed.md#page-snapshots--the-committed-rendered-output-baseline) owns operating it, including why capture is host-side and why a reseed does not invalidate the baseline; this section owns what a run PROVES.
 
@@ -486,8 +452,6 @@ run `php tools/test/page-snapshot-normalize-test.php` (the pure half — normali
 
 **Run:** `php tools/test/page-snapshots.php`; re-capture the baseline + re-record `env-versions.php` in the SAME commit when the new output is right. For GeneratePress AI that run proves nothing about it: also `tools/debug/gpai-exposure-check.php` (active, then deactivated) and `tools/debug/gpai-mcp-roundtrip.sh`
 
-**Fires on:** a dependency the fixture site runs on moving version — WordPress core, GenerateBlocks, GB Pro, GB Query Enhancements, ACF Pro, WooCommerce, GeneratePress AI (the set `tools/fixtures/core-structures/env-versions.php` records)
-
 run `php tools/test/page-snapshots.php` against the testbed. If output moved and the new output is CORRECT, re-capture the baseline and re-record `env-versions.php` in the same commit; if it moved and is not correct, that is a bug against the new version and the diff is the report.
 
 **This is the one trigger with no code change behind it.** Every other row here fires on an edit somebody made and can review. A dependency update moves rendered output with our tree byte-identical: no harness fires, no diff exists to read, and the next person to see it is a site owner. The version bump itself is therefore the trigger.
@@ -510,8 +474,6 @@ run `php tools/test/page-snapshots.php` against the testbed. If output moved and
 
 **Run:** `gb-trust-boundary-test.php`, then against the testbed `verify.php`'s GB-trust-model section
 
-**Fires on:** anything in `includes/helpers/gb-trust-boundary.php`, a call site moving on or off it, the `verify.php` GB-trust-model section or its census exemptions, or any of the per-user gates riding the seam.
-
 run `php tools/test/gb-trust-boundary-test.php`, then `verify.php`'s GB-trust-model section against the testbed.
 
 **A RED PIN HERE MEANS "GB MOVED" AT LEAST AS OFTEN AS "YOU BROKE IT", AND THAT CHANGES THE FIRST THING YOU DO.** P1, P2, P2c and P3 in `verify.php` assert propositions about *GenerateBlocks*, not about this plugin: that GB's save-gate `applies` predicate scans a GB block carrying one of our tags, that a restricted user's save of it is refused, and that a tainted source frame renders it empty. Nothing we ship decides any of those. So the correct first response to a failure is to read GB's diff — and the wrong one, specifically, is to change our code until the pin goes green. On this surface that is how a gate gets removed: the pin is not measuring our behavior, so "fixing" it can only mean weakening what it asks.
@@ -529,8 +491,6 @@ run `php tools/test/gb-trust-boundary-test.php`, then `verify.php`'s GB-trust-mo
 **Trigger:** Tag-entry LIFECYCLE or registration-form change — `lifecycle` on a `type:'tag'` entry (the stamp in `MigrationRegistry::register()`, `is_entry_live()`, `get_by_type_and_liveness()`), a tag newly registered under a name a `type:'tag'` entry claims (`bws_register_deprecated_tags()` declares them, the four old datetime tags today), the `hidden` argument and record on `bws_gb_register_tag()`, or a `prefix_removed` key anywhere
 
 **Run:** `entry-lifecycle-test.php`, `migration-order-test.php`, `control-order-test.php`
-
-**Fires on:** `lifecycle` on a `type:'tag'` migration entry (the stamp in `MigrationRegistry::register()`, `is_entry_live()`, `get_by_type_and_liveness()`), a tag newly registered under a name a `type:'tag'` entry claims (`bws_register_deprecated_tags()` is where FW-81 will do it), the `hidden` argument and record on `bws_gb_register_tag()`, or a `prefix_removed` key in an entry or a generator call.
 
 run `php tools/test/entry-lifecycle-test.php`, then `migration-order-test.php` and `control-order-test.php`. The harness runs the real init pass in the bootstrap's order against a capturing stub of GB's registrar (the setup `control-order-test.php` registers with, copied rather than shared), then hands the entries and the `bws_gb_tags_we_registered()` record to ONE function, `check_agreement()`. §1 is the real tree, §2 the placement pin, §3 a violating fixture per assertion through that same function.
 
@@ -559,8 +519,6 @@ The hints are invisible to authors and to the editor, so no one sees one go stal
 **Trigger:** `{{table}}` editor STYLESHEET change — the preview payload (`bws_table_editor_payload()` / `bws_table_style_source()` in `table-helpers.php`, the `style_src` key on `bws_table_columns()` records, the `data-bws-table-style` attribute and its REST gate in `bws_table_html()`) or its reader `assets/js/table-editor-style.js`
 
 **Run:** `table-editor-payload-test.php`, `table-editor-style-test.js`, `table-style-twin-test.php`; then the `table-test-matrix.md` TE6 row in the testbed editor
-
-**Fires on:** the preview payload (`bws_table_editor_payload()`, `bws_table_style_source()`, the `style_src` key on `bws_table_columns()` records, the attribute and its REST gate in `bws_table_html()`) or its reader `assets/js/table-editor-style.js`.
 
 **A clean run proves the two halves agree, not that the editor shows it.** `table-editor-payload-test.php` holds the payload's content and that only a styled table in a REST request carries it. `table-editor-style-test.js` hands every `rules` case of the twin corpus to the PHP builder and requires the injected text to equal it, over a DOM stub. Neither can reach what a real canvas does: whether GB's replacement route returns the attribute past kses, whether the canvas is an iframe, and whether React re-rendering a block leaves the stylesheet in place. Those are the testbed's: `table-test-matrix.md` TE6, in the editor, as an administrator.
 
