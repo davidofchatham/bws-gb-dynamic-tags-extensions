@@ -160,7 +160,8 @@ broken( 'missing rules file', { rules: 'docs/no-such.md' }, 'rules link does not
 broken( 'missing rules anchor', { rules: 'docs/update-triggers.md#no-such' }, 'rules link does not resolve: docs/update-triggers.md#no-such' );
 
 console.log( 'TM3 — the shipped map' );
-const { triggers } = require( '../triggers/map.json' );
+const map = require( '../triggers/map.json' );
+const { triggers } = map;
 ok( 'map has entries', triggers.length > 0 );
 const names = triggers.map( ( entry ) => entry.name );
 ok( 'entry names are unique', new Set( names ).size === names.length, names.join( ', ' ) );
@@ -171,7 +172,7 @@ for ( const entry of triggers ) {
 
 console.log( 'TM4 — every shipped file is accounted for' );
 const sample = { triggers: [ { files: [ 'a.php' ] } ], exempt: [ { path: 'libs/', reason: 'vendored' } ] };
-const exempting = ( path_, reason ) => ( { triggers: sample.triggers, exempt: [ { path: path_, reason } ] } );
+const exempting = ( exemptPath, reason ) => ( { triggers: sample.triggers, exempt: [ { path: exemptPath, reason } ] } );
 function coverage( label, files, map, expected ) {
 	const found = coverageProblems( files, map );
 	ok( label, JSON.stringify( found ) === JSON.stringify( expected ), JSON.stringify( found ) );
@@ -189,7 +190,7 @@ const shipped = execFileSync( 'git', [ 'ls-files', '-z' ], { cwd: root, encoding
 	.split( '\0' )
 	.filter( ( file ) => file && isShipped( file ) && fs.existsSync( path.join( root, file ) ) );
 ok( 'git lists shipped files', shipped.includes( 'autoload.php' ), shipped.length + ' files' );
-const uncovered = coverageProblems( shipped, require( '../triggers/map.json' ) );
+const uncovered = coverageProblems( shipped, map );
 ok( 'the shipped tree is covered', uncovered.length === 0, uncovered.join( '\n       ' ) );
 
 console.log( failures ? '\n' + failures + ' failure(s)' : '\nall passed' );

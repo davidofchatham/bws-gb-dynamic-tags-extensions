@@ -1708,7 +1708,32 @@
 			"name": "Entity picker control change",
 			"files": [ "assets/js/entity-picker-control.js" ],
 			"harnesses": [ "entity-picker-control-test.js" ],
-			"manual": "`tools/test/fold-test-matrix.md` §F20 in the testbed editor, on `/matrix-pinned-roots/`"
+			"manual": "`tools/test/registered-roots-test-matrix.md` §FR5.5 in the testbed editor"
+		},
+		{
+			"name": "`{{call}}` function-call change",
+			"files": [ "includes/tags/fn-tags.php" ],
+			"harnesses": [ "call-tag-test.php" ],
+			"manual": "`tools/test/call-test-matrix.md` rows against the testbed"
+		},
+		{
+			"name": "Media root change",
+			"files": [ "includes/classes/sources/class-media.php" ],
+			"harnesses": [ "media-root-test.php" ],
+			"manual": "`tools/test/media-root-test-matrix.md` rows against the testbed"
+		},
+		{
+			"name": "Media root change (shared files)",
+			"files": [ "includes/tags/image-tags.php" ],
+			"symbols": [ "bws_media_item_image_core" ],
+			"harnesses": [ "media-root-test.php" ],
+			"manual": "`tools/test/media-root-test-matrix.md` rows against the testbed"
+		},
+		{
+			"name": "Email value change",
+			"files": [ "includes/tags/email-tags.php", "includes/helpers/field-helpers.php" ],
+			"symbols": [ "bws_base_email_resolve_value", "bws_email_finish_values", "bws_resolve_fixed_values", "bws_email_callback" ],
+			"manual": "`tools/test/email-test-matrix.md` rows against the testbed"
 		},
 		{
 			"name": "Class autoloader change",
@@ -1737,7 +1762,7 @@
 		{ "path": ".gitattributes", "reason": "Git checkout rules for line endings; the plugin never reads it." },
 		{ "path": "LICENSE", "reason": "License text." },
 		{ "path": "assets/css/settings-page.css", "reason": "Settings page styling; no harness or testbed row reads it." },
-		{ "path": "includes/helpers/diagnostics.php", "reason": "Two opt-in debug-log switches; harnesses stub them and no testbed row reads the log." },
+		{ "path": "includes/helpers/diagnostics.php", "reason": "Two opt-in debug-log switches; no harness loads the file and no testbed row reads the log." },
 		{ "path": "libs/", "reason": "Vendored plugin-update-checker, replaced whole from upstream." }
 	]
 }
