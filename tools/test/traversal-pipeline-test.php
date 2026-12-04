@@ -2060,6 +2060,7 @@ eq( 'FW-106: the ambient seam reads a passed wire kind over the options', null, 
 // before the first test runs; the empty map is what keeps those rows unchanged.
 $GLOBALS['stub_field_objects'] = array();
 function get_field_object( $selector, $post_id = false, $format_value = true, $load_value = true ) {
+	$GLOBALS['stub_field_lookups'][] = $post_id . '|' . $selector;
 	return $GLOBALS['stub_field_objects'][ $post_id . '|' . $selector ] ?? false;
 }
 
@@ -2126,12 +2127,60 @@ foreach ( array( 'rel' => 'a Relationship field', 'po' => 'a Post Object field',
 		bws_run_step( array( 'type' => 'refs', 'field' => $field ), post_src( 10 ), $refs_reader )
 	);
 }
-// A nested row records no grandparent, so there is no field object to ask: post.
+// A nested row with no `fields` has no field object to ask: post.
 $GLOBALS['stub_field_objects'] = array();
 eq(
-	'#184: refs from a nested row has no field object to ask and keeps its post read',
+	'#184: refs from a nested row with no `fields` keeps its post read',
 	array( array( 'kind' => 'post', 'id' => 1 ) ),
 	bws_run_step( array( 'type' => 'refs', 'field' => 'taxonomy_ids' ), row_prov( array(), 'meta_row', 0, 'inner', 0 ), $refs_reader )
+);
+$GLOBALS['stub_field_objects'] = array();
+
+// ── FW-204 — a repeater row carries its sub-fields' definitions ──────────────
+// The `rows` step asks for its field's definition on the PARENT source and hands the
+// sub-field definitions onto every row, name-keyed, beside the provenance keys.
+$shift_date = array( 'name' => 'shift_date', 'type' => 'date_picker', 'return_format' => 'd/m/Y' );
+$shift_team = array( 'name' => 'shift_team', 'type' => 'taxonomy' );
+$shifts_def = array( 'name' => 'shifts', 'type' => 'repeater', 'sub_fields' => array( $shift_date, $shift_team ) );
+$roster_def = array( 'name' => 'roster', 'type' => 'repeater', 'sub_fields' => array( $shifts_def ) );
+$shift_map  = array( 'shift_date' => $shift_date, 'shift_team' => $shift_team );
+
+eq(
+	'FW-204 coercer: a repeater definition -> `fields` keyed by name, beside the provenance keys',
+	array( row_prov( array( 'a' => 1 ), 'post', 4, 'shifts', 0 ) + array( 'fields' => $shift_map ) ),
+	bws_pipeline_rows_to_sources( array( array( 'a' => 1 ) ), post_src( 4 ), 'shifts', $shifts_def )
+);
+foreach ( array(
+	'no definition'                    => null,
+	'a definition that is no repeater' => array( 'type' => 'group', 'sub_fields' => array( $shift_date ) ),
+	'a repeater with no sub-fields'    => array( 'type' => 'repeater', 'sub_fields' => array() ),
+) as $what => $definition ) {
+	eq(
+		"FW-204 coercer: {$what} -> no `fields` key",
+		array( row_prov( array(), 'post', 4, 'shifts', 0 ) ),
+		bws_pipeline_rows_to_sources( array( array() ), post_src( 4 ), 'shifts', $definition )
+	);
+}
+
+// Nested: two `rows` steps off two posts. One lookup per parent POST, none for a row.
+$GLOBALS['stub_field_objects'] = array( '50|roster' => $roster_def, '51|roster' => $roster_def );
+$GLOBALS['stub_field_lookups'] = array();
+$nested_reader                 = function ( $step, $source ) {
+	return 'roster' === $step['field']
+		? array( array( 'shifts' => array( array( 'shift_date' => 'x' ) ) ) )
+		: $source['row'][ $step['field'] ];
+};
+$nested_rows                   = bws_run_traversal(
+	array( post_src( 50 ), post_src( 51 ) ),
+	array( array( 'type' => 'rows', 'field' => 'roster' ), array( 'type' => 'rows', 'field' => 'shifts' ) ),
+	$nested_reader
+);
+eq( 'FW-204: a nested row takes its parent row\'s `fields`', array( $shift_map, $shift_map ), array_column( $nested_rows, 'fields' ) );
+eq( 'FW-204: the definition is looked up once per parent post, never for a parent row', array( '50|roster', '51|roster' ), $GLOBALS['stub_field_lookups'] );
+eq(
+	'FW-204: refs from a nested row through a Taxonomy sub-field reaches no post',
+	array(),
+	bws_run_step( array( 'type' => 'refs', 'field' => 'shift_team' ), $nested_rows[0], $refs_reader )
 );
 $GLOBALS['stub_field_objects'] = array();
 

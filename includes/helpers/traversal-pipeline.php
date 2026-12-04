@@ -26,6 +26,10 @@
  *                                                      // parent_id, repeater, index
  *                                                      // (bws_pipeline_rows_to_sources(),
  *                                                      // bws_loop_row_provenance())
+ *                                                      // + `fields`, its sub-field
+ *                                                      // definitions by name, when a
+ *                                                      // `rows` step knows them
+ *                                                      // (bws_pipeline_row_fields())
  *   array( 'kind' => 'site' )                          // terminal — namespace implicit
  *   array( 'kind' => 'unresolved' )                    // terminal — refusal, see below
  *
@@ -280,11 +284,14 @@ function bws_run_step( array $step, array $source, $reader = null ) {
 			// held in a parent row). site is terminal — a site-option repeater is
 			// read directly by the reader's 'option' selector, but a { kind:'site' }
 			// still carries no id, so allow it: the reader switches on kind.
-			// The coercer takes the PARENT source and the repeater name as well as the
-			// raw value: this is the one place both are in hand, so provenance costs
-			// nothing here and a lookup everywhere else (see the coercer's PHPDoc).
-			$raw = call_user_func( $reader, $step, $source );
-			return bws_pipeline_rows_to_sources( $raw, $source, (string) ( $step['field'] ?? '' ) );
+			// The coercer takes the PARENT source, the repeater name and that field's
+			// definition on the parent as well as the raw value: this is the one place
+			// they are in hand (see the coercer's PHPDoc). One definition lookup per
+			// parent source, through bws_acf_source_field_object() whatever its kind.
+			$field      = (string) ( $step['field'] ?? '' );
+			$definition = function_exists( 'bws_acf_source_field_object' ) ? bws_acf_source_field_object( $source, $field ) : null;
+			$raw        = call_user_func( $reader, $step, $source );
+			return bws_pipeline_rows_to_sources( $raw, $source, $field, $definition );
 
 		case 'parent':
 			// The input's own hierarchy parent, in the input's own kind (a post's `post_parent`,
@@ -305,7 +312,7 @@ function bws_run_step( array $step, array $source, $reader = null ) {
  * own type: a Taxonomy field holds terms, a User field holds users, and every other
  * case holds posts. "Every other case" includes a Relationship or Post Object field, a
  * field of another type, and no field object at all (no custom-fields plugin, plain
- * meta, a nested repeater row), so post ids stored without a relationship field keep
+ * meta, a row whose sub-field definitions are unknown), so post ids stored without a relationship field keep
  * reading as posts.
  *
  * @since Unreleased
@@ -394,6 +401,28 @@ function bws_pipeline_terms_to_sources( $raw ) {
 }
 
 /**
+ * The sub-field definitions a ROW carries as its `fields`, keyed by name: THE rule for
+ * what a field definition says about one row it produced (PURE). A repeater definition
+ * gives its `sub_fields`; anything else gives none.
+ *
+ * The map describes the field that PRODUCED the row, never the source above it, which is
+ * why a nested `rows` step finds its own definition on the parent row alone.
+ *
+ * @since Unreleased
+ * @param array|null $definition The producing field's definition, or null.
+ * @param array      $row        The row.
+ * @return array Definitions by sub-field name; empty when there are none to copy.
+ */
+if ( ! function_exists( 'bws_pipeline_row_fields' ) ) {
+function bws_pipeline_row_fields( ?array $definition, array $row ): array {
+	if ( 'repeater' !== ( $definition['type'] ?? '' ) ) {
+		return array();
+	}
+	return array_column( (array) ( $definition['sub_fields'] ?? array() ), null, 'name' );
+}
+}
+
+/**
  * Coerce a raw repeater-field read into a meta_row resolved-source list.
  *
  * The `rows` step core (structural twin of bws_pipeline_terms_to_sources): a
@@ -438,15 +467,17 @@ function bws_pipeline_terms_to_sources( $raw ) {
  *
  * @since 1.17.0
  * @since 1.21.0 The four provenance keys (FW-74).
- * @param mixed  $raw      Raw repeater value (array-of-rows) or anything else.
- * @param array  $parent   The resolved source the repeater was read off (optional —
- *                         absent yields empty/0 provenance, never a fatal).
- * @param string $repeater The repeater field name the step named.
+ * @since Unreleased The `fields` key (FW-204).
+ * @param mixed      $raw        Raw repeater value (array-of-rows) or anything else.
+ * @param array      $parent     The resolved source the repeater was read off (optional —
+ *                               absent yields empty/0 provenance, never a fatal).
+ * @param string     $repeater   The repeater field name the step named.
+ * @param array|null $definition That field's definition on the parent, or null.
  * @return array[] Zero or more { kind:'meta_row', row, parent_kind, parent_id,
- *                 repeater, index } sources, order preserved.
+ *                 repeater, index[, fields] } sources, order preserved.
  */
 if ( ! function_exists( 'bws_pipeline_rows_to_sources' ) ) {
-function bws_pipeline_rows_to_sources( $raw, array $parent = array(), $repeater = '' ) {
+function bws_pipeline_rows_to_sources( $raw, array $parent = array(), $repeater = '', ?array $definition = null ) {
 	if ( ! is_array( $raw ) || array() === $raw ) {
 		return array();
 	}
@@ -456,7 +487,7 @@ function bws_pipeline_rows_to_sources( $raw, array $parent = array(), $repeater 
 	$index       = 0;
 	foreach ( $raw as $row ) {
 		if ( is_array( $row ) ) {
-			$out[] = array(
+			$source = array(
 				'kind'        => 'meta_row',
 				'row'         => $row,
 				'parent_kind' => $parent_kind,
@@ -464,6 +495,11 @@ function bws_pipeline_rows_to_sources( $raw, array $parent = array(), $repeater 
 				'repeater'    => (string) $repeater,
 				'index'       => $index,
 			);
+			$fields = bws_pipeline_row_fields( $definition, $row );
+			if ( $fields ) {
+				$source['fields'] = $fields;
+			}
+			$out[] = $source;
 		}
 		$index++;
 	}

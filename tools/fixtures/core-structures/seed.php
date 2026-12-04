@@ -810,6 +810,16 @@ foreach ( $manifest['post_fields'] as $slug => $fields ) {
 				return $row;
 			}, $value );
 		}
+		// `duty_roster` > `shifts` > `shift_team` (v62): a term key two levels down.
+		if ( 'duty_roster' === $name && is_array( $value ) ) {
+			foreach ( $value as &$member_row ) {
+				foreach ( $member_row['shifts'] as &$shift_row ) {
+					$shift_row['shift_team'] = $term_ids[ $shift_row['shift_team'] ] ?? 0;
+				}
+				unset( $shift_row );
+			}
+			unset( $member_row );
+		}
 		if ( 'contact_email' === $name ) {
 			$key = isset( $contact_email_keys[ $ptype ] ) ? $contact_email_keys[ $ptype ] : null;
 		} else {

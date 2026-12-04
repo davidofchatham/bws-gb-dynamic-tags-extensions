@@ -2187,6 +2187,8 @@ function bws_fixture_page_content_matrix_repeaters() {
 		bws_fixture_gb_row( 'F23.4 the ONE-step control: the outer repeater on its own, so an empty F23.1 separates "the second step" from "the repeater" (-> Priya Raman, Luis Ortega)', '{{text src:rows,duty_roster|use:key|key:member|limit:0}}' ),
 		bws_fixture_gb_empty_row( 'F23.5 a nested repeater the rows do NOT carry - the shape F9c.4 has been passing on, here beside a nested read that works (-> EMPTY)', '{{text src:rows,duty_roster;rows,nope|use:key|key:shift_day|limit:0}}' ),
 		bws_fixture_gb_row( 'F23.6 the try_ slot spelling of F23.1, which is the container F9c.4 states its claim in (-> the SAME four days)', '{{try_text A:src(rows,duty_roster;rows,shifts);use(key);key(shift_day);limit(0)}}' ),
+		bws_fixture_gb_row( 'F23.7 a date read off a NESTED row honors the d/m/Y return format of the sub-field (-> 04/03/2030, 07/03/2030, 05/03/2030, 08/03/2030; a read that ignored it prints April 3, July 3, May 3, August 3)', '{{datetime src:rows,duty_roster;rows,shifts|key:shift_date|limit:0}}' ),
+		bws_fixture_gb_empty_row( 'F23.8 a refs step off a NESTED row refuses a Taxonomy sub-field (-> EMPTY, never Wrong Post: shares the Support department id)', '{{text src:rows,duty_roster;rows,shifts;refs,shift_team|use:title|limit:0}}' ),
 	) );
 
 	// QL6.2 is NOT a depth row. It rides this page because it needs a repeater query loop

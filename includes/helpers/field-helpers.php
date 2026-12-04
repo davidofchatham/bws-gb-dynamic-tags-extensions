@@ -828,15 +828,15 @@ function bws_read_resolved_source( array $source, string $key, $instance ): stri
  *
  * One lookup per call, dispatched by kind. A post answers off its own id, a term off
  * `{taxonomy}_{id}`, a user off `user_{id}`, the site off `'option'`. A repeater row
- * answers through its PROVENANCE: the parent's object id, then the parent repeater's field
- * object, the sub-field matched by name; the parent may be a post, term, site or user. A
- * query loop's row carries provenance when its enclosing GB Pro loop is known
- * (bws_loop_row_provenance()).
+ * carrying `fields` (bws_pipeline_row_fields()) answers off that map and nowhere else,
+ * with no lookup. A row without it answers through its PROVENANCE: the parent's object id,
+ * then the parent repeater's field object, the sub-field matched by name; the parent may be
+ * a post, term, site or user. A query loop's row carries provenance when its enclosing GB
+ * Pro loop is known (bws_loop_row_provenance()).
  *
  * NULL IS THE BOUNDARY: no custom-fields plugin, an unknown kind, an id-less post or user,
- * no such field, a query loop's row with no provenance, and a NESTED row. A nested row
- * records `parent_kind: meta_row` and `parent_id: 0` and nothing about its grandparent, so
- * there is no object to ask; FW-204 tracks handing definitions down onto rows instead.
+ * no such field, a row whose `fields` lacks the key, and a row with neither `fields` nor a
+ * parent object to ask.
  *
  * @since Unreleased
  * @param array  $source One resolved source.
@@ -852,6 +852,10 @@ function bws_acf_source_field_object( array $source, string $key ): ?array {
 	$kind = $source['kind'] ?? '';
 
 	if ( 'meta_row' === $kind ) {
+		if ( ! empty( $source['fields'] ) ) {
+			$field = $source['fields'][ $key ] ?? null;
+			return is_array( $field ) ? $field : null;
+		}
 		$repeater = (string) ( $source['repeater'] ?? '' );
 		$parent   = bws_acf_parent_object_id( (string) ( $source['parent_kind'] ?? '' ), (int) ( $source['parent_id'] ?? 0 ) );
 		if ( '' === $repeater || null === $parent ) {

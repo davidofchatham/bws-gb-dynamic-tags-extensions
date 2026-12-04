@@ -6,7 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
-- **A `refs` source through a Taxonomy or User field no longer prints an unrelated post.** A Taxonomy field stores term IDs and a User field stores user IDs, and a `refs` step (such as `src:refs,home_department`) read them as post IDs, so the tag printed whichever post shared the number. It now finds nothing and prints the tag's fallback, whatever the field's return format and whether the field is read from a post, term, user, the site, or a repeater row. Relationship and Post Object fields, and post IDs stored in plain meta, read as before. A field in a repeater row nested inside another repeater still reads its IDs as posts. *(#184)*
+- **A `refs` source through a Taxonomy or User field no longer prints an unrelated post.** A Taxonomy field stores term IDs and a User field stores user IDs, and a `refs` step (such as `src:refs,home_department`) read them as post IDs, so the tag printed whichever post shared the number. It now finds nothing and prints the tag's fallback, whatever the field's return format and whether the field is read from a post, term, user, the site, or a repeater row, including a row of a repeater nested inside another repeater. Relationship and Post Object fields, and post IDs stored in plain meta, read as before. A field in a flexible content row, or in a row of a query loop over a nested repeater, still reads its IDs as posts. *(#184)*
+- **A date read from a row of a nested repeater follows the sub-field's return format.** A `{{datetime}}` tag reading through two `rows` steps (such as `src:rows,duty_roster;rows,shifts`) had to guess the format, so on a day/month/year field March 4 (04/03/2030) printed as April 3. It now reads the date with the sub-field's return format, as it already did for a row of a top-level repeater.
 
 ## [1.26.0] — 2026-12-03
 

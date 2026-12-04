@@ -1067,6 +1067,21 @@ if ( $roster_page instanceof WP_Post && function_exists( 'bws_run_step' ) ) {
 		'shifts' === ( $first_inner['repeater'] ?? '' ) && 0 === ( $first_inner['index'] ?? -1 ),
 		'repeater=' . var_export( $first_inner['repeater'] ?? null, true ) . ' index=' . var_export( $first_inner['index'] ?? null, true )
 	);
+	// The definitions the row carries (FW-204), off the real field plugin: the half the
+	// pure harness stubs. §F23.7 and §F23.8 are the visible reads that ride on them.
+	$shift_fields = $first_inner['fields'] ?? array();
+	$check(
+		'nested row carries its sub-field definitions: shift_date d/m/Y, shift_team a Taxonomy field',
+		'd/m/Y' === ( $shift_fields['shift_date']['return_format'] ?? '' ) && 'taxonomy' === ( $shift_fields['shift_team']['type'] ?? '' ),
+		'fields=' . implode( ',', array_keys( $shift_fields ) )
+	);
+	// Without a stored team, F23.8's EMPTY would pass on unseeded data.
+	$support = get_term_by( 'slug', 'support', 'department' );
+	$check(
+		'nested shift_team is seeded with the Support department',
+		$support && (int) $support->term_id === (int) ( $first_inner['row']['shift_team'] ?? 0 ),
+		'shift_team=' . var_export( $first_inner['row']['shift_team'] ?? null, true )
+	);
 	// The OUTER row's own provenance, as the contrast: same keys, post parent, real id.
 	// Without it, a coercer that stamped `meta_row`/0 on everything would pass above.
 	$first_outer = $outer_rows[0] ?? array();

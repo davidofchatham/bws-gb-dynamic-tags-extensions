@@ -297,8 +297,8 @@ assert_same( 'R5.16 and none of the three reached the store', array(), $GLOBALS[
 
 echo "\n=== R6 - the return-format reader beside the value read (FW-3) ===\n";
 
-// The reader answers (source, key) -> the ACF return format or null, and a row's answer
-// comes off the PARENT repeater's field object, sub-field matched by name. The stub is a
+// The reader answers (source, key) -> the ACF return format or null, and a row without
+// `fields` answers off the PARENT repeater's field object, sub-field matched by name. The stub is a
 // model of get_field_object(): keyed "selector@object", it records every lookup so a row
 // can say how many the reader made and against which object. Whether real ACF returns
 // `sub_fields` and `return_format` in that shape is measured on the testbed (the fixture's
@@ -356,7 +356,7 @@ assert_same( 'R6.12 a sub-field with an empty return format answers null', null,
 assert_same( 'R6.13 a sub-field the repeater lacks answers null', null, fmt_read( row_src( 'post', 5 ), 'absent' ) );
 
 // THE BOUNDARIES: each answers null, and the date then parses format-agnostically.
-assert_same( 'R6.14 a NESTED row (parent is a row) answers null', null, fmt_read( row_src( 'meta_row', 0 ), 'review' ) );
+assert_same( 'R6.14 a NESTED row with no `fields` answers null', null, fmt_read( row_src( 'meta_row', 0 ), 'review' ) );
 assert_same( 'R6.15 an ambient row (no provenance) answers null', null, fmt_read( array( 'kind' => 'meta_row', 'row' => array( 'review' => 'x' ) ), 'review' ) );
 assert_same( 'R6.16 a user source answers null (datetime does not serve user)', null, fmt_read( USER_SRC, 'start_date' ) );
 assert_same( 'R6.17 an unknown kind answers null', null, fmt_read( array( 'kind' => 'nonsense' ), 'start_date' ) );
@@ -371,6 +371,14 @@ assert_same( 'R6.19 one lookup for a row sub-field, off the parent repeater', ar
 $GLOBALS['acf_lookups'] = array();
 fmt_read( row_src( 'meta_row', 0 ), 'review' );
 assert_same( 'R6.20 no lookup for a nested row', array(), $GLOBALS['acf_lookups'] );
+
+// A row carrying `fields` (FW-204) answers off the row: nested or not, with no lookup,
+// and the provenance keys beside it are not consulted.
+$fields_row = row_src( 'meta_row', 0 ) + array( 'fields' => array( 'review' => array( 'name' => 'review', 'return_format' => 'd/m/Y' ) ) );
+$GLOBALS['acf_lookups'] = array();
+assert_same( 'R6.21 a NESTED row reads its sub-field\'s format off `fields`', 'd/m/Y', fmt_read( $fields_row, 'review' ) );
+assert_same( 'R6.22 a sub-field `fields` lacks answers null', null, fmt_read( row_src( 'post', 5 ) + array( 'fields' => array( 'other' => array( 'name' => 'other' ) ) ), 'review' ) );
+assert_same( 'R6.23 neither made a lookup', array(), $GLOBALS['acf_lookups'] );
 
 echo "\n";
 echo $failures
