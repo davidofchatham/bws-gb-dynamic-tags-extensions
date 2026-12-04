@@ -320,11 +320,13 @@ run `php tools/test/modifier-base-migration-test.php` (mapping rows + target der
 
 ## Folded slot-value grammar change
 
-**Trigger (moved from the `CLAUDE.md` table row):** Folded slot-value grammar change (anything in `includes/helpers/slot-fold.php` — separators, brackets, tokenizer/splitters, chain steps, read precedence, `bws_fold_from_flat`)
+**Trigger (moved from the `CLAUDE.md` table row):** Folded slot-value grammar change (anything in `includes/helpers/slot-fold.php` or its JS twin `assets/js/slot-fold-grammar.js` — separators, brackets, tokenizer/splitters, chain steps, read precedence, `bws_fold_from_flat`)
 
 **Run:** `slot-fold-test.php`, `slot-fold-twin-test.php`
 
-**Fires on:** Folded slot-value grammar change (anything in `includes/helpers/slot-fold.php` — separators, brackets, tokenizer/splitters, chain steps, read precedence, `bws_fold_from_flat`)
+**Fires on:** Folded slot-value grammar change (anything in `includes/helpers/slot-fold.php` or its JS twin `assets/js/slot-fold-grammar.js` — separators, brackets, tokenizer/splitters, chain steps, read precedence, `bws_fold_from_flat`)
+
+The JS twin was added to this trigger after the move: an edit to it alone can break PHP↔JS agreement.
 
 run `php tools/test/slot-fold-test.php` (grammar validator + round-trip + legacy mapping) **AND `php tools/test/slot-fold-twin-test.php`** (PHP↔JS agreement; needs `node`). See the file header on `includes/helpers/slot-fold.php` for the PHP/JS ownership split (second twin pair, same rule: `slot-fold-migrate.php` ↔ `slot-fold-migrate.js`, see the fold-MIGRATION row) and the `bws_fold_from_flat()` PHPDoc for the `src:current` mapping rule. Verify by MUTATION, not by a green count — `slot-fold-test.php` states the practice and the coverage gaps it guards against beside the relevant corpora
 
