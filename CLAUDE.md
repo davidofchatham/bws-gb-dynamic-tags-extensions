@@ -160,7 +160,7 @@ Single-context — `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents
 
 ## Update triggers
 
-**[`tools/triggers/map.json`](tools/triggers/map.json) is the trigger index.** While planning or reviewing a change, run `node tools/triggers/match.js <file>` for each file in play. Run what each entry that applies names, then read its linked **rules** section in [`docs/update-triggers.md`](docs/update-triggers.md) — that is where what the run does and does not prove is stated, and it is not optional reading. The edit-time hook and the git `pre-commit` hook read the same map; an edit made by a script reaches only the latter. The two tables below hold what no file edit fires.
+**[`tools/triggers/map.json`](tools/triggers/map.json) is the trigger index.** While planning or reviewing a change, run `node tools/triggers/match.js <file>` for each file in play. Run what each entry that applies names, then read its linked **rules** section in [`docs/update-triggers.md`](docs/update-triggers.md) — that is where what the run does and does not prove is stated, and it is not optional reading. The edit-time hook reads the same map, but an edit made by a script does not reach it; at commit, the `pre-commit` hook (installed by copy from `tools/git-hooks/`) prints only the testbed and manual steps for the staged files, so an entry with no such step is not named there. The tables below hold what the map cannot fire.
 
 | Trigger | Run | Rules |
 |---|---|---|
@@ -173,7 +173,7 @@ Single-context — `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents
 | Decision recorded in a plan file that carries a §SETTLED index (closed OR reopened) | add/flip its row in that plan's §SETTLED index **in the same edit**; rows are pointers, never content. See [`docs/spec-lifecycle.md`](docs/spec-lifecycle.md) §Long-lived plan files | — |
 | Dependency version change on the fixture site — WordPress core, GenerateBlocks, GB Pro, GB Query Enhancements, ACF Pro, WooCommerce or GeneratePress AI moving version (the set `env-versions.php` records) | *see rules* | [rules](docs/update-triggers.md#dependency-version-change) |
 
-A mapped trigger can also fire from a file its entry does not list. Then run what the named entry says:
+A mapped trigger can also fire where its entry does not see it, mostly in a file it does not list. Then run what the named entry says:
 
 | Map entry | Also fires on | Rules |
 |---|---|---|

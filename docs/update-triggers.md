@@ -1,7 +1,6 @@
 # Update triggers
 
-One section per code change that obliges a documentation update, a test run, or both.
-**[`tools/triggers/map.json`](../tools/triggers/map.json) is the index** — it carries every trigger a file edit can detect, with the harnesses to run, and links here for the rules that make those harnesses meaningful; `node tools/triggers/match.js <file>` prints a file's entries. A trigger appears at full length in exactly one of the two places; this page is never a second index. Where a **Run:** line says *see detail* instead of naming a harness, there is no harness to name: the trigger's verification is a procedure, and this page has it.
+One section per code change that obliges a documentation update, a test run, or both. **[`tools/triggers/map.json`](../tools/triggers/map.json) is the index** — it carries every trigger a file edit can detect, with the harnesses to run, and links here for the rules that make those harnesses meaningful; `node tools/triggers/match.js <file>` prints a file's entries. A trigger appears at full length in exactly one of the two places; this page is never a second index. Where a **Run:** line says *see detail* instead of naming a harness, there is no harness to name: the trigger's verification is a procedure, and this page has it.
 
 Nothing here is optional reading once its trigger fires. A harness name tells you what to
 execute; the section tells you what the run does and does not prove, which is usually where
