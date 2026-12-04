@@ -305,11 +305,9 @@ Blocked by: decision:whether an empty `{{content}}` row read states the fallback
 
 A row of a repeater held inside another repeater records nothing about the entity above its parent row, so no field definition can be looked up for its sub-fields. Two reads fall back because of it: a `refs` step from such a row cannot tell a Taxonomy or User field from a post reference and reads the ids as posts (#184's one remaining case), and a datetime read cannot learn the field's return format.
 
-Detail home: `bws_acf_source_field_object()` PHPDoc in `field-helpers.php` (which sources answer, and why a nested row cannot); [#184](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/184) decision comment
+Detail home: `.scratch/fw-204-row-field-definitions/spec.md`
 
-Progress: Not started. Recording the chain of parent repeaters on each row and walking down from the top was rejected in the #184 grilling (2026-12-03): the same change to the row data, with more lookups.
-
-Open: The proposed fix hands the definitions DOWN: the `rows` step looks up its repeater's field object once and copies each sub-field's definition onto every row it makes, so a nested `rows` step reads them off the parent row with no lookup, at any depth. Whether a query loop's repeater row (which reaches the engine without passing through the `rows` step) gets the same definitions, or keeps its parent lookup.
+Progress: Decided in the FW-204 grilling (2026-12-04); not started. Each row carries its sub-field definitions, handed down by the `rows` step and, for a query loop's repeater row, by the loop entry; flexible-content rows take their own layout's; the four provenance keys go. Recording the chain of parent repeaters on each row was rejected in the #184 grilling (2026-12-03): the same change to the row data, with more lookups.
 
 Blocked by: —  •  Interacts with: #184, FW-203, FW-205, FW-194 (closed; a query loop row's provenance)
 
