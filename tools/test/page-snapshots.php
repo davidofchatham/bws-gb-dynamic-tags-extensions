@@ -791,6 +791,20 @@ function bws_page_snapshot_read( $key ) {
 	return is_readable( $path ) ? file_get_contents( $path ) : null;
 }
 
+/**
+ * Is a captured page already what the baseline file holds?
+ *
+ * The disk copy is compared with CRLF folded to LF, because a working tree with
+ * core.autocrlf checks the baseline out as CRLF while a capture is always LF. Without the
+ * fold, every unchanged page is rewritten and shows as modified.
+ *
+ * @param string|null $disk     The baseline file's bytes, or null when there is none.
+ * @param string      $captured The normalized capture.
+ */
+function bws_page_snapshot_unchanged( $disk, $captured ) {
+	return null !== $disk && str_replace( "\r\n", "\n", $disk ) === $captured;
+}
+
 /* -------------------------------------------------------------------------
  * The two operations
  * ---------------------------------------------------------------------- */
@@ -1228,6 +1242,11 @@ if ( bws_page_snapshot_is_cli_entry() ) {
 		$bws_bad = 0;
 
 		foreach ( $bws_pages as $bws_key => $bws_page ) {
+			if ( bws_page_snapshot_unchanged( bws_page_snapshot_read( $bws_key ), $bws_res['shots'][ $bws_key ] ) ) {
+				printf( "[same]    %-24s %s (left as is)\n", $bws_key, $bws_page['path'] );
+				continue;
+			}
+
 			$bws_written = file_put_contents( bws_page_snapshot_path( $bws_key ), $bws_res['shots'][ $bws_key ] );
 
 			if ( false === $bws_written ) {

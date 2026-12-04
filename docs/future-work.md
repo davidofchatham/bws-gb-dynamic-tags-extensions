@@ -957,6 +957,16 @@ Open: Whether a pair whose old string is still present on the C side should comp
 
 Blocked by: —  •  Interacts with: FW-96 (the other replay variant that reads the same differ)
 
+#### FW-206 — Fixture references resolved from the value, not from per-field name lists
+
+`tools/fixtures/core-structures/seed.php` turns a manifest slug into an id only for field names in hardcoded lists (the post-fields loop: `'related_staff'`, `'related_staff_obj'`, `'lead_staff_obj'`, `'reports_to'`, `'gate_staff'`, `'via_draft'`; and the term pass: `$term_post_ref_fields`). A new reference field seeds its literal slug unless its name is added to a list. The proposal is value tokens such as `{post:<key>}`, `{term:<key>}` and `{user:<key>}`, resolved by the existing `$resolve_tokens` helper, so the manifest says what a value refers to and the seeder needs no list.
+
+Detail home: this row
+
+Progress: Not started.
+
+Blocked by: —  •  Interacts with: FW-97 (fixture reorganization; the same fixture files)
+
 ### Docs & vocabulary
 
 Repairs to the documentation corpus itself: prose that has outgrown its reader, pointers that no longer resolve, and vocabulary the docs use inconsistently. Split out of §Testing & infrastructure 2026-08-28 — those items had nothing in common with a fixture site beyond "not a feature and not a bug".

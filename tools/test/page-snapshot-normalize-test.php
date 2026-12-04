@@ -974,5 +974,11 @@ $check(
 	)
 );
 
+// P20: capture skips a page whose bytes are unchanged, whatever the checkout's line endings.
+$check( 'P20.1 identical LF content is unchanged', bws_page_snapshot_unchanged( "<p>a</p>\n<p>b</p>\n", "<p>a</p>\n<p>b</p>\n" ) );
+$check( 'P20.2 a CRLF checkout of the same content is unchanged', bws_page_snapshot_unchanged( "<p>a</p>\r\n<p>b</p>\r\n", "<p>a</p>\n<p>b</p>\n" ) );
+$check( 'P20.3 changed content is not unchanged', ! bws_page_snapshot_unchanged( "<p>a</p>\r\n", "<p>c</p>\n" ) );
+$check( 'P20.4 a missing baseline is not unchanged', ! bws_page_snapshot_unchanged( null, '' ) );
+
 echo $fail ? "\nPAGE-SNAPSHOT NORMALIZE TEST FAILED ({$fail})\n" : "\nPAGE-SNAPSHOT NORMALIZE TEST PASSED\n";
 exit( $fail ? 1 : 0 );

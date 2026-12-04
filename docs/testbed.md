@@ -31,6 +31,8 @@ done'
 
 A tag census across URLs is the env's `bin/replay-tags.sh`. A sweep that outlives a tool timeout keeps running in the background: check `docker ps` before starting another. A `request failed` or 500 during a page fetch may be the env's memory trap (README: `lsphp-memwatch`); read its log before retrying.
 
+Write a throwaway wp-cli script to the repo's `.scratch/` and run it with `bin/wp.sh testbed eval-file /plugins/bws-gb-dynamic-tags-extensions/.scratch/<file>`, not as an inline `wp eval`: shell quoting through `wsl.exe` breaks the inline form.
+
 ## Two entrypoints
 
 ### Render a tag with real ambient context
@@ -42,7 +44,7 @@ bin/wp.sh testbed bws render-tag '{{...}}' --url=https://testbed.test/<context>/
 `--loop-item=<post_id>` for a synthetic query-loop item, `--porcelain` for output-only. Runs the
 real main query so `is_tax()` / queried-object / current-post are genuine. This is the cheap
 what-if / discovery-row engine — use it before building a page to answer "what does this tag do on
-context X".
+context X". To compare a list of tags on two builds (before and after a fix), use `tools/debug/ab-render.sh`; a row that reads SAME on both builds means the probe proved nothing for the fix.
 
 ### (Re)seed fixture state
 

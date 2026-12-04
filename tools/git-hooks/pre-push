@@ -1,0 +1,3 @@
+#!/bin/sh
+# Versioned pre-push hook. Install: cp tools/git-hooks/pre-push .git/hooks/pre-push
+exec "$(git rev-parse --show-toplevel)/tools/test/run-all.sh"
