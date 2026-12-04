@@ -4,8 +4,9 @@
  *
  * WHAT IT HOLDS. The lookup command's output for a mapped and an unmapped file, that every map
  * entry still points at things that exist (its files, its symbols, its harnesses and its rules
- * link), and that every shipped file is either in an entry or on the map's exempt list with a
- * reason. Shipped means tracked by git and not excluded by .distignore.
+ * link), that every docs link in CLAUDE.md §Update triggers resolves, and that every shipped file
+ * is either in an entry or on the map's exempt list with a reason. Shipped means tracked by git and
+ * not excluded by .distignore.
  *
  * WHAT IT DOES NOT HOLD. That an entry is complete. A trigger nobody wrote down fails nothing.
  */
@@ -79,14 +80,16 @@ function problems( entry ) {
 			out.push( 'missing harness: ' + harness );
 		}
 	}
-	if ( entry.rules ) {
-		const [ file, anchor ] = entry.rules.split( '#' );
-		const target = path.join( root, file );
-		if ( ! fs.existsSync( target ) || ( anchor && ! anchors( fs.readFileSync( target, 'utf8' ) ).has( anchor ) ) ) {
-			out.push( 'rules link does not resolve: ' + entry.rules );
-		}
+	if ( entry.rules && ! resolves( entry.rules ) ) {
+		out.push( 'rules link does not resolve: ' + entry.rules );
 	}
 	return out;
+}
+
+function resolves( link ) {
+	const [ file, anchor ] = link.split( '#' );
+	const target = path.join( root, file );
+	return fs.existsSync( target ) && ( ! anchor || anchors( fs.readFileSync( target, 'utf8' ) ).has( anchor ) );
 }
 
 // ---------------------------------------------------------------------------
@@ -169,6 +172,12 @@ for ( const entry of triggers ) {
 	const found = problems( entry );
 	ok( entry.name, found.length === 0, found.join( '\n       ' ) );
 }
+
+const section = fs.readFileSync( path.join( root, 'CLAUDE.md' ), 'utf8' ).split( /^## Update triggers\r?$/m )[ 1 ] || '';
+const links = [ ...section.matchAll( /\]\((docs\/[^)]+)\)/g ) ].map( ( found ) => found[ 1 ] );
+ok( 'CLAUDE.md §Update triggers has docs links', links.length > 0 );
+const dead = links.filter( ( link ) => ! resolves( link ) );
+ok( 'every one of them resolves', dead.length === 0, dead.join( '\n       ' ) );
 
 console.log( 'TM4 — every shipped file is accounted for' );
 const sample = { triggers: [ { files: [ 'a.php' ] } ], exempt: [ { path: 'libs/', reason: 'vendored' } ] };
