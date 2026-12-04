@@ -161,6 +161,12 @@ assert_eq( 'MS3.4 a flagged entry on a contested name still refuses: the flag to
 	array( '{{ms_held_drop key:v|css_handling:strip}}', array( 'ms_held_drop' => 'name_not_ours' ) ),
 	array( $held['content'], $held['declined'] ) );
 
+// An escaped pipe belongs to its value, as GB's parse_options() reads it.
+$pipe = \BWS\DynamicTags\MigrationRegistry::parse_tag_string( '{{email key:email|subject:Quote \\| Sales|noLink}}' );
+assert_eq( 'MS-pipe: `\|` does not split the value',
+	array( 'email', array( 'key' => 'email', 'subject' => 'Quote \\| Sales', 'noLink' => true ) ),
+	$pipe );
+
 echo "\n";
 if ( $failures ) {
 	echo "FAILED: {$failures}/{$count}\n";

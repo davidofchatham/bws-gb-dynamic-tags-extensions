@@ -499,7 +499,11 @@
 						if ( btn ) { btn.disabled = true; }
 
 						if ( st ) {
-							if ( result.changed ) {
+							if ( result.error ) {
+								st.textContent = result.error;
+								st.className = 'bws-row-status err';
+								if ( btn ) { btn.disabled = false; }
+							} else if ( result.changed ) {
 								var parts = [];
 								if ( result.tag_count > 0 )    { parts.push( result.tag_count + ' ' + ( i18n.tagsMigrated || 'tags migrated' ) ); }
 								if ( result.option_count > 0 ) { parts.push( result.option_count + ' ' + ( i18n.optsMigrated || 'option fixes applied' ) ); }

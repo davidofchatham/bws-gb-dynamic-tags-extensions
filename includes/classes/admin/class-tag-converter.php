@@ -769,6 +769,17 @@ class TagConverter {
 	}
 
 	/**
+	 * The migrate_post() result for a post left unwritten because a save failed.
+	 *
+	 * @since Unreleased
+	 * @param string $error Message for the row.
+	 * @return array
+	 */
+	private static function migrate_failure( string $error ): array {
+		return array( 'changed' => false, 'tag_count' => 0, 'option_count' => 0, 'revision_id' => false, 'declined' => array(), 'error' => $error );
+	}
+
+	/**
 	 * Migrate all deprecated tags and option migrations in a single post.
 	 *
 	 * 1. Reads current post content.
@@ -796,6 +807,7 @@ class TagConverter {
 	 *                                  ENTRY PER NAME, not per match: the reason is a property
 	 *                                  of the name on this site, so a post using a contested
 	 *                                  tag forty times has one thing to say about it.
+	 *   @type string    $error         Present only when nothing was written because a save failed.
 	 * }
 	 */
 	public static function migrate_post( int $post_id ): array {
@@ -808,8 +820,16 @@ class TagConverter {
 
 		$content = $post->post_content;
 
-		// Step 2: Pre-migration snapshot.
+		// Step 2: Pre-migration snapshot. A FAILED one stops the write: it is the only undo.
 		$revision_id = wp_save_post_revision( $post_id );
+		if ( is_wp_error( $revision_id ) || 0 === $revision_id ) {
+			return self::migrate_failure( __( 'Not migrated: the revision could not be saved.', 'generateblocks' ) );
+		}
+		// null means "no revision made": either revisions are off here, or the latest one
+		// already matches. Only the first leaves no undo.
+		if ( ! wp_revisions_enabled( $post ) ) {
+			$revision_id = false;
+		}
 
 		// Steps 3 and 4: both rewrite loops, behind the ownership guard — see migrate_string().
 		$rewrite      = self::migrate_string( $content );
@@ -822,13 +842,16 @@ class TagConverter {
 		$changed = ( $content !== $post->post_content );
 		if ( $changed ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->update(
+			$written = $wpdb->update(
 				$wpdb->posts,
 				array( 'post_content' => $content ),
 				array( 'ID' => $post_id ),
 				array( '%s' ),
 				array( '%d' )
 			);
+			if ( false === $written ) {
+				return self::migrate_failure( __( 'Not migrated: the content could not be saved.', 'generateblocks' ) );
+			}
 			clean_post_cache( $post_id );
 
 			/**
@@ -1153,7 +1176,7 @@ class TagConverter {
 	 * on its single call, so it still rebuilds exactly once.
 	 *
 	 * Returns JSON { success: true, data: { results: [...], processed: N } }
-	 * Each result: { post_id, changed, tag_count, option_count, has_revision }
+	 * Each result: { post_id, changed, tag_count, option_count, has_revision, error? }
 	 *
 	 * @since 1.6.0
 	 * @since 1.14.0 Allowlist rebuild gated to the final batch via is_final.

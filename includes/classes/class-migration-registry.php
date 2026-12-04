@@ -805,7 +805,8 @@ class MigrationRegistry {
 		$options     = array();
 
 		if ( '' !== $options_str ) {
-			foreach ( explode( '|', $options_str ) as $pair ) {
+			// `\|` is a literal pipe, split as GB's parse_options() splits. Values stay escaped.
+			foreach ( preg_split( '/(?<!\\\\)\|/', $options_str ) as $pair ) {
 				$colon = strpos( $pair, ':' );
 				if ( false !== $colon ) {
 					$key = substr( $pair, 0, $colon );
