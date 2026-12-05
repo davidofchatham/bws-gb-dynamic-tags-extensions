@@ -7,8 +7,8 @@
  * the name is free, and the conditional UPDATE only when the stored expiry has passed.
  *
  * WHAT A PASS HERE DOES NOT PROVE. That MySQL makes those statements atomic between racing
- * requests (the fake is single-threaded), or that the upgrade trigger takes the lock: both are
- * the testbed's, by running the trigger with the lock already held.
+ * requests (the fake is single-threaded), or that the upgrade trigger takes the lock. The second
+ * is tools/fixtures/core-structures/verify-upgrade-lock.php's; the first nothing here runs.
  *
  * Run:  php tools/test/upgrade-lock-test.php   (exit 0 = pass, 1 = fail)
  *

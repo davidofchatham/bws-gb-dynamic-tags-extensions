@@ -6,8 +6,7 @@
  * deprecated tag, scans with N and then 2N of them, and checks three things: every probe post
  * is reported, in title order, and the peak memory the second N added is a small fraction of
  * the content it added. A scan that holds every matching post's content at once (and the
- * object-cache copy its row building loads) adds about twice that content; measured on the
- * testbed at 2,000 posts, 136 MB before the fix and 23.6 MB after, with identical rows.
+ * object-cache copy its row building loads) adds about twice that content.
  *
  * WHAT A PASS DOES NOT PROVE. The rows a scan returns still grow with the matching posts (a
  * few KB each, by design); this bounds only the content. Nor does it time the scan.
@@ -78,12 +77,11 @@ $measure = static function () use ( $probe_type ) {
 	return array( $peak, $probe );
 };
 
+$pass  = 0;
 $fail  = 0;
-$check = static function ( string $label, bool $ok, string $detail ) use ( &$fail ) {
+$check = static function ( string $label, bool $ok, string $detail ) use ( &$pass, &$fail ) {
 	WP_CLI::log( ( $ok ? '  ok   ' : '  FAIL ' ) . $label . ' — ' . $detail );
-	if ( ! $ok ) {
-		++$fail;
-	}
+	$ok ? ++$pass : ++$fail;
 };
 
 $seed( 0, $per_step );
@@ -107,6 +105,6 @@ $check(
 $cleanup();
 
 if ( $fail ) {
-	WP_CLI::error( "FAILED — {$fail} check(s)" );
+	WP_CLI::error( sprintf( 'FAILED — %d of %d', $fail, $pass + $fail ) );
 }
-WP_CLI::success( 'PASSED — 3 checks' );
+WP_CLI::success( sprintf( 'PASSED — %d checks', $pass ) );

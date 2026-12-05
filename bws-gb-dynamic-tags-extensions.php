@@ -271,6 +271,7 @@ function bws_dynamic_tags_rebuild_allowlist_on_upgrade() {
 	if ( ! is_admin() && ! wp_doing_cron() && ! $is_cli ) {
 		return;
 	}
+	// shortcut: a rebuild longer than the 10-minute TTL can overlap a second one; raise the TTL if scans get that slow.
 	if ( ! bws_lock_acquire( 'bws_dynamic_tags_upgrade_lock', 10 * MINUTE_IN_SECONDS ) ) {
 		return;
 	}

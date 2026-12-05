@@ -53,6 +53,7 @@ class TagConverter {
 	 * @since 1.6.0
 	 * @since 1.20.0 Deprecated tag rows carry status / reason / count / sample (FW-39).
 	 * @since 1.24.0 Widget rows follow the post rows; post rows carry `kind` (FW-73).
+	 * @since Unreleased Reads post content in batches (#188).
 	 * @return array[] {
 	 *   @type string $kind                 `post` here; `widget` on the rows scan_widgets() adds.
 	 *   @type int    $post_id              Post ID.
@@ -108,7 +109,7 @@ class TagConverter {
 
 		foreach ( array_chunk( array_map( 'intval', (array) $ids ), self::SCAN_CHUNK ) as $chunk ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$fetched = $wpdb->get_results( "SELECT ID, post_title, post_type, post_content FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', $chunk ) . ')' );
+			$fetched = $wpdb->get_results( "SELECT ID, post_title, post_type, post_content FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', $chunk ) . ") AND post_type != 'revision' AND post_status NOT IN ('auto-draft', 'trash')" );
 			$by_id   = array();
 			foreach ( (array) $fetched as $row ) {
 				$by_id[ (int) $row->ID ] = $row;

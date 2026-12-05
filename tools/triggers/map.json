@@ -1246,6 +1246,8 @@
 				"ajax_scan",
 				"ajax_migrate",
 				"bws_dynamic_tags_rebuild_allowlist_on_upgrade",
+				"SCAN_CHUNK",
+				"scan_row",
 				"PatternCache",
 				"bws_dynamic_tags_content_written",
 				"format_status",
@@ -1254,6 +1256,7 @@
 			],
 			"wholeFiles": [ "includes/classes/admin/class-pattern-cache.php", "includes/helpers/upgrade-lock.php" ],
 			"harnesses": [ "pattern-cache-test.php", "replay-verdict-test.php", "upgrade-lock-test.php" ],
+			"manual": "testbed: `verify-pattern-cache.php --user=1`, `verify-upgrade-lock.php`, `verify-scan-memory.php` (tools/fixtures/core-structures/)",
 			"rules": "docs/update-triggers.md#gb-pro-pattern-cache-reconcile-change"
 		},
 		{
