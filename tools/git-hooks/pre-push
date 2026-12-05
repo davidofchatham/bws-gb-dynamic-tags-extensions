@@ -1,3 +1,28 @@
 #!/bin/sh
 # Versioned pre-push hook. Install: cp tools/git-hooks/pre-push .git/hooks/pre-push
-exec "$(git rev-parse --show-toplevel)/tools/test/run-all.sh"
+# Checks every v* tag in the push against the tagged commit, then runs the test suite.
+root=$(git rev-parse --show-toplevel)
+status=0
+
+# Git lists the pushed refs on stdin, so this loop comes before anything that could read it.
+while read -r _ sha remote _; do
+  case $remote in refs/tags/v*) ;; *) continue ;; esac
+  case $sha in *[!0]*) ;; *) continue ;; esac # all zeros: the push deletes the tag
+  tag=${remote#refs/tags/}
+  tree=$(mktemp -d)
+  if git -C "$root" archive -o "$tree.tar" "$sha" && tar -x -f "$tree.tar" -C "$tree"; then
+    if [ -f "$tree/tools/test/release-version-test.php" ]; then
+      echo "Release check for $tag:"
+      php "$tree/tools/test/release-version-test.php" --tag "$tag" || status=1
+    else
+      echo "No release check in the commit $tag points at; not checked."
+    fi
+  else
+    echo "Could not read the commit $tag points at."
+    status=1
+  fi
+  rm -rf "$tree" "$tree.tar"
+done
+
+[ "$status" -eq 0 ] || exit 1
+exec "$root/tools/test/run-all.sh" </dev/null

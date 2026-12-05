@@ -1,7 +1,7 @@
 /**
  * Harness for the git pre-commit hook (tools/git-hooks/pre-commit) and the Claude hook that repeats
  * its steps after a commit (.claude/hooks/trigger-map-commit.js).
- * Run: `node tools/test/pre-commit-hook-test.js` (exits non-zero on failure; needs `git` and `sh`).
+ * Run: `node tools/test/pre-commit-hook-test.js` (exits non-zero on failure; needs `git`, `sh` and `php`).
  *
  * HOW. Commits in a throwaway repo holding the shipped hooks, matcher and map, with a stand-in
  * run-all.sh that passes or fails on demand.
@@ -108,6 +108,22 @@ git( 'merge', '-q', '--no-ff', '--no-commit', 'side' );
 const merged = git( 'commit', '-m', 'merge' );
 ok( 'after a merge commit the steps go into context', merged.status === 0 && after( 'git commit -m merge' ).text.includes( entry.manual ), merged.text );
 ok( 'an unmapped file prints no steps', unmapped.status === 0 && ! unmapped.text.includes( 'manual:' ), unmapped.text );
+
+// A PHP file whose only edit is comments owes no step.
+const phpEntry = triggers.find( ( candidate ) => candidate.manual && candidate.files.some( ( file ) => file.startsWith( 'includes/' ) && file.endsWith( '.php' ) ) );
+const phpFile = phpEntry.files.find( ( file ) => file.startsWith( 'includes/' ) && file.endsWith( '.php' ) );
+const commitPhp = ( text ) => {
+	write( phpFile, text );
+	git( 'add', phpFile );
+	return git( 'commit', '-m', 'php' );
+};
+commitPhp( '<?php\n/** @since 9.9.8 */\n$a = 1;\n' );
+const comments = commitPhp( '<?php\n/** @since 9.9.9 */\n$a = 1;\n' );
+ok( 'a comment-only PHP edit prints no steps', comments.status === 0 && ! comments.text.includes( 'manual:' ), comments.text );
+ok( 'nor does the Claude hook repeat any', after( 'git commit -m php' ).text === '' );
+const code = commitPhp( '<?php\n/** @since 9.9.9 */\n$a = 2;\n' );
+ok( 'a PHP code edit prints its step', code.text.includes( phpEntry.manual ), code.text );
+ok( 'and the Claude hook repeats it', after( 'git commit -m php' ).text.includes( phpEntry.manual ) );
 
 fs.rmSync( repo, { recursive: true, force: true } );
 console.log( failures ? '\n' + failures + ' failure(s)' : '\nall passed' );

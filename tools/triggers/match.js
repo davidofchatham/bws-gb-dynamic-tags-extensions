@@ -67,7 +67,31 @@ function gitFiles( args, cwd ) {
 	return out.split( '\0' ).filter( Boolean ).map( ( name ) => path.join( root, name ) );
 }
 
-module.exports = { root, repoPath, worktreeOf, filesOf, matchFile, mappedFiles, describe, manualSteps, gitFiles };
+// WordPress reads the main file's header comment, so a comment edit there can change behavior.
+const HEADER_FILE = 'bws-gb-dynamic-tags-extensions.php';
+
+/** `php -w` of a git blob, or null when git or php cannot give it. */
+function stripped( spec, cwd ) {
+	const options = { cwd, maxBuffer: 32 * 1024 * 1024, stdio: [ 'pipe', 'pipe', 'ignore' ] };
+	try {
+		const input = execFileSync( 'git', [ 'show', spec ], options );
+		return execFileSync( 'php', [ '-w' ], { ...options, input } ).toString();
+	} catch ( e ) {
+		return null;
+	}
+}
+
+/** `files` without the PHP files whose code is the same at `before` and `after` ('' is the index). */
+function codeChanged( files, before, after, cwd = root ) {
+	return files.filter( ( file ) => {
+		const name = repoPath( file );
+		if ( ! name.endsWith( '.php' ) || name === HEADER_FILE ) { return true; }
+		const old = stripped( before + ':' + name, cwd );
+		return old === null || old !== stripped( after + ':' + name, cwd );
+	} );
+}
+
+module.exports = { root, repoPath, worktreeOf, filesOf, matchFile, mappedFiles, describe, manualSteps, gitFiles, codeChanged };
 
 if ( require.main === module ) {
 	const file = process.argv[ 2 ];
@@ -76,7 +100,7 @@ if ( require.main === module ) {
 		process.exit( 2 );
 	}
 	if ( file === '--staged' ) {
-		const steps = manualSteps( gitFiles( [ 'diff', '--cached' ] ) );
+		const steps = manualSteps( codeChanged( gitFiles( [ 'diff', '--cached' ] ), 'HEAD', '' ) );
 		if ( steps ) { console.log( 'Testbed and manual steps for the staged files (not blocking):\n\n' + steps ); }
 		process.exit( 0 );
 	}
