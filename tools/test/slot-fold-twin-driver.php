@@ -161,6 +161,31 @@ foreach ( $corpus['srcOptions'] as $case ) {
 		'root'   => $res['root'],
 		'rootArg' => bws_fold_chain_root_arg( $chain ),
 		'fans'   => $res['fans'],
+		'kind'   => $res['kind'],
+	);
+}
+
+// The step vocabulary, from the same constants bws_fold_wire_vocabulary() ships to the
+// editor. The twin test hands it to the JS driver, which has no other copy.
+$doc['vocab'] = array(
+	'steps'   => array(),
+	'settles' => BWS_FOLD_KIND_SETTLES_AT_RENDER,
+	'roots'   => BWS_FOLD_PARSE_TIME_ROOT_KINDS,
+);
+foreach ( array_keys( BWS_FOLD_STEP_TYPES ) as $slug ) {
+	$doc['vocab']['steps'][ $slug ] = array(
+		'accepts'  => BWS_TRAVERSAL_STEP_INPUT_KINDS[ $slug ] ?? array(),
+		'produces' => BWS_FOLD_STEP_KINDS[ $slug ] ?? '',
+	);
+}
+
+// Chain JOIN: what the editor writes when it materializes a `same` that steps on.
+foreach ( $corpus['joins'] as $case ) {
+	$carried = '' === $case['carried'] ? array() : bws_fold_parse_chain( $case['carried'] );
+	$own     = '' === $case['own'] ? array() : bws_fold_parse_chain( $case['own'] );
+	$doc['joins'][] = array(
+		'kind' => bws_fold_chain_resolution( $carried )['kind'],
+		'join' => twin_canon_chain( bws_fold_chain_join( $carried, $own ) ),
 	);
 }
 

@@ -827,6 +827,68 @@
 	}
 
 	/**
+	 * What a chain RESOLVES TO at parse time: twin of bws_fold_chain_resolution()'s `kind`,
+	 * whose PHPDoc owns the kind vocabulary. Not twinned: the parent kind a {{table}} column
+	 * hangs off, which no caller here needs.
+	 *
+	 * @param {Array}  chain Parsed chain.
+	 * @param {Object} vocab The fold config's step vocabulary: `steps` (slug → accepts and
+	 *                       produces), `settles` and `roots` (bws_fold_wire_vocabulary()).
+	 * @return {string} The kind, `render_time`, the settles value, or '' (unrecognized).
+	 */
+	function chainKind( chain, vocab ) {
+		var steps = vocab.steps || {};
+		var settles = vocab.settles || '';
+		var kind = ( vocab.roots || {} )[ chainRoot( chain ) ] || 'render_time';
+		( chain || [] ).forEach( function ( link, i ) {
+			var slug = String( link.slug || '' );
+			if ( '' === slug || ( 0 === i && -1 === STEP_SLUGS.indexOf( slug ) ) ) {
+				return;
+			}
+			var def = steps[ slug ] || {};
+			var produces = def.produces || '';
+			if ( ! produces || produces !== settles ) {
+				kind = produces;
+			} else if ( -1 === ( def.accepts || [] ).indexOf( kind ) ) {
+				kind = ( 'render_time' === kind || settles === kind ) ? settles : '';
+			}
+		} );
+		return kind;
+	}
+
+	/**
+	 * Trim a CARRIED chain back to where `own` can run off it: twin of
+	 * bws_fold_chain_join(), whose PHPDoc owns the rule. Without the step vocabulary it
+	 * trims nothing, as the PHP does without its constants.
+	 *
+	 * @param {Array}  carried Parsed chain being carried (may start with a root).
+	 * @param {Array}  own     The steps the slot states after it (never a root).
+	 * @param {Object} vocab   See chainKind().
+	 * @return {Array} The carried chain, trimmed.
+	 */
+	function chainJoin( carried, own, vocab ) {
+		var out = ( carried || [] ).slice();
+		var steps = ( vocab && vocab.steps ) || {};
+		var first = ( own || [] )[ 0 ];
+		var accepts = first ? ( steps[ String( first.slug || '' ) ] || {} ).accepts : null;
+		if ( ! accepts || ! accepts.length ) {
+			return out;
+		}
+		while ( out.length ) {
+			var last = out[ out.length - 1 ];
+			if ( ! steps[ String( last.slug || '' ) ] || ! steps[ String( last.slug || '' ) ].produces ) {
+				break;
+			}
+			var ends = chainKind( out, vocab );
+			if ( '' === ends || 'render_time' === ends || vocab.settles === ends || -1 !== accepts.indexOf( ends ) ) {
+				break;
+			}
+			out.pop();
+		}
+		return out;
+	}
+
+	/**
 	 * PHP's is_numeric(), spelled out rather than approximated with Number().
 	 *
 	 * Number() accepts hex (`0x10` → 16) where PHP refuses it, and parseInt() reads an
@@ -979,6 +1041,8 @@
 		chainRoot: chainRoot,
 		chainRootArg: chainRootArg,
 		chainFans: chainFans,
+		chainKind: chainKind,
+		chainJoin: chainJoin,
 		// Which steps FAN. Exported for the chain editor, whose per-step limit help says
 		// something different once an EARLIER step fans (#95). Not `chainFans`, which is
 		// a whole-chain CAPACITY read and counts an argless step; this is the twin of the

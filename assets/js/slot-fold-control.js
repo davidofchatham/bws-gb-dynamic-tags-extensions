@@ -688,25 +688,34 @@
 		var successor = ( n + 1 <= count ) ? readSlot( n + 1, state, conf ) : null;
 
 		if ( removed && successor ) {
-			if ( 1 === successor.chain.length && 'same' === successor.chain[ 0 ].slug ) {
-				successor.chain = removed.chain.slice();
+			if ( successor.chain.length && 'same' === successor.chain[ 0 ].slug ) {
+				// `same;terms,x` runs its own steps off the carried chain, joined the way render
+				// joins them (chainJoin). A removed chain starting with `same` keeps it: the slot
+				// it pointed at is the successor's new predecessor.
+				var own = successor.chain.slice( 1 );
+				successor.chain = fold.chainJoin( removed.chain, own, conf ).concat( own );
 			}
 			if ( successor.read && 'same' === successor.read.kind ) {
 				successor.read = removed.read ? JSON.parse( JSON.stringify( removed.read ) ) : null;
 			}
 		}
 
+		// A slot this control cannot read survives as its raw text, moved but untouched: the
+		// author's hand-edited value is theirs to fix, never this control's to discard.
 		var survivors = [];
 		for ( var i = 1; i <= count; i++ ) {
 			if ( i === n ) {
 				continue;
 			}
 			var s = ( i === n + 1 && successor ) ? successor : readSlot( i, state, conf );
+			var rawValue = state[ fold.slotKey( i ) ] || '';
 			if ( s ) {
 				survivors.push( s );
+			} else if ( rawValue ) {
+				survivors.push( String( rawValue ) );
 			}
 		}
-		if ( survivors.length ) {
+		if ( survivors.length && 'string' !== typeof survivors[ 0 ] ) {
 			var first = survivors[ 0 ];
 			if ( 1 === first.chain.length && 'same' === first.chain[ 0 ].slug ) {
 				first.chain = [];
@@ -724,7 +733,7 @@
 			} );
 		}
 		survivors.forEach( function ( s, idx ) {
-			var v = fold.emitSlot( s );
+			var v = 'string' === typeof s ? s : fold.emitSlot( s );
 			if ( v ) {
 				upd[ fold.slotKey( idx + 1 ) ] = v;
 			}
@@ -1015,10 +1024,9 @@
 		 * What the chain has resolved to by position `idx` — the kind a step there
 		 * would be handed.
 		 *
-		 * Mirrors bws_fold_chain_resolution()'s tail: the last step's produced kind, or
-		 * the root's where that is STATIC. Every other root resolves at render (a bare
-		 * tag is a post on a single, a term on a term archive), so it answers '' and
-		 * every step is offered — the editor must not guess an ambient kind.
+		 * bws_fold_chain_resolution()'s kind, through its twin chainKind(). A kind only
+		 * render can name (a bare tag is a post on a single, a term on a term archive)
+		 * answers '' and every step is offered: the editor must not guess an ambient kind.
 		 */
 		function kindAt( idx ) {
 			// A step picked at a table column's FIRST position is written `inherit;<step>`, so
@@ -1030,16 +1038,9 @@
 		}
 
 		function kindIn( seq, at ) {
-			var prev = seq[ at - 1 ];
-			if ( ! prev ) {
-				return '';
-			}
-			var def = stepDef( conf, prev.slug );
-			if ( def && def.produces ) {
-				// A kind-preserving step hands on what it was given, so ask one step back.
-				return ( conf.settles && def.produces === conf.settles ) ? kindIn( seq, at - 1 ) : def.produces;
-			}
-			return ( at > 1 ) ? '' : ( ( conf.roots || {} )[ prev.slug ] || '' );
+			var kind = fold.chainKind( seq.slice( 0, at ), conf );
+			// A kind only render can name filters nothing, the same as an unrecognized one.
+			return ( 'render_time' === kind || ( conf.settles && conf.settles === kind ) ) ? '' : kind;
 		}
 
 		/**

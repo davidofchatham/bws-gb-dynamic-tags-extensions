@@ -485,6 +485,29 @@ const CHAIN_FOLD = {
 };
 const CHAIN_CONF = rep.foldConfig( { fold: CHAIN_FOLD } );
 
+// ── Removal keeps what it cannot read, and joins a `same` that steps on (#190) ──
+// Run against CHAIN_CONF because the join trims by the step kinds it carries.
+[
+	[ 'UNREADABLE survivor after the removed slot is kept verbatim, renumbered',
+		{ 'A': 'key(a)', 'B': 'src(refs,office);key(b)', 'C': 'key(x' }, 2,
+		'A:key(a) | B:key(x' ],
+	[ 'UNREADABLE survivor before the removed slot is kept verbatim',
+		{ 'A': 'key(x', 'B': 'key(b)', 'C': 'key(c)' }, 3,
+		'A:key(x | B:key(b)' ],
+	[ '`same` followed by a step takes the removed slot\'s chain in front of its own steps',
+		{ 'A': 'key(a)', 'B': 'src(refs,office);key(b)', 'C': 'src(same;terms,department);key(c)' }, 2,
+		'A:key(a) | B:src(refs,office;terms,department);key(c)' ],
+	[ 'the carried tail gives way where the own step cannot run off it (terms after terms)',
+		{ 'A': 'key(a)', 'B': 'src(refs,office;terms,region);key(b)', 'C': 'src(same;terms,department);key(c)' }, 2,
+		'A:key(a) | B:src(refs,office;terms,department);key(c)' ],
+	[ 'a removed chain that itself starts with `same` keeps it: its predecessor is the new one',
+		{ 'A': 'src(refs,office);key(a)', 'B': 'src(same;refs,boss);key(b)', 'C': 'src(same;terms,dept);key(c)' }, 2,
+		'A:src(refs,office);key(a) | B:src(same;refs,boss;terms,dept);key(c)' ]
+].forEach( function ( c ) {
+	const got = show( rep.removeSlotFrom( c[ 2 ], c[ 1 ], rep.slotCount( c[ 1 ], CHAIN_CONF ), CHAIN_CONF ), CHAIN_CONF );
+	check( '#190 ' + c[ 0 ], got, c[ 3 ], 'before: ' + show( c[ 1 ], CHAIN_CONF ) + '   (remove slot ' + c[ 2 ] + ')' );
+} );
+
 /**
  * A picker's rows, whichever way it was handed them: `options`, or <optgroup>/<option>
  * children (each row then carries its optgroup's label as `group`).
