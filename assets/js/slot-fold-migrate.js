@@ -155,6 +155,57 @@
 		return src;
 	}
 
+	/** A copy of a slot struct stamped with the wire era render reads it in. */
+	function withEra( slot, era ) {
+		return Object.assign( JSON.parse( JSON.stringify( slot ) ), { era: era } );
+	}
+
+	/** Twin of bws_clamp_limit(). */
+	function clampLimit( raw, dflt ) {
+		if ( null === raw || void 0 === raw || ! fold.isNumericLike( raw ) ) {
+			return dflt;
+		}
+		var n = Math.trunc( Number( String( raw ).trim() ) );
+		return n > 0 ? n : 0;
+	}
+
+	/**
+	 * Retire a SELECTING container's tag-level `limit` without moving any slot's bound:
+	 * twin of bws_fold_retire_tag_limit(), whose PHPDoc owns the rule.
+	 *
+	 * @param {Array}  walk     [{ n, pre, post }], slot structs with `era`, in slot order.
+	 * @param {string} tagLimit The numeric tag-level `limit`.
+	 * @return {Array} [{ n, slot }] for the slots that changed.
+	 */
+	function retireTagLimit( walk, tagLimit ) {
+		var changed = [];
+		var carryPre = null;
+		var carryPost = null;
+		walk.forEach( function ( w ) {
+			var pre = fold.slotLimit( w.pre, carryPre, false );
+			var preBound = clampLimit( null !== pre.own ? pre.own : tagLimit, pre.default );
+			var slot = w.post || w.pre;
+			var post = fold.slotLimit( slot, carryPost, false );
+			if ( w.post && clampLimit( post.own, post.default ) !== preBound ) {
+				if ( null === pre.own ) {
+					var applied = fold.applyLegacyLimit( slot.chain || [], tagLimit );
+					if ( applied.consumed ) {
+						slot.chain = applied.chain;
+						post = fold.slotLimit( slot, carryPost, false );
+					}
+				}
+				if ( clampLimit( post.own, post.default ) !== preBound ) {
+					slot.opts = Object.assign( {}, slot.opts || {}, { limit: null !== pre.own ? pre.own : tagLimit } );
+					post = fold.slotLimit( slot, carryPost, false );
+				}
+				changed.push( { n: w.n, slot: slot } );
+			}
+			carryPre = pre.carry;
+			carryPost = post.carry;
+		} );
+		return changed;
+	}
+
 	/**
 	 * Fold a tag's legacy flat slot keys into folded `{N}` values.
 	 *
@@ -187,6 +238,7 @@
 		var next = {};
 		var touched = false;
 		var hasSlot = false;
+		var walk = [];
 		var n;
 
 		Object.keys( state ).forEach( function ( key ) {
@@ -225,19 +277,21 @@
 				hasSlot = true;
 			}
 
-			// The retiring number lands on an already-folded slot's own last fanning step,
-			// through the same three owners the rest of the fold uses. A slot that pins its
-			// own limit is left alone: the tag-level number was a DEFAULT, and a default
-			// never overwrites a stated value (applyLegacyLimit decides both).
-			if ( '' !== foldedVal && null !== tagLimit ) {
+			// Each slot as render reads it now (`pre`) and as stored (`post`, null where this
+			// may not write), for retireTagLimit(). Mirrors bws_fold_migrate_slots().
+			if ( '' !== foldedVal ) {
 				var parsed = fold.parseSlot( foldedVal, conf.container || 'try', conf.perSlotReads );
-				if ( parsed ) {
-					var applied = fold.applyLegacyLimit( parsed.chain || [], tagLimit );
-					if ( applied.consumed ) {
-						parsed.chain = applied.chain;
-						next[ foldedKey ] = fold.emitSlot( parsed );
-					}
+				if ( ! parsed.error ) {
+					walk.push( { n: n, pre: withEra( parsed, 'chain' ), post: withEra( parsed, 'chain' ) } );
 				}
+			} else if ( declined ) {
+				var decl = fold.foldFromFlat( n, view, !! conf.combining, fold.flatEraPerSlotUse( conf ) );
+				if ( decl && decl.slot ) {
+					walk.push( { n: n, pre: withEra( decl.slot, 'flat' ), post: null } );
+				}
+			} else if ( ! present.length && 1 === n ) {
+				// An absent selecting slot 1 still renders, so it feeds the carry.
+				walk.push( { n: n, pre: { chain: [], opts: {}, era: 'flat' }, post: null } );
 			}
 
 			if ( ! present.length ) {
@@ -266,12 +320,16 @@
 			var wire = fold.emitSlot( rec.slot );
 			if ( '' !== wire ) {
 				next[ foldedKey ] = wire;
+				walk.push( { n: n, pre: withEra( rec.slot, 'flat' ), post: withEra( rec.slot, 'chain' ) } );
 			}
 		}
 
 		// The key goes only where there was a slot to push it into — a tag with no slot at
 		// all has nowhere for the number to land.
 		if ( null !== tagLimit && hasSlot ) {
+			retireTagLimit( walk, tagLimit ).forEach( function ( c ) {
+				next[ fold.slotKey( c.n ) ] = fold.emitSlot( c.slot );
+			} );
 			delete next.limit;
 			touched = true;
 		}

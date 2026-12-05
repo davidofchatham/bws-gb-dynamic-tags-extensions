@@ -111,9 +111,20 @@ $doc = array(
 
 foreach ( $corpus['slots'] as $case ) {
 	$parsed = bws_fold_parse_slot( $case['wire'], $case['container'], ! empty( $case['reads'] ) );
+	// The slot's limit in both eras, before any slot fed and behind one that carries `4`.
+	$limits = null;
+	if ( ! isset( $parsed['error'] ) ) {
+		$limits = array();
+		foreach ( array( 'chain', 'flat' ) as $era ) {
+			foreach ( array( null, '4' ) as $carry ) {
+				$limits[] = array_values( bws_fold_slot_limit( array( 'era' => $era ) + $parsed, $carry, 'try' !== $case['container'] ) );
+			}
+		}
+	}
 	$doc['slots'][] = array(
-		'parse' => twin_canon_slot( $parsed ),
-		'emit'  => isset( $parsed['error'] ) ? null : bws_fold_emit_slot( $parsed ),
+		'parse'  => twin_canon_slot( $parsed ),
+		'emit'   => isset( $parsed['error'] ) ? null : bws_fold_emit_slot( $parsed ),
+		'limits' => $limits,
 	);
 }
 

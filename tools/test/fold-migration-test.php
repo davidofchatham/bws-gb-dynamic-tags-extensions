@@ -60,6 +60,8 @@ require __DIR__ . '/../../includes/helpers/slot-fold.php';
 // The depth-0 base migrator reads the chain through the COMPILER, so it comes along.
 require __DIR__ . '/../../includes/helpers/slot-fold-compile.php';
 require __DIR__ . '/../../includes/helpers/slot-fold-migrate.php';
+// bws_clamp_limit: retiring the tag-level `limit` compares bounds as render clamps them.
+require __DIR__ . '/../../includes/helpers/field-helpers.php';
 require __DIR__ . '/../../includes/classes/class-migration-registry.php';
 require __DIR__ . '/../../includes/classes/class-tag-template-registry.php';
 
@@ -303,7 +305,8 @@ $t5c = bws_fold_migrate_slots(
 	$text_cfg
 );
 check( 'M5.2c a FANNING slot ≥2 takes the tag-level limit, not the materialized 1', 'src(refs,office,limit[4]);use(title)' === ( $t5c['C'] ?? null ), json_encode( $t5c ) );
-check( 'M5.2c …and a NON-fanning slot beside it still takes nothing', 'key(a)' === ( $t5c['A'] ?? null ), json_encode( $t5c ) );
+// Slot 1 does not fan, so render read the tag-level 4 for it as its own bound (#197).
+check( 'M5.2c …and a NON-fanning slot 1 beside it states the 4 it read', 'limit(4);key(a)' === ( $t5c['A'] ?? null ), json_encode( $t5c ) );
 
 check( 'M5.2b no tag-level limit → the flat era default lands on the fanning step alone', 'src(refs,office,limit[1]);key(name)' === ( $t5b['A'] ?? null ) && 'src(same);key(role)' === ( $t5b['B'] ?? null ), json_encode( $t5b ) );
 check( 'M5.3 the tag-level limit does NOT survive — it was pushed down (#61, §M10)', ! array_key_exists( 'limit', $t5 ), json_encode( $t5 ) );
@@ -411,13 +414,14 @@ check(
 // tag string.
 check(
 	'M6.6 an already-folded tag with a tag-level limit still reaches the entry',
-	'{{try_text A:src(refs,office,limit[3]);use(title)|B:key(role)}}' === MigrationRegistry::apply_option_migration( 'try_text', '{{try_text A:src(refs,office);use(title)|B:key(role)|limit:3}}' ),
+	// B carried A's unlimited default before; A now states 3, so B states the 0 it carried (#197).
+	'{{try_text A:src(refs,office,limit[3]);use(title)|B:limit(0);key(role)}}' === MigrationRegistry::apply_option_migration( 'try_text', '{{try_text A:src(refs,office);use(title)|B:key(role)|limit:3}}' ),
 	MigrationRegistry::apply_option_migration( 'try_text', '{{try_text A:src(refs,office);use(title)|B:key(role)|limit:3}}' )
 );
 check(
 	'M6.7 …and it is a fixpoint too',
-	'{{try_text A:src(refs,office,limit[3]);use(title)|B:key(role)}}' === MigrationRegistry::apply_option_migration( 'try_text', '{{try_text A:src(refs,office,limit[3]);use(title)|B:key(role)}}' ),
-	MigrationRegistry::apply_option_migration( 'try_text', '{{try_text A:src(refs,office,limit[3]);use(title)|B:key(role)}}' )
+	'{{try_text A:src(refs,office,limit[3]);use(title)|B:limit(0);key(role)}}' === MigrationRegistry::apply_option_migration( 'try_text', '{{try_text A:src(refs,office,limit[3]);use(title)|B:limit(0);key(role)}}' ),
+	MigrationRegistry::apply_option_migration( 'try_text', '{{try_text A:src(refs,office,limit[3]);use(title)|B:limit(0);key(role)}}' )
 );
 
 // ── M7 — the JS TWIN: the editor's mount migrator must rewrite identically ──
@@ -845,15 +849,29 @@ check(
 );
 check( 'M10.2 …and the tag-level key goes with it', ! array_key_exists( 'limit', (array) $m10 ), json_encode( $m10 ) );
 
-// A slot with NO fanning step had nothing to bound, so it takes nothing — and a slot
-// that fans only by CARRYING OVER gets the bound through the seam's carry instead
-// (slot-fold-test.php §P15), which is what keeps this rewrite output-neutral.
+// #197. Slot A does not fan and states no limit, so render read the tag-level 3 as A's
+// bound (a list field reads 3 values). It states that 3 now. Slot B carried A's bound,
+// which was A's default 1 while A stated none; A now hands on 3, so B states the 1.
 $m10 = bws_fold_migrate_slots( array( 'A' => 'key(a)', 'B' => 'src(same);key(b)', 'limit' => '3' ), $text_cfg );
 check(
-	'M10.3 a non-fanning and an CARRYING OVER slot are both left as written',
-	'key(a)' === ( $m10['A'] ?? null ) && 'src(same);key(b)' === ( $m10['B'] ?? null ) && ! array_key_exists( 'limit', (array) $m10 ),
+	'M10.3 a non-fanning slot states the bound it read, and a carrying slot the bound it carried',
+	'limit(3);key(a)' === ( $m10['A'] ?? null ) && 'src(same);limit(1);key(b)' === ( $m10['B'] ?? null ) && ! array_key_exists( 'limit', (array) $m10 ),
 	json_encode( $m10 )
 );
+$m10 = bws_fold_migrate_slots( array( 'A' => 'key(list)', 'limit' => '3' ), $text_cfg );
+check( 'M10.3b a lone non-fanning slot keeps its 3', array( 'A' => 'limit(3);key(list)' ) === (array) $m10, json_encode( $m10 ) );
+// A fanning slot whose LAST step states nothing read the tag-level number even with an
+// earlier step limited. The step rule declines (the author stated per-step intent), so the
+// slot states the bound instead.
+$m10 = bws_fold_migrate_slots( array( 'A' => 'src(refs,office,limit[2];terms,dept);key(x)', 'limit' => '3' ), $text_cfg );
+check( 'M10.3c an earlier step limit leaves the item bound to a slot-level limit', 'src(refs,office,limit[2];terms,dept);limit(3);key(x)' === ( $m10['A'] ?? null ), json_encode( $m10 ) );
+// A slot-level limit is the slot's own bound, so the tag-level number never reached it.
+$m10 = bws_fold_migrate_slots( array( 'A' => 'src(refs,office);limit(2);use(title)', 'limit' => '3' ), $text_cfg );
+check( 'M10.3d a slot stating its own slot-level limit is untouched', 'src(refs,office);limit(2);use(title)' === ( $m10['A'] ?? null ) && ! array_key_exists( 'limit', (array) $m10 ), json_encode( $m10 ) );
+// A fanning slot that stated nothing handed on its unlimited default, not the tag-level 3 it
+// was sliced by, so the slot carrying it read everything. It still does.
+$m10 = bws_fold_migrate_slots( array( 'A' => 'src(refs,office);use(title)', 'B' => 'src(same);key(b)', 'limit' => '3' ), $text_cfg );
+check( 'M10.3e a slot carrying a fanning slot\'s default keeps it', 'src(refs,office,limit[3]);use(title)' === ( $m10['A'] ?? null ) && 'src(same);limit(0);key(b)' === ( $m10['B'] ?? null ), json_encode( $m10 ) );
 
 // The author's own step limit wins, exactly as it does at depth 0 (M9.9): the tag-level
 // number is a DEFAULT, and a default never overwrites a stated value.

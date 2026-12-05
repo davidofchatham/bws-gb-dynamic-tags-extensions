@@ -144,9 +144,20 @@ const doc = {
 	},
 	slots: corpus.slots.map( function ( c ) {
 		const parsed = fold.parseSlot( c.wire, c.container, !! c.reads );
+		let limits = null;
+		if ( ! parsed.error ) {
+			limits = [];
+			[ 'chain', 'flat' ].forEach( function ( era ) {
+				[ null, '4' ].forEach( function ( carry ) {
+					const l = fold.slotLimit( Object.assign( {}, parsed, { era: era } ), carry, 'try' !== c.container );
+					limits.push( [ l.own, l.default, l.carry ] );
+				} );
+			} );
+		}
 		return {
 			parse: canonSlot( parsed ),
-			emit: parsed.error ? null : fold.emitSlot( parsed )
+			emit: parsed.error ? null : fold.emitSlot( parsed ),
+			limits: limits
 		};
 	} ),
 	chains: corpus.chains.map( function ( c ) {

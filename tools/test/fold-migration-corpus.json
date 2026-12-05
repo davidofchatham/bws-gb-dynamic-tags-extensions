@@ -586,6 +586,41 @@
 				"limit": "4",
 				"2-key": "b"
 			}
+		},
+		{
+			"label": "#197 a lone folded slot that does not fan keeps the tag-level number it read",
+			"conf": { "combining": false, "perSlotUse": true, "max": 5, "flatAxes": [ "src", "ref", "srcTermIn", "use", "key" ] },
+			"options": { "A": "key(list)", "limit": "3" }
+		},
+		{
+			"label": "#197 the issue's shape: a non-fanning slot A, and B carrying A's bound",
+			"conf": { "combining": false, "perSlotUse": true, "max": 5, "flatAxes": [ "src", "ref", "srcTermIn", "use", "key" ] },
+			"options": { "A": "key(list)", "B": "src(same);key(b)", "limit": "3" }
+		},
+		{
+			"label": "#197 a fanning slot, then one carrying its unlimited default, then a non-fanning one",
+			"conf": { "combining": false, "perSlotUse": true, "max": 5, "flatAxes": [ "src", "ref", "srcTermIn", "use", "key" ] },
+			"options": { "A": "src(refs,office);use(title)", "B": "src(same);key(b)", "C": "key(c)", "limit": "3" }
+		},
+		{
+			"label": "#197 legacy: a non-fanning slot 1 and a carrying slot 2",
+			"conf": { "combining": false, "perSlotUse": true, "max": 5, "flatAxes": [ "src", "ref", "srcTermIn", "use", "key" ] },
+			"options": { "key": "list", "2-src": "same", "2-key": "b", "limit": "3" }
+		},
+		{
+			"label": "#197 an earlier step limit leaves the item bound to a slot-level limit; a slot-level limit is left alone",
+			"conf": { "combining": false, "perSlotUse": true, "max": 5, "flatAxes": [ "src", "ref", "srcTermIn", "use", "key" ] },
+			"options": { "A": "src(refs,office,limit[2];terms,dept);key(x)", "B": "src(refs,office);limit(2);use(title)", "limit": "3" }
+		},
+		{
+			"label": "#197 a huge or negative tag-level number lands as written",
+			"conf": { "combining": false, "perSlotUse": true, "max": 5, "flatAxes": [ "src", "ref", "srcTermIn", "use", "key" ] },
+			"options": { "A": "key(list)", "B": "src(refs,office);use(title)", "limit": "99999999999999999999" }
+		},
+		{
+			"label": "#197 an absent slot 1 still feeds the carry",
+			"conf": { "combining": false, "perSlotUse": true, "max": 5, "flatAxes": [ "src", "ref", "srcTermIn", "use", "key" ] },
+			"options": { "B": "key(b)", "limit": "-1" }
 		}
 	],
 	"_baseSrcReadme": "DEPTH-0 base-tag source migration (bws_fold_migrate_base_src / baseSrcState). Its own section, not a borrowed slot case: the slot cases exercise a container's per-slot keys, and nothing about them reaches the tag's own source triple. Results are compared as ORDERED KEY PAIRS because key order is half the property -- the two paths must write one tag ONE way.",

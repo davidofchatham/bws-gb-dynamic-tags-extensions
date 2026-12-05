@@ -928,6 +928,40 @@
 		return out;
 	}
 
+	/** Twin of bws_fold_slot_limit_default(). `slot.era` as bws_fold_slot_struct() sets it. */
+	function slotLimitDefault( slot ) {
+		return ( 'chain' === ( slot.era || 'flat' ) && chainFanningSteps( slot.chain ).length ) ? 0 : 1;
+	}
+
+	/**
+	 * A slot's limit as the slot walk resolves it: twin of bws_fold_slot_limit(), whose
+	 * PHPDoc owns the rule.
+	 *
+	 * @param {Object}      slot       Slot struct with its `era`.
+	 * @param {string|null} carryLimit The previous slot's carried bound; null before any fed.
+	 * @param {boolean}     combining  True for {{join}}/{{table}}.
+	 * @return {Object} { own: string|null, default: number, carry: string }
+	 */
+	function slotLimit( slot, carryLimit, combining ) {
+		var steps = slot.chain || [];
+		var given = function ( v ) {
+			return null !== v && void 0 !== v && '' !== v;
+		};
+		var own = null;
+		var last = steps[ steps.length - 1 ];
+		if ( last && -1 !== FANNING_SLUGS.indexOf( String( last.slug || '' ) ) && given( last.limit ) ) {
+			own = String( last.limit );
+		}
+		if ( null === own && slot.opts && given( slot.opts.limit ) ) {
+			own = String( slot.opts.limit );
+		}
+		if ( null === own && ! combining && ! chainFanningSteps( steps ).length ) {
+			own = ( null === carryLimit || void 0 === carryLimit ) ? null : String( carryLimit );
+		}
+		var dflt = slotLimitDefault( slot );
+		return { own: own, default: dflt, carry: ( null !== own && isNumericLike( own ) ) ? own : String( dflt ) };
+	}
+
 	/**
 	 * Materialize the limit a LEGACY flat source implied, as per-step limits on the
 	 * chain that respells it.
@@ -1042,6 +1076,8 @@
 		chainRootArg: chainRootArg,
 		chainFans: chainFans,
 		chainKind: chainKind,
+		slotLimit: slotLimit,
+		slotLimitDefault: slotLimitDefault,
 		chainJoin: chainJoin,
 		// Which steps FAN. Exported for the chain editor, whose per-step limit help says
 		// something different once an EARLIER step fans (#95). Not `chainFans`, which is

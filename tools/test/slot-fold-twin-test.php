@@ -98,6 +98,7 @@ foreach ( $corpus['slots'] as $i => $case ) {
 	$label = "slot[$i] {$case['container']}: " . ( '' === $wire ? '(empty)' : $wire );
 	twin_same( "$label — parse", $php_doc['slots'][ $i ]['parse'] ?? 'MISSING', $js_doc['slots'][ $i ]['parse'] ?? 'MISSING' );
 	twin_same( "$label — emit", $php_doc['slots'][ $i ]['emit'] ?? 'MISSING', $js_doc['slots'][ $i ]['emit'] ?? 'MISSING' );
+	twin_same( "$label — limit", $php_doc['slots'][ $i ]['limits'] ?? 'MISSING', $js_doc['slots'][ $i ]['limits'] ?? 'MISSING' );
 }
 
 // ── Chain parse + emit (emit carries the depth-alternation rule) ────────────
