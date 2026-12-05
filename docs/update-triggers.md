@@ -360,9 +360,9 @@ read `tools/harvest-replay/README.md` FIRST — it owns what the instrument is, 
 
 ## GB Pro PATTERN-CACHE reconcile change
 
-**Trigger:** GB Pro PATTERN-CACHE reconcile change — anything in `includes/classes/admin/class-pattern-cache.php`, the triggers that call it (`TagConverter::ajax_scan`/`ajax_migrate`, `bws_dynamic_tags_rebuild_allowlist_on_upgrade`, and `tools/harvest-replay/run-converter.php` — the harvest/replay driver, which mirrors the admin button and is not a trigger the plugin ships), the `bws_dynamic_tags_content_written` action in `migrate_post()`, or the reported line (`format_status` + `#bws-pattern-cache-status` + `setPatternCacheLine` in `admin-tag-scanner.js`)
+**Trigger:** GB Pro PATTERN-CACHE reconcile change — anything in `includes/classes/admin/class-pattern-cache.php`, the triggers that call it (`TagConverter::ajax_scan`/`ajax_migrate`, `bws_dynamic_tags_rebuild_allowlist_on_upgrade` and the lock it runs under (`includes/helpers/upgrade-lock.php`), and `tools/harvest-replay/run-converter.php` — the harvest/replay driver, which mirrors the admin button and is not a trigger the plugin ships), the `bws_dynamic_tags_content_written` action in `migrate_post()`, or the reported line (`format_status` + `#bws-pattern-cache-status` + `setPatternCacheLine` in `admin-tag-scanner.js`)
 
-**Run:** `pattern-cache-test.php`, `replay-verdict-test.php`
+**Run:** `pattern-cache-test.php`, `replay-verdict-test.php`, `upgrade-lock-test.php`
 
 run `php tools/test/pattern-cache-test.php` (pure decision logic) **and** the testbed run — `wp eval-file tools/fixtures/core-structures/verify-pattern-cache.php --user=1`. Neither seam substitutes for the other (structural reason in the class docblock); why `--user=1` is a prerequisite, why the agreement rule is a raw `===`, and the three mutation-verified properties (drop-on-write, the `tree_has_entry()` guard, zero-count recording) are pinned as comments in `class-pattern-cache.php` and beside §PC3/§PC6/§PC9 in `verify-pattern-cache.php` — read there, not here
 

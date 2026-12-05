@@ -1252,8 +1252,8 @@
 				"bws-pattern-cache-status",
 				"setPatternCacheLine"
 			],
-			"wholeFiles": [ "includes/classes/admin/class-pattern-cache.php" ],
-			"harnesses": [ "pattern-cache-test.php", "replay-verdict-test.php" ],
+			"wholeFiles": [ "includes/classes/admin/class-pattern-cache.php", "includes/helpers/upgrade-lock.php" ],
+			"harnesses": [ "pattern-cache-test.php", "replay-verdict-test.php", "upgrade-lock-test.php" ],
 			"rules": "docs/update-triggers.md#gb-pro-pattern-cache-reconcile-change"
 		},
 		{
