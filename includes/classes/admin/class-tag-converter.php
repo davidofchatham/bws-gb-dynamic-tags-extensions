@@ -30,6 +30,9 @@ class TagConverter {
 	/** @var int How many posts a non-conversion report row names; the rest are counted. */
 	private const FOUND_IN_LIMIT = 3;
 
+	/** @var int How many posts' content scan() holds in memory at once (#188). */
+	private const SCAN_CHUNK = 200;
+
 	// ===============================================
 	// SCAN
 	// ===============================================
@@ -50,6 +53,7 @@ class TagConverter {
 	 * @since 1.6.0
 	 * @since 1.20.0 Deprecated tag rows carry status / reason / count / sample (FW-39).
 	 * @since 1.24.0 Widget rows follow the post rows; post rows carry `kind` (FW-73).
+	 * @since Unreleased Reads post content in batches (#188).
 	 * @return array[] {
 	 *   @type string $kind                 `post` here; `widget` on the rows scan_widgets() adds.
 	 *   @type int    $post_id              Post ID.
@@ -85,11 +89,13 @@ class TagConverter {
 
 		$where_likes = implode( ' OR ', $like_conditions );
 
+		// IDs first, content in chunks: one select of every matching post's content would hold
+		// them all in memory at once, which exhausts it on a large site (#188).
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
-		$rows = $wpdb->get_results(
+		$ids = $wpdb->get_col(
 			$wpdb->prepare(
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				"SELECT ID, post_title, post_type, post_content FROM {$wpdb->posts}
+				"SELECT ID FROM {$wpdb->posts}
 				 WHERE post_type != 'revision'
 				 AND post_status NOT IN ('auto-draft', 'trash')
 				 AND ({$where_likes})
@@ -101,30 +107,31 @@ class TagConverter {
 		$revision_support_cache = array();
 		$results                = array();
 
-		foreach ( (array) $rows as $row ) {
-			$found = self::scan_content( $row->post_content, $tag_names, $option_migration_map );
-			if ( empty( $found['deprecated_tags'] ) && empty( $found['option_present'] ) ) {
-				continue; // LIKE false-positive.
+		foreach ( array_chunk( array_map( 'intval', (array) $ids ), self::SCAN_CHUNK ) as $chunk ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$fetched = $wpdb->get_results( "SELECT ID, post_title, post_type, post_content FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', $chunk ) . ") AND post_type != 'revision' AND post_status NOT IN ('auto-draft', 'trash')" );
+			$by_id   = array();
+			foreach ( (array) $fetched as $row ) {
+				$by_id[ (int) $row->ID ] = $row;
+			}
+			unset( $fetched );
+			$was_cached = wp_cache_get_multiple( $chunk, 'posts' );
+
+			// IN () returns rows in any order; walk the chunk to keep the ID query's title order.
+			foreach ( $chunk as $id ) {
+				$row = isset( $by_id[ $id ] ) ? self::scan_row( $by_id[ $id ], $tag_names, $option_migration_map, $revision_support_cache ) : null;
+				if ( null !== $row ) {
+					$results[] = $row;
+				}
 			}
 
-			$post_type = $row->post_type;
-			if ( ! isset( $revision_support_cache[ $post_type ] ) ) {
-				$revision_support_cache[ $post_type ] = post_type_supports( $post_type, 'revisions' )
-					&& ( wp_revisions_to_keep( get_post( (int) $row->ID ) ) !== 0 );
+			// Building a row loads the whole post into the object cache (the edit link's
+			// capability check), so drop the ones this scan added or that cache grows with the site.
+			foreach ( $was_cached as $id => $cached ) {
+				if ( false === $cached ) {
+					wp_cache_delete( $id, 'posts' );
+				}
 			}
-
-			$results[] = array(
-				'kind'                 => 'post',
-				'post_id'              => (int) $row->ID,
-				'post_title'           => $row->post_title ?: __( '(no title)', 'generateblocks' ),
-				'post_type'            => $post_type,
-				'edit_url'             => get_edit_post_link( (int) $row->ID, 'raw' ),
-				'has_revision_support' => $revision_support_cache[ $post_type ],
-				'deprecated_tags'      => $found['deprecated_tags'],
-				'option_migrations'    => $found['option_migrations'],
-				'option_present'       => $found['option_present'],
-				'locations'            => $found['locations'],
-			);
 		}
 
 		// Block widgets (FW-73) follow the post rows. Their placement is read here, where
@@ -138,6 +145,41 @@ class TagConverter {
 		}
 
 		return array_merge( $results, self::scan_widgets( bws_block_widget_rows(), $names ) );
+	}
+
+	/**
+	 * scan()'s row for one fetched post.
+	 *
+	 * @param object  $row                    ID, post_title, post_type, post_content.
+	 * @param array   $tag_names              Deprecated tag names.
+	 * @param array   $option_migration_map   Option migrations by tag.
+	 * @param array   $revision_support_cache Per post type, filled as it goes.
+	 * @return array|null The post's row, or null when the LIKE match was a false positive.
+	 */
+	private static function scan_row( $row, array $tag_names, array $option_migration_map, array &$revision_support_cache ): ?array {
+		$found = self::scan_content( $row->post_content, $tag_names, $option_migration_map );
+		if ( empty( $found['deprecated_tags'] ) && empty( $found['option_present'] ) ) {
+			return null;
+		}
+
+		$post_type = $row->post_type;
+		if ( ! isset( $revision_support_cache[ $post_type ] ) ) {
+			$revision_support_cache[ $post_type ] = post_type_supports( $post_type, 'revisions' )
+				&& ( wp_revisions_to_keep( get_post( (int) $row->ID ) ) !== 0 );
+		}
+
+		return array(
+			'kind'                 => 'post',
+			'post_id'              => (int) $row->ID,
+			'post_title'           => $row->post_title ?: __( '(no title)', 'generateblocks' ),
+			'post_type'            => $post_type,
+			'edit_url'             => get_edit_post_link( (int) $row->ID, 'raw' ),
+			'has_revision_support' => $revision_support_cache[ $post_type ],
+			'deprecated_tags'      => $found['deprecated_tags'],
+			'option_migrations'    => $found['option_migrations'],
+			'option_present'       => $found['option_present'],
+			'locations'            => $found['locations'],
+		);
 	}
 
 	/**

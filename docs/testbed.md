@@ -52,6 +52,12 @@ context X". To compare a list of tags on two builds (before and after a fix), us
 bin/seed.sh testbed core-structures
 ```
 
+Seeding does not verify. To verify the seeded state (ends in `VERIFY PASSED`, and compares the page snapshots too):
+
+```
+bin/wp.sh testbed eval-file /plugins/bws-gb-dynamic-tags-extensions/tools/fixtures/core-structures/verify.php --url=https://testbed.test/matrix-post-meta/
+```
+
 Idempotent. The `core-structures` **blueprint** (`tools/fixtures/core-structures/`) seeds the state
 the `*-test-matrix.md` files assume — matrix pages are split by source-state (`matrix-post-meta`,
 `matrix-terms-valid|mixed|junk`); tag families accrete rows into them. A page that splits on

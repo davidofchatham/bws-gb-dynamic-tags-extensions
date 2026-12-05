@@ -15,6 +15,8 @@ No build pipeline or linter. Edit PHP directly, test in a WordPress environment.
 
 **Large files are read in ranges, never whole.** Several source files run 1,500–3,000 lines and are mostly PHPDoc (`base-shared.php`, `base-tags.php`, `deprecated-tags.php`, `slot-fold.php`, `field-helpers.php`, `preview-helpers.php`, among others); one full read of a pair costs a large slice of the context window. Find the function with Grep (`-n`) first, then `Read` with `offset`/`limit` around it, or pull a single function with the codebase-memory `get_code_snippet` tool. After an edit, re-read only the edited range, never the whole file.
 
+**Asked whether a release is ready? Run `sh tools/release-ready.sh [vX.Y.Z]`,** then read each spec it lists that belongs to the release, and its folder's notes, before asking the user anything about the release.
+
 **Two test layers — run the pure harness always, route integration through the testbed.** Pure harnesses under `tools/test/` run via `php tools/test/<name>.php`; no CI runs these, so run `tools/test/run-all.sh` locally before commit. WordPress integration runs through a seeded WP site, the **testbed**, on the local wp-litespeed OpenLiteSpeed/Docker env — the two entrypoints are `bin/wp.sh testbed bws render-tag` and `bin/seed.sh testbed core-structures`. **Prefer routing integration smoke tests through it over hand-built pages or live-site probes.**
 
 Full harness catalog (which harness is pure vs. requires-the-real-file, the three impure ones, the node-based ones): [`docs/testing.md`](docs/testing.md). Operating the testbed (the two staleness layers, seeding, the visible-row mandate, sweep cost, running page snapshots): [`docs/testbed.md`](docs/testbed.md), and reading it is not optional before an integration run.
@@ -160,7 +162,7 @@ Single-context — `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents
 
 ## Update triggers
 
-**[`tools/triggers/map.json`](tools/triggers/map.json) is the trigger index.** While planning or reviewing a change, run `node tools/triggers/match.js <file>` for each file in play. Run what each entry that applies names, then read its linked **rules** section in [`docs/update-triggers.md`](docs/update-triggers.md) — that is where what the run does and does not prove is stated, and it is not optional reading. The edit-time hook reads the same map, but an edit made by a script does not reach it; at commit, the `pre-commit` hook (installed by copy from `tools/git-hooks/`) prints only the testbed and manual steps for the staged files, so an entry with no such step is not named there. The tables below hold what the map cannot fire.
+**[`tools/triggers/map.json`](tools/triggers/map.json) is the trigger index.** While planning or reviewing a change, run `node tools/triggers/match.js <file>` for each file in play. Run what each entry that applies names, then read its linked **rules** section in [`docs/update-triggers.md`](docs/update-triggers.md) — that is where what the run does and does not prove is stated, and it is not optional reading. The edit-time hook reads the same map, but an edit made by a script does not reach it; at commit, the `pre-commit` hook (installed by copy from `tools/git-hooks/`) prints only the testbed and manual steps for the staged files, so an entry with no such step is not named there, and a PHP file whose only change is comments names none. The tables below hold what the map cannot fire.
 
 | Trigger | Run | Rules |
 |---|---|---|

@@ -1246,14 +1246,17 @@
 				"ajax_scan",
 				"ajax_migrate",
 				"bws_dynamic_tags_rebuild_allowlist_on_upgrade",
+				"SCAN_CHUNK",
+				"scan_row",
 				"PatternCache",
 				"bws_dynamic_tags_content_written",
 				"format_status",
 				"bws-pattern-cache-status",
 				"setPatternCacheLine"
 			],
-			"wholeFiles": [ "includes/classes/admin/class-pattern-cache.php" ],
-			"harnesses": [ "pattern-cache-test.php", "replay-verdict-test.php" ],
+			"wholeFiles": [ "includes/classes/admin/class-pattern-cache.php", "includes/helpers/upgrade-lock.php" ],
+			"harnesses": [ "pattern-cache-test.php", "replay-verdict-test.php", "upgrade-lock-test.php" ],
+			"manual": "testbed: `verify-pattern-cache.php --user=1`, `verify-upgrade-lock.php`, `verify-scan-memory.php` (tools/fixtures/core-structures/)",
 			"rules": "docs/update-triggers.md#gb-pro-pattern-cache-reconcile-change"
 		},
 		{
@@ -1489,6 +1492,7 @@
 			"name": "Release finalized",
 			"files": [ "bws-gb-dynamic-tags-extensions.php", "readme.txt" ],
 			"symbols": [ "BWS_DYNAMIC_TAGS_VERSION", "Stable tag" ],
+			"harnesses": [ "release-version-test.php" ],
 			"manual": "strip the `UNRELEASED` markers, replace the version placeholders, and set readme.txt's `Tested up to` from `env-versions.php`, in the same commit as the version bump (the commands are in the rules section)",
 			"rules": "docs/update-triggers.md#release-finalized"
 		},

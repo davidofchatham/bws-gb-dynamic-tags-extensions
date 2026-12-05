@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Fixed
+
+- **Updating the plugin on a large site no longer breaks the admin.** After an update, the plugin rescans site content for old tags. On a site with thousands of posts that hold them, the scan could run out of memory, and because it retried on every admin request, every admin page failed. The scan now reads posts in batches, so its memory use no longer grows with the size of the content, and only one request runs it at a time. If a run still fails, the next try waits 10 minutes. The **Scan All Content** button and the migration tool use the same batched scan.
+
 ## [1.27.0] — 2026-12-05
 
 Most of the fixes in this rather hurried release came out of a codebase audit using Dietrich Gebert's [ponytail](https://github.com/DietrichGebert/ponytail) skills. Thank you!

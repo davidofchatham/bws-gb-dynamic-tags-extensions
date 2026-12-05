@@ -6,7 +6,7 @@
 'use strict';
 
 const path = require( 'path' );
-const { root, gitFiles, manualSteps } = require( '../../tools/triggers/match.js' );
+const { root, gitFiles, manualSteps, codeChanged } = require( '../../tools/triggers/match.js' );
 
 // `git commit` at the start of the command or after a separator; a separator inside quotes counts too.
 const COMMIT = /(?:^|[;&|({\n])\s*(?:rtk\s+)?git\s+(?:(?:-c\s+\S+|-C\s+("[^"]*"|'[^']*'|\S+))\s+)*commit\b/;
@@ -18,7 +18,8 @@ try {
 		// shortcut: reads HEAD of the `-C` folder or the session's, so a `cd` inside the command is not
 		// followed, and a commit that made nothing in a successful command repeats the previous one.
 		const cwd = path.resolve( input.cwd || root, ( found[ 1 ] || '' ).replace( /^["']|["']$/g, '' ) );
-		const steps = manualSteps( gitFiles( [ 'diff-tree', '--root', '--no-commit-id', '-r', '--diff-merges=first-parent', 'HEAD' ], cwd ) );
+		const files = gitFiles( [ 'diff-tree', '--root', '--no-commit-id', '-r', '--diff-merges=first-parent', 'HEAD' ], cwd );
+		const steps = manualSteps( codeChanged( files, 'HEAD^1', 'HEAD', cwd ) );
 		if ( steps ) {
 			console.log( JSON.stringify( { hookSpecificOutput: {
 				hookEventName: 'PostToolUse',

@@ -118,6 +118,7 @@ function bws_dynamic_tags_init() {
 	require_once BWS_DYNAMIC_TAGS_PATH . 'includes/helpers/core-block-picker.php';
 	require_once BWS_DYNAMIC_TAGS_PATH . 'includes/helpers/core-block-survey.php';
 	require_once BWS_DYNAMIC_TAGS_PATH . 'includes/helpers/diagnostics.php';
+	require_once BWS_DYNAMIC_TAGS_PATH . 'includes/helpers/upgrade-lock.php';
 	require_once BWS_DYNAMIC_TAGS_PATH . 'includes/helpers/image-helpers.php';
 	// Traversal pipeline engine + source factory (L1-full) — must load before the
 	// seam (field-helpers) and modifier registry that call bws_resolve_base_source /
@@ -231,8 +232,14 @@ function bws_dynamic_tags_register_cli() {
  * check simply skips (leaving the version unbumped) so the hook re-arms cheaply on
  * later requests until an admin/cron/CLI request does the real rebuild. The stored
  * version is bumped only after the rebuild succeeds, so a request that errors
- * mid-rebuild retries next time instead of silently skipping the allowlist for the
+ * mid-rebuild retries later instead of silently skipping the allowlist for the
  * rest of that version's life.
+ *
+ * ONE REBUILD AT A TIME, AND A FAILED ONE BACKS OFF (#188). The lock keeps concurrent admin
+ * requests (heartbeat among them) from each starting a full scan, and a run that dies holds
+ * it until it expires, so a rebuild that cannot finish retries once per expiry rather than on
+ * every admin request. A request that finds the lock held skips, exactly as a frontend one does,
+ * and so does one that takes it after another run already stamped the version.
  *
  * ALSO RECONCILES THE GENERATEBLOCKS PRO PATTERN CACHE (#99), and this is the trigger that
  * matters most: a site converted by an EARLIER run has correct post content and a stale
@@ -257,10 +264,22 @@ function bws_dynamic_tags_register_cli() {
  * @since 1.14.0
  * @since 1.17.0 Pattern-cache reconcile (#99).
  * @since 1.19.0 Deferrable via PatternCache::upgrade_reconcile_deferred() (#117).
+ * @since Unreleased One run at a time, under a lock that expires (#188).
  */
 function bws_dynamic_tags_rebuild_allowlist_on_upgrade() {
 	$is_cli = defined( 'WP_CLI' ) && WP_CLI;
 	if ( ! is_admin() && ! wp_doing_cron() && ! $is_cli ) {
+		return;
+	}
+	// shortcut: a rebuild longer than the 10-minute TTL can overlap a second one; raise the TTL if scans get that slow.
+	if ( ! bws_lock_acquire( 'bws_dynamic_tags_upgrade_lock', 10 * MINUTE_IN_SECONDS ) ) {
+		return;
+	}
+	// The version this request loaded at boot may predate a run that finished since; read it fresh.
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	if ( BWS_DYNAMIC_TAGS_VERSION === $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'bws_dynamic_tags_installed_version' ) ) ) {
+		bws_lock_release( 'bws_dynamic_tags_upgrade_lock' );
 		return;
 	}
 	\BWS\DynamicTags\Admin\TagConverter::rebuild_allowlist();
@@ -268,6 +287,7 @@ function bws_dynamic_tags_rebuild_allowlist_on_upgrade() {
 		\BWS\DynamicTags\Admin\PatternCache::reconcile_site( 'upgrade' );
 	}
 	update_option( 'bws_dynamic_tags_installed_version', BWS_DYNAMIC_TAGS_VERSION );
+	bws_lock_release( 'bws_dynamic_tags_upgrade_lock' );
 }
 
 /**
