@@ -771,7 +771,7 @@ class TagConverter {
 	/**
 	 * The migrate_post() result for a post left unwritten because a save failed.
 	 *
-	 * @since Unreleased
+	 * @since 1.27.0
 	 * @param string $error Message for the row.
 	 * @return array
 	 */

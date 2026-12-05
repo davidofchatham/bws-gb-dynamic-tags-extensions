@@ -63,7 +63,7 @@ function bws_sanitize_rich_content( $content ) {
  * Let `<video>` and `<audio>` keep their `<source>` and `<track>` children, which core's
  * post list drops. Hooked only for the length of bws_sanitize_rich_content().
  *
- * @since Unreleased
+ * @since 1.27.0
  * @param array  $tags    Allowed tags.
  * @param string $context kses context.
  * @return array

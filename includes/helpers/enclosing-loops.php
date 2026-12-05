@@ -170,7 +170,7 @@ function bws_innermost_enclosing_loop(): ?array {
  *    definitions needs Pro's dot-path syntax measured first, FW-207).
  *
  * @since 1.26.0
- * @since Unreleased Answers the row's `fields`.
+ * @since 1.27.0 Answers the row's `fields`.
  * @param array|null $entry      bws_innermost_enclosing_loop().
  * @param mixed      $query_type The block's `generateblocks/queryType`.
  * @param array      $row        The row, which picks its own definitions out of the

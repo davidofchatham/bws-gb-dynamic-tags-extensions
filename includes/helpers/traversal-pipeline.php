@@ -307,7 +307,7 @@ function bws_run_step( array $step, array $source, $reader = null ) {
  * meta, a row whose sub-field definitions are unknown), so post ids stored without a relationship field keep
  * reading as posts.
  *
- * @since Unreleased
+ * @since 1.27.0
  * @param array  $source The resolved source the step reads from.
  * @param string $field  The step's field key.
  * @return string 'post', 'term' or 'user'.
@@ -401,7 +401,7 @@ function bws_pipeline_terms_to_sources( $raw ) {
  * The map describes the field that PRODUCED the row, never the source above it, which is
  * why a nested `rows` step finds its own definition on the parent row alone.
  *
- * @since Unreleased
+ * @since 1.27.0
  * @param array|null $definition The producing field's definition, or null.
  * @param array      $row        The row.
  * @return array Definitions by sub-field name; empty when there are none to copy.
@@ -441,7 +441,7 @@ function bws_pipeline_row_fields( ?array $definition, array $row ): array {
  * `fields`.
  *
  * @since 1.17.0
- * @since Unreleased The `fields` key.
+ * @since 1.27.0 The `fields` key.
  * @param mixed      $raw        Raw repeater value (array-of-rows) or anything else.
  * @param array|null $definition The repeater field's definition on its parent, or null.
  * @return array[] Zero or more { kind:'meta_row', row[, fields] } sources, order preserved.

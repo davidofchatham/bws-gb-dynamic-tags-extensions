@@ -1,9 +1,9 @@
 === GenerateBlocks Dynamic Tag Extensions by BWS ===
 Contributors: david-mitchell
 Requires at least: 6.5
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.26.0
+Stable tag: 1.27.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -11,7 +11,7 @@ Tags reimagined. See README.md for overview and CHANGELOG.md for version history
 
 == Upgrade Notice ==
 
-= Unreleased =
+= 1.27.0 =
 ⚠ Security release. Script and style blocks, forms, and SVG stored in fields no longer print. {{content}} hides password-protected posts until unlocked. A rows or refs step from the site reads only allowed options. Developers: repeater rows passed to bws_dynamic_tags_source_visible lose four keys.
 
 = 1.26.0 =

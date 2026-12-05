@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.27.0] — 2026-12-05
+
 Most of the fixes in this rather hurried release came out of a codebase audit using Dietrich Gebert's [ponytail](https://github.com/DietrichGebert/ponytail) skills. Thank you!
 
 ### Changed

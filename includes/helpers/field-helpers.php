@@ -116,7 +116,7 @@ function bws_site_read_option( string $key ): string {
  * Any read of the options store that cannot go through that reader (a `rows` or `refs`
  * step needs the array) asks here first.
  *
- * @since Unreleased
+ * @since 1.27.0
  * @param string $key Option key, optionally dot-notated.
  * @return bool
  */
@@ -845,7 +845,7 @@ function bws_read_resolved_source( array $source, string $key, $instance ): stri
  * NULL IS THE BOUNDARY: no custom-fields plugin, an unknown kind, an id-less post or user,
  * no such field, a row with no `fields`, and a row whose `fields` lacks the key.
  *
- * @since Unreleased
+ * @since 1.27.0
  * @param array  $source One resolved source.
  * @param string $key    Field key (a sub-field's name, for a row).
  * @return array|null Field definition, or null.
