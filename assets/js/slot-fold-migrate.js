@@ -155,7 +155,7 @@
 		return src;
 	}
 
-	/** A copy of a slot struct stamped with the wire era render reads it in. */
+	/** A copy of a slot struct stamped with the wire era render reads it in. Twin of bws_fold_with_era(). */
 	function withEra( slot, era ) {
 		return Object.assign( JSON.parse( JSON.stringify( slot ) ), { era: era } );
 	}

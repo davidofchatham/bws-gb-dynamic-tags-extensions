@@ -44,6 +44,7 @@ const vm = require( 'vm' );
 const root = path.resolve( __dirname, '../..' );
 
 const filters = {};
+let hookCell = null;
 
 global.window = {};
 global.wp = {
@@ -63,7 +64,14 @@ global.wp = {
 		},
 		Fragment: 'F',
 		useEffect: function () {},
-		useState: function ( init ) { return [ init, function () {} ]; }
+		// Stateless unless a row sets `hookCell`, which then holds one hook's value across
+		// renders: SlotFoldControl's draft is its only useState.
+		useState: function ( init ) {
+			const cell = hookCell;
+			if ( ! cell ) { return [ init, function () {} ]; }
+			if ( ! ( 'v' in cell ) ) { cell.v = init; }
+			return [ cell.v, function ( v ) { cell.v = v; } ];
+		}
 	},
 	components: { SelectControl: {}, TextControl: {}, Button: {}, ComboboxControl: {}, Flex: {}, FlexItem: {} },
 	i18n: { __: function ( s ) { return s; }, sprintf: function ( f, v ) { return f.replace( '%s', v ); } }
@@ -502,7 +510,10 @@ const CHAIN_CONF = rep.foldConfig( { fold: CHAIN_FOLD } );
 		'A:key(a) | B:src(refs,office;terms,department);key(c)' ],
 	[ 'a removed chain that itself starts with `same` keeps it: its predecessor is the new one',
 		{ 'A': 'src(refs,office);key(a)', 'B': 'src(same;refs,boss);key(b)', 'C': 'src(same;terms,dept);key(c)' }, 2,
-		'A:src(refs,office);key(a) | B:src(same;refs,boss;terms,dept);key(c)' ]
+		'A:src(refs,office);key(a) | B:src(same;refs,boss;terms,dept);key(c)' ],
+	[ 'an UNREADABLE removed slot has no chain to join, so the successor keeps its `same` as written',
+		{ 'A': 'key(a)', 'B': 'src(refs,office;key(b)', 'C': 'src(same;terms,department);key(c)' }, 2,
+		'A:key(a) | B:src(same;terms,department);key(c)' ]
 ].forEach( function ( c ) {
 	const got = show( rep.removeSlotFrom( c[ 2 ], c[ 1 ], rep.slotCount( c[ 1 ], CHAIN_CONF ), CHAIN_CONF ), CHAIN_CONF );
 	check( '#190 ' + c[ 0 ], got, c[ 3 ], 'before: ' + show( c[ 1 ], CHAIN_CONF ) + '   (remove slot ' + c[ 2 ] + ')' );
@@ -1715,6 +1726,23 @@ hdrWrite.props.onChange( 'City' );
 check( 'header control: typing writes the token and keeps the rest of the slot', wrote && wrote.A, 'header(City);key(name)' );
 hdrWrite.props.onChange( '' );
 check( 'header control: clearing drops the token entirely', wrote && wrote.A, 'key(name)' );
+// Text whose brackets pair up in neither pair cannot be stored: the field holds it as a
+// draft with a notice and writes nothing, and the next text that can be stored clears both.
+hookCell = {};
+wrote = null;
+const hdrDraftRender = function () {
+	return renderPanel( HDR_CONF, hdrState, function ( s ) { wrote = s; } );
+};
+keyedNodes( hdrDraftRender(), 'header' )[ 0 ].props.onChange( 'Price ( [' );
+const hdrHeld = hdrDraftRender();
+check( 'header draft: unstorable text writes nothing', wrote, null );
+check( 'header draft: the field keeps showing what was typed', keyedNodes( hdrHeld, 'header' )[ 0 ].props.value, 'Price ( [' );
+check( 'header draft: a notice says it is not saved', keyedNodes( hdrHeld, 'headerdraft' ).length, 1 );
+keyedNodes( hdrHeld, 'header' )[ 0 ].props.onChange( 'Price (' );
+const hdrSaved = hdrDraftRender();
+check( 'header draft: storable text writes in the pair that keeps it', wrote && wrote.A, 'header[Price (];key(name)' );
+check( 'header draft: and the notice goes', keyedNodes( hdrSaved, 'headerdraft' ).length, 0 );
+hookCell = null;
 check( 'header control: absent on a {{join}} slot', keyedNodes( renderPanel( COMBINING, { A: 'key(name)', B: 'key(x)' } ), 'headergroup' ).length, 0 );
 
 // ── The field-label action: offers the picked field's label as the column header ─────

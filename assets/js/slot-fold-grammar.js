@@ -112,9 +112,8 @@
 	}
 
 	/**
-	 * Bracket pair for a FREE-TEXT value: the level's own pair, unless the text does not
-	 * balance in it, then the first pair it does. Twin of bws_fold_freeform_pair(), whose
-	 * PHPDoc owns the reason.
+	 * Bracket pair for a FREE-TEXT value. Twin of bws_fold_freeform_pair(), whose PHPDoc
+	 * owns the rule and its reason.
 	 *
 	 * @param {string} value Raw author text.
 	 * @param {number} level Nesting level the value sits at.

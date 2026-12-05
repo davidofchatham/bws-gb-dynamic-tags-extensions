@@ -1426,7 +1426,7 @@ function bws_fold_slot_limit_default( array $slot ): int {
 /**
  * A slot's LIMIT as the slot walk resolves it: the number the slot states, its default, and
  * what it hands the next slot. bws_fold_slot_chain_options() renders by it, and the fold
- * migration replays it to retire the tag-level `limit` without moving a bound (#197).
+ * migration replays it to retire the tag-level `limit` without moving a bound.
  *
  * JS twin: slotLimit() in assets/js/slot-fold-grammar.js, held to this by
  * slot-fold-twin-test.php.

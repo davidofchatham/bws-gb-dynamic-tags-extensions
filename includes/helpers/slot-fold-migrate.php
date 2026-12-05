@@ -176,7 +176,21 @@ function bws_fold_migration_match_keys( array $cfg ): array {
 }
 
 /**
- * Retire a SELECTING container's tag-level `limit` WITHOUT MOVING ANY SLOT'S BOUND (#197).
+ * A slot struct stamped with the wire era render reads it in.
+ *
+ * JS twin: withEra() in assets/js/slot-fold-migrate.js.
+ *
+ * @since Unreleased
+ * @param array  $slot Slot struct.
+ * @param string $era  'flat' or 'chain'.
+ * @return array
+ */
+function bws_fold_with_era( array $slot, string $era ): array {
+	return array( 'era' => $era ) + $slot;
+}
+
+/**
+ * Retire a SELECTING container's tag-level `limit` WITHOUT MOVING ANY SLOT'S BOUND.
  *
  * Replays the slot walk's limit (bws_fold_slot_limit) twice: as render reads the tag now,
  * with the tag-level number as every slot's fallback, and as it will read the rewrite, with
@@ -342,16 +356,16 @@ function bws_fold_migrate_slots( array $options, array $cfg ) {
 		if ( '' !== $folded_val ) {
 			$parsed = bws_fold_parse_slot( $folded_val, $cfg['container'] ?? 'try', ! empty( $cfg['per_slot_reads'] ) );
 			if ( ! isset( $parsed['error'] ) ) {
-				$walk[ $n ] = array( 'pre' => array( 'era' => 'chain' ) + $parsed, 'post' => array( 'era' => 'chain' ) + $parsed );
+				$walk[ $n ] = array( 'pre' => bws_fold_with_era( $parsed, 'chain' ), 'post' => bws_fold_with_era( $parsed, 'chain' ) );
 			}
 		} elseif ( $declined ) {
 			$rec = bws_fold_from_flat( $n, $slot_view, ! empty( $cfg['combining'] ), ! empty( $cfg['flat_per_slot_use'] ?? $cfg['per_slot_use'] ) );
 			if ( null !== $rec ) {
-				$walk[ $n ] = array( 'pre' => array( 'era' => 'flat' ) + $rec['slot'], 'post' => null );
+				$walk[ $n ] = array( 'pre' => bws_fold_with_era( $rec['slot'], 'flat' ), 'post' => null );
 			}
 		} elseif ( empty( $present ) && 1 === $n ) {
 			// An absent selecting slot 1 still renders (bws_fold_slot_struct), so it feeds the carry.
-			$walk[ $n ] = array( 'pre' => array( 'era' => 'flat' ) + bws_fold_empty_slot(), 'post' => null );
+			$walk[ $n ] = array( 'pre' => bws_fold_with_era( bws_fold_empty_slot(), 'flat' ), 'post' => null );
 		}
 
 		if ( empty( $present ) ) {
@@ -383,7 +397,7 @@ function bws_fold_migrate_slots( array $options, array $cfg ) {
 		$wire = bws_fold_emit_slot( $rec['slot'] );
 		if ( '' !== $wire ) {
 			$folded[ $folded_key ] = $wire;
-			$walk[ $n ]            = array( 'pre' => array( 'era' => 'flat' ) + $rec['slot'], 'post' => array( 'era' => 'chain' ) + $rec['slot'] );
+			$walk[ $n ]            = array( 'pre' => bws_fold_with_era( $rec['slot'], 'flat' ), 'post' => bws_fold_with_era( $rec['slot'], 'chain' ) );
 		}
 	}
 

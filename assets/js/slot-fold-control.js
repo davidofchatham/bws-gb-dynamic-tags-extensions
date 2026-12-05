@@ -1434,7 +1434,7 @@
 	}
 
 	function SlotFoldControl( props ) {
-		// Free text that cannot be stored yet (#189) is held here, per field, instead of
+		// Free text that cannot be stored yet is held here, per field, instead of
 		// being written: writing it would replace the slot with a value that does not parse.
 		var draftState = useState( {} );
 		var drafts = draftState[ 0 ];
@@ -1540,11 +1540,14 @@
 		}
 
 		/** The field's value plus, while a draft is held, the notice saying it is not saved. */
+		function hasDraft( field ) {
+			return Object.prototype.hasOwnProperty.call( drafts, field );
+		}
 		function draftOf( field, stored ) {
-			return Object.prototype.hasOwnProperty.call( drafts, field ) ? drafts[ field ] : stored;
+			return hasDraft( field ) ? drafts[ field ] : stored;
 		}
 		function draftNotice( field ) {
-			return Object.prototype.hasOwnProperty.call( drafts, field )
+			return hasDraft( field )
 				? warnNode( field + 'draft', __( 'Not saved yet: a bracket in this text has no partner. Close or remove the unmatched bracket to save it.', 'generateblocks' ) )
 				: null;
 		}
