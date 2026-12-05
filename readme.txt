@@ -11,6 +11,9 @@ Tags reimagined. See README.md for overview and CHANGELOG.md for version history
 
 == Upgrade Notice ==
 
+= Unreleased =
+⚠ Security release. Script and style blocks, forms, and SVG stored in fields no longer print. {{content}} hides password-protected posts until unlocked. A rows or refs step from the site reads only allowed options. Developers: repeater rows passed to bws_dynamic_tags_source_visible lose four keys.
+
 = 1.26.0 =
 ⚠ For developers: bws_loop_item_is_post_or_row() is removed, so custom code that calls it now causes a fatal error. bws_read_field() with no post ID now returns null inside a query loop. Sites with no custom integration code are unaffected.
 

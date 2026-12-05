@@ -137,7 +137,7 @@ Used automatically when memory is below threshold at the entry to `render()`. `d
 1. `extract_css_from_block_comments()` — parses `<!-- wp:... { ... } -->` JSON attributes for any `"css"` property and concatenates them.
 2. `strip_block_comments()` — removes the `<!-- wp:... -->` and `<!-- /wp:... -->` delimiters, leaving inner HTML.
 3. `strip_dynamic_tags()` — removes any unresolved `{{tag ...}}` placeholders (they would render as literal text without `do_blocks()`).
-4. `wpautop()` + `bws_sanitize_rich_content()`.
+4. `wpautop()`, then `extract_and_queue_inline_styles()` lifts any literal `<style>` element out as the primary pipeline does, then `bws_sanitize_rich_content()`.
 5. Queues the extracted CSS via `ContentProcessor::queue_inline_css()` if any was found.
 
 Trade-off: layout is approximate (no block-level rendering), dynamic content inside the post is dropped, but the page still renders rather than crashing on OOM. Step 1 also reads only the `css` attribute, so legacy 1.x blocks (which build CSS from `get_css_data()`) yield none, and the `generateblocks_block_css` filter is not applied ([`gb-constraints.md`](gb-constraints.md#once-the-head-has-printed-gb-inlines-a-blocks-css-once-per-uniqueid)).

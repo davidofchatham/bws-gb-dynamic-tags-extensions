@@ -231,7 +231,8 @@ class ContentProcessor {
 	 * Fallback pipeline for low-memory conditions.
 	 *
 	 * Extracts CSS from block comment JSON attributes, strips block comments
-	 * and unresolved {{tag}} placeholders, wpautop + kses. Does NOT push the
+	 * and unresolved {{tag}} placeholders, wpautop, extracts literal <style>
+	 * elements as the primary path does, then kses. Does NOT push the
 	 * stack (no nested rendering to guard).
 	 */
 	public static function render_fallback( string $raw, array $args = array() ): string {
@@ -245,6 +246,7 @@ class ContentProcessor {
 		$content = self::strip_block_comments( $raw );
 		$content = self::strip_dynamic_tags( $content );
 		$content = wpautop( $content );
+		$content = self::extract_and_queue_inline_styles( $content );
 		$content = \bws_sanitize_rich_content( $content );
 
 		if ( '' !== $css ) {
@@ -301,7 +303,9 @@ class ContentProcessor {
 		$extracted_css = '';
 
 		$content = preg_replace_callback(
-			'/<style\b[^>]*>([\s\S]*?)<\/style>/i',
+			// `</style >` closes the element for a browser; matching only `</style>` would
+			// carry what follows into the footer <style>, which prints unfiltered.
+			'/<style\b[^>]*>([\s\S]*?)<\/style\b[^>]*>/i',
 			static function ( $matches ) use ( &$extracted_css ) {
 				$extracted_css .= $matches[1];
 				return '';

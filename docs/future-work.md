@@ -321,6 +321,42 @@ Progress: Not started. Left out of FW-204 by its grilling (2026-12-04).
 
 Blocked by: a measurement of GB Pro's dot-path repeater syntax, recorded in the private shared reference  •  Interacts with: FW-204 (closed; a repeater row's definitions), FW-194 (closed; a query loop row's source)
 
+#### FW-211 — CSS in a field that holds block editor content
+
+ACF Extended Pro can edit a custom field with the block editor, so the field stores block markup whose blocks may carry inline `<style>`. `{{content use:key}}` and `{{text}}` drop every style block in a field value, so such a field prints its blocks unstyled. A post body's CSS moves to the footer instead, which prints it unfiltered, and a field value is less trusted than a post body.
+
+Detail home: this row; the audit grilling (2026-12-04). The rule is at `bws_sanitize_rich_content()`'s PHPDoc in `content-helpers.php`
+
+Progress: Not started. Not measured with ACF Extended Pro.
+
+Open: Whether such a field's CSS reaches the page at all, and through what filter, given the footer prints it raw.
+
+Blocked by: decision:whether CSS from a field value may reach the page  •  Interacts with: FW-212
+
+#### FW-212 — Shortcodes inside `{{content}}` run in the source post's context
+
+`{{content}}`, `{{content use:key}}`, and `{{text}}` print shortcodes literally, and the surrounding page runs them later (through `the_content`, or a GP Premium Block Element) in the HOST post's context, not the post the tag read. The code would run them inside the tag's own render, under the source post's context.
+
+Detail home: this row; the audit grilling (2026-12-04), which chose the code as the side that moves
+
+Progress: Measured on the testbed 2026-12-04: shortcodes print literally under `do_blocks()` alone and run in the host post's context under `the_content`. GB's `{{post_meta}}` behaves the same. `docs/post-content-processing-reference.md` already says `do_blocks()` resolves shortcodes; that drift is left as written until the code moves.
+
+Open: Whether a field value's shortcodes run in the tag's render too, or only a post body's. Anyone who can write the field can already run any registered shortcode where the page runs them.
+
+Blocked by: —  •  Interacts with: FW-211
+
+#### FW-213 — Keyed field reads from a password-protected post
+
+`{{content}}` hides a locked post's body, but `{{text}}`, `{{content use:key}}`, and every other keyed read still print that post's fields. WordPress passwords protect only the body, so gating a field read is a new rule, not a fix.
+
+Detail home: this row; the audit grilling (2026-12-04). `docs/tag-reference.md` states the current consequence
+
+Progress: Not started.
+
+Open: Which reads a post password should gate (every keyed read, or only reads that render markup), and what a gated read prints.
+
+Blocked by: decision:what a post password protects beyond the body  •  Interacts with: —
+
 ### Feature follow-ups & UX
 
 #### FW-9 — Context-aware base tags — the deferred residue

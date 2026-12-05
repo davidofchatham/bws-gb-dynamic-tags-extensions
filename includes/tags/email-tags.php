@@ -154,7 +154,11 @@ function bws_email_render_one( string $address, string $subject, bool $link, boo
 		return $display;
 	}
 
-	$mailto_local = $obfuscate ? antispambot( $address ) : $address;
+	// is_email() lets `?`, `&`, `=` and `%` through in the local part, where they would
+	// start a mailto: query (a hidden bcc). Percent-encoding the local part keeps it one address.
+	$at           = strrpos( $address, '@' );
+	$encoded      = false === $at ? rawurlencode( $address ) : rawurlencode( substr( $address, 0, $at ) ) . substr( $address, $at );
+	$mailto_local = $obfuscate ? antispambot( $encoded ) : $encoded;
 	$href         = 'mailto:' . $mailto_local;
 	if ( '' !== $subject ) {
 		// VE2 — subject arrives already unescaped from GB's parse_options; the only

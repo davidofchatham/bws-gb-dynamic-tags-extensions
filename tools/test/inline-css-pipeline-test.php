@@ -144,7 +144,7 @@ function t_extract_inline_styles( string $content, string &$extracted_css ): str
 	}
 	$extracted_css = '';
 	$content = preg_replace_callback(
-		'/<style\b[^>]*>([\s\S]*?)<\/style>/i',
+		'/<style\b[^>]*>([\s\S]*?)<\/style\b[^>]*>/i',
 		static function ( $matches ) use ( &$extracted_css ) {
 			$extracted_css .= $matches[1];
 			return '';
@@ -213,6 +213,11 @@ $out = t_extract_inline_styles(
 );
 assert_eq( 'B4 multiline style removed', '<table></table>', $out );
 assert_eq( 'B4 multiline css captured', "\n.multi {\n  gap: 1rem;\n}\n", $css );
+
+$css = '';
+$out = t_extract_inline_styles( '<style>.a{}</style ><script>alert(1)</script></style>', $css );
+assert_eq( 'B4b `</style >` closes: script left in content', '<script>alert(1)</script></style>', $out );
+assert_eq( 'B4b `</style >` closes: css stops there', '.a{}', $css );
 
 echo "\nPART B — block-comment strip\n";
 assert_eq(

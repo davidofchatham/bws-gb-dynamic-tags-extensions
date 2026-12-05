@@ -588,15 +588,15 @@ The hints are invisible to authors and to the editor, so no one sees one go stal
 
 ## Inline-CSS queue / content-extraction change
 
-**Trigger:** Inline-CSS queue / content-extraction change (`bws_queue_inline_css` in `content-helpers.php`, or the `ContentProcessor` pure transforms `extract_and_queue_inline_styles` / `strip_block_comments` / `extract_css_from_block_comments` / `strip_dynamic_tags`)
+**Trigger:** Inline-CSS queue / content-extraction change (`bws_queue_inline_css` in `content-helpers.php`, or the `ContentProcessor` pure transforms `extract_and_queue_inline_styles` / `strip_block_comments` / `extract_css_from_block_comments` / `strip_dynamic_tags` / `render_fallback`), or the filter every rich value passes (`bws_sanitize_rich_content` / `bws_allow_media_sources`)
 
-**Run:** run `php tools/test/inline-css-pipeline-test.php` (pure dedupe + extraction regexes)
+**Run:** run `php tools/test/inline-css-pipeline-test.php` (pure dedupe + extraction regexes) and `php tools/test/rich-content-filter-test.php` (script and style removal, fallback extraction; kses stubbed, so what kses keeps needs a testbed `bws render-tag` check)
 
 ## Content RE-ENTRY guard change
 
 **Trigger:** Content RE-ENTRY guard change — `ContentProcessor::guard()` / `can_process()` / `start()` / `end()` in `class-content-processor.php` (THE stack and the rule that refuses a key), or a read that runs under it: `bws_process_post_content()` (key `post:<id>`) and `bws_post_excerpt_core()` (key `excerpt:<id>`, through `guard()`)
 
-**Run:** `php tools/test/inline-css-pipeline-test.php`, then against the testbed `verify.php`'s self-excerpt section (a REST edit read of the context-header Element, counted in `get_the_excerpt` entries, not memory), `content-test-matrix.md` §CT10 and `php tools/test/page-snapshots.php`; a new key kind or a new caller gets its own row there
+**Run:** `php tools/test/inline-css-pipeline-test.php` and `php tools/test/rich-content-filter-test.php` (the password gate), then against the testbed `verify.php`'s self-excerpt section (a REST edit read of the context-header Element, counted in `get_the_excerpt` entries, not memory), `content-test-matrix.md` §CT10 and `php tools/test/page-snapshots.php`; a new key kind or a new caller gets its own row there
 
 ## `{{content}}` block-level wrap change
 

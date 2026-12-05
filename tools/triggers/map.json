@@ -410,9 +410,12 @@
 				"extract_and_queue_inline_styles",
 				"strip_block_comments",
 				"extract_css_from_block_comments",
-				"strip_dynamic_tags"
+				"strip_dynamic_tags",
+				"render_fallback",
+				"bws_sanitize_rich_content",
+				"bws_allow_media_sources"
 			],
-			"harnesses": [ "inline-css-pipeline-test.php" ],
+			"harnesses": [ "inline-css-pipeline-test.php", "rich-content-filter-test.php" ],
 			"rules": "docs/update-triggers.md#inline-css-queue--content-extraction-change"
 		},
 		{
@@ -430,7 +433,7 @@
 				"bws_process_post_content",
 				"bws_post_excerpt_core"
 			],
-			"harnesses": [ "inline-css-pipeline-test.php" ],
+			"harnesses": [ "inline-css-pipeline-test.php", "rich-content-filter-test.php" ],
 			"manual": "against the testbed `verify.php`'s self-excerpt section (a REST edit read of the context-header Element, counted in `get_the_excerpt` entries, not memory), `tools/test/content-test-matrix.md` §CT10 and `php tools/test/page-snapshots.php`",
 			"rules": "docs/update-triggers.md#content-re-entry-guard-change"
 		},
@@ -1581,6 +1584,7 @@
 			"name": "Email value change",
 			"files": [ "includes/tags/email-tags.php", "includes/helpers/field-helpers.php" ],
 			"symbols": [ "bws_base_email_resolve_value", "bws_email_finish_values", "bws_email_render_one", "bws_email_obfuscation_enabled", "bws_resolve_fixed_values", "bws_email_callback" ],
+			"harnesses": [ "rich-content-filter-test.php" ],
 			"manual": "`tools/test/email-test-matrix.md` rows against the testbed"
 		},
 		{

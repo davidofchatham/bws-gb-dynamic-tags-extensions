@@ -24,6 +24,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Sanitize rich content with proper HTML handling.
  *
+ * Script and style elements go whole, contents included: kses alone strips only the
+ * tags and prints the code as text. A post body's CSS is lifted out before this runs
+ * (ContentProcessor), so what reaches here is dropped, never printed.
+ *
  * @since 1.0.0
  * @param string $content Content to sanitize.
  * @return string Sanitized content.
@@ -35,11 +39,54 @@ function bws_sanitize_rich_content( $content ) {
 		return '';
 	}
 
+	// `</script >` closes too. Repeat until stable, so `<scr<script></script>ipt>` cannot
+	// reassemble a tag. An unclosed opener is left for kses: running it to the end could
+	// eat a post body after a `<script` written inside an attribute value. A regex
+	// failure (null) leaves the value to kses alone.
+	$content = (string) $content;
+	do {
+		$before  = $content;
+		$content = preg_replace( '#<(script|style)\b[^>]*>.*?</\1\b[^>]*>#is', '', $content ) ?? $before;
+	} while ( $content !== $before );
+
 	add_filter( 'wp_kses_allowed_html', array( 'GenerateBlocks_Dynamic_Tags', 'expand_allowed_html' ), 10, 2 );
+	add_filter( 'wp_kses_allowed_html', 'bws_allow_media_sources', 10, 2 );
 	$sanitized = wp_kses_post( $content );
+	remove_filter( 'wp_kses_allowed_html', 'bws_allow_media_sources', 10 );
 	remove_filter( 'wp_kses_allowed_html', array( 'GenerateBlocks_Dynamic_Tags', 'expand_allowed_html' ), 10, 2 );
 
 	return $sanitized;
+}
+}
+
+/**
+ * Let `<video>` and `<audio>` keep their `<source>` and `<track>` children, which core's
+ * post list drops. Hooked only for the length of bws_sanitize_rich_content().
+ *
+ * @since Unreleased
+ * @param array  $tags    Allowed tags.
+ * @param string $context kses context.
+ * @return array
+ */
+if ( ! function_exists( 'bws_allow_media_sources' ) ) {
+function bws_allow_media_sources( $tags, $context = '' ) {
+	$tags['source'] = $tags['source'] ?? array(
+		'src'    => true,
+		'srcset' => true,
+		'sizes'  => true,
+		'type'   => true,
+		'media'  => true,
+		'width'  => true,
+		'height' => true,
+	);
+	$tags['track']  = $tags['track'] ?? array(
+		'src'     => true,
+		'kind'    => true,
+		'srclang' => true,
+		'label'   => true,
+		'default' => true,
+	);
+	return $tags;
 }
 }
 
@@ -341,15 +388,21 @@ function bws_with_post_context( $post_id, callable $fn ) {
  * @since 1.1.0
  * @param int   $post_id Post ID.
  * @param array $args    Reserved for future use.
- * @return string Processed HTML content.
+ * @return string Processed HTML content, or the password form for a locked post being viewed.
  */
 if ( ! function_exists( 'bws_process_post_content' ) ) {
 function bws_process_post_content( $post_id, $args = array() ) {
 	$post_id = (int) $post_id;
 
-	// The body is read raw, so core's password gate does not apply on its own.
-	if ( ! $post_id || post_password_required( $post_id ) ) {
+	if ( ! $post_id ) {
 		return '';
+	}
+
+	// The body is read raw, so core's password gate does not apply on its own. Only
+	// the page being viewed offers the form: a visitor unlocks the post they opened,
+	// and a loop or related read of a locked post shows nothing.
+	if ( post_password_required( $post_id ) ) {
+		return ( is_singular() && get_queried_object_id() === $post_id ) ? get_the_password_form( $post_id ) : '';
 	}
 
 	// Ask the guard BEFORE swapping: a blocked render returns '' without running
