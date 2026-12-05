@@ -238,7 +238,8 @@ function bws_dynamic_tags_register_cli() {
  * ONE REBUILD AT A TIME, AND A FAILED ONE BACKS OFF (#188). The lock keeps concurrent admin
  * requests (heartbeat among them) from each starting a full scan, and a run that dies holds
  * it until it expires, so a rebuild that cannot finish retries once per expiry rather than on
- * every admin request. A request that finds the lock held skips, exactly as a frontend one does.
+ * every admin request. A request that finds the lock held skips, exactly as a frontend one does,
+ * and so does one that takes it after another run already stamped the version.
  *
  * ALSO RECONCILES THE GENERATEBLOCKS PRO PATTERN CACHE (#99), and this is the trigger that
  * matters most: a site converted by an EARLIER run has correct post content and a stale
@@ -271,6 +272,13 @@ function bws_dynamic_tags_rebuild_allowlist_on_upgrade() {
 		return;
 	}
 	if ( ! bws_lock_acquire( 'bws_dynamic_tags_upgrade_lock', 10 * MINUTE_IN_SECONDS ) ) {
+		return;
+	}
+	// The version this request loaded at boot may predate a run that finished since; read it fresh.
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	if ( BWS_DYNAMIC_TAGS_VERSION === $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'bws_dynamic_tags_installed_version' ) ) ) {
+		bws_lock_release( 'bws_dynamic_tags_upgrade_lock' );
 		return;
 	}
 	\BWS\DynamicTags\Admin\TagConverter::rebuild_allowlist();
