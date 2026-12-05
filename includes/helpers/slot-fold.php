@@ -325,6 +325,46 @@ function bws_fold_bracket_pair( int $level ): array {
 }
 
 /**
+ * Bracket pair for a FREE-TEXT value: the level's own pair, unless the text does not
+ * balance in it, then the first pair it does balance in.
+ *
+ * Free text is author prose, so `Price (` or `1)` is ordinary content, yet wrapped in the
+ * level's pair it either fails to parse or, worse, closes early and swallows the next token
+ * (`sep( ();fixed(x))` reads back as one `sep`). Both parsers already take whichever pair
+ * opens a token, with the other pair inert inside it, so switching pairs needs no reader
+ * change. Text that balances in neither pair keeps the level's pair and does not parse back;
+ * the editor holds such text as a draft rather than store it.
+ *
+ * @param string $value Raw author text (before escaping; escaping touches no bracket).
+ * @param int    $level Nesting level the value sits at.
+ * @return array{0:string,1:string} [open, close]
+ */
+function bws_fold_freeform_pair( string $value, int $level ): array {
+	$own   = bws_fold_bracket_pair( $level );
+	$pairs = array( $own );
+	foreach ( BWS_FOLD_BR_PAIRS as $open => $close ) {
+		if ( $open !== $own[0] ) {
+			$pairs[] = array( $open, $close );
+		}
+	}
+	foreach ( $pairs as $pair ) {
+		$depth = 0;
+		$len   = strlen( $value );
+		for ( $i = 0; $i < $len && $depth >= 0; $i++ ) {
+			if ( $value[ $i ] === $pair[0] ) {
+				$depth++;
+			} elseif ( $value[ $i ] === $pair[1] ) {
+				$depth--;
+			}
+		}
+		if ( 0 === $depth ) {
+			return $pair;
+		}
+	}
+	return $own;
+}
+
+/**
  * Machine-check the grammar's separator classes for per-position conflicts.
  *
  * THE safety condition for lenient accept classes: roles are disambiguated by
@@ -825,12 +865,13 @@ function bws_fold_emit_slot( array $slot, int $level = 1 ): string {
 		$values[ $name ] = $val;
 	}
 
-	$emit_one = static function ( $name, $val ) use ( $open, $close ) {
+	$emit_one = static function ( $name, $val ) use ( $open, $close, $level ) {
 		if ( true === $val ) {
 			return $name;
 		}
 		if ( in_array( $name, BWS_FOLD_FREEFORM, true ) ) {
-			$val = bws_fold_escape( (string) $val );
+			list( $o, $c ) = bws_fold_freeform_pair( (string) $val, $level );
+			return $name . $o . bws_fold_escape( (string) $val ) . $c;
 		}
 		return $name . $open . $val . $close;
 	};

@@ -62,7 +62,8 @@ global.wp = {
 			};
 		},
 		Fragment: 'F',
-		useEffect: function () {}
+		useEffect: function () {},
+		useState: function ( init ) { return [ init, function () {} ]; }
 	},
 	components: { SelectControl: {}, TextControl: {}, Button: {}, ComboboxControl: {}, Flex: {}, FlexItem: {} },
 	i18n: { __: function ( s ) { return s; }, sprintf: function ( f, v ) { return f.replace( '%s', v ); } }

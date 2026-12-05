@@ -365,6 +365,32 @@
 		{
 			"container": "try",
 			"wire": "key(event_date+start_time)"
+		},
+		{
+			"container": "table",
+			"wire": "header[Price (];key(price)"
+		},
+		{
+			"container": "table",
+			"wire": "header[1)];key(price)"
+		},
+		{
+			"container": "table",
+			"wire": "header(List [x);key(price)"
+		},
+		{
+			"container": "table",
+			"wire": "header[Price (USD)];key(price)"
+		},
+		{
+			"container": "join",
+			"wire": "sep[ (];fixed[Step 1)]",
+			"reads": true
+		},
+		{
+			"container": "join",
+			"wire": "fixed(1) [a)",
+			"reads": true
 		}
 	],
 	"chains": [

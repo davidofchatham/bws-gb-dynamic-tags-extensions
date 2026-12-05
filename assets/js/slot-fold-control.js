@@ -57,6 +57,7 @@
 
 	var el            = wp.element.createElement;
 	var Fragment      = wp.element.Fragment;
+	var useState      = wp.element.useState;
 	var SelectControl = wp.components.SelectControl;
 	var TextControl   = wp.components.TextControl;
 	var Button        = wp.components.Button;
@@ -1416,7 +1417,27 @@
 		return stepNodes;
 	}
 
+	/**
+	 * Whether a free-text edit survives the wire: `next` emits, parses back, and the edited
+	 * text (`pick`) reads back unchanged. Text balancing in neither bracket pair fails
+	 * (bws_fold_freeform_pair()), and so does text that closes its bracket early and lands
+	 * in a neighboring token, which a parse-only check would pass.
+	 */
+	function textSurvives( next, pick, conf ) {
+		var v = fold.emitSlot( next );
+		if ( ! v ) {
+			return true;
+		}
+		var back = fold.parseSlot( v, conf.container, conf.perSlotReads );
+		return ! back.error && ( pick( back ) || '' ) === ( pick( next ) || '' );
+	}
+
 	function SlotFoldControl( props ) {
+		// Free text that cannot be stored yet (#189) is held here, per field, instead of
+		// being written: writing it would replace the slot with a value that does not parse.
+		var draftState = useState( {} );
+		var drafts = draftState[ 0 ];
+		var setDrafts = draftState[ 1 ];
 		var ctx = props.context;
 		var state = ctx.state || {};
 		var setState = ctx.setState;
@@ -1500,6 +1521,31 @@
 				delete upd[ lk ];
 			} );
 			setState( upd );
+		}
+
+		/**
+		 * Commit a free-text edit, or hold it as a draft when it cannot be stored. `text` is
+		 * what the field shows; `pick` reads that text back out of a slot struct.
+		 */
+		function writeText( field, text, next, pick ) {
+			var held = Object.assign( {}, drafts );
+			if ( textSurvives( next, pick, conf ) ) {
+				delete held[ field ];
+				write( next );
+			} else {
+				held[ field ] = text;
+			}
+			setDrafts( held );
+		}
+
+		/** The field's value plus, while a draft is held, the notice saying it is not saved. */
+		function draftOf( field, stored ) {
+			return Object.prototype.hasOwnProperty.call( drafts, field ) ? drafts[ field ] : stored;
+		}
+		function draftNotice( field ) {
+			return Object.prototype.hasOwnProperty.call( drafts, field )
+				? warnNode( field + 'draft', __( 'Not saved yet: a bracket in this text has no partner. Close or remove the unmatched bracket to save it.', 'generateblocks' ) )
+				: null;
 		}
 
 		/** Whether a chain's ROOT is one whose item IS the read (conf.fixedReadRoots). */
@@ -1754,12 +1800,16 @@
 						label: fixedCfg.label,
 						help: fixedCfg.help,
 						placeholder: fixedCfg.placeholder,
-						value: ( read && read.text ) || '',
+						value: draftOf( 'fixed', ( read && read.text ) || '' ),
 						onChange: function ( v ) {
-							writeRead( { kind: 'fixed', text: v } );
+							var next = Object.assign( {}, slot, { read: { kind: 'fixed', text: v } } );
+							writeText( 'fixed', v, next, function ( s ) {
+								return s.read && s.read.text;
+							} );
 						},
 						__nextHasNoMarginBottom: true
-					} )
+					} ),
+					draftNotice( 'fixed' )
 				) );
 			}
 
@@ -1808,26 +1858,31 @@
 				label: UI ? __( 'Column Header', 'generateblocks' ) : conf.headerOption.label,
 				hideLabelFromVision: true,
 				help: conf.headerOption.help,
-				value: slot.header || '',
+				value: draftOf( 'header', slot.header || '' ),
 				onChange: function ( v ) {
 					var next = Object.assign( {}, slot );
 					next.header = v ? v : null;
-					write( next );
+					writeText( 'header', v, next, function ( s ) {
+						return s.header;
+					} );
 				},
 				__nextHasNoMarginBottom: true
 			} );
+			var headerNotice = draftNotice( 'header' );
 			if ( UI ) {
 				children.push( el( 'div', { key: 'headergroup', className: CLS.group + ' bws-ts bws-ts-sect' }, [
 					el( 'div', { key: 'hdrrow', className: 'bws-ts-pair bws-ts-hdrrow' }, [
 						el( UI.Field, { key: 'header', level: 'l', label: __( 'Column Header', 'generateblocks' ) }, headerField ),
 						el( UI.ColumnWidthField, { key: 'width', slot: slot, tagState: state, write: write } )
 					] ),
+					headerNotice,
 					el( UI.ColumnStyle, { key: 'colstyle', slot: slot, tagState: state, write: write, slotKey: key } )
 				] ) );
 			} else {
 				children.push( el( 'div', { key: 'headergroup', className: CLS.group }, [
 					el( 'span', { key: 'caption', className: CLS.caption }, conf.headerOption.label ),
-					headerField
+					headerField,
+					headerNotice
 				] ) );
 			}
 		}

@@ -111,6 +111,39 @@
 		return [ open, BR_PAIRS[ open ] ];
 	}
 
+	/**
+	 * Bracket pair for a FREE-TEXT value: the level's own pair, unless the text does not
+	 * balance in it, then the first pair it does. Twin of bws_fold_freeform_pair(), whose
+	 * PHPDoc owns the reason.
+	 *
+	 * @param {string} value Raw author text.
+	 * @param {number} level Nesting level the value sits at.
+	 * @return {Array} [open, close]
+	 */
+	function freeformPair( value, level ) {
+		var own = bracketPair( level );
+		var pairs = [ own ].concat( Object.keys( BR_PAIRS ).filter( function ( o ) {
+			return o !== own[ 0 ];
+		} ).map( function ( o ) {
+			return [ o, BR_PAIRS[ o ] ];
+		} ) );
+		var s = String( value );
+		for ( var p = 0; p < pairs.length; p++ ) {
+			var depth = 0;
+			for ( var i = 0; i < s.length && depth >= 0; i++ ) {
+				if ( s.charAt( i ) === pairs[ p ][ 0 ] ) {
+					depth++;
+				} else if ( s.charAt( i ) === pairs[ p ][ 1 ] ) {
+					depth--;
+				}
+			}
+			if ( 0 === depth ) {
+				return pairs[ p ];
+			}
+		}
+		return own;
+	}
+
 	/** Escape the GB-structural chars. A raw `:`/`|` merges slots or truncates the value. */
 	function escapeValue( value ) {
 		return String( value ).replace( /([:|])/g, '\\$1' );
@@ -515,7 +548,11 @@
 			if ( true === val ) {
 				return name;
 			}
-			return name + open + ( -1 !== FREEFORM.indexOf( name ) ? escapeValue( val ) : val ) + close;
+			if ( -1 !== FREEFORM.indexOf( name ) ) {
+				var fp = freeformPair( val, void 0 === level ? 1 : level );
+				return name + fp[ 0 ] + escapeValue( val ) + fp[ 1 ];
+			}
+			return name + open + val + close;
 		}
 
 		var tokens = [];

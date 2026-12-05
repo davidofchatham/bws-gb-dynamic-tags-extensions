@@ -707,7 +707,7 @@ The **legacy `N-` sibling prefixes stay digits** (`2-src`, `2-key`). That wire w
 | tokens in a slot value | `;` | `,` also accepted on parse, never emitted |
 | steps in a chain | `;` | inside `src(…)` |
 | slug / arg / limit within a step | `,` | `refs,office,limit[2]` |
-| value brackets | `()` at level 1, `[]` at level 2 | **alternation by depth**, never a fixed char: `limit(3)` on a base tag's own `src:`, `limit[3]` inside a slot's `src(…)` |
+| value brackets | `()` at level 1, `[]` at level 2 | **alternation by depth**, never a fixed char: `limit(3)` on a base tag's own `src:`, `limit[3]` inside a slot's `src(…)`. Free text whose brackets do not pair up in its level's pair takes the other one (`header[Price (]`, `fixed[1)]`); either pair reads back. Rule: `bws_fold_freeform_pair()` |
 | `+` `/` | — | **RESERVED**, unspent: never separators, ordinary content inside a value |
 
 `}` never appears (GB's tag parser rejects it anywhere in a tag's options — [`gb-constraints.md`](gb-constraints.md)), which is why the wire is brace-free and the format control's tokens are `%A`…`%J` (following the slot keys; `%1`…`%10` is still read and always will be — both alphabets collapse to one internal token, so nothing downstream can tell them apart).
