@@ -288,7 +288,12 @@ check( 'CHAIN-ONLY seed omits the read sentinel', fold.emitSlot( rep.seedSlot( C
 check(
 	'KEY-ONLY compaction materializes a carried key',
 	show( rep.removeSlotFrom( 2, { 'A': 'key(a)', 'B': 'src(refs,office);key(b)', 'C': 'src(same)' }, 3, KEY_ONLY ), KEY_ONLY ),
-	'A:key(a) | B:src(refs,office)'
+	'A:key(a) | B:src(refs,office);key(b)'
+);
+check(
+	'SELECTING compaction keeps `use(same)` behind a removed attempt that states no read',
+	show( rep.removeSlotFrom( 2, { 'A': 'key(a)', 'B': 'src(post,2000)', 'C': 'use(same)' }, 3, SELECTING ), SELECTING ),
+	'A:key(a) | B:use(same)'
 );
 check(
 	'CHAIN-ONLY compaction materializes the chain with no read to carry',

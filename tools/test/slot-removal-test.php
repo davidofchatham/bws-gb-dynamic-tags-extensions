@@ -251,24 +251,6 @@ $exclusions = array(
 		}
 		return false;
 	},
-	// OPEN BUG #207. In try_ an absent read carries the previous slot's over, but removal treats
-	// it as no read: it neither materializes the successor's absent read nor hands on the
-	// removed slot's carried one to a successor's `use(same)`.
-	'try_ absent read at the removal (#207)' => static function ( string $family, array $state, int $n, array $before ): bool {
-		$removed   = bws_fold_slot_struct( $n, $state, $family );
-		$successor = bws_fold_slot_struct( $n + 1, $state, $family );
-		if ( 'try' !== $family || null === $successor ) {
-			return false;
-		}
-		// A `use(same)` successor takes the absent read as empty, which can empty the slot.
-		if ( null !== $successor['read'] ) {
-			return 'same' === $successor['read']['kind'] && null !== $removed && null === $removed['read'];
-		}
-		// An absent successor read moves where the removed slot's read differs from the one the
-		// successor falls back to, and a bare `src(same)` successor can be left with no wire at all.
-		$bare = 1 === count( $successor['chain'] ) && 'same' === $successor['chain'][0]['slug'];
-		return $bare || sr_read( $before[ $n ] ?? null ) !== ( 1 === $n ? array( SR_SEED_READ, '', '' ) : sr_read( $before[ $n - 1 ] ?? null ) );
-	},
 );
 
 // ── Run ─────────────────────────────────────────────────────────────────────

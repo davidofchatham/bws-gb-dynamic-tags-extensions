@@ -730,20 +730,34 @@
 				if ( 'table' !== conf.container && mayList && reads !== bound ) {
 					var fanning = fold.chainFanningSteps( successor.chain );
 					var last = successor.chain.length - 1;
-					var step = successor.chain[ last ];
-					if ( -1 === fanning.indexOf( last ) || void 0 === step.limit || null === step.limit || '' === step.limit ) {
+					var lastStep = successor.chain[ last ];
+					if ( -1 === fanning.indexOf( last ) || void 0 === lastStep.limit || null === lastStep.limit || '' === lastStep.limit ) {
 						successor.opts = Object.assign( {}, successor.opts, { limit: bound } );
 					} else if ( 1 === fanning.length && Number( bound ) > 0 && ( Number( reads ) <= 0 || Number( bound ) < Number( reads ) ) ) {
 						// The last step's limit beats a slot-level one, so lower the step itself,
 						// and only lower it: it already caps what a larger number would allow.
 						// shortcut: with two or more list steps the bound cannot be written (a step
 						// limit is per input), so the slot may show more; needs a wire that can.
-						successor.chain[ last ] = Object.assign( {}, step, { limit: bound } );
+						successor.chain[ last ] = Object.assign( {}, lastStep, { limit: bound } );
 					}
 				}
 			}
-			if ( successor.read && 'same' === successor.read.kind ) {
+			// An absent read carries over in a selecting container, so it counts as `same`. Where
+			// the removed slot carried too, the successor already reads past it.
+			var carries = function ( read ) {
+				return read ? 'same' === read.kind : ! conf.combining;
+			};
+			if ( carries( successor.read ) && ! carries( removed.read ) ) {
 				successor.read = removed.read ? JSON.parse( JSON.stringify( removed.read ) ) : null;
+			}
+			// A slot with no wire is no slot, so say one of its two meanings aloud: the carried
+			// read where the removed slot spelled it, else the root the empty chain means.
+			if ( ! fold.emitSlot( successor ) ) {
+				if ( ! conf.combining && removed.read ) {
+					successor.read = { kind: 'same' };
+				} else {
+					successor.chain = [ step( conf.defaultRoot || 'current' ) ];
+				}
 			}
 		}
 
