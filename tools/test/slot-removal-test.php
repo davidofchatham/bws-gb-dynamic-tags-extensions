@@ -269,18 +269,6 @@ $exclusions = array(
 		$bare = 1 === count( $successor['chain'] ) && 'same' === $successor['chain'][0]['slug'];
 		return $bare || sr_read( $before[ $n ] ?? null ) !== ( 1 === $n ? array( SR_SEED_READ, '', '' ) : sr_read( $before[ $n - 1 ] ?? null ) );
 	},
-	// OPEN BUG #208. In try_ a removed `src(same)` slot's own bound is not written onto a `src(same)`
-	// successor, so the successor takes the earlier slot's bound instead.
-	'try_ same behind same (#208)' => static function ( string $family, array $state, int $n ): bool {
-		$removed   = bws_fold_slot_struct( $n, $state, $family );
-		$successor = bws_fold_slot_struct( $n + 1, $state, $family );
-		foreach ( array( $removed, $successor ) as $slot ) {
-			if ( null === $slot || empty( $slot['chain'] ) || 'same' !== $slot['chain'][0]['slug'] ) {
-				return false;
-			}
-		}
-		return 'try' === $family && '' !== (string) ( $removed['opts']['limit'] ?? '' );
-	},
 );
 
 // ── Run ─────────────────────────────────────────────────────────────────────

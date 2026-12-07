@@ -268,6 +268,11 @@ CASES.forEach( function ( c ) {
 	const got = show( rep.removeSlotFrom( 1, c[ 2 ], rep.slotCount( c[ 2 ], c[ 1 ] ), c[ 1 ] ), c[ 1 ] );
 	check( 'removal limit, ' + c[ 0 ], got, c[ 3 ], 'before: ' + show( c[ 2 ], c[ 1 ] ) );
 } );
+check(
+	'removal limit, a removed `same` hands its own limit to a `same` successor',
+	show( rep.removeSlotFrom( 2, { 'A': 'src(refs,office);key(a)', 'B': 'src(same);key(b);limit(2)', 'C': 'src(same);key(c)' }, 3, SELECTING ), SELECTING ),
+	'A:src(refs,office);key(a) | B:src(same);limit(2);key(c)'
+);
 
 // ── Seed shape — CONTAINER-DEPENDENT ───────────────────────────────────────
 check( 'SELECTING seed = src(same);use(same)', fold.emitSlot( rep.seedSlot( SELECTING ) ), 'src(same);use(same)' );

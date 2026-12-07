@@ -721,11 +721,13 @@
 
 				successor.chain = fold.chainJoin( removed.chain, own, conf ).concat( own );
 
-				// Only a list can be bounded: a number on a single source would be inert. A
-				// {{table}} column takes no default bound, so it never needs one written.
+				// Only a list can be bounded: a number on a single source would be inert. A chain
+				// still starting with `same` may be a list, so it takes one too. A {{table}} column
+				// takes no default bound, so it never needs one written.
 				var moved = Object.assign( {}, successor, { era: 'chain' } );
 				var reads = fold.slotLimit( moved, carry, conf.combining ).carry;
-				if ( 'table' !== conf.container && 0 === fold.slotLimitDefault( moved ) && reads !== bound ) {
+				var mayList = 0 === fold.slotLimitDefault( moved ) || ( moved.chain.length && 'same' === moved.chain[ 0 ].slug );
+				if ( 'table' !== conf.container && mayList && reads !== bound ) {
 					var fanning = fold.chainFanningSteps( successor.chain );
 					var last = successor.chain.length - 1;
 					var step = successor.chain[ last ];
