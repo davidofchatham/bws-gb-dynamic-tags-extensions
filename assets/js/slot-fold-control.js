@@ -716,12 +716,50 @@
 	}
 
 	/**
+	 * Which slots render, by ordinal: only these hand anything to a later slot. Twin of the
+	 * skip rules in bws_fold_slot_chain_options(), held to them by slot-removal-test.php.
+	 */
+	function renderedSlots( slots, conf ) {
+		var out = [];
+		var fed = 'table' === conf.container;
+		var ref = '';
+		slots.forEach( function ( slot, i ) {
+			if ( ! slot || ( conf.combining && ! slot.read ) ) {
+				return;
+			}
+			var own = ref;
+			out[ i ] = slot.chain.every( function ( s, at ) {
+				if ( 0 === at && 'same' === s.slug ) {
+					return fed;
+				}
+				if ( 0 === at && 'refs' === s.slug && ! s.arg ) {
+					return '' !== ref;
+				}
+				if ( ! s.arg ) {
+					return -1 === fold.grammar.fanningSlugs.indexOf( s.slug );
+				}
+				if ( 'refs' === s.slug ) {
+					own = s.arg;
+				}
+				return true;
+			} );
+			if ( out[ i ] ) {
+				fed = true;
+				ref = own;
+			}
+		} );
+		return out;
+	}
+
+	/**
 	 * Remove slot n and CLOSE THE HOLE — out-of-order removal must not leave a gap.
 	 *
 	 * THE HAZARD compaction introduces: `same`, an absent read, and an argless `refs` are
 	 * POSITIONAL backreferences, so sliding a slot down re-points them at a DIFFERENT
 	 * neighbour, silently changing meaning. So what a survivor carried from the removed slot
-	 * is MATERIALIZED on it BEFORE any renumbering.
+	 * is MATERIALIZED on it BEFORE any renumbering. A slot render skips hands nothing on, so
+	 * removing one rewrites nothing, and the rewrite runs through any skipped slots behind the
+	 * removed one to the first that renders.
 	 *
 	 * Position 1 cannot hold a carry-over (no predecessor), so any `same` that lands
 	 * there after the slide is dropped to a plain unset axis.
@@ -732,57 +770,73 @@
 	 */
 	function removeSlotFrom( n, state, count, conf ) {
 		var slots = [];
+		for ( var p = 1; p <= count; p++ ) {
+			slots[ p ] = readSlot( p, state, conf );
+		}
+		var rendered = renderedSlots( slots, conf );
+
 		// Each slot's limit as it reads now, before anything moves.
 		var bounds = [];
 		var carry = null;
-		for ( var p = 1; p <= count; p++ ) {
-			slots[ p ] = readSlot( p, state, conf );
-			if ( slots[ p ] ) {
-				carry = fold.slotLimit( inEra( slots[ p ], p, state ), carry, conf.combining ).carry;
-				bounds[ p ] = carry;
+		for ( var b = 1; b <= count; b++ ) {
+			if ( slots[ b ] ) {
+				bounds[ b ] = fold.slotLimit( inEra( slots[ b ], b, state ), carry, conf.combining ).carry;
+				carry = rendered[ b ] ? bounds[ b ] : carry;
 			}
 		}
 
 		var removed = slots[ n ];
-		var successor = slots[ n + 1 ];
+		// A `same` landing at position 1 has nothing left to name, so it takes the removed
+		// slot's source even where that slot did not render. A {{table}} column has its row.
+		var next = slots[ n + 1 ];
+		var stranded = 1 === n && 'table' !== conf.container && next && next.chain.length && 'same' === next.chain[ 0 ].slug;
 
-		if ( removed && successor ) {
-			if ( successor.chain.length && 'same' === successor.chain[ 0 ].slug ) {
+		// An absent read carries over in a selecting container, so it counts as `same`.
+		var carries = function ( read ) {
+			return read ? 'same' === read.kind : ! conf.combining;
+		};
+
+		for ( var q = n + 1; removed && ( rendered[ n ] || stranded ) && q <= count; q++ ) {
+			var slot = slots[ q ];
+			if ( ! slot ) {
+				continue;
+			}
+			var root = slot.chain[ 0 ];
+			if ( root && 'same' === root.slug ) {
 				// `same;terms,x` runs its own steps off the carried chain, joined the way render
 				// joins them (chainJoin). A removed chain starting with `same` keeps it: the slot
-				// it pointed at is the successor's new predecessor.
-				var own = successor.chain.slice( 1 );
-				successor.chain = fold.chainJoin( removed.chain, own, conf ).concat( own );
+				// it pointed at is the new predecessor.
+				var own = slot.chain.slice( 1 );
+				slot.chain = fold.chainJoin( removed.chain, own, conf ).concat( own );
 			}
-			// An absent read carries over in a selecting container, so it counts as `same`. Where
-			// the removed slot carried too, the successor already reads past it.
-			var carries = function ( read ) {
-				return read ? 'same' === read.kind : ! conf.combining;
-			};
-			if ( carries( successor.read ) && ! carries( removed.read ) ) {
-				successor.read = removed.read ? JSON.parse( JSON.stringify( removed.read ) ) : null;
+			// Where the removed slot carried its read too, this one already reads past it.
+			if ( carries( slot.read ) && ! carries( removed.read ) ) {
+				slot.read = removed.read ? JSON.parse( JSON.stringify( removed.read ) ) : null;
 			}
 			// A slot with no wire is no slot, so say one of its two meanings aloud: the carried
 			// read where the removed slot spelled it, else the root the empty chain means.
-			if ( ! fold.emitSlot( successor ) ) {
+			if ( ! fold.emitSlot( slot ) ) {
 				if ( ! conf.combining && removed.read ) {
-					successor.read = { kind: 'same' };
+					slot.read = { kind: 'same' };
 				} else {
-					successor.chain = [ step( conf.defaultRoot || 'current' ) ];
+					slot.chain = [ step( conf.defaultRoot || 'current' ) ];
 				}
+			}
+			if ( rendered[ q ] ) {
+				break;
 			}
 		}
 
-		// An argless `refs` borrows the last stated field, so hand the removed one to the first
-		// later slot that was borrowing it.
-		var lent = removed ? statedRef( removed.chain ) : '';
-		for ( var q = n + 1; lent && q <= count; q++ ) {
-			var chain = slots[ q ] ? slots[ q ].chain : [];
+		// An argless `refs` borrows the last stated field, so the removed one is written onto
+		// each borrower, up to the first slot that renders and states a field. Slots between
+		// that state none pass it through.
+		var lent = rendered[ n ] ? statedRef( removed.chain ) : '';
+		for ( var l = n + 1; lent && l <= count; l++ ) {
+			var chain = slots[ l ] ? slots[ l ].chain : [];
 			if ( chain.length && 'refs' === chain[ 0 ].slug && ! chain[ 0 ].arg ) {
-				slots[ q ].chain = [ Object.assign( {}, chain[ 0 ], { arg: lent } ) ].concat( chain.slice( 1 ) );
-				break;
+				slots[ l ].chain = chain = [ Object.assign( {}, chain[ 0 ], { arg: lent } ) ].concat( chain.slice( 1 ) );
 			}
-			if ( statedRef( chain ) ) {
+			if ( rendered[ l ] && statedRef( chain ) ) {
 				break;
 			}
 		}
@@ -796,7 +850,8 @@
 				keepBound( slots[ r ], bounds[ r ], after, conf );
 			}
 			var era = r > n ? Object.assign( {}, slots[ r ], { era: 'chain' } ) : inEra( slots[ r ], r, state );
-			after = fold.slotLimit( era, after, conf.combining ).carry;
+			var reads = fold.slotLimit( era, after, conf.combining ).carry;
+			after = rendered[ r ] ? reads : after;
 		}
 
 		// A slot this control cannot read survives as its raw text, moved but untouched: the

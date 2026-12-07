@@ -284,6 +284,22 @@ check(
 	'A:src(refs,r1);key(a) | B:src(refs,r2);limit(1);key(c)'
 );
 
+// A slot render skips hands nothing on, so the `same` behind it reads past it.
+[
+	[ 'a skipped removed slot rewrites nothing', 2,
+		{ 'A': 'key(a)', 'B': 'src(post,2000)', 'C': 'src(same);key(c)' },
+		'A:key(a) | B:src(same);key(c)' ],
+	[ 'skipped slots after the removal are rewritten up to the first that renders', 2,
+		{ 'A': 'key(a)', 'B': 'src(post,2000);key(b)', 'C': 'src(same)', 'D': 'src(same);key(d)' },
+		'A:key(a) | B:src(post,2000) | C:src(post,2000);key(d)' ],
+	[ 'a skipped slot 1 still hands its source to a `same` that lands there', 1,
+		{ 'A': 'src(post,2000)', 'B': 'src(same);key(b)' },
+		'A:src(post,2000);key(b)' ],
+].forEach( function ( c ) {
+	const got = show( rep.removeSlotFrom( c[ 1 ], c[ 2 ], rep.slotCount( c[ 2 ], COMBINING ), COMBINING ), COMBINING );
+	check( 'removal, ' + c[ 0 ], got, c[ 3 ], 'before: ' + show( c[ 2 ], COMBINING ) );
+} );
+
 // ── Seed shape — CONTAINER-DEPENDENT ───────────────────────────────────────
 check( 'SELECTING seed = src(same);use(same)', fold.emitSlot( rep.seedSlot( SELECTING ) ), 'src(same);use(same)' );
 check( 'COMBINING seed = src(same) with the read UNSET', fold.emitSlot( rep.seedSlot( COMBINING ) ), 'src(same)' );

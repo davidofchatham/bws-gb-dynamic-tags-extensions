@@ -179,6 +179,7 @@ function sr_slot_alphabet( int $i ): array {
 		"src(refs,r{$i})",
 		"src(refs,r{$i},limit[1])",
 		"src(refs,r{$i});limit(2)",
+		'src(refs)',
 		"src(terms,t{$i})",
 		'src(parent)',
 		"src(same;refs,s{$i})",
@@ -234,22 +235,16 @@ $exclusions = array(
 		$last   = end( $joined );
 		return count( bws_fold_chain_fanning_steps( $joined ) ) >= 2 && is_array( $last ) && '' !== (string) ( $last['limit'] ?? '' );
 	},
-	// OPEN BUG #206. Removal materializes `same` against the removed slot even where the PHP walk
-	// skipped it, so a later `same` that pointed past it now points at it. A skip at the
-	// successor moves the same reference one slot further on.
-	'same past a skipped slot at the removal (#206)' => static function ( string $family, array $state, int $n, array $before ): bool {
-		foreach ( array( $n, $n + 1 ) as $k ) {
-			// A slot the tag holds that the walk did not resolve.
-			if ( '' === ( $state[ bws_slot_ordinal( $k ) ] ?? '' ) || null !== sr_read( $before[ $k ] ?? null ) ) {
-				continue;
-			}
-			for ( $later = $k + 1; $later <= SR_WALK_MAX; $later++ ) {
-				if ( sr_says_same( $family, $state, $later ) ) {
-					return true;
-				}
-			}
+	// A skipped slot 1 is removed and a carry-over lands in its place with nothing to name: a
+	// `same` source takes the removed slot's, and `use(same)` becomes no read. Either way the
+	// slot may change what it shows. A {{table}} column has its row for the source.
+	'carry-over landing on a skipped slot 1' => static function ( string $family, array $state, int $n, array $before ): bool {
+		$successor = bws_fold_slot_struct( 2, $state, $family );
+		if ( 1 !== $n || null !== sr_read( $before[1] ?? null ) || null === $successor ) {
+			return false;
 		}
-		return false;
+		$source = 'table' !== $family && ! empty( $successor['chain'] ) && 'same' === $successor['chain'][0]['slug'];
+		return $source || 'same' === ( $successor['read']['kind'] ?? '' );
 	},
 );
 
