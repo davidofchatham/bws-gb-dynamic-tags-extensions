@@ -241,6 +241,22 @@ CASES.forEach( function ( c ) {
 	check( name, got, want, 'before: ' + show( before, conf ) + '   (remove slot ' + n + ')' );
 } );
 
+// A `same` successor keeps the bound it read, which the spelled-out chain would not.
+[
+	[ 'selecting: the carried limit travels with the source', SELECTING,
+		{ 'A': 'src(refs,office);key(a);limit(3)', 'B': 'src(same);key(b)' },
+		'A:src(refs,office);limit(3);key(b)' ],
+	[ 'a step limit travels on its step, so nothing is added', SELECTING,
+		{ 'A': 'src(refs,office,limit[2]);key(a)', 'B': 'src(same);key(b)' },
+		'A:src(refs,office,limit[2]);key(b)' ],
+	[ 'a single source takes no limit', SELECTING,
+		{ 'A': 'src(post,9999);key(a)', 'B': 'src(same);key(b)' },
+		'A:src(post,9999);key(b)' ],
+].forEach( function ( c ) {
+	const got = show( rep.removeSlotFrom( 1, c[ 2 ], rep.slotCount( c[ 2 ], c[ 1 ] ), c[ 1 ] ), c[ 1 ] );
+	check( 'removal limit, ' + c[ 0 ], got, c[ 3 ], 'before: ' + show( c[ 2 ], c[ 1 ] ) );
+} );
+
 // ── Seed shape — CONTAINER-DEPENDENT ───────────────────────────────────────
 check( 'SELECTING seed = src(same);use(same)', fold.emitSlot( rep.seedSlot( SELECTING ) ), 'src(same);use(same)' );
 check( 'COMBINING seed = src(same) with the read UNSET', fold.emitSlot( rep.seedSlot( COMBINING ) ), 'src(same)' );
@@ -493,7 +509,7 @@ const CHAIN_FOLD = {
 };
 const CHAIN_CONF = rep.foldConfig( { fold: CHAIN_FOLD } );
 
-// ── Removal keeps what it cannot read, and joins a `same` that steps on (#190) ──
+// ── Removal keeps what it cannot read, and joins a `same` that steps on ──
 // Run against CHAIN_CONF because the join trims by the step kinds it carries.
 [
 	[ 'UNREADABLE survivor after the removed slot is kept verbatim, renumbered',
@@ -516,7 +532,7 @@ const CHAIN_CONF = rep.foldConfig( { fold: CHAIN_FOLD } );
 		'A:key(a) | B:src(same;terms,department);key(c)' ]
 ].forEach( function ( c ) {
 	const got = show( rep.removeSlotFrom( c[ 2 ], c[ 1 ], rep.slotCount( c[ 1 ], CHAIN_CONF ), CHAIN_CONF ), CHAIN_CONF );
-	check( '#190 ' + c[ 0 ], got, c[ 3 ], 'before: ' + show( c[ 1 ], CHAIN_CONF ) + '   (remove slot ' + c[ 2 ] + ')' );
+	check( 'removal, ' + c[ 0 ], got, c[ 3 ], 'before: ' + show( c[ 1 ], CHAIN_CONF ) + '   (remove slot ' + c[ 2 ] + ')' );
 } );
 
 /**
@@ -1745,6 +1761,24 @@ check( 'header draft: a notice says it is not saved', helpPart( hdrHeld, 0 ).chi
 check( 'header draft: the notice sits in a status region', helpPart( hdrHeld, 0 ).props.role, 'status' );
 check( 'header draft: the input is marked invalid', keyedNodes( hdrHeld, 'header' )[ 0 ].props[ 'aria-invalid' ], true );
 check( 'header draft: the help stays for screen readers only', helpPart( hdrHeld, 1 ).props.className, 'screen-reader-text' );
+// Another control's write to the same slot keeps the draft, over the value it wrote.
+const limitControl = function ( node ) {
+	if ( Array.isArray( node ) ) { return node.reduce( function ( hit, n ) { return hit || limitControl( n ); }, null ); }
+	if ( ! node || 'object' !== typeof node ) { return null; }
+	return node.props && 'Limit results' === node.props.label ? node : limitControl( node.children );
+};
+const heldCell = hookCell;
+hookCell = {};
+const hdrListState = { A: 'header(Name);src(refs,office);key(name)', B: 'key(x)' };
+let hdrNext = null;
+const hdrList = function ( state ) {
+	return renderPanel( HDR_CONF, state, function ( s ) { hdrNext = s; } );
+};
+keyedNodes( hdrList( hdrListState ), 'header' )[ 0 ].props.onChange( 'Price ( [' );
+limitControl( hdrList( hdrListState ) ).props.onChange( '2' );
+check( 'header draft: another control still writes the slot', hdrNext && hdrNext.A, 'header(Name);src(inherit;refs,office,limit[2]);key(name)' );
+check( 'header draft: and the draft stays over the new value', keyedNodes( hdrList( hdrNext ), 'header' )[ 0 ].props.value, 'Price ( [' );
+hookCell = heldCell;
 // The component is reused by option key, so a held draft must not outlive the stored value
 // it was typed against (a removal slides the next slot's value into this key).
 const hdrMoved = renderPanel( HDR_CONF, { A: 'header(City);key(city)', B: 'key(x)' } );

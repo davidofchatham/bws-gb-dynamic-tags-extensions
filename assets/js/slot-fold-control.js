@@ -692,6 +692,11 @@
 	 * legacy sibling key across the block is cleared too: a compaction rewrites all
 	 * slots densely, which also completes the touch-migration.
 	 */
+	/** Slot n's struct stamped with the wire era render reads it in, for slotLimit(). */
+	function inEra( slot, n, state ) {
+		return Object.assign( {}, slot, { era: state[ fold.slotKey( n ) ] ? 'chain' : 'flat' } );
+	}
+
 	function removeSlotFrom( n, state, count, conf ) {
 		var removed = readSlot( n, state, conf );
 		var successor = ( n + 1 <= count ) ? readSlot( n + 1, state, conf ) : null;
@@ -702,7 +707,25 @@
 				// joins them (chainJoin). A removed chain starting with `same` keeps it: the slot
 				// it pointed at is the successor's new predecessor.
 				var own = successor.chain.slice( 1 );
+				// A selecting container hands the bound on with `same`, and the spelled-out
+				// chain would not, so read it before the rewrite.
+				var carry = null;
+				for ( var p = 1; p < n; p++ ) {
+					var prior = readSlot( p, state, conf );
+					if ( prior ) {
+						carry = fold.slotLimit( inEra( prior, p, state ), carry, false ).carry;
+					}
+				}
+				var held = fold.slotLimit( inEra( removed, n, state ), carry, false ).carry;
+				var bound = fold.slotLimit( inEra( successor, n + 1, state ), held, false ).carry;
+
 				successor.chain = fold.chainJoin( removed.chain, own, conf ).concat( own );
+
+				// Only a list can be bounded: a number on a single source would be inert.
+				var moved = Object.assign( {}, successor, { era: 'chain' } );
+				if ( ! conf.combining && 0 === fold.slotLimitDefault( moved ) && fold.slotLimit( moved, carry, false ).carry !== bound ) {
+					successor.opts = Object.assign( {}, successor.opts, { limit: bound } );
+				}
 			}
 			if ( successor.read && 'same' === successor.read.kind ) {
 				successor.read = removed.read ? JSON.parse( JSON.stringify( removed.read ) ) : null;
@@ -1519,7 +1542,7 @@
 		 * an absent key is what makes the slot genuinely not present), and any commit
 		 * also drops this slot's legacy sibling keys, which is the touch-migration.
 		 */
-		function write( next ) {
+		function write( next, saved ) {
 			var upd = Object.assign( {}, state );
 			var v = fold.emitSlot( next );
 			if ( v ) {
@@ -1531,6 +1554,26 @@
 				delete upd[ lk ];
 			} );
 			setState( upd );
+
+			// A held draft survives this control's own write to anything else in the slot: it
+			// moves onto the new value. One whose field was saved or replaced is dropped.
+			if ( Object.keys( drafts ).length ) {
+				var kept = {};
+				Object.keys( drafts ).forEach( function ( field ) {
+					if ( field !== saved && hasDraft( field ) && storedText( field, next ) === storedText( field, slot ) ) {
+						kept[ field ] = { text: drafts[ field ].text, base: v };
+					}
+				} );
+				setDrafts( kept );
+			}
+		}
+
+		/** What a slot struct stores for a free-text field; '' where it stores none. */
+		function storedText( field, s ) {
+			if ( 'header' === field ) {
+				return ( s && s.header ) || '';
+			}
+			return ( s && s.read && 'fixed' === s.read.kind && s.read.text ) || '';
 		}
 
 		/**
@@ -1538,21 +1581,20 @@
 		 * what the field shows; `pick` reads that text back out of a slot struct.
 		 */
 		function writeText( field, text, next, pick ) {
-			var held = Object.assign( {}, drafts );
 			if ( textSurvives( next, pick, conf ) ) {
-				delete held[ field ];
-				write( next );
-			} else {
-				held[ field ] = { text: text, base: raw };
+				write( next, field );
+				return;
 			}
+			var held = Object.assign( {}, drafts );
+			held[ field ] = { text: text, base: raw };
 			setDrafts( held );
 		}
 
 		/**
 		 * The field's value while a draft is held, else the stored one. A draft holds only
-		 * over the stored value it was typed against: this component is reused by option
-		 * key, so after a removal or any other change to the value it would otherwise show
-		 * (and on the next edit store) one slot's typing over another's text.
+		 * over the stored value it was typed against, or one write() moved it onto: this
+		 * component is reused by option key, so after a removal or an outside change it would
+		 * otherwise show (and on the next edit store) one slot's typing over another's text.
 		 */
 		function hasDraft( field ) {
 			return Object.prototype.hasOwnProperty.call( drafts, field ) && drafts[ field ].base === raw;
