@@ -1421,7 +1421,8 @@ function bws_fold_empty_carry( string $default_read = '', bool $has_parent = fal
  * slot already stated its own bound.
  *
  * {{table}} applies neither this default nor a slot-level `limit(N)` to a column:
- * bws_table_read_cell() joins every source the column's chain resolves.
+ * bws_table_read_cell() joins every source the column's chain resolves. That is intended:
+ * a column's bounds are the ones on its steps.
  *
  * JS twin: slotLimitDefault() in assets/js/slot-fold-grammar.js.
  *
