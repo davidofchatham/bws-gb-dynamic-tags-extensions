@@ -176,6 +176,77 @@ function bws_fold_migration_match_keys( array $cfg ): array {
 }
 
 /**
+ * A slot struct stamped with the wire era render reads it in.
+ *
+ * JS twin: withEra() in assets/js/slot-fold-migrate.js.
+ *
+ * @since Unreleased
+ * @param array  $slot Slot struct.
+ * @param string $era  'flat' or 'chain'.
+ * @return array
+ */
+function bws_fold_with_era( array $slot, string $era ): array {
+	return array( 'era' => $era ) + $slot;
+}
+
+/**
+ * Retire a SELECTING container's tag-level `limit` WITHOUT MOVING ANY SLOT'S BOUND.
+ *
+ * Replays the slot walk's limit (bws_fold_slot_limit) twice: as render reads the tag now,
+ * with the tag-level number as every slot's fallback, and as it will read the rewrite, with
+ * none. Where a slot's bound would move, the slot states its old bound itself. A slot that
+ * read the tag-level number first tries its own last fanning step, the positional rule the
+ * rest of the fold uses (bws_fold_chain_apply_legacy_limit), and otherwise takes a
+ * slot-level `limit(N)`. So a slot whose chain fans through two steps inherits that rule's
+ * known gap (docs/tag-reference.md §"Known migration-fidelity gap"). A slot that carried an earlier slot's bound, and would now carry a
+ * different one, takes the number it carried.
+ *
+ * shortcut: every slot with a readable struct counts as feeding the carry, but render skips a
+ * slot it cannot resolve (bws_fold_slot_chain_options' $skip_reason) before it feeds, so a
+ * slot carrying past a skipped one may still move. Upgrade by twinning the skip rule. An
+ * absent slot 1 and a declined slot are replayed for what they carry but never written, so
+ * their own bound may move.
+ *
+ * JS twin: retireTagLimit() in assets/js/slot-fold-migrate.js.
+ *
+ * @since Unreleased
+ * @param array  $walk      n => array{pre: array, post: ?array}, slot structs with `era`, in
+ *                          slot order; `post` null where the rewrite may not write.
+ * @param string $tag_limit The numeric tag-level `limit`.
+ * @return array n => slot struct to store, for the slots that changed.
+ */
+function bws_fold_retire_tag_limit( array $walk, string $tag_limit ): array {
+	ksort( $walk );
+	$changed    = array();
+	$carry_pre  = null;
+	$carry_post = null;
+	foreach ( $walk as $n => $pair ) {
+		$pre       = bws_fold_slot_limit( $pair['pre'], $carry_pre, false );
+		$pre_bound = bws_clamp_limit( $pre['own'] ?? $tag_limit, $pre['default'] );
+		$slot      = $pair['post'] ?? $pair['pre'];
+		$post      = bws_fold_slot_limit( $slot, $carry_post, false );
+		if ( null !== $pair['post'] && bws_clamp_limit( $post['own'], $post['default'] ) !== $pre_bound ) {
+			if ( null === $pre['own'] ) {
+				$applied = bws_fold_chain_apply_legacy_limit( (array) ( $slot['chain'] ?? array() ), $tag_limit );
+				if ( $applied['consumed'] ) {
+					$slot['chain'] = $applied['chain'];
+					$post          = bws_fold_slot_limit( $slot, $carry_post, false );
+				}
+			}
+			if ( bws_clamp_limit( $post['own'], $post['default'] ) !== $pre_bound ) {
+				// The number as written, never the clamped int, so both twins store one string.
+				$slot['opts']['limit'] = $pre['own'] ?? $tag_limit;
+				$post                  = bws_fold_slot_limit( $slot, $carry_post, false );
+			}
+			$changed[ $n ] = $slot;
+		}
+		$carry_pre  = $pre['carry'];
+		$carry_post = $post['carry'];
+	}
+	return $changed;
+}
+
+/**
  * Fold a multislot tag's LEGACY flat slot keys into folded `{N}` slot values.
  *
  * PURE — options in, options out. The caller owns parse/serialize, which is what lets the
@@ -236,16 +307,15 @@ function bws_fold_migrate_slots( array $options, array $cfg ) {
 	// source is a chain nothing says which step such a number aims at. So it is pushed
 	// into the slots that consumed it and the key goes.
 	//
-	// A LEGACY slot takes it through $slot_view above. This is the other half: a slot that
-	// is ALREADY FOLDED — reachable by hand-edit (ADR 0004) and from every tag the pre-#61
-	// rule migrated — takes it onto its own chain, through the same three owners the rest
-	// of the fold uses, so there is no second mapping to drift.
+	// A LEGACY fanning slot takes it through $slot_view above. Every other slot that read it
+	// (an ALREADY FOLDED one, reachable by hand-edit per ADR 0004, or one that does not fan)
+	// takes it from bws_fold_retire_tag_limit(), which also keeps a slot that carries an
+	// earlier slot's bound carrying the same number.
 	//
 	// NUMERIC ONLY. An uninterpretable value is not a number to push anywhere, and
 	// deleting an author's text on the strength of bws_clamp_limit's is_numeric guard is a
 	// bigger move than this rewrite is entitled to (the depth-0 half declines it for the
-	// same reason). A slot that fans only by CARRY-OVER takes nothing here and needs
-	// nothing: bws_fold_slot_chain_options() carries the bound with the source it carries.
+	// same reason).
 	$tag_limit = null;
 	if ( empty( $cfg['combining'] ) ) {
 		$raw = trim( (string) ( $options['limit'] ?? '' ) );
@@ -257,6 +327,7 @@ function bws_fold_migrate_slots( array $options, array $cfg ) {
 	$folded   = $options;
 	$touched  = false;
 	$has_slot = false;
+	$walk     = array();
 
 	for ( $n = 1; $n <= (int) $cfg['max']; $n++ ) {
 		$prefix     = ( 1 === $n ) ? '' : "{$n}-";
@@ -280,19 +351,22 @@ function bws_fold_migrate_slots( array $options, array $cfg ) {
 			$has_slot = true;
 		}
 
-		// An already-folded slot: the retiring number lands on its own last fanning step,
-		// by the same positional rule everything else uses. A slot that states its own limit
-		// is left alone — the tag-level number was a DEFAULT, and a default never
-		// overwrites a stated value (bws_fold_chain_apply_legacy_limit decides both).
-		if ( '' !== $folded_val && null !== $tag_limit ) {
+		// Each slot's struct as render reads it now (`pre`) and as this rewrite stores it
+		// (`post`, null where nothing here may write), for the tag-level limit's retirement
+		// below. A slot render cannot read feeds no carry, so it is left out.
+		if ( '' !== $folded_val ) {
 			$parsed = bws_fold_parse_slot( $folded_val, $cfg['container'] ?? 'try', ! empty( $cfg['per_slot_reads'] ) );
-			if ( is_array( $parsed ) ) {
-				$applied = bws_fold_chain_apply_legacy_limit( (array) ( $parsed['chain'] ?? array() ), $tag_limit );
-				if ( $applied['consumed'] ) {
-					$parsed['chain']       = $applied['chain'];
-					$folded[ $folded_key ] = bws_fold_emit_slot( $parsed );
-				}
+			if ( ! isset( $parsed['error'] ) ) {
+				$walk[ $n ] = array( 'pre' => bws_fold_with_era( $parsed, 'chain' ), 'post' => bws_fold_with_era( $parsed, 'chain' ) );
 			}
+		} elseif ( $declined ) {
+			$rec = bws_fold_from_flat( $n, $slot_view, ! empty( $cfg['combining'] ), ! empty( $cfg['flat_per_slot_use'] ?? $cfg['per_slot_use'] ) );
+			if ( null !== $rec ) {
+				$walk[ $n ] = array( 'pre' => bws_fold_with_era( $rec['slot'], 'flat' ), 'post' => null );
+			}
+		} elseif ( empty( $present ) && 1 === $n ) {
+			// An absent selecting slot 1 still renders (bws_fold_slot_struct), so it feeds the carry.
+			$walk[ $n ] = array( 'pre' => bws_fold_with_era( bws_fold_empty_slot(), 'flat' ), 'post' => null );
 		}
 
 		if ( empty( $present ) ) {
@@ -324,6 +398,7 @@ function bws_fold_migrate_slots( array $options, array $cfg ) {
 		$wire = bws_fold_emit_slot( $rec['slot'] );
 		if ( '' !== $wire ) {
 			$folded[ $folded_key ] = $wire;
+			$walk[ $n ]            = array( 'pre' => bws_fold_with_era( $rec['slot'], 'flat' ), 'post' => bws_fold_with_era( $rec['slot'], 'chain' ) );
 		}
 	}
 
@@ -331,6 +406,9 @@ function bws_fold_migrate_slots( array $options, array $cfg ) {
 	// has nowhere for the number to land, so the rewrite declines rather than emitting a
 	// diff that changes nothing an author can see.
 	if ( null !== $tag_limit && $has_slot ) {
+		foreach ( bws_fold_retire_tag_limit( $walk, $tag_limit ) as $n => $slot ) {
+			$folded[ bws_slot_ordinal( $n ) ] = bws_fold_emit_slot( $slot );
+		}
 		unset( $folded['limit'] );
 		$touched = true;
 	}

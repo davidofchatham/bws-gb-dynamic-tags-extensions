@@ -325,6 +325,47 @@ function bws_fold_bracket_pair( int $level ): array {
 }
 
 /**
+ * Bracket pair for a FREE-TEXT value: the level's own pair, unless the text does not
+ * balance in it, then the first pair it does balance in.
+ *
+ * Free text is author prose, so `Price (` or `1)` is ordinary content, yet wrapped in the
+ * level's pair it either fails to parse or, worse, closes early and swallows the next token
+ * (`sep( ();fixed(x))` reads back as one `sep`). Both parsers already take whichever pair
+ * opens a token, with the other pair inert inside it, so switching pairs needs no reader
+ * change. Text that balances in neither pair keeps the level's pair and does not parse back;
+ * the editor holds such text as a draft rather than store it.
+ *
+ * @since Unreleased
+ * @param string $value Raw author text (before escaping; escaping touches no bracket).
+ * @param int    $level Nesting level the value sits at.
+ * @return array{0:string,1:string} [open, close]
+ */
+function bws_fold_freeform_pair( string $value, int $level ): array {
+	$own   = bws_fold_bracket_pair( $level );
+	$pairs = array( $own );
+	foreach ( BWS_FOLD_BR_PAIRS as $open => $close ) {
+		if ( $open !== $own[0] ) {
+			$pairs[] = array( $open, $close );
+		}
+	}
+	foreach ( $pairs as $pair ) {
+		$depth = 0;
+		$len   = strlen( $value );
+		for ( $i = 0; $i < $len && $depth >= 0; $i++ ) {
+			if ( $value[ $i ] === $pair[0] ) {
+				$depth++;
+			} elseif ( $value[ $i ] === $pair[1] ) {
+				$depth--;
+			}
+		}
+		if ( 0 === $depth ) {
+			return $pair;
+		}
+	}
+	return $own;
+}
+
+/**
  * Machine-check the grammar's separator classes for per-position conflicts.
  *
  * THE safety condition for lenient accept classes: roles are disambiguated by
@@ -825,12 +866,13 @@ function bws_fold_emit_slot( array $slot, int $level = 1 ): string {
 		$values[ $name ] = $val;
 	}
 
-	$emit_one = static function ( $name, $val ) use ( $open, $close ) {
+	$emit_one = static function ( $name, $val ) use ( $open, $close, $level ) {
 		if ( true === $val ) {
 			return $name;
 		}
 		if ( in_array( $name, BWS_FOLD_FREEFORM, true ) ) {
-			$val = bws_fold_escape( (string) $val );
+			list( $o, $c ) = bws_fold_freeform_pair( (string) $val, $level );
+			return $name . $o . bws_fold_escape( (string) $val ) . $c;
 		}
 		return $name . $open . $val . $close;
 	};
@@ -1369,6 +1411,98 @@ function bws_fold_empty_carry( string $default_read = '', bool $has_parent = fal
 }
 
 /**
+ * The limit a slot takes when its wire states none: 0 (unlimited) for a chain-spelled slot
+ * whose own chain fans, 1 otherwise.
+ *
+ * A CHAIN-SPELLED SLOT ONLY TAKES THE UNLIMITED DEFAULT WHERE ITS OWN CHAIN FANS
+ * (bws_fold_chain_fanning_steps — the same predicate the migrator stamps by, which is the
+ * whole point of sharing it). A slot spelling `src(same)`, or an argless `src(refs)`,
+ * states no list of its own: it fans only by CARRYING OVER an earlier slot's source, and that
+ * slot already stated its own bound.
+ *
+ * JS twin: slotLimitDefault() in assets/js/slot-fold-grammar.js.
+ *
+ * @since Unreleased
+ * @param array $slot Slot struct with its `era` (bws_fold_slot_struct).
+ * @return int
+ */
+function bws_fold_slot_limit_default( array $slot ): int {
+	return ( 'chain' === ( $slot['era'] ?? 'flat' ) && bws_fold_chain_fanning_steps( $slot['chain'] ?? array() ) ) ? 0 : 1;
+}
+
+/**
+ * A slot's LIMIT as the slot walk resolves it: the number the slot states, its default, and
+ * what it hands the next slot. bws_fold_slot_chain_options() renders by it, and the fold
+ * migration replays it to retire the tag-level `limit` without moving a bound.
+ *
+ * JS twin: slotLimit() in assets/js/slot-fold-grammar.js, held to this by
+ * slot-fold-twin-test.php.
+ *
+ * `own` is the LAST STEP's limit, else the slot-level token, else (selecting containers,
+ * where the slot's own chain does not fan) the carried bound. This is the slot's ITEM bound,
+ * which the container slices by; the per-step limits ride the emitted wire and bound the
+ * ENGINE's hops. A LIMIT APPLIES TO THE STEP IT IS STATED ON (ADR 0005's own sentence, one
+ * level down; ADR 0007), so only the FINAL step's number can be the item bound, because the
+ * final step's outputs ARE the rendered items. Keeping the last step that STATES one would
+ * let a number written on `terms` go on governing output after the author appended an
+ * unbounded `refs`. An earlier step's limit still bounds its own step, in the engine. A step
+ * that does not fan (`parent`) produces one source, so a number stored on it is no slot bound.
+ *
+ * WHY A SELECTING CONTAINER CARRIES THE BOUND: `src(same)` names the same SOURCE and a limit
+ * is one of a source's parameters, so an attempt that carries the source over carries what
+ * bounds it.
+ *
+ * CONTAINER-SENSITIVE, and it is the contrast this file already draws twice
+ * (bws_fold_from_flat's tag-level read is the other). A COMBINING container registered
+ * `limit` PER SLOT, so an absent `{N}-limit` there is a slot saying "I state none" and must
+ * take the default — carrying it there moves shipped {{join}} output, which
+ * slot-fold-test.php §P13.1 `term hop with limit` is the case that says so. A SELECTING
+ * container never had a per-slot limit at all, so absence there can only mean carry-over.
+ *
+ * Read off the slot's OWN steps, never the resolved chain: a carried step's bound belongs to
+ * the slot that stated it, and re-reading it here would restate an earlier slot's number as
+ * this one's.
+ *
+ * The carry predicate is literally "my chain does not fan", which is WIDER than the case it
+ * exists for: a slot stating its own non-fanning root (`src(site)`, `src(current)`) takes the
+ * carried number too. That is deliberate: a non-fanning source resolves exactly one entity,
+ * so any limit over it is inert (CONTEXT.md §Language, the read is 1:1), and narrowing the
+ * test would mean a SECOND spelling of "does this chain fan". §P15.7 pins the wider case.
+ *
+ * `carry` is the QUANTITY this slot resolved, which is its own default where it states
+ * nothing: an attempt carrying over `src(refs,office)` should read every office, as that slot
+ * does. An UNINTERPRETABLE token is not a parameter and is not carried: it renders as the
+ * default (bws_clamp_limit's is_numeric guard) and must do so downstream too.
+ *
+ * @since Unreleased
+ * @param array       $slot        Slot struct with its `era`.
+ * @param string|null $carry_limit The bound the previous slot handed on; null before any slot fed.
+ * @param bool        $combining   True for {{join}}/{{table}}, which never carry a bound.
+ * @return array{own: ?string, default: int, carry: string}
+ */
+function bws_fold_slot_limit( array $slot, ?string $carry_limit, bool $combining ): array {
+	$steps     = array_values( $slot['chain'] ?? array() );
+	$default   = bws_fold_slot_limit_default( $slot );
+	$own       = null;
+	$last_step = end( $steps );
+	if ( is_array( $last_step ) && in_array( (string) ( $last_step['slug'] ?? '' ), BWS_FOLD_FANNING_SLUGS, true )
+		&& null !== ( $last_step['limit'] ?? null ) && '' !== $last_step['limit'] ) {
+		$own = (string) $last_step['limit'];
+	}
+	if ( null === $own && isset( $slot['opts']['limit'] ) && '' !== $slot['opts']['limit'] ) {
+		$own = (string) $slot['opts']['limit'];
+	}
+	if ( null === $own && ! $combining && ! bws_fold_chain_fanning_steps( $steps ) ) {
+		$own = $carry_limit;
+	}
+	return array(
+		'own'     => $own,
+		'default' => $default,
+		'carry'   => ( null !== $own && is_numeric( trim( $own ) ) ) ? $own : (string) $default,
+	);
+}
+
+/**
  * Resolve one folded slot into the option set a container's slot loop renders through,
  * threading the caller's carry-forward accumulator.
  *
@@ -1456,22 +1590,8 @@ function bws_fold_empty_carry( string $default_read = '', bool $has_parent = fal
  * recovered from legacy flat keys. Both containers write the resolved number back into
  * `$slot_opts['limit']` explicitly; that line must not be removed or "simplified".
  *
- * A CHAIN-SPELLED SLOT ONLY TAKES THE UNLIMITED DEFAULT WHERE ITS OWN CHAIN FANS
- * (bws_fold_chain_fanning_steps — the same predicate the migrator stamps by, which is the
- * whole point of sharing it). A slot spelling `src(same)`, or an argless `src(refs)`,
- * states no list of its own: it fans only by CARRYING OVER an earlier slot's source, and that
- * slot already stated its own bound.
- *
- * WHICH IS WHY, ON A SELECTING CONTAINER, THAT BOUND IS CARRIED. `src(same)` names the same
- * SOURCE and a limit is one of a source's parameters, so an attempt that carries the source
- * over carries what bounds it.
- *
- * CONTAINER-SENSITIVE, and it is the contrast this file already draws twice
- * (bws_fold_from_flat's tag-level read is the other). A COMBINING container registered
- * `limit` PER SLOT, so an absent `{N}-limit` there is a slot saying "I state none" and must
- * take the default — carrying it there moves shipped {{join}} output, which
- * slot-fold-test.php §P13.1 `term hop with limit` is the case that says so. A SELECTING
- * container never had a per-slot limit at all, so absence there can only mean carry-over.
+ * Which number that is, and what carries to the next slot: bws_fold_slot_limit_default()
+ * and bws_fold_slot_limit().
  *
  * @since 1.17.0
  * @param array  $slot        Slot struct (bws_fold_parse_slot / bws_fold_from_flat shape).
@@ -1484,17 +1604,15 @@ function bws_fold_empty_carry( string $default_read = '', bool $has_parent = fal
  *                            the five reasons above. Written before any early return, so a
  *                            caller may reuse one variable across a whole slot walk.
  * @param int    $limit_default OUT, by reference. The limit this slot takes when its wire
- *                            states none: 0 (unlimited) for a chain-spelled slot whose own
- *                            chain fans, 1 otherwise. Same reset contract as $skip_reason.
+ *                            states none (bws_fold_slot_limit_default). Same reset contract
+ *                            as $skip_reason.
  * @return array|null Slot options ({src,ref,srcTermIn,use,key} + optional limit), where
  *                    `src` is DEPTH-0 CHAIN WIRE and `ref`/`srcTermIn` are explicit
  *                    empties; or null when the slot is skipped.
  */
 function bws_fold_slot_chain_options( array $slot, array &$carry, bool $combining, &$skip_reason = null, &$limit_default = null ) {
 	$skip_reason   = '';
-	$limit_default = ( 'chain' === ( $slot['era'] ?? 'flat' ) && bws_fold_chain_fanning_steps( $slot['chain'] ?? array() ) )
-		? 0
-		: 1;
+	$limit_default = bws_fold_slot_limit_default( $slot );
 	// `_fed` is not a wire axis — it records whether ANY slot has fed the accumulator
 	// yet, which the `same` root needs and no other key can answer: `chain` initialises to
 	// the empty chain, and the empty chain is also how the ambient entity is spelled, so a
@@ -1664,46 +1782,9 @@ function bws_fold_slot_chain_options( array $slot, array &$carry, bool $combinin
 		$resolved[] = $own_step;
 	}
 
-	// ── limit: the LAST STEP's own, else the slot-level token ───────────────
-	//
-	// This is the slot's ITEM bound, which the container slices by; the per-step limits
-	// ride the emitted wire and bound the ENGINE's hops. A LIMIT APPLIES TO THE STEP IT
-	// IS STATED ON (ADR 0005's own sentence, one level down; ADR 0007) — so only the
-	// FINAL step's number can be the item bound, because the final step's outputs ARE
-	// the rendered items. Keeping the last step that STATES one would let a number
-	// written on `terms` go on governing output after the author appended an unbounded
-	// `refs` — a number stated in one place silently acting on another. An earlier
-	// step's limit still bounds its own step, in the engine, exactly as its position
-	// says. (Consequence: a bound whose step is no longer last stops governing rendered
-	// items and goes back to bounding how far its own step spreads.)
-	//
-	// Read off the slot's OWN steps, never the resolved chain: a carried step's
-	// bound belongs to the slot that stated it, and re-reading it here would restate
-	// an earlier slot's number as this one's.
-	$limit     = null;
-	$last_step = end( $steps );
-	// A step that does not fan (`parent`) produces one source, so a number stored on it
-	// bounds nothing and is not a slot bound.
-	if ( is_array( $last_step ) && in_array( (string) ( $last_step['slug'] ?? '' ), BWS_FOLD_FANNING_SLUGS, true )
-		&& null !== ( $last_step['limit'] ?? null ) && '' !== $last_step['limit'] ) {
-		$limit = (string) $last_step['limit'];
-	}
-	if ( null === $limit && isset( $slot['opts']['limit'] ) && '' !== $slot['opts']['limit'] ) {
-		$limit = (string) $slot['opts']['limit'];
-	}
-	// …and where the slot states none and its OWN chain does not fan, the bound comes
-	// along with the source (see the docblock: selecting containers only).
-	//
-	// The predicate is literally "my chain does not fan", which is WIDER than the case it
-	// exists for — a slot stating its own non-fanning root (`src(site)`, `src(current)`)
-	// takes the carried number too. That is deliberate rather than tolerated: a
-	// non-fanning source resolves exactly one entity, so any limit over it is inert
-	// (CONTEXT.md §Language — the read is 1:1), and narrowing the test would mean a
-	// SECOND spelling of "does this chain fan" beside the one the migrator already owns.
-	// §P15.7 pins the wider case so the reasoning is tested, not asserted.
-	if ( null === $limit && ! $combining && ! bws_fold_chain_fanning_steps( $steps ) ) {
-		$limit = $carry['limit'];
-	}
+	// ── limit: owned by bws_fold_slot_limit() ───────────────────────────────
+	$bound = bws_fold_slot_limit( $slot, $carry['limit'], $combining );
+	$limit = $bound['own'];
 
 	// The slot resolved: feed the accumulator (never before this point).
 	$carry['_fed']  = true;
@@ -1712,14 +1793,7 @@ function bws_fold_slot_chain_options( array $slot, array &$carry, bool $combinin
 	$carry['use']   = $use;
 	$carry['key']   = $key;
 	$carry['fixed'] = $fixed;
-	// What is carried is the QUANTITY this slot resolved, which is its own default where
-	// it states nothing — an attempt carrying over `src(refs,office)` should read every
-	// office, as that slot does, not fall back to a default chosen for wire it does not
-	// have. An UNINTERPRETABLE token is not a parameter and is not carried: it renders as
-	// the default here (bws_clamp_limit's is_numeric guard) and must do so downstream too.
-	$carry['limit'] = ( null !== $limit && is_numeric( trim( (string) $limit ) ) )
-		? (string) $limit
-		: (string) $limit_default;
+	$carry['limit'] = $bound['carry'];
 
 	$opts = array(
 		// DEPTH 0, because this string lands in the same option key a base tag states its

@@ -365,6 +365,32 @@
 		{
 			"container": "try",
 			"wire": "key(event_date+start_time)"
+		},
+		{
+			"container": "table",
+			"wire": "header[Price (];key(price)"
+		},
+		{
+			"container": "table",
+			"wire": "header[1)];key(price)"
+		},
+		{
+			"container": "table",
+			"wire": "header(List [x);key(price)"
+		},
+		{
+			"container": "table",
+			"wire": "header[Price (USD)];key(price)"
+		},
+		{
+			"container": "join",
+			"wire": "sep[ (];fixed[Step 1)]",
+			"reads": true
+		},
+		{
+			"container": "join",
+			"wire": "fixed(1) [a)",
+			"reads": true
 		}
 	],
 	"chains": [
@@ -1055,5 +1081,30 @@
 				"src": "post,1692;terms,department"
 			}
 		}
+	],
+	"_joinsReadme": [
+		"CHAIN JOIN cases: a carried chain and the steps a `same` slot states after it. The editor",
+		"joins them when it removes the slot a `same` pointed at (#190), and must trim the carried",
+		"tail exactly where render does (bws_fold_chain_join). Each side also reports the carried",
+		"chain's resolved kind. The JS side gets the step vocabulary from the PHP driver's output,",
+		"so the two cannot be handed different maps."
+	],
+	"joins": [
+		{ "carried": "refs,office", "own": "terms,department" },
+		{ "carried": "refs,office;terms,region", "own": "terms,department" },
+		{ "carried": "refs,office;terms,region", "own": "refs,head" },
+		{ "carried": "refs,office;terms,region;terms,sub", "own": "terms,department" },
+		{ "carried": "site;rows,staff", "own": "terms,department" },
+		{ "carried": "site;rows,staff", "own": "refs,office" },
+		{ "carried": "term,34;terms,region", "own": "terms,department" },
+		{ "carried": "post,9;parent", "own": "terms,department" },
+		{ "carried": "term,34;parent", "own": "terms,department" },
+		{ "carried": "parent", "own": "terms,department" },
+		{ "carried": "same;refs,boss", "own": "terms,dept" },
+		{ "carried": "refs,office;bogus,x", "own": "terms,department" },
+		{ "carried": "refs,office;terms,region", "own": "bogus,x" },
+		{ "carried": "", "own": "terms,department" },
+		{ "carried": "current", "own": "terms,department" },
+		{ "carried": "refs,office;terms,region", "own": "" }
 	]
 }

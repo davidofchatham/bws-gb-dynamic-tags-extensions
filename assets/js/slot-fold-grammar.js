@@ -111,6 +111,38 @@
 		return [ open, BR_PAIRS[ open ] ];
 	}
 
+	/**
+	 * Bracket pair for a FREE-TEXT value. Twin of bws_fold_freeform_pair(), whose PHPDoc
+	 * owns the rule and its reason.
+	 *
+	 * @param {string} value Raw author text.
+	 * @param {number} level Nesting level the value sits at.
+	 * @return {Array} [open, close]
+	 */
+	function freeformPair( value, level ) {
+		var own = bracketPair( level );
+		var pairs = [ own ].concat( Object.keys( BR_PAIRS ).filter( function ( o ) {
+			return o !== own[ 0 ];
+		} ).map( function ( o ) {
+			return [ o, BR_PAIRS[ o ] ];
+		} ) );
+		var s = String( value );
+		for ( var p = 0; p < pairs.length; p++ ) {
+			var depth = 0;
+			for ( var i = 0; i < s.length && depth >= 0; i++ ) {
+				if ( s.charAt( i ) === pairs[ p ][ 0 ] ) {
+					depth++;
+				} else if ( s.charAt( i ) === pairs[ p ][ 1 ] ) {
+					depth--;
+				}
+			}
+			if ( 0 === depth ) {
+				return pairs[ p ];
+			}
+		}
+		return own;
+	}
+
 	/** Escape the GB-structural chars. A raw `:`/`|` merges slots or truncates the value. */
 	function escapeValue( value ) {
 		return String( value ).replace( /([:|])/g, '\\$1' );
@@ -515,7 +547,11 @@
 			if ( true === val ) {
 				return name;
 			}
-			return name + open + ( -1 !== FREEFORM.indexOf( name ) ? escapeValue( val ) : val ) + close;
+			if ( -1 !== FREEFORM.indexOf( name ) ) {
+				var fp = freeformPair( val, void 0 === level ? 1 : level );
+				return name + fp[ 0 ] + escapeValue( val ) + fp[ 1 ];
+			}
+			return name + open + val + close;
 		}
 
 		var tokens = [];
@@ -790,6 +826,68 @@
 	}
 
 	/**
+	 * What a chain RESOLVES TO at parse time: twin of bws_fold_chain_resolution()'s `kind`,
+	 * whose PHPDoc owns the kind vocabulary. Not twinned: the parent kind a {{table}} column
+	 * hangs off, which no caller here needs.
+	 *
+	 * @param {Array}  chain Parsed chain.
+	 * @param {Object} vocab The fold config's step vocabulary: `steps` (slug → accepts and
+	 *                       produces), `settles` and `roots` (bws_fold_wire_vocabulary()).
+	 * @return {string} The kind, `render_time`, the settles value, or '' (unrecognized).
+	 */
+	function chainKind( chain, vocab ) {
+		var steps = vocab.steps || {};
+		var settles = vocab.settles || '';
+		var kind = ( vocab.roots || {} )[ chainRoot( chain ) ] || 'render_time';
+		( chain || [] ).forEach( function ( link, i ) {
+			var slug = String( link.slug || '' );
+			if ( '' === slug || ( 0 === i && -1 === STEP_SLUGS.indexOf( slug ) ) ) {
+				return;
+			}
+			var def = steps[ slug ] || {};
+			var produces = def.produces || '';
+			if ( ! produces || produces !== settles ) {
+				kind = produces;
+			} else if ( -1 === ( def.accepts || [] ).indexOf( kind ) ) {
+				kind = ( 'render_time' === kind || settles === kind ) ? settles : '';
+			}
+		} );
+		return kind;
+	}
+
+	/**
+	 * Trim a CARRIED chain back to where `own` can run off it: twin of
+	 * bws_fold_chain_join(), whose PHPDoc owns the rule. Without the step vocabulary it
+	 * trims nothing, as the PHP does without its constants.
+	 *
+	 * @param {Array}  carried Parsed chain being carried (may start with a root).
+	 * @param {Array}  own     The steps the slot states after it (never a root).
+	 * @param {Object} vocab   See chainKind().
+	 * @return {Array} The carried chain, trimmed.
+	 */
+	function chainJoin( carried, own, vocab ) {
+		var out = ( carried || [] ).slice();
+		var steps = ( vocab && vocab.steps ) || {};
+		var first = ( own || [] )[ 0 ];
+		var accepts = first ? ( steps[ String( first.slug || '' ) ] || {} ).accepts : null;
+		if ( ! accepts || ! accepts.length ) {
+			return out;
+		}
+		while ( out.length ) {
+			var last = out[ out.length - 1 ];
+			if ( ! steps[ String( last.slug || '' ) ] || ! steps[ String( last.slug || '' ) ].produces ) {
+				break;
+			}
+			var ends = chainKind( out, vocab );
+			if ( '' === ends || 'render_time' === ends || vocab.settles === ends || -1 !== accepts.indexOf( ends ) ) {
+				break;
+			}
+			out.pop();
+		}
+		return out;
+	}
+
+	/**
 	 * PHP's is_numeric(), spelled out rather than approximated with Number().
 	 *
 	 * Number() accepts hex (`0x10` → 16) where PHP refuses it, and parseInt() reads an
@@ -827,6 +925,40 @@
 			out.push( i );
 		} );
 		return out;
+	}
+
+	/** Twin of bws_fold_slot_limit_default(). `slot.era` as bws_fold_slot_struct() sets it. */
+	function slotLimitDefault( slot ) {
+		return ( 'chain' === ( slot.era || 'flat' ) && chainFanningSteps( slot.chain ).length ) ? 0 : 1;
+	}
+
+	/**
+	 * A slot's limit as the slot walk resolves it: twin of bws_fold_slot_limit(), whose
+	 * PHPDoc owns the rule.
+	 *
+	 * @param {Object}      slot       Slot struct with its `era`.
+	 * @param {string|null} carryLimit The previous slot's carried bound; null before any fed.
+	 * @param {boolean}     combining  True for {{join}}/{{table}}.
+	 * @return {Object} { own: string|null, default: number, carry: string }
+	 */
+	function slotLimit( slot, carryLimit, combining ) {
+		var steps = slot.chain || [];
+		var given = function ( v ) {
+			return null !== v && void 0 !== v && '' !== v;
+		};
+		var own = null;
+		var last = steps[ steps.length - 1 ];
+		if ( last && -1 !== FANNING_SLUGS.indexOf( String( last.slug || '' ) ) && given( last.limit ) ) {
+			own = String( last.limit );
+		}
+		if ( null === own && slot.opts && given( slot.opts.limit ) ) {
+			own = String( slot.opts.limit );
+		}
+		if ( null === own && ! combining && ! chainFanningSteps( steps ).length ) {
+			own = ( null === carryLimit || void 0 === carryLimit ) ? null : String( carryLimit );
+		}
+		var dflt = slotLimitDefault( slot );
+		return { own: own, default: dflt, carry: ( null !== own && isNumericLike( own ) ) ? own : String( dflt ) };
 	}
 
 	/**
@@ -942,6 +1074,10 @@
 		chainRoot: chainRoot,
 		chainRootArg: chainRootArg,
 		chainFans: chainFans,
+		chainKind: chainKind,
+		slotLimit: slotLimit,
+		slotLimitDefault: slotLimitDefault,
+		chainJoin: chainJoin,
 		// Which steps FAN. Exported for the chain editor, whose per-step limit help says
 		// something different once an EARLIER step fans (#95). Not `chainFans`, which is
 		// a whole-chain CAPACITY read and counts an argless step; this is the twin of the

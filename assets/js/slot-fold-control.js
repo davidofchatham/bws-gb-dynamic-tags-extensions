@@ -57,6 +57,7 @@
 
 	var el            = wp.element.createElement;
 	var Fragment      = wp.element.Fragment;
+	var useState      = wp.element.useState;
 	var SelectControl = wp.components.SelectControl;
 	var TextControl   = wp.components.TextControl;
 	var Button        = wp.components.Button;
@@ -317,6 +318,15 @@
 			style: { fontSize: '11px', color: '#a00', margin: '4px 0 0' }
 		}, text );
 	}
+
+	var DRAFT_BOX = {
+		display: 'block',
+		padding: '8px 12px',
+		background: '#fff',
+		borderLeft: '4px solid #cc1818',
+		boxShadow: '0 0 0 1px #e0e0e0',
+		color: '#cc1818'
+	};
 
 	// ── Field configuration note (#96) ──────────────────────────────────────
 	//
@@ -682,30 +692,75 @@
 	 * legacy sibling key across the block is cleared too: a compaction rewrites all
 	 * slots densely, which also completes the touch-migration.
 	 */
+	/** Slot n's struct stamped with the wire era render reads it in, for slotLimit(). */
+	function inEra( slot, n, state ) {
+		return Object.assign( {}, slot, { era: state[ fold.slotKey( n ) ] ? 'chain' : 'flat' } );
+	}
+
 	function removeSlotFrom( n, state, count, conf ) {
 		var removed = readSlot( n, state, conf );
 		var successor = ( n + 1 <= count ) ? readSlot( n + 1, state, conf ) : null;
 
 		if ( removed && successor ) {
-			if ( 1 === successor.chain.length && 'same' === successor.chain[ 0 ].slug ) {
-				successor.chain = removed.chain.slice();
+			if ( successor.chain.length && 'same' === successor.chain[ 0 ].slug ) {
+				// `same;terms,x` runs its own steps off the carried chain, joined the way render
+				// joins them (chainJoin). A removed chain starting with `same` keeps it: the slot
+				// it pointed at is the successor's new predecessor.
+				var own = successor.chain.slice( 1 );
+				// A bare `same` reads a bound (try_: the one handed on; {{join}}: one) that the
+				// spelled-out chain would not, so read it before the rewrite.
+				var carry = null;
+				for ( var p = 1; p < n; p++ ) {
+					var prior = readSlot( p, state, conf );
+					if ( prior ) {
+						carry = fold.slotLimit( inEra( prior, p, state ), carry, conf.combining ).carry;
+					}
+				}
+				var held = fold.slotLimit( inEra( removed, n, state ), carry, conf.combining ).carry;
+				var bound = fold.slotLimit( inEra( successor, n + 1, state ), held, conf.combining ).carry;
+
+				successor.chain = fold.chainJoin( removed.chain, own, conf ).concat( own );
+
+				// Only a list can be bounded: a number on a single source would be inert. A
+				// {{table}} column takes no default bound, so it never needs one written.
+				var moved = Object.assign( {}, successor, { era: 'chain' } );
+				var reads = fold.slotLimit( moved, carry, conf.combining ).carry;
+				if ( 'table' !== conf.container && 0 === fold.slotLimitDefault( moved ) && reads !== bound ) {
+					var fanning = fold.chainFanningSteps( successor.chain );
+					var last = successor.chain.length - 1;
+					var step = successor.chain[ last ];
+					if ( -1 === fanning.indexOf( last ) || void 0 === step.limit || null === step.limit || '' === step.limit ) {
+						successor.opts = Object.assign( {}, successor.opts, { limit: bound } );
+					} else if ( 1 === fanning.length && Number( bound ) > 0 && ( Number( reads ) <= 0 || Number( bound ) < Number( reads ) ) ) {
+						// The last step's limit beats a slot-level one, so lower the step itself,
+						// and only lower it: it already caps what a larger number would allow.
+						// shortcut: with two or more list steps the bound cannot be written (a step
+						// limit is per input), so the slot may show more; needs a wire that can.
+						successor.chain[ last ] = Object.assign( {}, step, { limit: bound } );
+					}
+				}
 			}
 			if ( successor.read && 'same' === successor.read.kind ) {
 				successor.read = removed.read ? JSON.parse( JSON.stringify( removed.read ) ) : null;
 			}
 		}
 
+		// A slot this control cannot read survives as its raw text, moved but untouched: the
+		// author's hand-edited value is theirs to fix, never this control's to discard.
 		var survivors = [];
 		for ( var i = 1; i <= count; i++ ) {
 			if ( i === n ) {
 				continue;
 			}
 			var s = ( i === n + 1 && successor ) ? successor : readSlot( i, state, conf );
+			var rawValue = state[ fold.slotKey( i ) ] || '';
 			if ( s ) {
 				survivors.push( s );
+			} else if ( rawValue ) {
+				survivors.push( String( rawValue ) );
 			}
 		}
-		if ( survivors.length ) {
+		if ( survivors.length && 'string' !== typeof survivors[ 0 ] ) {
 			var first = survivors[ 0 ];
 			if ( 1 === first.chain.length && 'same' === first.chain[ 0 ].slug ) {
 				first.chain = [];
@@ -723,7 +778,7 @@
 			} );
 		}
 		survivors.forEach( function ( s, idx ) {
-			var v = fold.emitSlot( s );
+			var v = 'string' === typeof s ? s : fold.emitSlot( s );
 			if ( v ) {
 				upd[ fold.slotKey( idx + 1 ) ] = v;
 			}
@@ -1014,10 +1069,9 @@
 		 * What the chain has resolved to by position `idx` — the kind a step there
 		 * would be handed.
 		 *
-		 * Mirrors bws_fold_chain_resolution()'s tail: the last step's produced kind, or
-		 * the root's where that is STATIC. Every other root resolves at render (a bare
-		 * tag is a post on a single, a term on a term archive), so it answers '' and
-		 * every step is offered — the editor must not guess an ambient kind.
+		 * bws_fold_chain_resolution()'s kind, through its twin chainKind(). A kind only
+		 * render can name (a bare tag is a post on a single, a term on a term archive)
+		 * answers '' and every step is offered: the editor must not guess an ambient kind.
 		 */
 		function kindAt( idx ) {
 			// A step picked at a table column's FIRST position is written `inherit;<step>`, so
@@ -1029,16 +1083,9 @@
 		}
 
 		function kindIn( seq, at ) {
-			var prev = seq[ at - 1 ];
-			if ( ! prev ) {
-				return '';
-			}
-			var def = stepDef( conf, prev.slug );
-			if ( def && def.produces ) {
-				// A kind-preserving step hands on what it was given, so ask one step back.
-				return ( conf.settles && def.produces === conf.settles ) ? kindIn( seq, at - 1 ) : def.produces;
-			}
-			return ( at > 1 ) ? '' : ( ( conf.roots || {} )[ prev.slug ] || '' );
+			var kind = fold.chainKind( seq.slice( 0, at ), conf );
+			// A kind only render can name filters nothing, the same as an unrecognized one.
+			return ( 'render_time' === kind || ( conf.settles && conf.settles === kind ) ) ? '' : kind;
 		}
 
 		/**
@@ -1416,7 +1463,27 @@
 		return stepNodes;
 	}
 
+	/**
+	 * Whether a free-text edit survives the wire: `next` emits, parses back, and the edited
+	 * text (`pick`) reads back unchanged. Text balancing in neither bracket pair fails
+	 * (bws_fold_freeform_pair()), and so does text that closes its bracket early and lands
+	 * in a neighboring token, which a parse-only check would pass.
+	 */
+	function textSurvives( next, pick, conf ) {
+		var v = fold.emitSlot( next );
+		if ( ! v ) {
+			return true;
+		}
+		var back = fold.parseSlot( v, conf.container, conf.perSlotReads );
+		return ! back.error && ( pick( back ) || '' ) === ( pick( next ) || '' );
+	}
+
 	function SlotFoldControl( props ) {
+		// Free text that cannot be stored yet is held here, per field, instead of
+		// being written: writing it would replace the slot with a value that does not parse.
+		var draftState = useState( {} );
+		var drafts = draftState[ 0 ];
+		var setDrafts = draftState[ 1 ];
 		var ctx = props.context;
 		var state = ctx.state || {};
 		var setState = ctx.setState;
@@ -1488,7 +1555,7 @@
 		 * an absent key is what makes the slot genuinely not present), and any commit
 		 * also drops this slot's legacy sibling keys, which is the touch-migration.
 		 */
-		function write( next ) {
+		function write( next, saved ) {
 			var upd = Object.assign( {}, state );
 			var v = fold.emitSlot( next );
 			if ( v ) {
@@ -1500,6 +1567,70 @@
 				delete upd[ lk ];
 			} );
 			setState( upd );
+
+			// A held draft survives this control's own write to anything else in the slot: it
+			// moves onto the new value. One whose field was saved or replaced is dropped.
+			if ( Object.keys( drafts ).length ) {
+				var kept = {};
+				Object.keys( drafts ).forEach( function ( field ) {
+					if ( field !== saved && hasDraft( field ) && storedText( field, next ) === storedText( field, slot ) ) {
+						kept[ field ] = { text: drafts[ field ].text, base: v };
+					}
+				} );
+				setDrafts( kept );
+			}
+		}
+
+		/** What a slot struct stores for a free-text field; '' where it stores none. */
+		function storedText( field, s ) {
+			if ( 'header' === field ) {
+				return ( s && s.header ) || '';
+			}
+			return ( s && s.read && 'fixed' === s.read.kind && s.read.text ) || '';
+		}
+
+		/**
+		 * Commit a free-text edit, or hold it as a draft when it cannot be stored. `text` is
+		 * what the field shows; `pick` reads that text back out of a slot struct.
+		 */
+		function writeText( field, text, next, pick ) {
+			if ( textSurvives( next, pick, conf ) ) {
+				write( next, field );
+				return;
+			}
+			var held = Object.assign( {}, drafts );
+			held[ field ] = { text: text, base: raw };
+			setDrafts( held );
+		}
+
+		/**
+		 * The field's value while a draft is held, else the stored one. A draft holds only
+		 * over the stored value it was typed against, or one write() moved it onto: this
+		 * component is reused by option key, so after a removal or an outside change it would
+		 * otherwise show (and on the next edit store) one slot's typing over another's text.
+		 */
+		function hasDraft( field ) {
+			return Object.prototype.hasOwnProperty.call( drafts, field ) && drafts[ field ].base === raw;
+		}
+		function draftOf( field, stored ) {
+			return hasDraft( field ) ? drafts[ field ].text : stored;
+		}
+		/**
+		 * The help and validity props of a free-text field. While a draft is held the notice
+		 * takes the help line's place, inside the node the input's aria-describedby names.
+		 * The status span stays mounted while empty, so that filling it is announced, and
+		 * the help text stays readable to screen readers.
+		 */
+		function draftProps( field, help ) {
+			var held = hasDraft( field );
+			return {
+				'aria-invalid': held ? true : void 0,
+				help: el( Fragment, null,
+					el( 'span', { key: 'draft', role: 'status', style: held ? DRAFT_BOX : void 0 },
+						held ? __( 'Unmatched round ( ) and square [ ] brackets can\'t be saved together. Fix either kind.', 'generateblocks' ) : '' ),
+					el( 'span', { key: 'help', className: held ? 'screen-reader-text' : void 0 }, help )
+				)
+			};
 		}
 
 		/** Whether a chain's ROOT is one whose item IS the read (conf.fixedReadRoots). */
@@ -1750,16 +1881,18 @@
 			if ( 'fixed' === readVal ) {
 				var fixedCfg = conf.fixedOption || {};
 				readNodes.push( el( 'div', { key: 'readArg', style: STACKED, className: 'bws-slot-fold' },
-					el( TextControl, {
+					el( TextControl, Object.assign( {
 						label: fixedCfg.label,
-						help: fixedCfg.help,
 						placeholder: fixedCfg.placeholder,
-						value: ( read && read.text ) || '',
+						value: draftOf( 'fixed', ( read && read.text ) || '' ),
 						onChange: function ( v ) {
-							writeRead( { kind: 'fixed', text: v } );
+							var next = Object.assign( {}, slot, { read: { kind: 'fixed', text: v } } );
+							writeText( 'fixed', v, next, function ( s ) {
+								return s.read && s.read.text;
+							} );
 						},
 						__nextHasNoMarginBottom: true
-					} )
+					}, draftProps( 'fixed', fixedCfg.help ) ) )
 				) );
 			}
 
@@ -1802,20 +1935,21 @@
 		// container that ships a header but no styling) the header stays a captioned box.
 		if ( conf.headerOption ) {
 			var UI = conf.styleOption ? window.bwsTableStyleUI : null;
-			var headerField = el( TextControl, {
+			var headerField = el( TextControl, Object.assign( {
 				key: 'header',
 				id: headerId,
 				label: UI ? __( 'Column Header', 'generateblocks' ) : conf.headerOption.label,
 				hideLabelFromVision: true,
-				help: conf.headerOption.help,
-				value: slot.header || '',
+				value: draftOf( 'header', slot.header || '' ),
 				onChange: function ( v ) {
 					var next = Object.assign( {}, slot );
 					next.header = v ? v : null;
-					write( next );
+					writeText( 'header', v, next, function ( s ) {
+						return s.header;
+					} );
 				},
 				__nextHasNoMarginBottom: true
-			} );
+			}, draftProps( 'header', conf.headerOption.help ) ) );
 			if ( UI ) {
 				children.push( el( 'div', { key: 'headergroup', className: CLS.group + ' bws-ts bws-ts-sect' }, [
 					el( 'div', { key: 'hdrrow', className: 'bws-ts-pair bws-ts-hdrrow' }, [

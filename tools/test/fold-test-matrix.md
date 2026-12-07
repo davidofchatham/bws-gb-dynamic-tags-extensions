@@ -227,7 +227,7 @@ output, taken from `MigrationRegistry::apply_option_migration()` rather than han
 | F7a.9 | `{{join srcTermIn:department\|use:title}}` | `{{join A:src(terms,department,limit[1]);use(title)}}` | `Sales` |
 | F7a.10 | `{{join srcTermIn:department\|use:title\|limit:2}}` | `{{join A:src(terms,department,limit[2]);use(title)}}` | `Sales, Support` |
 | F7a.11 | `{{try_text srcTermIn:department\|use:title\|limit:0}}` | `{{try_text A:src(terms,department,limit[0]);use(title)}}` | `Sales, Support`. The explicit `0` KEEPS its carrier on the STEP: the same mapper renders UNMIGRATED flat wire, which takes the flat era's 1, so dropping the token would re-bound a tag its author deliberately unbounded |
-| F7a.12 | `{{try_text key:role\|limit:4}}` | `{{try_text A:key(role)}}` | `Captain` on `/matrix-post-meta/`. **A slot with no fanning step gets no limit, and the key goes anyway** — it bounded nothing, so nothing is lost. Slot 1's prefix is `''`, so without the tag-level exclusion it would swallow the key as a slot-level token bounding nothing |
+| F7a.12 | `{{try_text key:role\|limit:4}}` | `{{try_text A:limit(4);key(role)}}` | `Captain` on `/matrix-post-meta/`. The slot keeps the number it read as its own `limit(4)`, and the tag-level key goes. The single-valued `role` cannot show the bound |
 | F7a.13 | `{{join key:main_line\|limit:4\|2-key:booking_line}}` | `{{join A:limit(4);key(main_line)\|B:src(same);key(booking_line)}}` | `(987) 654-3210, 987.654.3210`. The COMBINING contrast: `{{join}}` owns `limit` per slot, so slot 1's bare key IS its own and stays a slot-level token |
 
 > **The `try_` `refs` arm WAS first-only, and #103 is what cleared it.** Through 1.17.0-dev
@@ -253,8 +253,9 @@ migrator's actual output. Context `/matrix-terms-valid/` unless noted.
 |---|---|---|---|
 | F7b.1 | `{{try_text srcTermIn:department\|use:title\|limit:2}}` | `{{try_text A:src(terms,department,limit[2]);use(title)}}` | `Sales, Support` — F7a.8 with the key now gone |
 | F7b.2 | `{{try_text A:src(terms,department);use(title)\|limit:2}}` | `{{try_text A:src(terms,department,limit[2]);use(title)}}` | `Sales, Support`. **The shape the ticket names**: slots ALREADY folded, only the key left. It carries no legacy slot key at all, so it reaches the entry only because `limit` is on the MATCH surface (`bws_fold_migration_match_keys`) |
-| F7b.3 | `{{try_text key:role\|limit:4}}` | `{{try_text A:key(role)}}` | `Captain` on `/matrix-post-meta/` — nothing to bound, so nothing is pushed and the key still goes |
+| F7b.3 | `{{try_text key:role\|limit:4}}` | `{{try_text A:limit(4);key(role)}}` | `Captain` on `/matrix-post-meta/`. The slot does not fan, so render read the 4 as its own bound; it now states it (migrated form measured 2026-12-05) |
 | F7b.4 | `{{try_text srcTermIn:department\|use:title\|limit:0}}` | `{{try_text A:src(terms,department,limit[0]);use(title)}}` | `Sales, Support` — an explicit unlimited moves onto the step like any other number |
+| F7b.4b | `{{try_text A:src(terms,department);use(title)\|B:key(role)\|limit:1}}` | `{{try_text A:src(terms,department,limit[1]);use(title)\|B:limit(0);key(role)}}` | `Sales` both, measured 2026-12-05. B carried A's unlimited default, not the tag-level 1, so it states the `0` it carried (#197). The single-valued `role` cannot show the bound; `slot-fold-test.php` and `fold-migration-test.php` §M10.3 hold it |
 | F7b.5 | `{{join A:src(terms,department);use(title)\|limit:3}}` | unchanged wire; the migrator only DROPS the bare `limit` as slot 1's legacy sibling | `Sales, Support` both ways — the COMBINING contrast. The bare key is slot 1's own axis, never pushed into a folded slot, and join's arm has no tag-level fallback to read it with, so the folded slot is unlimited before and after |
 
 **What the front end cannot show, and why that is not a gap.** The one shape where output could have

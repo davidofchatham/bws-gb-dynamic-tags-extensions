@@ -118,6 +118,9 @@ function canonSlot( slot ) {
 }
 
 const corpus = JSON.parse( fs.readFileSync( path.join( __dirname, 'slot-fold-corpus.json' ), 'utf8' ) );
+// The step vocabulary arrives from the PHP driver (argv[2], a JSON file), so the twin is
+// never handed a hand-copied map. Absent, every kind question answers as if no step is known.
+const vocab = process.argv[ 2 ] ? JSON.parse( fs.readFileSync( process.argv[ 2 ], 'utf8' ) ) : {};
 const g = fold.grammar;
 
 const doc = {
@@ -141,9 +144,20 @@ const doc = {
 	},
 	slots: corpus.slots.map( function ( c ) {
 		const parsed = fold.parseSlot( c.wire, c.container, !! c.reads );
+		let limits = null;
+		if ( ! parsed.error ) {
+			limits = [];
+			[ 'chain', 'flat' ].forEach( function ( era ) {
+				[ null, '4' ].forEach( function ( carry ) {
+					const l = fold.slotLimit( Object.assign( {}, parsed, { era: era } ), carry, 'try' !== c.container );
+					limits.push( [ l.own, l.default, l.carry ] );
+				} );
+			} );
+		}
 		return {
 			parse: canonSlot( parsed ),
-			emit: parsed.error ? null : fold.emitSlot( parsed )
+			emit: parsed.error ? null : fold.emitSlot( parsed ),
+			limits: limits
 		};
 	} ),
 	chains: corpus.chains.map( function ( c ) {
@@ -178,7 +192,18 @@ const doc = {
 			chain: canonChain( chain ),
 			root: fold.chainRoot( chain ),
 			rootArg: fold.chainRootArg( chain ),
-			fans: fold.chainFans( chain )
+			fans: fold.chainFans( chain ),
+			kind: fold.chainKind( chain, vocab )
+		};
+	} ),
+
+	// Chain JOIN, with the PHP driver's vocabulary.
+	joins: corpus.joins.map( function ( c ) {
+		const carried = '' === c.carried ? [] : fold.parseChain( c.carried );
+		const own = '' === c.own ? [] : fold.parseChain( c.own );
+		return {
+			kind: fold.chainKind( carried, vocab ),
+			join: canonChain( fold.chainJoin( carried, own, vocab ) )
 		};
 	} )
 };

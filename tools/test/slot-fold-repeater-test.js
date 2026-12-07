@@ -44,6 +44,7 @@ const vm = require( 'vm' );
 const root = path.resolve( __dirname, '../..' );
 
 const filters = {};
+let hookCell = null;
 
 global.window = {};
 global.wp = {
@@ -62,7 +63,15 @@ global.wp = {
 			};
 		},
 		Fragment: 'F',
-		useEffect: function () {}
+		useEffect: function () {},
+		// Stateless unless a row sets `hookCell`, which then holds one hook's value across
+		// renders: SlotFoldControl's draft is its only useState.
+		useState: function ( init ) {
+			const cell = hookCell;
+			if ( ! cell ) { return [ init, function () {} ]; }
+			if ( ! ( 'v' in cell ) ) { cell.v = init; }
+			return [ cell.v, function ( v ) { cell.v = v; } ];
+		}
 	},
 	components: { SelectControl: {}, TextControl: {}, Button: {}, ComboboxControl: {}, Flex: {}, FlexItem: {} },
 	i18n: { __: function ( s ) { return s; }, sprintf: function ( f, v ) { return f.replace( '%s', v ); } }
@@ -190,7 +199,7 @@ const CASES = [
 	// be dropped from; under the shipped grammar it does.
 	[ 'compaction preserves non-axis slot options (header, type, link)', COMBINING,
 		{ 'A': 'header(Name);title', 'B': 'header(City);src(refs,office);key(city)', 'C': 'header(Zip);src(same);key(zip);linkTo(permalink)' }, 2,
-		'A:header(Name);title | B:header(Zip);src(refs,office);key(zip);linkTo(permalink)' ],
+		'A:header(Name);title | B:header(Zip);src(refs,office);limit(1);key(zip);linkTo(permalink)' ],
 
 	// The position-1 strip is a SEPARATE guard from materialization, and only these
 	// two cases isolate it: materialization normally REPLACES the successor's `same`
@@ -209,7 +218,7 @@ const CASES = [
 	// its unset read stays unset (there is no read to carry over in a combining slot).
 	[ 'COMBINING — materialize src; an unset read stays unset', COMBINING,
 		{ 'A': 'key(a)', 'B': 'src(refs,office);key(b)', 'C': 'src(same)' }, 2,
-		'A:key(a) | B:src(refs,office)' ],
+		'A:key(a) | B:src(refs,office);limit(1)' ],
 
 	// FW-141 02: `fixed(…)` is a concrete read, not a `same` backreference, so compaction
 	// must carry it verbatim across a renumbering — the same "plain compaction" shape as
@@ -230,6 +239,34 @@ CASES.forEach( function ( c ) {
 	const count = rep.slotCount( before, conf );
 	const got = show( rep.removeSlotFrom( n, before, count, conf ), conf );
 	check( name, got, want, 'before: ' + show( before, conf ) + '   (remove slot ' + n + ')' );
+} );
+
+// A `same` successor keeps the bound it read, which the spelled-out chain would not.
+[
+	[ 'selecting: the carried limit travels with the source', SELECTING,
+		{ 'A': 'src(refs,office);key(a);limit(3)', 'B': 'src(same);key(b)' },
+		'A:src(refs,office);limit(3);key(b)' ],
+	[ 'combining: a bare `same` read one value, and still does', COMBINING,
+		{ 'A': 'src(refs,office);key(a)', 'B': 'src(same);key(b)' },
+		'A:src(refs,office);limit(1);key(b)' ],
+	[ 'a step limit travels on its step, so nothing is added', SELECTING,
+		{ 'A': 'src(refs,office,limit[2]);key(a)', 'B': 'src(same);key(b)' },
+		'A:src(refs,office,limit[2]);key(b)' ],
+	[ 'combining: a step limit is lowered to the one value read', COMBINING,
+		{ 'A': 'src(refs,office,limit[2]);key(a)', 'B': 'src(same);key(b)' },
+		'A:src(refs,office,limit[1]);key(b)' ],
+	[ 'selecting: a smaller own limit lowers the step', SELECTING,
+		{ 'A': 'src(refs,office,limit[2]);key(a)', 'B': 'src(same);key(b);limit(1)' },
+		'A:src(refs,office,limit[1]);limit(1);key(b)' ],
+	[ 'selecting: a larger own limit leaves the step cap alone', SELECTING,
+		{ 'A': 'src(refs,office,limit[2]);key(a)', 'B': 'src(same);key(b);limit(5)' },
+		'A:src(refs,office,limit[2]);limit(5);key(b)' ],
+	[ 'a single source takes no limit', SELECTING,
+		{ 'A': 'src(post,9999);key(a)', 'B': 'src(same);key(b)' },
+		'A:src(post,9999);key(b)' ],
+].forEach( function ( c ) {
+	const got = show( rep.removeSlotFrom( 1, c[ 2 ], rep.slotCount( c[ 2 ], c[ 1 ] ), c[ 1 ] ), c[ 1 ] );
+	check( 'removal limit, ' + c[ 0 ], got, c[ 3 ], 'before: ' + show( c[ 2 ], c[ 1 ] ) );
 } );
 
 // ── Seed shape — CONTAINER-DEPENDENT ───────────────────────────────────────
@@ -483,6 +520,32 @@ const CHAIN_FOLD = {
 	}
 };
 const CHAIN_CONF = rep.foldConfig( { fold: CHAIN_FOLD } );
+
+// ── Removal keeps what it cannot read, and joins a `same` that steps on ──
+// Run against CHAIN_CONF because the join trims by the step kinds it carries.
+[
+	[ 'UNREADABLE survivor after the removed slot is kept verbatim, renumbered',
+		{ 'A': 'key(a)', 'B': 'src(refs,office);key(b)', 'C': 'key(x' }, 2,
+		'A:key(a) | B:key(x' ],
+	[ 'UNREADABLE survivor before the removed slot is kept verbatim',
+		{ 'A': 'key(x', 'B': 'key(b)', 'C': 'key(c)' }, 3,
+		'A:key(x | B:key(b)' ],
+	[ '`same` followed by a step takes the removed slot\'s chain in front of its own steps',
+		{ 'A': 'key(a)', 'B': 'src(refs,office);key(b)', 'C': 'src(same;terms,department);key(c)' }, 2,
+		'A:key(a) | B:src(refs,office;terms,department);key(c)' ],
+	[ 'the carried tail gives way where the own step cannot run off it (terms after terms)',
+		{ 'A': 'key(a)', 'B': 'src(refs,office;terms,region);key(b)', 'C': 'src(same;terms,department);key(c)' }, 2,
+		'A:key(a) | B:src(refs,office;terms,department);key(c)' ],
+	[ 'a removed chain that itself starts with `same` keeps it: its predecessor is the new one',
+		{ 'A': 'src(refs,office);key(a)', 'B': 'src(same;refs,boss);key(b)', 'C': 'src(same;terms,dept);key(c)' }, 2,
+		'A:src(refs,office);key(a) | B:src(same;refs,boss;terms,dept);key(c)' ],
+	[ 'an UNREADABLE removed slot has no chain to join, so the successor keeps its `same` as written',
+		{ 'A': 'key(a)', 'B': 'src(refs,office;key(b)', 'C': 'src(same;terms,department);key(c)' }, 2,
+		'A:key(a) | B:src(same;terms,department);key(c)' ]
+].forEach( function ( c ) {
+	const got = show( rep.removeSlotFrom( c[ 2 ], c[ 1 ], rep.slotCount( c[ 1 ], CHAIN_CONF ), CHAIN_CONF ), CHAIN_CONF );
+	check( 'removal, ' + c[ 0 ], got, c[ 3 ], 'before: ' + show( c[ 1 ], CHAIN_CONF ) + '   (remove slot ' + c[ 2 ] + ')' );
+} );
 
 /**
  * A picker's rows, whichever way it was handed them: `options`, or <optgroup>/<option>
@@ -1684,13 +1747,61 @@ const hdrGroup = keyedNodes( renderPanel( HDR_CONF, hdrState ), 'headergroup' );
 check( 'header control: a table slot offers it', hdrGroup.length, 1 );
 const hdrInput = keyedNodes( hdrGroup, 'header' )[ 0 ];
 check( 'header control: shows the slot\'s header', hdrInput && hdrInput.props.value, 'Name' );
-check( 'header control: help arrives from the shipped config', hdrInput && hdrInput.props.help, HDR_OPT.help );
+// A free-text field's help is [ status span, help span ]; the status span holds the draft notice.
+const helpPart = function ( panel, i ) {
+	return keyedNodes( panel, 'header' )[ 0 ].props.help.children[ i ];
+};
+check( 'header control: help arrives from the shipped config', hdrInput && hdrInput.props.help.children[ 1 ].children[ 0 ], HDR_OPT.help );
 let wrote = null;
 const hdrWrite = keyedNodes( renderPanel( HDR_CONF, hdrState, function ( s ) { wrote = s; } ), 'header' )[ 0 ];
 hdrWrite.props.onChange( 'City' );
 check( 'header control: typing writes the token and keeps the rest of the slot', wrote && wrote.A, 'header(City);key(name)' );
 hdrWrite.props.onChange( '' );
 check( 'header control: clearing drops the token entirely', wrote && wrote.A, 'key(name)' );
+// Text whose brackets pair up in neither pair cannot be stored: the field holds it as a
+// draft with a notice and writes nothing, and the next text that can be stored clears both.
+hookCell = {};
+wrote = null;
+const hdrDraftRender = function () {
+	return renderPanel( HDR_CONF, hdrState, function ( s ) { wrote = s; } );
+};
+keyedNodes( hdrDraftRender(), 'header' )[ 0 ].props.onChange( 'Price ( [' );
+const hdrHeld = hdrDraftRender();
+check( 'header draft: unstorable text writes nothing', wrote, null );
+check( 'header draft: the field keeps showing what was typed', keyedNodes( hdrHeld, 'header' )[ 0 ].props.value, 'Price ( [' );
+check( 'header draft: a notice says it is not saved', helpPart( hdrHeld, 0 ).children[ 0 ] !== '', true );
+check( 'header draft: the notice sits in a status region', helpPart( hdrHeld, 0 ).props.role, 'status' );
+check( 'header draft: the input is marked invalid', keyedNodes( hdrHeld, 'header' )[ 0 ].props[ 'aria-invalid' ], true );
+check( 'header draft: the help stays for screen readers only', helpPart( hdrHeld, 1 ).props.className, 'screen-reader-text' );
+// Another control's write to the same slot keeps the draft, over the value it wrote.
+const limitControl = function ( node ) {
+	if ( Array.isArray( node ) ) { return node.reduce( function ( hit, n ) { return hit || limitControl( n ); }, null ); }
+	if ( ! node || 'object' !== typeof node ) { return null; }
+	return node.props && 'Limit results' === node.props.label ? node : limitControl( node.children );
+};
+const heldCell = hookCell;
+hookCell = {};
+const hdrListState = { A: 'header(Name);src(refs,office);key(name)', B: 'key(x)' };
+let hdrNext = null;
+const hdrList = function ( state ) {
+	return renderPanel( HDR_CONF, state, function ( s ) { hdrNext = s; } );
+};
+keyedNodes( hdrList( hdrListState ), 'header' )[ 0 ].props.onChange( 'Price ( [' );
+limitControl( hdrList( hdrListState ) ).props.onChange( '2' );
+check( 'header draft: another control still writes the slot', hdrNext && hdrNext.A, 'header(Name);src(inherit;refs,office,limit[2]);key(name)' );
+check( 'header draft: and the draft stays over the new value', keyedNodes( hdrList( hdrNext ), 'header' )[ 0 ].props.value, 'Price ( [' );
+hookCell = heldCell;
+// The component is reused by option key, so a held draft must not outlive the stored value
+// it was typed against (a removal slides the next slot's value into this key).
+const hdrMoved = renderPanel( HDR_CONF, { A: 'header(City);key(city)', B: 'key(x)' } );
+check( 'header draft: a changed stored value drops the draft', keyedNodes( hdrMoved, 'header' )[ 0 ].props.value, 'City' );
+check( 'header draft: and shows no notice', helpPart( hdrMoved, 0 ).children[ 0 ], '' );
+keyedNodes( hdrHeld, 'header' )[ 0 ].props.onChange( 'Price (' );
+const hdrSaved = hdrDraftRender();
+check( 'header draft: storable text writes in the pair that keeps it', wrote && wrote.A, 'header[Price (];key(name)' );
+check( 'header draft: and the notice goes', helpPart( hdrSaved, 0 ).children[ 0 ], '' );
+check( 'header draft: and the help shows again', helpPart( hdrSaved, 1 ).props.className, void 0 );
+hookCell = null;
 check( 'header control: absent on a {{join}} slot', keyedNodes( renderPanel( COMBINING, { A: 'key(name)', B: 'key(x)' } ), 'headergroup' ).length, 0 );
 
 // ── The field-label action: offers the picked field's label as the column header ─────

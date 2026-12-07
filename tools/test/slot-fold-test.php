@@ -455,6 +455,36 @@ $vs = bws_fold_emit_slot( $sep_inside );
 $ps = bws_fold_parse_slot( $vs, 'table' );
 check( 'P5.1 opt separator inside a bracket does not split', ! isset( $ps['error'] ) && 'Price; USD' === $ps['header'], "wire: $vs" );
 
+// UNBALANCED free text: the value takes the other bracket pair, so a half-typed
+// `Price (` or a lone `1)` still parses back. Balanced text keeps the level's own pair.
+$unbalanced = array(
+	array( 'header', 'Price (', 'header[Price (];key(size)' ),
+	array( 'header', '1)', 'header[1)];key(size)' ),
+	array( 'header', 'a) (b', 'header[a) (b];key(size)' ),
+	array( 'header', 'List [x', 'header(List [x);key(size)' ),
+);
+foreach ( $unbalanced as $i => $case ) {
+	list( $field, $text, $want ) = $case;
+	$s           = $balanced;
+	$s[ $field ] = $text;
+	$wire        = bws_fold_emit_slot( $s );
+	$back        = bws_fold_parse_slot( $wire, 'table' );
+	check( "P5.2.$i unbalanced free text picks a pair that parses: $text", $want === $wire, "want: $want\n      got:  $wire" );
+	check( "P5.3.$i and round-trips: $text", ! isset( $back['error'] ) && $text === $back[ $field ], var_export( $back, true ) );
+}
+$fx  = array(
+	'header' => null,
+	'type'   => null,
+	'chain'  => array(),
+	'read'   => array( 'kind' => 'fixed', 'text' => 'Step 1)' ),
+	'opts'   => array( 'sep' => ' (' ),
+	'extra'  => array(),
+);
+$vfx = bws_fold_emit_slot( $fx );
+$pfx = bws_fold_parse_slot( $vfx, 'join', true );
+check( 'P5.4 fixed text and sep take the other pair too', 'sep[ (];fixed[Step 1)]' === $vfx, "got: $vfx" );
+check( 'P5.5 and round-trip', ! isset( $pfx['error'] ) && 'Step 1)' === ( $pfx['read']['text'] ?? null ) && ' (' === ( $pfx['opts']['sep'] ?? null ), "wire: $vfx → " . var_export( $pfx, true ) );
+
 // ── P6 ERRORS ───────────────────────────────────────────────────────────────
 
 $bad = array(

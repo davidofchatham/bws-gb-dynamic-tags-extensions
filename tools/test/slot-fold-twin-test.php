@@ -61,7 +61,11 @@ function twin_run( $cmd ) {
 list( $php_doc, $php_raw ) = twin_run( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $here . '/slot-fold-twin-driver.php' ) );
 check( 'PHP driver produced JSON', is_array( $php_doc ), substr( $php_raw, 0, 800 ) );
 
-list( $js_doc, $js_raw ) = twin_run( 'node ' . escapeshellarg( $here . '/slot-fold-twin-driver.js' ) );
+// The JS driver reads the step vocabulary the PHP driver reports, never a copy of its own.
+$vocab_file = tempnam( sys_get_temp_dir(), 'bws-vocab' );
+file_put_contents( $vocab_file, json_encode( $php_doc['vocab'] ?? array() ) );
+list( $js_doc, $js_raw ) = twin_run( 'node ' . escapeshellarg( $here . '/slot-fold-twin-driver.js' ) . ' ' . escapeshellarg( $vocab_file ) );
+unlink( $vocab_file );
 check( 'JS driver produced JSON (node on PATH)', is_array( $js_doc ), substr( $js_raw, 0, 800 ) );
 
 if ( ! is_array( $php_doc ) || ! is_array( $js_doc ) ) {
@@ -94,6 +98,7 @@ foreach ( $corpus['slots'] as $i => $case ) {
 	$label = "slot[$i] {$case['container']}: " . ( '' === $wire ? '(empty)' : $wire );
 	twin_same( "$label — parse", $php_doc['slots'][ $i ]['parse'] ?? 'MISSING', $js_doc['slots'][ $i ]['parse'] ?? 'MISSING' );
 	twin_same( "$label — emit", $php_doc['slots'][ $i ]['emit'] ?? 'MISSING', $js_doc['slots'][ $i ]['emit'] ?? 'MISSING' );
+	twin_same( "$label — limit", $php_doc['slots'][ $i ]['limits'] ?? 'MISSING', $js_doc['slots'][ $i ]['limits'] ?? 'MISSING' );
 }
 
 // ── Chain parse + emit (emit carries the depth-alternation rule) ────────────
@@ -135,7 +140,7 @@ foreach ( $corpus['legacy'] as $i => $case ) {
 // invisible from a chain string alone.
 foreach ( $corpus['srcOptions'] as $i => $case ) {
 	$label = "srcOptions[$i]: " . json_encode( $case['options'], JSON_UNESCAPED_SLASHES );
-	foreach ( array( 'isWire', 'chain', 'root', 'rootArg', 'fans' ) as $axis ) {
+	foreach ( array( 'isWire', 'chain', 'root', 'rootArg', 'fans', 'kind' ) as $axis ) {
 		twin_same(
 			"$label — $axis",
 			$php_doc['srcOptions'][ $i ][ $axis ] ?? 'MISSING',
@@ -143,6 +148,17 @@ foreach ( $corpus['srcOptions'] as $i => $case ) {
 		);
 	}
 }
+
+// ── Chain JOIN (the editor's `same` materialization) ──────────────────
+foreach ( $corpus['joins'] as $i => $case ) {
+	$label = "joins[$i]: {$case['carried']} + {$case['own']}";
+	twin_same( "$label — kind", $php_doc['joins'][ $i ]['kind'] ?? 'MISSING', $js_doc['joins'][ $i ]['kind'] ?? 'MISSING' );
+	twin_same( "$label — join", $php_doc['joins'][ $i ]['join'] ?? 'MISSING', $js_doc['joins'][ $i ]['join'] ?? 'MISSING' );
+}
+$trimmed = array_filter( $corpus['joins'], static function ( $c, $i ) use ( $php_doc ) {
+	return '' !== $c['carried'] && count( $php_doc['joins'][ $i ]['join'] ?? array() ) < count( explode( ';', $c['carried'] ) );
+}, ARRAY_FILTER_USE_BOTH );
+check( 'joins corpus includes cases the join trims', count( $trimmed ) >= 3, count( $trimmed ) . ' trimmed' );
 
 // ── Coverage floor ─────────────────────────────────────────────────────────
 // A corpus that quietly shrinks would pass with fewer comparisons and read as

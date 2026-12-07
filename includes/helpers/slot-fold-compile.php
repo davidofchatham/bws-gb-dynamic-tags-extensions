@@ -249,6 +249,9 @@ const BWS_FOLD_INHERIT_ROOT = 'inherit';
  * that unknown vocabulary is a distinct answer; the arm is the one place it collapses into
  * "no chain". A fix there should read exactly like the guard below.
  *
+ * JS TWIN: chainJoin() in assets/js/slot-fold-grammar.js, which the editor runs when it
+ * removes the slot a `same` pointed at; slot-fold-twin-test.php holds the two together.
+ *
  * @since 1.17.0
  * @param array $carried Parsed chain copied from the carry (may include a leading ROOT).
  * @param array $own       Parsed steps this slot states of its own (never a root).
@@ -341,6 +344,9 @@ function bws_fold_chain_join( array $carried, array $own ): array {
  * chain with no steps that is rooted at `inherit`, or at nothing (the stripped default
  * there), answers that kind. Steps decide the kind as ever, and every other root keeps its
  * own. Null (the default) is a container with no parent.
+ *
+ * JS TWIN of `kind` (without `$parent_kind`): chainKind() in assets/js/slot-fold-grammar.js,
+ * held to this by slot-fold-twin-test.php.
  *
  * @since 1.17.0
  * @since 1.22.0 $parent_kind.

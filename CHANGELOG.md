@@ -7,6 +7,11 @@ All notable changes to this project are documented in this file. The format is b
 ### Fixed
 
 - **Updating the plugin on a large site no longer breaks the admin.** After an update, the plugin rescans site content for old tags. On a site with thousands of posts that hold them, the scan could run out of memory, and because it retried on every admin request, every admin page failed. The scan now reads posts in batches, so its memory use no longer grows with the size of the content, and only one request runs it at a time. If a run still fails, the next try waits 10 minutes. The **Scan All Content** button and the migration tool use the same batched scan.
+- **Typing a bracket in a Column Header or Fixed Text no longer wipes the slot.** Typing `Price (USD)` passed through `Price (`, which the slot could not store, and the next keystroke lost the slot's source, field, and styles. Text with an unmatched bracket, such as `1)`, is now saved in square brackets instead (`header[1)]`). Text that has unmatched round and square brackets at once is kept in the field with a note, and saved once the brackets match. *(#189)*
+- **Removing a slot keeps the slots after it intact.**
+  - **A slot the editor cannot read is kept.** Removing another slot deleted any slot whose hand-edited text the editor could not read. It now moves up with the rest, unchanged.
+  - **A slot whose source builds on the removed one keeps reading the same thing.** A slot reading **Same as Previous Source** plus a step of its own (such as `src(same;terms,department)`) started reading from a different slot's source. It now takes the removed slot's source, joined to its own step the way the page joins them. In `try_` and `{{join}}` tags it also keeps showing as many values as before, unless the source it takes has two or more relationship, taxonomy, or repeater steps and the last one has its own **Limit**. *(#190)*
+- **Updating an old `try_` tag no longer changes how many values a slot shows.** The tag-level `limit` (such as `limit:3`) is moved into the slots when a tag is updated, but a slot whose source has no relationship, taxonomy, or repeater step lost it, and showed one value instead of three. That slot now keeps the number as its own **Limit**. A slot that reads **Same as Previous Source** keeps the number it had too. *(#197)*
 
 ## [1.27.0] — 2026-12-05
 
