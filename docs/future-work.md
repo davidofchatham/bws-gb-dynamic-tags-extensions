@@ -1047,7 +1047,7 @@ The removal tests each pin one hand-picked tag, so a case nobody picked ships un
 
 Detail home: `.scratch/archive/slot-removal-harness/spec.md` (removal pass; the updater pass has none yet)
 
-Progress: 2026-12-07: three removal defects found one at a time by review and by hand in the testbed (a carried limit, a `{{join}}` default, a step limit). Removal harness built the same day (`tools/test/slot-removal-test.php`); its first run filed #206, #207, and #208, each excluded by name until fixed.
+Progress: 2026-12-07: three removal defects found one at a time by review and by hand in the testbed (a carried limit, a `{{join}}` default, a step limit). Removal harness built the same day (`tools/test/slot-removal-test.php`); its first run filed #206, #207, and #208. All three, and #209 (a borrowed relationship field), were fixed the same day.
 
 Open: The updater's `limit` retirement is the second pass, on the same comparison.
 

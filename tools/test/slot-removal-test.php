@@ -122,7 +122,9 @@ function sr_walk( string $family, array $state ): array {
 			continue;
 		}
 		$out[ $n ] = array(
-			$opts['src'],
+			// The last step's limit is compared as part of the count shown, where there is one:
+			// removal may lower it to the number the slot already showed.
+			$f['bound'] ? preg_replace( '/,limit\(\d+\)$/', '', $opts['src'] ) : $opts['src'],
 			$opts['use'],
 			$opts['key'],
 			$opts['fixed'],
@@ -180,6 +182,7 @@ function sr_slot_alphabet( int $i ): array {
 		"src(refs,r{$i},limit[1])",
 		"src(refs,r{$i});limit(2)",
 		'src(refs)',
+		'src(refs,limit[2])',
 		"src(terms,t{$i})",
 		'src(parent)',
 		"src(same;refs,s{$i})",
@@ -235,18 +238,31 @@ $exclusions = array(
 		$last   = end( $joined );
 		return count( bws_fold_chain_fanning_steps( $joined ) ) >= 2 && is_array( $last ) && '' !== (string) ( $last['limit'] ?? '' );
 	},
-	// A skipped slot 1 is removed and a carry-over lands in its place with nothing to name: a
-	// `same` source takes the removed slot's, and `use(same)` becomes no read. Either way the
-	// slot may change what it shows. A {{table}} column has its row for the source.
-	'carry-over landing on a skipped slot 1' => static function ( string $family, array $state, int $n, array $before ): bool {
-		$successor = bws_fold_slot_struct( 2, $state, $family );
-		if ( 1 !== $n || null !== sr_read( $before[1] ?? null ) || null === $successor ) {
-			return false;
-		}
-		$source = 'table' !== $family && ! empty( $successor['chain'] ) && 'same' === $successor['chain'][0]['slug'];
-		return $source || 'same' === ( $successor['read']['kind'] ?? '' );
-	},
 );
+
+// A skipped slot 1 is removed and a carry-over lands in its place with nothing to name: a
+// `same` source takes the removed slot's, and `use(same)` becomes no read. That slot may then
+// show something else, and where it starts or stops rendering, so may a later slot that carries
+// over from it. A {{table}} column has its row for the source. Every other slot is compared.
+function sr_stranded( string $family, array $state, int $n, array $before, array $now, int $old ): bool {
+	$successor = bws_fold_slot_struct( 2, $state, $family );
+	if ( 1 !== $n || null !== sr_read( $before[1] ?? null ) || null === $successor ) {
+		return false;
+	}
+	$source = 'table' !== $family && ! empty( $successor['chain'] ) && 'same' === $successor['chain'][0]['slug'];
+	if ( ! $source && 'same' !== ( $successor['read']['kind'] ?? '' ) ) {
+		return false;
+	}
+	if ( 2 === $old ) {
+		return true;
+	}
+	$later = bws_fold_slot_struct( $old, $state, $family );
+	$read  = $later['read']['kind'] ?? '';
+	$root  = $later['chain'][0] ?? array();
+	$carries = 'same' === ( $root['slug'] ?? '' ) || ( 'refs' === ( $root['slug'] ?? '' ) && '' === (string) ( $root['arg'] ?? '' ) )
+		|| 'same' === $read || ( 'try' === $family && '' === $read );
+	return $carries && ( null === sr_read( $before[2] ?? null ) ) !== ( null === sr_read( $now[1] ?? null ) );
+}
 
 // ── Run ─────────────────────────────────────────────────────────────────────
 $t0     = microtime( true );
@@ -297,7 +313,7 @@ foreach ( $cases as $i => list( $family, $state ) ) {
 				continue;
 			}
 			$new = $old < $n ? $old : $old - 1;
-			if ( $before[ $old ] !== $now[ $new ] ) {
+			if ( $before[ $old ] !== $now[ $new ] && ! sr_stranded( $family, $state, $n, $before, $now, $old ) ) {
 				$changed[] = array( $old, $before[ $old ], $now[ $new ] );
 			}
 		}

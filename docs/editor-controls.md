@@ -400,7 +400,7 @@ The four composites (Sizing and Width, Typography, Stripes, Borders) and the Liv
 
 **"Same as previous slot" is a first-select row at slot B and later** (`cfg.sameLabel`, which the card passes only from slot B, label from PHP). Choosing it writes `use(same)` and drops `key`, and the control then shows that select alone: no pickers and no Add. A slot 2+ with no read tokens at all carries too, so the card reads it as `same` (`carryRead()`), which is also what removal and the advisory see. The trap this closes: nothing on the wire at slot 2+ MEANS carry, so an emptied read there is written as the explicit `use(key)` (a read of nothing, which skips the slot), never as no token. Slot A with no read is read-less and writes nothing.
 
-**Add and remove go through the repeater.** A new slot is seeded `src(same);use(same)` (`seedSlot()`), and removing a slot materializes its read into a successor that was carrying it, through the existing removal path (`removeSlotFrom()`).
+**Add and remove go through the repeater.** A new slot is seeded `src(same);use(same)` (`seedSlot()`), and removing a slot materializes what later slots carried from it, through the existing removal path (`removeSlotFrom()`).
 
 ## Keyboard focus after Add and Remove
 
