@@ -707,23 +707,24 @@
 				// joins them (chainJoin). A removed chain starting with `same` keeps it: the slot
 				// it pointed at is the successor's new predecessor.
 				var own = successor.chain.slice( 1 );
-				// A selecting container hands the bound on with `same`, and the spelled-out
-				// chain would not, so read it before the rewrite.
+				// A bare `same` reads a bound (try_: the one handed on; {{join}}: one) that the
+				// spelled-out chain would not, so read it before the rewrite.
 				var carry = null;
 				for ( var p = 1; p < n; p++ ) {
 					var prior = readSlot( p, state, conf );
 					if ( prior ) {
-						carry = fold.slotLimit( inEra( prior, p, state ), carry, false ).carry;
+						carry = fold.slotLimit( inEra( prior, p, state ), carry, conf.combining ).carry;
 					}
 				}
-				var held = fold.slotLimit( inEra( removed, n, state ), carry, false ).carry;
-				var bound = fold.slotLimit( inEra( successor, n + 1, state ), held, false ).carry;
+				var held = fold.slotLimit( inEra( removed, n, state ), carry, conf.combining ).carry;
+				var bound = fold.slotLimit( inEra( successor, n + 1, state ), held, conf.combining ).carry;
 
 				successor.chain = fold.chainJoin( removed.chain, own, conf ).concat( own );
 
-				// Only a list can be bounded: a number on a single source would be inert.
+				// Only a list can be bounded: a number on a single source would be inert. A
+				// {{table}} column takes no default bound, so it never needs one written.
 				var moved = Object.assign( {}, successor, { era: 'chain' } );
-				if ( ! conf.combining && 0 === fold.slotLimitDefault( moved ) && fold.slotLimit( moved, carry, false ).carry !== bound ) {
+				if ( 'table' !== conf.container && 0 === fold.slotLimitDefault( moved ) && fold.slotLimit( moved, carry, conf.combining ).carry !== bound ) {
 					successor.opts = Object.assign( {}, successor.opts, { limit: bound } );
 				}
 			}

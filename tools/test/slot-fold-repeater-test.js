@@ -199,7 +199,7 @@ const CASES = [
 	// be dropped from; under the shipped grammar it does.
 	[ 'compaction preserves non-axis slot options (header, type, link)', COMBINING,
 		{ 'A': 'header(Name);title', 'B': 'header(City);src(refs,office);key(city)', 'C': 'header(Zip);src(same);key(zip);linkTo(permalink)' }, 2,
-		'A:header(Name);title | B:header(Zip);src(refs,office);key(zip);linkTo(permalink)' ],
+		'A:header(Name);title | B:header(Zip);src(refs,office);limit(1);key(zip);linkTo(permalink)' ],
 
 	// The position-1 strip is a SEPARATE guard from materialization, and only these
 	// two cases isolate it: materialization normally REPLACES the successor's `same`
@@ -218,7 +218,7 @@ const CASES = [
 	// its unset read stays unset (there is no read to carry over in a combining slot).
 	[ 'COMBINING — materialize src; an unset read stays unset', COMBINING,
 		{ 'A': 'key(a)', 'B': 'src(refs,office);key(b)', 'C': 'src(same)' }, 2,
-		'A:key(a) | B:src(refs,office)' ],
+		'A:key(a) | B:src(refs,office);limit(1)' ],
 
 	// FW-141 02: `fixed(…)` is a concrete read, not a `same` backreference, so compaction
 	// must carry it verbatim across a renumbering — the same "plain compaction" shape as
@@ -246,6 +246,9 @@ CASES.forEach( function ( c ) {
 	[ 'selecting: the carried limit travels with the source', SELECTING,
 		{ 'A': 'src(refs,office);key(a);limit(3)', 'B': 'src(same);key(b)' },
 		'A:src(refs,office);limit(3);key(b)' ],
+	[ 'combining: a bare `same` read one value, and still does', COMBINING,
+		{ 'A': 'src(refs,office);key(a)', 'B': 'src(same);key(b)' },
+		'A:src(refs,office);limit(1);key(b)' ],
 	[ 'a step limit travels on its step, so nothing is added', SELECTING,
 		{ 'A': 'src(refs,office,limit[2]);key(a)', 'B': 'src(same);key(b)' },
 		'A:src(refs,office,limit[2]);key(b)' ],
