@@ -724,8 +724,20 @@
 				// Only a list can be bounded: a number on a single source would be inert. A
 				// {{table}} column takes no default bound, so it never needs one written.
 				var moved = Object.assign( {}, successor, { era: 'chain' } );
-				if ( 'table' !== conf.container && 0 === fold.slotLimitDefault( moved ) && fold.slotLimit( moved, carry, conf.combining ).carry !== bound ) {
-					successor.opts = Object.assign( {}, successor.opts, { limit: bound } );
+				var reads = fold.slotLimit( moved, carry, conf.combining ).carry;
+				if ( 'table' !== conf.container && 0 === fold.slotLimitDefault( moved ) && reads !== bound ) {
+					var fanning = fold.chainFanningSteps( successor.chain );
+					var last = successor.chain.length - 1;
+					var step = successor.chain[ last ];
+					if ( -1 === fanning.indexOf( last ) || void 0 === step.limit || null === step.limit || '' === step.limit ) {
+						successor.opts = Object.assign( {}, successor.opts, { limit: bound } );
+					} else if ( 1 === fanning.length && Number( bound ) > 0 && ( Number( reads ) <= 0 || Number( bound ) < Number( reads ) ) ) {
+						// The last step's limit beats a slot-level one, so lower the step itself,
+						// and only lower it: it already caps what a larger number would allow.
+						// shortcut: with two or more list steps the bound cannot be written (a step
+						// limit is per input), so the slot may show more; needs a wire that can.
+						successor.chain[ last ] = Object.assign( {}, step, { limit: bound } );
+					}
 				}
 			}
 			if ( successor.read && 'same' === successor.read.kind ) {
