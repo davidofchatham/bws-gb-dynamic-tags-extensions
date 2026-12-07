@@ -1745,6 +1745,11 @@ check( 'header draft: a notice says it is not saved', helpPart( hdrHeld, 0 ).chi
 check( 'header draft: the notice sits in a status region', helpPart( hdrHeld, 0 ).props.role, 'status' );
 check( 'header draft: the input is marked invalid', keyedNodes( hdrHeld, 'header' )[ 0 ].props[ 'aria-invalid' ], true );
 check( 'header draft: the help stays for screen readers only', helpPart( hdrHeld, 1 ).props.className, 'screen-reader-text' );
+// The component is reused by option key, so a held draft must not outlive the stored value
+// it was typed against (a removal slides the next slot's value into this key).
+const hdrMoved = renderPanel( HDR_CONF, { A: 'header(City);key(city)', B: 'key(x)' } );
+check( 'header draft: a changed stored value drops the draft', keyedNodes( hdrMoved, 'header' )[ 0 ].props.value, 'City' );
+check( 'header draft: and shows no notice', helpPart( hdrMoved, 0 ).children[ 0 ], '' );
 keyedNodes( hdrHeld, 'header' )[ 0 ].props.onChange( 'Price (' );
 const hdrSaved = hdrDraftRender();
 check( 'header draft: storable text writes in the pair that keeps it', wrote && wrote.A, 'header[Price (];key(name)' );

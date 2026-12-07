@@ -1543,17 +1543,22 @@
 				delete held[ field ];
 				write( next );
 			} else {
-				held[ field ] = text;
+				held[ field ] = { text: text, base: raw };
 			}
 			setDrafts( held );
 		}
 
-		/** The field's value while a draft is held, else the stored one. */
+		/**
+		 * The field's value while a draft is held, else the stored one. A draft holds only
+		 * over the stored value it was typed against: this component is reused by option
+		 * key, so after a removal or any other change to the value it would otherwise show
+		 * (and on the next edit store) one slot's typing over another's text.
+		 */
 		function hasDraft( field ) {
-			return Object.prototype.hasOwnProperty.call( drafts, field );
+			return Object.prototype.hasOwnProperty.call( drafts, field ) && drafts[ field ].base === raw;
 		}
 		function draftOf( field, stored ) {
-			return hasDraft( field ) ? drafts[ field ] : stored;
+			return hasDraft( field ) ? drafts[ field ].text : stored;
 		}
 		/**
 		 * The help and validity props of a free-text field. While a draft is held the notice
