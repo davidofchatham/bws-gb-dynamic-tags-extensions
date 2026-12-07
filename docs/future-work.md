@@ -1045,11 +1045,11 @@ Blocked by: —  •  Interacts with: —
 
 The removal tests each pin one hand-picked tag, so a case nobody picked ships unnoticed. A harness would generate tags, remove one slot, and compare each remaining slot's source, read, and item bound before and after as the PHP resolves them. The same shape fits the tag updater's retirement of a tag-level `limit`.
 
-Detail home: this row
+Detail home: `.scratch/slot-removal-harness/spec.md`
 
-Progress: 2026-12-07: three removal defects found one at a time by review and by hand in the testbed (a carried limit, a `{{join}}` default, a step limit).
+Progress: 2026-12-07: three removal defects found one at a time by review and by hand in the testbed (a carried limit, a `{{join}}` default, a step limit). Removal harness built the same day (`tools/test/slot-removal-test.php`); its first run filed #206, #207, and #208, each excluded by name until fixed.
 
-Open: How the JS removal is driven against the PHP resolver, and which known limits the generator leaves out.
+Open: The updater's `limit` retirement is the second pass, on the same comparison.
 
 Blocked by: —  •  Interacts with: FW-114
 

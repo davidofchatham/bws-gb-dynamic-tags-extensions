@@ -646,7 +646,7 @@
 		{
 			"name": "Folded-slot CONTROL change",
 			"files": [ "assets/js/slot-fold-control.js", "assets/js/focus-after.js" ],
-			"harnesses": [ "slot-fold-repeater-test.js", "slot-fold-picker-seam-test.js", "focus-after-test.js" ],
+			"harnesses": [ "slot-fold-repeater-test.js", "slot-fold-picker-seam-test.js", "focus-after-test.js", "slot-removal-test.php" ],
 			"rules": "docs/update-triggers.md#folded-slot-control-change"
 		},
 		{
@@ -675,7 +675,8 @@
 				"slot-options-build-test.php",
 				"slot-fold-test.php",
 				"preview-label-test.php",
-				"slot-fold-repeater-test.js"
+				"slot-fold-repeater-test.js",
+				"slot-removal-test.php"
 			],
 			"rules": "docs/update-triggers.md#folded-slot-registration-or-resolution-change"
 		},
@@ -816,7 +817,7 @@
 				"generate_base_try_tags",
 				"bws_preview_source_segments"
 			],
-			"harnesses": [ "slot-fold-test.php", "slot-fold-twin-test.php", "preview-label-test.php" ],
+			"harnesses": [ "slot-fold-test.php", "slot-fold-twin-test.php", "preview-label-test.php", "slot-removal-test.php" ],
 			"manual": "`tools/test/fold-test-matrix.md`",
 			"rules": "docs/update-triggers.md#slot-source-hand-off-change"
 		},
