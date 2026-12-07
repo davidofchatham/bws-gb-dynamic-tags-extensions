@@ -1041,6 +1041,30 @@ Progress: Seen once, on 2026-12-04.
 
 Blocked by: —  •  Interacts with: —
 
+#### FW-215 — Check that removing a slot changes nothing else
+
+The removal tests each pin one hand-picked tag, so a case nobody picked ships unnoticed. A harness would generate tags, remove one slot, and compare each remaining slot's source, read, and item bound before and after as the PHP resolves them. The same shape fits the tag updater's retirement of a tag-level `limit`.
+
+Detail home: this row
+
+Progress: 2026-12-07: three removal defects found one at a time by review and by hand in the testbed (a carried limit, a `{{join}}` default, a step limit).
+
+Open: How the JS removal is driven against the PHP resolver, and which known limits the generator leaves out.
+
+Blocked by: —  •  Interacts with: FW-114
+
+#### FW-216 — Run the test matrices instead of reading them
+
+Matrix expectations are checked by hand, so a row goes stale with nothing failing. First half: a plain PHP harness that holds the fold matrix's old-to-updated tag pairs against the converter. Second half: a runner that renders matrix rows in one container.
+
+Detail home: this row
+
+Progress: 2026-12-07: a three-matrix run found one row stale from that cycle (F7a.12, since corrected) and others that also differ on the previous release (F9b.13, F10.6b, F18.1b, F18.2b, F14.2, M3.4b, and several M12 and M15 row counts). F9b.13 expects empty output and prints an author name or bio; not looked into.
+
+Open: Whether matrix tables are regular enough to parse, or the cases move to data files.
+
+Blocked by: —  •  Interacts with: —
+
 ### Docs & vocabulary
 
 Repairs to the documentation corpus itself: prose that has outgrown its reader, pointers that no longer resolve, and vocabulary the docs use inconsistently. Split out of §Testing & infrastructure 2026-08-28 — those items had nothing in common with a fixture site beyond "not a feature and not a bug".

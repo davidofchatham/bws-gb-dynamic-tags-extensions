@@ -1420,6 +1420,9 @@ function bws_fold_empty_carry( string $default_read = '', bool $has_parent = fal
  * states no list of its own: it fans only by CARRYING OVER an earlier slot's source, and that
  * slot already stated its own bound.
  *
+ * {{table}} applies neither this default nor a slot-level `limit(N)` to a column:
+ * bws_table_read_cell() joins every source the column's chain resolves.
+ *
  * JS twin: slotLimitDefault() in assets/js/slot-fold-grammar.js.
  *
  * @since Unreleased
