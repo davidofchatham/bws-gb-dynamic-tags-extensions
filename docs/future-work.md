@@ -901,6 +901,18 @@ Progress: Not started. Found by reading the code on 2026-12-04.
 
 Blocked by: —  •  Interacts with: FW-147 (the picker's other browse limits)
 
+#### FW-214 — Consolidate the tag modal's warning and error looks
+
+The tag modal draws warnings and errors several different ways, in two reds and two kinds of box, with no rule for which one a message gets.
+
+Detail home: this row
+
+Progress: Counted 2026-12-07: seven looks (11px red text, 12px red text with a warning sign, 12px red text in the table styling controls, gray advisory text, the amber truncated-list panel, the boxed table repair notice, and WordPress's own warning notice), found by searching for colors and notice helpers. The bracket notice on free-text slot fields, built after the count, copies the red form of the repair box, without its heading or button.
+
+Open: Which looks stay, which severity each one carries, and whether every one of them is announced to screen readers.
+
+Blocked by: —  •  Interacts with: FW-66, FW-91, FW-153, FW-172
+
 ### Testing & infrastructure
 
 #### FW-96 — Dependency replay over the harvest corpus
