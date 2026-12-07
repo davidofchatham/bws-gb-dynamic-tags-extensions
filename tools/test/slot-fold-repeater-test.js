@@ -268,6 +268,53 @@ CASES.forEach( function ( c ) {
 	const got = show( rep.removeSlotFrom( 1, c[ 2 ], rep.slotCount( c[ 2 ], c[ 1 ] ), c[ 1 ] ), c[ 1 ] );
 	check( 'removal limit, ' + c[ 0 ], got, c[ 3 ], 'before: ' + show( c[ 2 ], c[ 1 ] ) );
 } );
+check(
+	'removal limit, a removed `same` hands its own limit to a `same` successor',
+	show( rep.removeSlotFrom( 2, { 'A': 'src(refs,office);key(a)', 'B': 'src(same);key(b);limit(2)', 'C': 'src(same);key(c)' }, 3, SELECTING ), SELECTING ),
+	'A:src(refs,office);key(a) | B:src(same);limit(2);key(c)'
+);
+check(
+	'removal, a later argless `refs` takes the field the removed slot lent it',
+	show( rep.removeSlotFrom( 2, { 'A': 'src(refs,r1);key(a)', 'B': 'src(refs,r2);key(b)', 'C': 'src(refs);key(c)' }, 3, SELECTING ), SELECTING ),
+	'A:src(refs,r1);key(a) | B:src(refs,r2);key(c)'
+);
+check(
+	'removal, combining: the lent field keeps the one value the argless step read',
+	show( rep.removeSlotFrom( 2, { 'A': 'src(refs,r1);key(a)', 'B': 'src(refs,r2);key(b)', 'C': 'src(refs);key(c)' }, 3, COMBINING ), COMBINING ),
+	'A:src(refs,r1);key(a) | B:src(refs,r2);limit(1);key(c)'
+);
+
+// A slot render skips hands nothing on, so the `same` behind it reads past it.
+[
+	[ 'a skipped removed slot rewrites nothing', 2,
+		{ 'A': 'key(a)', 'B': 'src(post,2000)', 'C': 'src(same);key(c)' },
+		'A:key(a) | B:src(same);key(c)' ],
+	[ 'skipped slots after the removal are rewritten up to the first that renders', 2,
+		{ 'A': 'key(a)', 'B': 'src(post,2000);key(b)', 'C': 'src(same)', 'D': 'src(same);key(d)' },
+		'A:key(a) | B:src(post,2000) | C:src(post,2000);key(d)' ],
+	[ 'a skipped slot 1 still hands its source to a `same` that lands there', 1,
+		{ 'A': 'src(post,2000)', 'B': 'src(same);key(b)' },
+		'A:src(post,2000);key(b)' ],
+].forEach( function ( c ) {
+	const got = show( rep.removeSlotFrom( c[ 1 ], c[ 2 ], rep.slotCount( c[ 2 ], COMBINING ), COMBINING ), COMBINING );
+	check( 'removal, ' + c[ 0 ], got, c[ 3 ], 'before: ' + show( c[ 2 ], COMBINING ) );
+} );
+
+[
+	[ 'a skipped slot 1 hands its source to the `same` slot only, never further', SELECTING, 1,
+		{ 'A': 'src(refs);key(k1)', 'B': 'src(same)', 'C': 'src(post,3)' },
+		'A:src(refs);key(k1) | B:src(post,3)' ],
+	// try_ renders an unwired slot A, so a `same` behind it renders too.
+	[ 'a try_ `same` behind an unwired slot A renders, so it hands on its read', SELECTING, 2,
+		{ 'B': 'src(same);key(k2)', 'C': 'use(same)' },
+		'A:key(k2)' ],
+	[ 'combining: a limited argless `refs` step is lowered to the one value read', COMBINING, 2,
+		{ 'A': 'src(refs,r1);key(k1)', 'B': 'src(refs,limit[2]);key(k2)', 'C': 'src(same);use(same)' },
+		'A:src(refs,r1);key(k1) | B:src(refs,limit[1]);key(k2)' ],
+].forEach( function ( c ) {
+	const got = show( rep.removeSlotFrom( c[ 2 ], c[ 3 ], rep.slotCount( c[ 3 ], c[ 1 ] ), c[ 1 ] ), c[ 1 ] );
+	check( 'removal, ' + c[ 0 ], got, c[ 4 ], 'before: ' + show( c[ 3 ], c[ 1 ] ) );
+} );
 
 // ── Seed shape — CONTAINER-DEPENDENT ───────────────────────────────────────
 check( 'SELECTING seed = src(same);use(same)', fold.emitSlot( rep.seedSlot( SELECTING ) ), 'src(same);use(same)' );
@@ -283,7 +330,12 @@ check( 'CHAIN-ONLY seed omits the read sentinel', fold.emitSlot( rep.seedSlot( C
 check(
 	'KEY-ONLY compaction materializes a carried key',
 	show( rep.removeSlotFrom( 2, { 'A': 'key(a)', 'B': 'src(refs,office);key(b)', 'C': 'src(same)' }, 3, KEY_ONLY ), KEY_ONLY ),
-	'A:key(a) | B:src(refs,office)'
+	'A:key(a) | B:src(refs,office);key(b)'
+);
+check(
+	'SELECTING compaction keeps `use(same)` behind a removed attempt that states no read',
+	show( rep.removeSlotFrom( 2, { 'A': 'key(a)', 'B': 'src(post,2000)', 'C': 'use(same)' }, 3, SELECTING ), SELECTING ),
+	'A:key(a) | B:use(same)'
 );
 check(
 	'CHAIN-ONLY compaction materializes the chain with no read to carry',

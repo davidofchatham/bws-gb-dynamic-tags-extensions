@@ -675,74 +675,188 @@
 		return Math.max( conf.min, highest );
 	}
 
-	/**
-	 * Remove slot n and CLOSE THE HOLE — out-of-order removal must not leave a gap.
-	 *
-	 * THE HAZARD compaction introduces: `same` is a POSITIONAL backreference, so
-	 * sliding a slot down re-points its carry-over at a DIFFERENT neighbour, silently
-	 * changing meaning. So the survivor's carried axes are MATERIALIZED against the
-	 * slot being removed BEFORE any renumbering. Only the immediate successor can be
-	 * affected (only it referenced the removed slot), so this is one fixup, not a
-	 * cascade.
-	 *
-	 * Position 1 cannot hold a carry-over (no predecessor), so any `same` that lands
-	 * there after the slide is dropped to a plain unset axis.
-	 *
-	 * One whole-object setState, so no intermediate gap state is ever committed. Every
-	 * legacy sibling key across the block is cleared too: a compaction rewrites all
-	 * slots densely, which also completes the touch-migration.
-	 */
 	/** Slot n's struct stamped with the wire era render reads it in, for slotLimit(). */
 	function inEra( slot, n, state ) {
 		return Object.assign( {}, slot, { era: state[ fold.slotKey( n ) ] ? 'chain' : 'flat' } );
 	}
 
-	function removeSlotFrom( n, state, count, conf ) {
-		var removed = readSlot( n, state, conf );
-		var successor = ( n + 1 <= count ) ? readSlot( n + 1, state, conf ) : null;
+	/** The relationship field a chain leaves for a later argless `refs`; '' when it states none. */
+	function statedRef( chain ) {
+		return chain.reduce( function ( ref, s ) {
+			return ( 'refs' === s.slug && s.arg ) ? s.arg : ref;
+		}, '' );
+	}
 
-		if ( removed && successor ) {
-			if ( successor.chain.length && 'same' === successor.chain[ 0 ].slug ) {
+	/**
+	 * Write onto a slot behind the removal the limit it read before, where it would now
+	 * read another. Only a list can be bounded: a number on a single source would be inert.
+	 * A chain still starting with `same` or an argless `refs` may be a list, so it takes one
+	 * too. A {{table}} column takes no default bound, so it never needs one written.
+	 */
+	function keepBound( slot, bound, carry, conf ) {
+		var moved = Object.assign( {}, slot, { era: 'chain' } );
+		var reads = fold.slotLimit( moved, carry, conf.combining ).carry;
+		var root = slot.chain[ 0 ];
+		var mayList = 0 === fold.slotLimitDefault( moved ) || ( root && ( 'same' === root.slug || ( 'refs' === root.slug && ! root.arg ) ) );
+		if ( 'table' === conf.container || ! mayList || reads === bound ) {
+			return;
+		}
+		// By slug, as slotLimit() reads a step limit: an argless `refs` borrows a field and fans.
+		var fans = function ( s ) {
+			return -1 !== fold.grammar.fanningSlugs.indexOf( s.slug );
+		};
+		var last = slot.chain.length - 1;
+		var lastStep = slot.chain[ last ];
+		if ( ! lastStep || ! fans( lastStep ) || void 0 === lastStep.limit || null === lastStep.limit || '' === lastStep.limit ) {
+			slot.opts = Object.assign( {}, slot.opts, { limit: bound } );
+		} else if ( 1 === slot.chain.filter( fans ).length && Number( bound ) > 0 && ( Number( reads ) <= 0 || Number( bound ) < Number( reads ) ) ) {
+			// The last step's limit beats a slot-level one, so lower the step itself,
+			// and only lower it: it already caps what a larger number would allow.
+			// shortcut: with two or more list steps the bound cannot be written (a step
+			// limit is per input), so the slot may show more; needs a wire that can.
+			slot.chain[ last ] = Object.assign( {}, lastStep, { limit: bound } );
+		}
+	}
+
+	/**
+	 * Which slots render, by ordinal: only these hand anything to a later slot. Twin of the
+	 * skip rules in bws_fold_slot_chain_options(), held to them by slot-removal-test.php.
+	 */
+	function renderedSlots( slots, state, conf ) {
+		var out = [];
+		// Whether a `same` has anything to name yet: a {{table}} column has its row, and a try_
+		// tag renders a slot A that holds nothing.
+		var fed = 'table' === conf.container || ( ! conf.combining && ! slots[ 1 ] && ! state[ fold.slotKey( 1 ) ] );
+		var ref = '';
+		slots.forEach( function ( slot, i ) {
+			if ( ! slot || ( conf.combining && ! slot.read ) ) {
+				return;
+			}
+			var own = ref;
+			out[ i ] = slot.chain.every( function ( s, at ) {
+				if ( 0 === at && 'same' === s.slug ) {
+					return fed;
+				}
+				if ( 0 === at && 'refs' === s.slug && ! s.arg ) {
+					return '' !== ref;
+				}
+				if ( ! s.arg ) {
+					return -1 === fold.grammar.fanningSlugs.indexOf( s.slug );
+				}
+				if ( 'refs' === s.slug ) {
+					own = s.arg;
+				}
+				return true;
+			} );
+			if ( out[ i ] ) {
+				fed = true;
+				ref = own;
+			}
+		} );
+		return out;
+	}
+
+	/**
+	 * Remove slot n and CLOSE THE HOLE — out-of-order removal must not leave a gap.
+	 *
+	 * THE HAZARD compaction introduces: `same`, an absent read, and an argless `refs` are
+	 * POSITIONAL backreferences, so sliding a slot down re-points them at a DIFFERENT
+	 * neighbor, silently changing meaning. So what a survivor carried from the removed slot
+	 * is MATERIALIZED on it BEFORE any renumbering. Removing a slot render skips rewrites
+	 * nothing, and otherwise the rewrite runs through any skipped slots behind the removed one
+	 * to the first that renders.
+	 *
+	 * Position 1 cannot hold a carry-over (no predecessor), so a bare `same` or `use(same)`
+	 * still there after the slide is dropped to a plain unset axis.
+	 *
+	 * One whole-object setState, so no intermediate gap state is ever committed. Every
+	 * legacy sibling key across the block is cleared too: a compaction rewrites all
+	 * slots densely, which also completes the touch-migration.
+	 */
+	function removeSlotFrom( n, state, count, conf ) {
+		var slots = [];
+		for ( var p = 1; p <= count; p++ ) {
+			slots[ p ] = readSlot( p, state, conf );
+		}
+		var rendered = renderedSlots( slots, state, conf );
+
+		// Each slot's limit as it reads now, before anything moves.
+		var bounds = [];
+		var carry = null;
+		for ( var b = 1; b <= count; b++ ) {
+			if ( slots[ b ] ) {
+				bounds[ b ] = fold.slotLimit( inEra( slots[ b ], b, state ), carry, conf.combining ).carry;
+				carry = rendered[ b ] ? bounds[ b ] : carry;
+			}
+		}
+
+		var removed = slots[ n ];
+		// A `same` landing at position 1 has nothing left to name, so it takes the removed
+		// slot's source even where that slot did not render. A {{table}} column has its row.
+		var next = slots[ n + 1 ];
+		var stranded = 1 === n && 'table' !== conf.container && next && next.chain.length && 'same' === next.chain[ 0 ].slug;
+
+		// An absent read carries over in a selecting container, so it counts as `same`.
+		var carries = function ( read ) {
+			return read ? 'same' === read.kind : ! conf.combining;
+		};
+
+		for ( var q = n + 1; removed && ( rendered[ n ] || stranded ) && q <= count; q++ ) {
+			var slot = slots[ q ];
+			if ( ! slot ) {
+				continue;
+			}
+			var root = slot.chain[ 0 ];
+			if ( root && 'same' === root.slug ) {
 				// `same;terms,x` runs its own steps off the carried chain, joined the way render
 				// joins them (chainJoin). A removed chain starting with `same` keeps it: the slot
-				// it pointed at is the successor's new predecessor.
-				var own = successor.chain.slice( 1 );
-				// A bare `same` reads a bound (try_: the one handed on; {{join}}: one) that the
-				// spelled-out chain would not, so read it before the rewrite.
-				var carry = null;
-				for ( var p = 1; p < n; p++ ) {
-					var prior = readSlot( p, state, conf );
-					if ( prior ) {
-						carry = fold.slotLimit( inEra( prior, p, state ), carry, conf.combining ).carry;
-					}
-				}
-				var held = fold.slotLimit( inEra( removed, n, state ), carry, conf.combining ).carry;
-				var bound = fold.slotLimit( inEra( successor, n + 1, state ), held, conf.combining ).carry;
-
-				successor.chain = fold.chainJoin( removed.chain, own, conf ).concat( own );
-
-				// Only a list can be bounded: a number on a single source would be inert. A
-				// {{table}} column takes no default bound, so it never needs one written.
-				var moved = Object.assign( {}, successor, { era: 'chain' } );
-				var reads = fold.slotLimit( moved, carry, conf.combining ).carry;
-				if ( 'table' !== conf.container && 0 === fold.slotLimitDefault( moved ) && reads !== bound ) {
-					var fanning = fold.chainFanningSteps( successor.chain );
-					var last = successor.chain.length - 1;
-					var step = successor.chain[ last ];
-					if ( -1 === fanning.indexOf( last ) || void 0 === step.limit || null === step.limit || '' === step.limit ) {
-						successor.opts = Object.assign( {}, successor.opts, { limit: bound } );
-					} else if ( 1 === fanning.length && Number( bound ) > 0 && ( Number( reads ) <= 0 || Number( bound ) < Number( reads ) ) ) {
-						// The last step's limit beats a slot-level one, so lower the step itself,
-						// and only lower it: it already caps what a larger number would allow.
-						// shortcut: with two or more list steps the bound cannot be written (a step
-						// limit is per input), so the slot may show more; needs a wire that can.
-						successor.chain[ last ] = Object.assign( {}, step, { limit: bound } );
-					}
+				// it pointed at is the new predecessor.
+				var own = slot.chain.slice( 1 );
+				slot.chain = fold.chainJoin( removed.chain, own, conf ).concat( own );
+			}
+			// Where the removed slot carried its read too, this one already reads past it.
+			if ( carries( slot.read ) && ! carries( removed.read ) ) {
+				slot.read = removed.read ? JSON.parse( JSON.stringify( removed.read ) ) : null;
+			}
+			// A slot with no wire is no slot, so say one of its two meanings aloud: the carried
+			// read where the removed slot spelled it, else the root the empty chain means.
+			if ( ! fold.emitSlot( slot ) ) {
+				if ( ! conf.combining && removed.read ) {
+					slot.read = { kind: 'same' };
+				} else {
+					slot.chain = [ step( conf.defaultRoot || 'current' ) ];
 				}
 			}
-			if ( successor.read && 'same' === successor.read.kind ) {
-				successor.read = removed.read ? JSON.parse( JSON.stringify( removed.read ) ) : null;
+			if ( rendered[ q ] || ! rendered[ n ] ) {
+				break;
 			}
+		}
+
+		// An argless `refs` borrows the last stated field, so the removed one is written onto
+		// each borrower, up to the first slot that renders and states a field. Slots between
+		// that state none pass it through.
+		var lent = rendered[ n ] ? statedRef( removed.chain ) : '';
+		for ( var l = n + 1; lent && l <= count; l++ ) {
+			var chain = slots[ l ] ? slots[ l ].chain : [];
+			if ( chain.length && 'refs' === chain[ 0 ].slug && ! chain[ 0 ].arg ) {
+				slots[ l ].chain = chain = [ Object.assign( {}, chain[ 0 ], { arg: lent } ) ].concat( chain.slice( 1 ) );
+			}
+			if ( rendered[ l ] && statedRef( chain ) ) {
+				break;
+			}
+		}
+
+		var after = null;
+		for ( var r = 1; r <= count; r++ ) {
+			if ( r === n || ! slots[ r ] ) {
+				continue;
+			}
+			if ( r > n ) {
+				keepBound( slots[ r ], bounds[ r ], after, conf );
+			}
+			var stamped = r > n ? Object.assign( {}, slots[ r ], { era: 'chain' } ) : inEra( slots[ r ], r, state );
+			var reads = fold.slotLimit( stamped, after, conf.combining ).carry;
+			after = rendered[ r ] ? reads : after;
 		}
 
 		// A slot this control cannot read survives as its raw text, moved but untouched: the
@@ -752,7 +866,7 @@
 			if ( i === n ) {
 				continue;
 			}
-			var s = ( i === n + 1 && successor ) ? successor : readSlot( i, state, conf );
+			var s = slots[ i ];
 			var rawValue = state[ fold.slotKey( i ) ] || '';
 			if ( s ) {
 				survivors.push( s );
