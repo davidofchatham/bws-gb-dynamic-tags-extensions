@@ -197,7 +197,8 @@ function bws_fold_with_era( array $slot, string $era ): array {
  * none. Where a slot's bound would move, the slot states its old bound itself. A slot that
  * read the tag-level number first tries its own last fanning step, the positional rule the
  * rest of the fold uses (bws_fold_chain_apply_legacy_limit), and otherwise takes a
- * slot-level `limit(N)`. A slot that carried an earlier slot's bound, and would now carry a
+ * slot-level `limit(N)`. So a slot whose chain fans through two steps inherits that rule's
+ * known gap (docs/tag-reference.md §"Known migration-fidelity gap"). A slot that carried an earlier slot's bound, and would now carry a
  * different one, takes the number it carried.
  *
  * shortcut: every slot with a readable struct counts as feeding the carry, but render skips a
