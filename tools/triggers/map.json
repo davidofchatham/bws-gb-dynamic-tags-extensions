@@ -1337,10 +1337,16 @@
 				"parse_row_ids",
 				"migrate_widget_option",
 				"migrate_widgets",
+				"merge_widget_backup",
 				"restore_widget_option",
 				"restore_widgets",
+				"delete_widget_backup",
 				"widget_backup_line",
+				"widget_backup_confirm",
 				"ajax_restore_widgets",
+				"ajax_delete_widget_backup",
+				"bws_delete_widget_backup",
+				"bws-widget-delete",
 				"WIDGET_BACKUP_OPTION",
 				"renderResults",
 				"bws-widget-restore",
@@ -1360,7 +1366,7 @@
 				"core-block-survey-test.php",
 				"converter-ownership-test.php"
 			],
-			"manual": "`core-block-test-matrix.md` §CB6 (CB6.6 to CB6.12, and CB6.15 for `locations`) and `verify-migration.php` §5 against the testbed",
+			"manual": "`core-block-test-matrix.md` §CB6 (CB6.6 to CB6.12 and CB6.17, and CB6.15 for `locations`) and `verify-migration.php` §5 against the testbed",
 			"rules": "docs/update-triggers.md#block-widget-scan-row-or-write-change"
 		},
 		{

@@ -2,14 +2,18 @@
 /**
  * Standalone unit harness for the block-widget migrate, backup and restore (FW-73).
  *
- * Four seams, all pure once WordPress's option calls are stubbed:
+ * Five seams, all pure once WordPress's option calls are stubbed:
  *   - TagConverter::parse_row_ids()           `widget:N` beside integer post ids.
  *   - TagConverter::migrate_widget_option()   the widget_block array in, the rewritten array out.
+ *   - TagConverter::merge_widget_backup()     THE BACKUP CHAIN RULE: separate runs add to the
+ *                                             backup; a re-migrated instance keeps its original
+ *                                             only while nothing was edited in between.
  *   - TagConverter::restore_widget_option()   THE RESTORE EQUALITY RULE: revert an instance only
  *                                             while its content still equals what the run wrote.
- *   - TagConverter::migrate_widgets() / restore_widgets()  the option reads and writes around them:
- *                                             fresh read, one write, backup first, only when
- *                                             something changed.
+ *   - TagConverter::migrate_widgets() / restore_widgets() / delete_widget_backup()  the option
+ *                                             reads and writes around them: fresh read, one write,
+ *                                             backup first, only when something changed; restore
+ *                                             keeps the edited entries, and the line counts them.
  *
  * The real files are loaded; only get_option / update_option / delete_option / wp_date are stubbed
  * (the stub records every write in order, so "backup before the widget write" is observable), and
@@ -151,7 +155,7 @@ echo "\nWM3 - the wrapper: fresh read, one write, backup first, only when someth
 
 $GLOBALS['wm_options'] = array( 'widget_block' => $option );
 $GLOBALS['wm_writes']  = array();
-$run = TagConverter::migrate_widgets( null, 'run-a' );
+$run = TagConverter::migrate_widgets( null );
 
 assert_eq( 'WM3.1 the backup is written BEFORE the widget option, and the backup is not autoloaded',
 	array( array( TagConverter::WIDGET_BACKUP_OPTION, false ), array( 'widget_block', null ) ),
@@ -160,28 +164,45 @@ assert_eq( 'WM3.2 the widget option holds the rewritten content, _multiwidget in
 	array( 1, $new, $new ),
 	array( $GLOBALS['wm_options']['widget_block']['_multiwidget'], $GLOBALS['wm_options']['widget_block'][3]['content'], $GLOBALS['wm_options']['widget_block'][9001]['content'] ) );
 $bk = $GLOBALS['wm_options'][ TagConverter::WIDGET_BACKUP_OPTION ];
-assert_eq( 'WM3.3 the backup holds before and after per changed instance, the run id and a date',
-	array( array( 3, 9001 ), $old, $new, 'run-a', true ),
-	array( array_keys( $bk['instances'] ), $bk['instances'][3]['before'], $bk['instances'][3]['after'], $bk['run'], is_int( $bk['date'] ) ) );
+assert_eq( 'WM3.3 the backup holds before and after per changed instance, and a date',
+	array( array( 3, 9001 ), $old, $new, true ),
+	array( array_keys( $bk['instances'] ), $bk['instances'][3]['before'], $bk['instances'][3]['after'], is_int( $bk['date'] ) ) );
 assert_eq( 'WM3.4 the run result carries per-instance results', true, $run[3]['changed'] );
 
 $GLOBALS['wm_writes'] = array();
-TagConverter::migrate_widgets( null, 'run-b' );
+TagConverter::migrate_widgets( null );
 assert_eq( 'WM3.5 a run that changes nothing writes nothing, and keeps the earlier backup',
-	array( array(), 'run-a' ),
-	array( $GLOBALS['wm_writes'], $GLOBALS['wm_options'][ TagConverter::WIDGET_BACKUP_OPTION ]['run'] ) );
+	array( array(), array( 3, 9001 ) ),
+	array( $GLOBALS['wm_writes'], array_keys( $GLOBALS['wm_options'][ TagConverter::WIDGET_BACKUP_OPTION ]['instances'] ) ) );
 
-// A new run replaces the backup; the same run id (a later batch of one bulk run) merges into it.
-$GLOBALS['wm_options']['widget_block'] = array(
-	3    => array( 'content' => $old ),
-	9001 => array( 'content' => $old ),
+// Separate runs (one per-row click each) add to the backup until it is restored (#191).
+$GLOBALS['wm_options'] = array(
+	'widget_block' => array(
+		3    => array( 'content' => $old ),
+		9001 => array( 'content' => $old ),
+	),
 );
-TagConverter::migrate_widgets( array( 3 ), 'run-c' );
+TagConverter::migrate_widgets( array( 3 ) );
+TagConverter::migrate_widgets( array( 9001 ) );
 $bk = $GLOBALS['wm_options'][ TagConverter::WIDGET_BACKUP_OPTION ];
-assert_eq( 'WM3.6 a new run overwrites the backup', array( 'run-c', array( 3 ) ), array( $bk['run'], array_keys( $bk['instances'] ) ) );
-TagConverter::migrate_widgets( array( 9001 ), 'run-c' );
-$bk = $GLOBALS['wm_options'][ TagConverter::WIDGET_BACKUP_OPTION ];
-assert_eq( 'WM3.7 a later batch of the same run adds to it instead of replacing it', array( 3, 9001 ), array_keys( $bk['instances'] ) );
+assert_eq( 'WM3.6 a second separate run adds to the backup instead of replacing it',
+	array( array( 3, 9001 ), $old, $old ),
+	array( array_keys( $bk['instances'] ), $bk['instances'][3]['before'], $bk['instances'][9001]['before'] ) );
+assert_eq( 'WM3.7 no run id is stored', false, isset( $bk['run'] ) );
+
+echo "\nWM3b - merging a run into the backup: the chain rule\n";
+
+$kept = array( 3 => array( 'before' => 'A0', 'after' => 'A1' ), 7 => array( 'before' => 'B0', 'after' => 'B1' ) );
+assert_eq( 'WM3b.1 chain intact (migrated from what the backup wrote): the original before is kept',
+	array( 'before' => 'A0', 'after' => 'A2' ),
+	TagConverter::merge_widget_backup( $kept, array( 3 => array( 'before' => 'A1', 'after' => 'A2' ) ) )[3] );
+assert_eq( 'WM3b.2 chain broken (edited in between): the new pair replaces the entry',
+	array( 'before' => 'X', 'after' => 'A2' ),
+	TagConverter::merge_widget_backup( $kept, array( 3 => array( 'before' => 'X', 'after' => 'A2' ) ) )[3] );
+$m = TagConverter::merge_widget_backup( $kept, array( 5 => array( 'before' => 'C0', 'after' => 'C1' ) ) );
+assert_eq( 'WM3b.3 a new instance is added, the others kept, keys sorted',
+	array( array( 3, 5, 7 ), $kept[7] ),
+	array( array_keys( $m ), $m[7] ) );
 
 echo "\nWM4 - the restore equality rule\n";
 
@@ -206,26 +227,58 @@ assert_eq( 'WM4.5 _multiwidget survives', 1, $r['option']['_multiwidget'] );
 
 echo "\nWM5 - the restore wrapper\n";
 
+// A 1.24-1.27 backup still carries a `run` key; it is read the same and dropped on rewrite.
 $GLOBALS['wm_options'] = array(
 	'widget_block'                        => $option,
 	TagConverter::WIDGET_BACKUP_OPTION    => array( 'date' => 1700000000, 'run' => 'x', 'instances' => $instances ),
 );
 $GLOBALS['wm_writes'] = array();
 $out = TagConverter::restore_widgets();
-assert_eq( 'WM5.1 one widget write, and the backup is cleared after a restore',
-	array( array( array( 'widget_block', null ) ), false ),
-	array( $GLOBALS['wm_writes'], isset( $GLOBALS['wm_options'][ TagConverter::WIDGET_BACKUP_OPTION ] ) ) );
+$bk  = $GLOBALS['wm_options'][ TagConverter::WIDGET_BACKUP_OPTION ] ?? null;
+assert_eq( 'WM5.1 the widget is written, then the backup keeps only the edited instance, date unchanged',
+	array( array( array( 'widget_block', null ), array( TagConverter::WIDGET_BACKUP_OPTION, false ) ), array( 5 ), 1700000000 ),
+	array( $GLOBALS['wm_writes'], array_keys( $bk['instances'] ?? array() ), $bk['date'] ?? null ) );
 assert_eq( 'WM5.2 the reply names what was restored and what was skipped', array( array( 3 ), array( 5 => 'edited', 8 => 'missing' ) ), array( $out['restored'], $out['skipped'] ) );
+assert_eq( 'WM5.3 the reply carries the original content of each edited instance', array( 5 => $old ), $out['originals'] );
 
 $GLOBALS['wm_writes'] = array();
 $out = TagConverter::restore_widgets();
-assert_eq( 'WM5.3 with no backup there is nothing to do and nothing is written', array( array(), array(), array() ), array( $out['restored'], $out['skipped'], $GLOBALS['wm_writes'] ) );
+assert_eq( 'WM5.4 restoring again with only an edited entry left writes nothing and keeps it',
+	array( array(), array( 5 => 'edited' ), true ),
+	array( $GLOBALS['wm_writes'], $out['skipped'], isset( $GLOBALS['wm_options'][ TagConverter::WIDGET_BACKUP_OPTION ] ) ) );
+
+$GLOBALS['wm_options']['widget_block'][5]['content'] = $new; // The author undid the edit.
+$out = TagConverter::restore_widgets();
+assert_eq( 'WM5.5 once every entry is restored or gone the backup is deleted',
+	array( array( 5 ), false ),
+	array( $out['restored'], isset( $GLOBALS['wm_options'][ TagConverter::WIDGET_BACKUP_OPTION ] ) ) );
+
+$GLOBALS['wm_writes'] = array();
+$out = TagConverter::restore_widgets();
+assert_eq( 'WM5.6 with no backup there is nothing to do and nothing is written', array( array(), array(), array() ), array( $out['restored'], $out['skipped'], $GLOBALS['wm_writes'] ) );
 
 echo "\nWM6 - the Restore button's state\n";
 
 assert_eq( 'WM6.1 no backup: no line, so no button', '', TagConverter::widget_backup_line() );
-$GLOBALS['wm_options'][ TagConverter::WIDGET_BACKUP_OPTION ] = array( 'date' => 1700000000, 'run' => 'x', 'instances' => $instances );
-assert_eq( 'WM6.2 a backup: a line naming the date and the count', true, 1 === preg_match( '/2023-11-14.*3/', TagConverter::widget_backup_line() ) );
+$GLOBALS['wm_options']['widget_block']                       = $option;
+$GLOBALS['wm_options'][ TagConverter::WIDGET_BACKUP_OPTION ] = array( 'date' => 1700000000, 'instances' => $instances );
+assert_eq( 'WM6.2 a backup: the latest date, the count, and how many were edited since',
+	'Block widgets last migrated on 2023-11-14 22:13 (3 widgets backed up, 1 edited since).',
+	TagConverter::widget_backup_line() );
+$GLOBALS['wm_options'][ TagConverter::WIDGET_BACKUP_OPTION ]['instances'] = array( 3 => $instances[3] );
+assert_eq( 'WM6.3 nothing edited since: the clause is left out',
+	'Block widgets last migrated on 2023-11-14 22:13 (1 widget backed up).',
+	TagConverter::widget_backup_line() );
+assert_eq( 'WM6.4 the Delete confirmation counts the backed-up widgets',
+	'This deletes the saved copy of 1 block widget. It cannot be restored afterward.',
+	TagConverter::widget_backup_confirm() );
+
+echo "\nWM7 - deleting the backup\n";
+
+TagConverter::delete_widget_backup();
+assert_eq( 'WM7.1 the backup is gone, so are the line and the confirmation, and the widgets are untouched',
+	array( false, '', '', $option ),
+	array( isset( $GLOBALS['wm_options'][ TagConverter::WIDGET_BACKUP_OPTION ] ), TagConverter::widget_backup_line(), TagConverter::widget_backup_confirm(), $GLOBALS['wm_options']['widget_block'] ) );
 
 echo "\n";
 if ( $failures ) {

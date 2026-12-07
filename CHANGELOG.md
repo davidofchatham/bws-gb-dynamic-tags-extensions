@@ -17,6 +17,7 @@ All notable changes to this project are documented in this file. The format is b
   - **Removing an unfinished slot no longer changes what a later slot reads.** The page skips a slot that is not fully set up, so a **Same as Previous Source** slot after it reads an earlier one. Removing the unfinished slot copied its source onto that slot. It now leaves it alone. *(#206)*
 - **Updating an old `try_` tag no longer changes how many values a slot shows.** The tag-level `limit` (such as `limit:3`) is moved into the slots when a tag is updated, but a slot whose source has no relationship, taxonomy, or repeater step lost it. That slot now keeps the number as its own **Limit**. A slot that reads **Same as Previous Source** keeps the number it had too. *(#197)*
 - **`{{join}}` in template mode prints field values exactly as they are.** When one part of the format was empty, the cleanup that tidies the format's punctuation also ran over the other parts' values: `Acme Inc.` printed as `Acme Inc`, `9 am - 5 pm` lost its dash, and doubled spaces collapsed. The cleanup now edits only the format's own text. *(#195)*
+- **Migrating block widgets one at a time no longer throws away the backup of the widgets migrated before.** The backup now builds up across runs until you restore it. A widget edited since its migration stays in the backup, and the restore result shows its original content for copying. A new **Delete widget backup** button clears the backup. *(#191)*
 
 ## [1.27.0] — 2026-12-05
 

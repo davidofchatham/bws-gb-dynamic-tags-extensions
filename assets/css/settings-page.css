@@ -573,4 +573,7 @@
 .bws-dynamic-tags-settings .bws-block-picker__scan { grid-area: 1 / 2; align-self: center; }
 .bws-dynamic-tags-settings .bws-block-picker__confirm { margin: 0; border-radius: 0; }
 .bws-dynamic-tags-settings .bws-block-picker__confirm[hidden] { display: none; }
+.bws-dynamic-tags-settings .bws-widget-delete-confirm { margin: 8px 0 0; }
+.bws-dynamic-tags-settings .bws-widget-delete-confirm[hidden] { display: none; }
+.bws-dynamic-tags-settings .bws-widget-original pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16em; overflow: auto; }
 .bws-dynamic-tags-settings .bws-block-picker__confirm-list { margin: 0 0 8px 18px; list-style: disc; }

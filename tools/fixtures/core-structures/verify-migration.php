@@ -451,7 +451,7 @@ $seed_row      = array_values( array_filter( $widget_rows, static fn( $r ) => 'w
 $check( 'scan lists the seeded block widget as widget:9001', 1 === count( $seed_row ), 'widget rows=' . implode( ',', wp_list_pluck( $widget_rows, 'row_id' ) ) );
 
 $tc      = \BWS\DynamicTags\Admin\TagConverter::class;
-$ran     = $tc::migrate_widgets( array( 9001 ), 'verify-migration' );
+$ran     = $tc::migrate_widgets( array( 9001 ) );
 $now     = get_option( 'widget_block' );
 $content = (string) ( $now[9001]['content'] ?? '' );
 $check( 'migrating widget 9001 rewrote it', ! empty( $ran[9001]['changed'] ), 'ran=' . wp_json_encode( $ran ) );

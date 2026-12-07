@@ -1040,33 +1040,60 @@ class TagConverter {
 	}
 
 	/**
+	 * Merge one run's changed instances into the backup; pure. THE BACKUP CHAIN RULE.
+	 *
+	 * The backup builds up across runs until it is restored, so migrating widgets one at a time
+	 * never loses an earlier original. An instance already backed up keeps its ORIGINAL `before`
+	 * only while this run migrated it from exactly what the backup says was written (`after`);
+	 * otherwise it was edited in between, and the new pair replaces the entry, because a restore
+	 * to the older original would silently undo that edit.
+	 *
+	 * @since Unreleased
+	 * @param array $instances Number => { before, after }, the backup's `instances`.
+	 * @param array $changed   Number => { before, after }, from migrate_widget_option().
+	 * @return array Number => { before, after }, keys sorted.
+	 */
+	public static function merge_widget_backup( array $instances, array $changed ): array {
+		foreach ( $changed as $number => $pair ) {
+			$intact               = isset( $instances[ $number ] ) && $instances[ $number ]['after'] === $pair['before'];
+			$instances[ $number ] = array( 'before' => $intact ? $instances[ $number ]['before'] : $pair['before'], 'after' => $pair['after'] );
+		}
+		ksort( $instances );
+		return $instances;
+	}
+
+	/**
+	 * Read the stored widget backup, or null when there is none.
+	 *
+	 * @return array|null { date, instances } with instances non-empty.
+	 */
+	private static function widget_backup(): ?array {
+		$backup = get_option( self::WIDGET_BACKUP_OPTION, array() );
+		return ( is_array( $backup ) && ! empty( $backup['instances'] ) ) ? $backup : null;
+	}
+
+	/**
 	 * Migrate block widget instances: one fresh read, one write.
 	 *
 	 * When anything changed, the backup is stored first and the widget option second, so a failure
 	 * between the two leaves a backup of a write that did not happen rather than a write with no
-	 * backup. A run that changes nothing writes nothing and leaves the
-	 * previous backup alone. `$run_id` names a bulk run: a later batch carrying the same id adds to
-	 * the backup, any other id replaces it. No hook fires beyond WordPress's own
+	 * backup. A run that changes nothing writes nothing and leaves the backup alone; one that does
+	 * merges into it (merge_widget_backup()) and stamps the date. No hook fires beyond WordPress's own
 	 * `update_option_widget_block`; `bws_dynamic_tags_content_written` stays post-only.
 	 *
 	 * @since 1.24.0
+	 * @since Unreleased Merges into the backup; takes no run id.
 	 * @param int[]|null $numbers Instances to migrate; null for all.
-	 * @param string     $run_id  Identifier shared by every batch of one run.
 	 * @return array<int, array> Number => { changed, tag_count, option_count, declined }.
 	 */
-	public static function migrate_widgets( ?array $numbers, string $run_id ): array {
+	public static function migrate_widgets( ?array $numbers ): array {
 		$option = get_option( 'widget_block', array() );
 		$r      = self::migrate_widget_option( is_array( $option ) ? $option : array(), $numbers );
 
 		if ( $r['changed'] ) {
-			$backup = get_option( self::WIDGET_BACKUP_OPTION, array() );
-			$kept   = ( is_array( $backup ) && ( $backup['run'] ?? null ) === $run_id ) ? (array) ( $backup['instances'] ?? array() ) : array();
-			foreach ( $r['changed'] as $number => $pair ) {
-				// A later batch of the same run keeps the ORIGINAL before.
-				$kept[ $number ] = array( 'before' => $kept[ $number ]['before'] ?? $pair['before'], 'after' => $pair['after'] );
-			}
-			ksort( $kept );
-			update_option( self::WIDGET_BACKUP_OPTION, array( 'date' => time(), 'run' => $run_id, 'instances' => $kept ), false );
+			$backup = self::widget_backup();
+			$kept   = self::merge_widget_backup( $backup ? (array) $backup['instances'] : array(), $r['changed'] );
+			update_option( self::WIDGET_BACKUP_OPTION, array( 'date' => time(), 'instances' => $kept ), false );
 			update_option( 'widget_block', $r['option'] );
 		}
 
@@ -1074,42 +1101,107 @@ class TagConverter {
 	}
 
 	/**
-	 * Restore the backed-up block widgets, then drop the backup.
+	 * Restore the backed-up block widgets.
+	 *
+	 * Restored and `missing` instances leave the backup; an `edited` one stays, because its `before`
+	 * is the only copy of the original, and the reply carries that copy so the author can see it.
+	 * The backup is deleted once nothing is left in it. The widget option is written before the
+	 * backup, so a failure between the two leaves an entry the next restore skips as edited.
 	 *
 	 * @since 1.24.0
-	 * @return array{restored: int[], skipped: array<int, string>} Skipped is number => `edited`|`missing`.
+	 * @since Unreleased Keeps edited instances and returns their originals.
+	 * @return array{restored: int[], skipped: array<int, string>, originals: array<int, string>}
+	 *         Skipped is number => `edited`|`missing`; originals is number => `before`, edited only.
 	 */
 	public static function restore_widgets(): array {
-		$backup = get_option( self::WIDGET_BACKUP_OPTION, array() );
-		if ( ! is_array( $backup ) || empty( $backup['instances'] ) ) {
-			return array( 'restored' => array(), 'skipped' => array() );
+		$backup = self::widget_backup();
+		if ( ! $backup ) {
+			return array( 'restored' => array(), 'skipped' => array(), 'originals' => array() );
 		}
 
-		$option = get_option( 'widget_block', array() );
-		$r      = self::restore_widget_option( is_array( $option ) ? $option : array(), (array) $backup['instances'] );
+		$instances = (array) $backup['instances'];
+		$option    = get_option( 'widget_block', array() );
+		$r         = self::restore_widget_option( is_array( $option ) ? $option : array(), $instances );
 		if ( $r['restored'] ) {
 			update_option( 'widget_block', $r['option'] );
 		}
-		delete_option( self::WIDGET_BACKUP_OPTION );
 
-		return array( 'restored' => $r['restored'], 'skipped' => $r['skipped'] );
+		$kept = array_intersect_key( $instances, array_filter( $r['skipped'], static fn ( $why ) => 'edited' === $why ) );
+		if ( ! $kept ) {
+			delete_option( self::WIDGET_BACKUP_OPTION );
+		} elseif ( count( $kept ) !== count( $instances ) ) {
+			update_option( self::WIDGET_BACKUP_OPTION, array( 'date' => $backup['date'] ?? time(), 'instances' => $kept ), false );
+		}
+
+		return array(
+			'restored'  => $r['restored'],
+			'skipped'   => $r['skipped'],
+			'originals' => array_map( static fn ( $pair ) => $pair['before'], $kept ),
+		);
+	}
+
+	/**
+	 * The Delete confirmation sentence, or '' when no backup exists.
+	 *
+	 * @since Unreleased
+	 */
+	public static function widget_backup_confirm(): string {
+		$backup = self::widget_backup();
+		if ( ! $backup ) {
+			return '';
+		}
+		$total = count( $backup['instances'] );
+		return sprintf(
+			/* translators: %d: number of block widgets backed up. */
+			_n( 'This deletes the saved copy of %d block widget. It cannot be restored afterward.', 'This deletes the saved copies of %d block widgets. They cannot be restored afterward.', $total, 'generateblocks' ),
+			$total
+		);
+	}
+
+	/**
+	 * Delete the block widget backup outright. The widgets themselves are not touched.
+	 *
+	 * @since Unreleased
+	 */
+	public static function delete_widget_backup(): void {
+		delete_option( self::WIDGET_BACKUP_OPTION );
 	}
 
 	/**
 	 * The line shown beside the Restore button, or '' when no backup exists (and so no button).
 	 *
+	 * Counts the instances edited since their migrate with the restore rule itself, against a fresh
+	 * read of the widgets; nothing is written.
+	 *
 	 * @since 1.24.0
 	 */
 	public static function widget_backup_line(): string {
-		$backup = get_option( self::WIDGET_BACKUP_OPTION, array() );
-		if ( ! is_array( $backup ) || empty( $backup['instances'] ) ) {
+		$backup = self::widget_backup();
+		if ( ! $backup ) {
 			return '';
 		}
+		$total  = count( $backup['instances'] );
+		$option = get_option( 'widget_block', array() );
+		$edited = count( array_filter(
+			self::restore_widget_option( is_array( $option ) ? $option : array(), (array) $backup['instances'] )['skipped'],
+			static fn ( $why ) => 'edited' === $why
+		) );
+		$date = wp_date( 'Y-m-d H:i', (int) ( $backup['date'] ?? 0 ) );
+
+		if ( ! $edited ) {
+			return sprintf(
+				/* translators: 1: date and time, 2: number of block widgets. */
+				_n( 'Block widgets last migrated on %1$s (%2$d widget backed up).', 'Block widgets last migrated on %1$s (%2$d widgets backed up).', $total, 'generateblocks' ),
+				$date,
+				$total
+			);
+		}
 		return sprintf(
-			/* translators: 1: date and time, 2: number of block widgets. */
-			_n( 'Block widgets were migrated on %1$s (%2$d widget backed up).', 'Block widgets were migrated on %1$s (%2$d widgets backed up).', count( $backup['instances'] ), 'generateblocks' ),
-			wp_date( 'Y-m-d H:i', (int) ( $backup['date'] ?? 0 ) ),
-			count( $backup['instances'] )
+			/* translators: 1: date and time, 2: number of block widgets backed up, 3: how many of them were edited since. */
+			_n( 'Block widgets last migrated on %1$s (%2$d widget backed up, %3$d edited since).', 'Block widgets last migrated on %1$s (%2$d widgets backed up, %3$d edited since).', $total, 'generateblocks' ),
+			$date,
+			$total,
+			$edited
 		);
 	}
 
@@ -1208,7 +1300,6 @@ class TagConverter {
 	 *   nonce    — bws_convert_tag nonce.
 	 *   post_ids — JSON-encoded array of row ids to migrate in this batch: integer post IDs and
 	 *              `widget:<number>` block widget ids (parse_row_ids()).
-	 *   run_id   — names a bulk run, so its batches share one block widget backup.
 	 *   is_final — "1" on the last batch of a bulk run (or a single-post migrate),
 	 *              signalling the allowlist should be rebuilt now.
 	 *
@@ -1222,7 +1313,7 @@ class TagConverter {
 	 *
 	 * @since 1.6.0
 	 * @since 1.14.0 Allowlist rebuild gated to the final batch via is_final.
-	 * @since 1.24.0 Takes `widget:<number>` ids and a run_id (FW-73).
+	 * @since 1.24.0 Takes `widget:<number>` ids (FW-73).
 	 */
 	public static function ajax_migrate(): void {
 		check_ajax_referer( 'bws_convert_tag', 'nonce' );
@@ -1248,11 +1339,9 @@ class TagConverter {
 			$results[] = $result;
 		}
 
-		// Widgets: this request's instances in ONE read and ONE write (migrate_widgets()). The
-		// client names the run so the batches of one bulk run share a backup.
+		// Widgets: this request's instances in ONE read and ONE write (migrate_widgets()).
 		if ( $ids['widgets'] ) {
-			$run_id = sanitize_text_field( wp_unslash( $_POST['run_id'] ?? '' ) );
-			foreach ( self::migrate_widgets( $ids['widgets'], '' !== $run_id ? $run_id : uniqid( 'req', true ) ) as $number => $result ) {
+			foreach ( self::migrate_widgets( $ids['widgets'] ) as $number => $result ) {
 				$results[] = array( 'post_id' => 'widget:' . $number, 'kind' => 'widget', 'has_revision' => false ) + $result;
 			}
 		}
@@ -1278,17 +1367,21 @@ class TagConverter {
 			'processed'        => count( $results ),
 			'patternCache'     => $pattern_cache,
 			'patternCacheLine' => $is_final ? PatternCache::format_status( PatternCache::get_status() ) : '',
-			'widgetBackupLine' => self::widget_backup_line(),
+			'widgetBackupLine'    => self::widget_backup_line(),
+			'widgetBackupConfirm' => self::widget_backup_confirm(),
 		) );
 	}
 
 	/**
-	 * AJAX: restore the block widgets the last migrate run changed (FW-73).
+	 * AJAX: restore the backed-up block widgets (FW-73).
 	 *
-	 * Returns JSON { restored: [N...], skipped: [ { number, label, reason } ] } where every skipped
-	 * instance is named, because an instance edited since the run is the author's to look at.
+	 * Returns JSON { restored: [N...], skipped: [ { number, label, reason, original? } ],
+	 * widgetBackupLine, widgetBackupConfirm } where every skipped instance is named, because an instance edited since
+	 * the run is the author's to look at, and an edited one carries its original content (raw; the
+	 * client prints it as text). The line is '' once the backup is gone.
 	 *
 	 * @since 1.24.0
+	 * @since Unreleased Edited instances carry `original`; the reply carries the backup line.
 	 */
 	public static function ajax_restore_widgets(): void {
 		check_ajax_referer( 'bws_convert_tag', 'nonce' );
@@ -1300,17 +1393,40 @@ class TagConverter {
 		$r       = self::restore_widgets();
 		$skipped = array();
 		foreach ( $r['skipped'] as $number => $reason ) {
-			$skipped[] = array(
+			$item = array(
 				'number' => $number,
 				/* translators: %d: block widget instance number. */
 				'label'  => sprintf( __( 'Block widget #%d', 'generateblocks' ), $number ),
 				'reason' => $reason,
 			);
+			if ( isset( $r['originals'][ $number ] ) ) {
+				$item['original'] = $r['originals'][ $number ];
+			}
+			$skipped[] = $item;
 		}
 
 		self::rebuild_allowlist();
 
-		wp_send_json_success( array( 'restored' => $r['restored'], 'skipped' => $skipped ) );
+		wp_send_json_success( array( 'restored' => $r['restored'], 'skipped' => $skipped, 'widgetBackupLine' => self::widget_backup_line(), 'widgetBackupConfirm' => self::widget_backup_confirm() ) );
+	}
+
+	/**
+	 * AJAX: delete the block widget backup without restoring anything.
+	 *
+	 * Returns JSON { widgetBackupLine: '', widgetBackupConfirm: '' }.
+	 *
+	 * @since Unreleased
+	 */
+	public static function ajax_delete_widget_backup(): void {
+		check_ajax_referer( 'bws_convert_tag', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'generateblocks' ) ), 403 );
+		}
+
+		self::delete_widget_backup();
+
+		wp_send_json_success( array( 'widgetBackupLine' => self::widget_backup_line(), 'widgetBackupConfirm' => self::widget_backup_confirm() ) );
 	}
 
 	// ===============================================

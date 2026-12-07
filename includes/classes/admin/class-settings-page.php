@@ -46,6 +46,7 @@ class SettingsPage {
 		add_action( 'wp_ajax_bws_migrate_tags', array( TagConverter::class, 'ajax_migrate' ) );
 		add_action( 'wp_ajax_bws_ownership_optin', array( TagConverter::class, 'ajax_ownership_optin' ) );
 		add_action( 'wp_ajax_bws_restore_widgets', array( TagConverter::class, 'ajax_restore_widgets' ) );
+		add_action( 'wp_ajax_bws_delete_widget_backup', array( TagConverter::class, 'ajax_delete_widget_backup' ) );
 		add_action( 'wp_ajax_bws_core_blocks_survey', 'bws_core_blocks_survey_ajax' );
 	}
 
@@ -200,6 +201,8 @@ class SettingsPage {
 					'restoreSkipped'   => __( 'Left as they are:', 'generateblocks' ),
 					'reasonEdited'     => __( 'edited since the migration', 'generateblocks' ),
 					'reasonMissing'    => __( 'no longer exists', 'generateblocks' ),
+					'originalContent'  => __( 'Original content', 'generateblocks' ),
+					'backupDeleted'    => __( 'Widget backup deleted.', 'generateblocks' ),
 					// Where in a result to look (FW-73): the lead-in, and the count past the first ten.
 					'locationsLead'    => __( 'Found in:', 'generateblocks' ),
 					/* translators: %d: how many more locations are not listed. */
@@ -1213,8 +1216,23 @@ function my_result( $post_id, $arg = '' ) {
 							<button type="button" id="bws-widget-restore-btn" class="gp-button gp-button--secondary gp-button--small">
 								<?php esc_html_e( 'Restore block widgets', 'generateblocks' ); ?>
 							</button>
+							<button type="button" id="bws-widget-delete-btn" class="gp-button gp-button--quiet gp-button--small">
+								<?php esc_html_e( 'Delete widget backup', 'generateblocks' ); ?>
+							</button>
+							<?php /* An in-page confirmation, as the block picker's Save one: never a blocking dialog. */ ?>
+							<div id="bws-widget-delete-confirm" class="gp-notice gp-notice--warn bws-notice bws-widget-delete-confirm" role="region" aria-live="polite" hidden>
+								<div class="gp-notice__status"><span class="gp-status-dot gp-status-dot--warn" aria-hidden="true"></span></div>
+								<div class="gp-notice__content">
+									<p id="bws-widget-delete-text"><?php echo esc_html( TagConverter::widget_backup_confirm() ); ?></p>
+									<p>
+										<button type="button" id="bws-widget-delete-yes" class="gp-button gp-button--primary gp-button--small"><?php esc_html_e( 'Delete backup', 'generateblocks' ); ?></button>
+										<button type="button" id="bws-widget-delete-no" class="gp-button gp-button--quiet gp-button--small"><?php esc_html_e( 'Keep it', 'generateblocks' ); ?></button>
+									</p>
+								</div>
+							</div>
 						</div>
-						<p id="bws-widget-restore-result" class="description" aria-live="polite"></p>
+						<?php /* A div, not a p: an edited widget's original content arrives as a <details> block. */ ?>
+						<div id="bws-widget-restore-result" class="description" aria-live="polite"></div>
 
 						<?php /* The pattern-cache result, PERSISTED rather than a transient status
 					        line: the on-upgrade trigger has no interface at all and is the one

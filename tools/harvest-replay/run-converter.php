@@ -209,11 +209,11 @@ foreach ( $scan as $row ) {
 }
 
 // BLOCK WIDGETS, as the admin button does them: every reported instance in one read and one
-// write, under one run id so a backup (the Restore button's) is stored. A widget the guard
+// write, storing a backup (the Restore button's) as it goes. A widget the guard
 // refused is collected with the posts' refusals, because the mapping check reads one set.
 if ( $widget_numbers ) {
 	try {
-		$widget_results = \BWS\DynamicTags\Admin\TagConverter::migrate_widgets( $widget_numbers, 'harvest-replay-' . gmdate( 'YmdHis' ) );
+		$widget_results = \BWS\DynamicTags\Admin\TagConverter::migrate_widgets( $widget_numbers );
 	} catch ( Throwable $e ) {
 		$widget_results = array();
 		$failed[]       = array( 'widgets' => $widget_numbers, 'error' => $e->getMessage() );

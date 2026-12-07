@@ -459,9 +459,6 @@
 		var total     = ids.length;
 		var processed = 0;
 
-		// Names this run, so the batches of one bulk run share one widget backup.
-		var runId = String( Date.now() );
-
 		// Build a map for fast row lookup.
 		var rowMap = {};
 		rows.forEach( function ( row ) {
@@ -488,7 +485,7 @@
 
 			post(
 				'bws_migrate_tags',
-				{ post_ids: batch, is_final: isFinal ? '1' : '0', run_id: runId },
+				{ post_ids: batch, is_final: isFinal ? '1' : '0' },
 				function ( data ) {
 					( data.results || [] ).forEach( function ( result ) {
 						var row = rowMap[ result.post_id ];
@@ -529,7 +526,7 @@
 							: processed + ' posts processed.';
 						// Only the final batch reconciles, so only it carries a line.
 						setPatternCacheLine( data );
-						setWidgetBackup( data.widgetBackupLine );
+						setWidgetBackup( data );
 					}
 				},
 				function ( err ) {
@@ -551,10 +548,21 @@
 	var restoreBtn    = document.getElementById( 'bws-widget-restore-btn' );
 	var restoreResult = document.getElementById( 'bws-widget-restore-result' );
 
-	/** Show the Restore button only while PHP says a backup exists; PHP owns the sentence. */
-	function setWidgetBackup( line ) {
+	var deleteBtn     = document.getElementById( 'bws-widget-delete-btn' );
+	var deleteConfirm = document.getElementById( 'bws-widget-delete-confirm' );
+	var deleteText    = document.getElementById( 'bws-widget-delete-text' );
+	var deleteYes     = document.getElementById( 'bws-widget-delete-yes' );
+	var deleteNo      = document.getElementById( 'bws-widget-delete-no' );
+
+	/**
+	 * Show the Restore block only while PHP says a backup exists; PHP owns both sentences.
+	 * `data` is any reply carrying widgetBackupLine and widgetBackupConfirm.
+	 */
+	function setWidgetBackup( data ) {
+		var line = data && data.widgetBackupLine;
 		if ( ! restoreWrap || typeof line !== 'string' ) { return; }
 		if ( line !== '' ) { restoreLine.textContent = line; }
+		if ( deleteText && typeof data.widgetBackupConfirm === 'string' ) { deleteText.textContent = data.widgetBackupConfirm; }
 		restoreWrap.hidden = line === '';
 	}
 
@@ -578,11 +586,56 @@
 							return s.label + ' (' + ( s.reason === 'missing' ? ( i18n.reasonMissing || 'no longer exists' ) : ( i18n.reasonEdited || 'edited since the migration' ) ) + ')';
 						} ).join( ', ' ) + '.';
 					}
-					restoreResult.textContent = text;
-					setWidgetBackup( '' );
+					restoreResult.textContent = '';
+					var lead = document.createElement( 'p' );
+					lead.textContent = text;
+					restoreResult.appendChild( lead );
+					// An edited widget's original, kept in the backup, shown for copying. textContent
+					// only: it is stored block markup and must never render.
+					skipped.forEach( function ( s ) {
+						if ( typeof s.original !== 'string' ) { return; }
+						var details = document.createElement( 'details' );
+						details.className = 'bws-widget-original';
+						var summary = document.createElement( 'summary' );
+						summary.textContent = s.label + ': ' + ( i18n.originalContent || 'Original content' );
+						var pre = document.createElement( 'pre' );
+						pre.textContent = s.original;
+						details.appendChild( summary );
+						details.appendChild( pre );
+						restoreResult.appendChild( details );
+					} );
+					setWidgetBackup( data );
 				},
 				function ( err ) {
 					restoreBtn.disabled = false;
+					restoreResult.textContent = ( i18n.errorPrefix || 'Error:' ) + ' ' + err;
+				}
+			);
+		} );
+	}
+
+	if ( deleteBtn && deleteConfirm ) {
+		deleteBtn.addEventListener( 'click', function () {
+			deleteConfirm.hidden = false;
+			deleteYes.focus();
+		} );
+		deleteNo.addEventListener( 'click', function () {
+			deleteConfirm.hidden = true;
+			deleteBtn.focus();
+		} );
+		deleteYes.addEventListener( 'click', function () {
+			deleteYes.disabled = true;
+			post(
+				'bws_delete_widget_backup',
+				{},
+				function ( data ) {
+					deleteYes.disabled = false;
+					deleteConfirm.hidden = true;
+					restoreResult.textContent = i18n.backupDeleted || 'Widget backup deleted.';
+					setWidgetBackup( data );
+				},
+				function ( err ) {
+					deleteYes.disabled = false;
 					restoreResult.textContent = ( i18n.errorPrefix || 'Error:' ) + ' ' + err;
 				}
 			);
