@@ -335,6 +335,7 @@ function bws_fold_bracket_pair( int $level ): array {
  * change. Text that balances in neither pair keeps the level's pair and does not parse back;
  * the editor holds such text as a draft rather than store it.
  *
+ * @since Unreleased
  * @param string $value Raw author text (before escaping; escaping touches no bracket).
  * @param int    $level Nesting level the value sits at.
  * @return array{0:string,1:string} [open, close]
@@ -1411,7 +1412,13 @@ function bws_fold_empty_carry( string $default_read = '', bool $has_parent = fal
 
 /**
  * The limit a slot takes when its wire states none: 0 (unlimited) for a chain-spelled slot
- * whose own chain fans, 1 otherwise. Why: bws_fold_slot_chain_options()' docblock.
+ * whose own chain fans, 1 otherwise.
+ *
+ * A CHAIN-SPELLED SLOT ONLY TAKES THE UNLIMITED DEFAULT WHERE ITS OWN CHAIN FANS
+ * (bws_fold_chain_fanning_steps — the same predicate the migrator stamps by, which is the
+ * whole point of sharing it). A slot spelling `src(same)`, or an argless `src(refs)`,
+ * states no list of its own: it fans only by CARRYING OVER an earlier slot's source, and that
+ * slot already stated its own bound.
  *
  * JS twin: slotLimitDefault() in assets/js/slot-fold-grammar.js.
  *
@@ -1440,6 +1447,17 @@ function bws_fold_slot_limit_default( array $slot ): int {
  * let a number written on `terms` go on governing output after the author appended an
  * unbounded `refs`. An earlier step's limit still bounds its own step, in the engine. A step
  * that does not fan (`parent`) produces one source, so a number stored on it is no slot bound.
+ *
+ * WHY A SELECTING CONTAINER CARRIES THE BOUND: `src(same)` names the same SOURCE and a limit
+ * is one of a source's parameters, so an attempt that carries the source over carries what
+ * bounds it.
+ *
+ * CONTAINER-SENSITIVE, and it is the contrast this file already draws twice
+ * (bws_fold_from_flat's tag-level read is the other). A COMBINING container registered
+ * `limit` PER SLOT, so an absent `{N}-limit` there is a slot saying "I state none" and must
+ * take the default — carrying it there moves shipped {{join}} output, which
+ * slot-fold-test.php §P13.1 `term hop with limit` is the case that says so. A SELECTING
+ * container never had a per-slot limit at all, so absence there can only mean carry-over.
  *
  * Read off the slot's OWN steps, never the resolved chain: a carried step's bound belongs to
  * the slot that stated it, and re-reading it here would restate an earlier slot's number as
@@ -1572,22 +1590,8 @@ function bws_fold_slot_limit( array $slot, ?string $carry_limit, bool $combining
  * recovered from legacy flat keys. Both containers write the resolved number back into
  * `$slot_opts['limit']` explicitly; that line must not be removed or "simplified".
  *
- * A CHAIN-SPELLED SLOT ONLY TAKES THE UNLIMITED DEFAULT WHERE ITS OWN CHAIN FANS
- * (bws_fold_chain_fanning_steps — the same predicate the migrator stamps by, which is the
- * whole point of sharing it). A slot spelling `src(same)`, or an argless `src(refs)`,
- * states no list of its own: it fans only by CARRYING OVER an earlier slot's source, and that
- * slot already stated its own bound.
- *
- * WHICH IS WHY, ON A SELECTING CONTAINER, THAT BOUND IS CARRIED. `src(same)` names the same
- * SOURCE and a limit is one of a source's parameters, so an attempt that carries the source
- * over carries what bounds it.
- *
- * CONTAINER-SENSITIVE, and it is the contrast this file already draws twice
- * (bws_fold_from_flat's tag-level read is the other). A COMBINING container registered
- * `limit` PER SLOT, so an absent `{N}-limit` there is a slot saying "I state none" and must
- * take the default — carrying it there moves shipped {{join}} output, which
- * slot-fold-test.php §P13.1 `term hop with limit` is the case that says so. A SELECTING
- * container never had a per-slot limit at all, so absence there can only mean carry-over.
+ * Which number that is, and what carries to the next slot: bws_fold_slot_limit_default()
+ * and bws_fold_slot_limit().
  *
  * @since 1.17.0
  * @param array  $slot        Slot struct (bws_fold_parse_slot / bws_fold_from_flat shape).
@@ -1600,8 +1604,8 @@ function bws_fold_slot_limit( array $slot, ?string $carry_limit, bool $combining
  *                            the five reasons above. Written before any early return, so a
  *                            caller may reuse one variable across a whole slot walk.
  * @param int    $limit_default OUT, by reference. The limit this slot takes when its wire
- *                            states none: 0 (unlimited) for a chain-spelled slot whose own
- *                            chain fans, 1 otherwise. Same reset contract as $skip_reason.
+ *                            states none (bws_fold_slot_limit_default). Same reset contract
+ *                            as $skip_reason.
  * @return array|null Slot options ({src,ref,srcTermIn,use,key} + optional limit), where
  *                    `src` is DEPTH-0 CHAIN WIRE and `ref`/`srcTermIn` are explicit
  *                    empties; or null when the slot is skipped.

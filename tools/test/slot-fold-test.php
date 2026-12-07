@@ -455,7 +455,7 @@ $vs = bws_fold_emit_slot( $sep_inside );
 $ps = bws_fold_parse_slot( $vs, 'table' );
 check( 'P5.1 opt separator inside a bracket does not split', ! isset( $ps['error'] ) && 'Price; USD' === $ps['header'], "wire: $vs" );
 
-// UNBALANCED free text (#189): the value takes the other bracket pair, so a half-typed
+// UNBALANCED free text: the value takes the other bracket pair, so a half-typed
 // `Price (` or a lone `1)` still parses back. Balanced text keeps the level's own pair.
 $unbalanced = array(
 	array( 'header', 'Price (', 'header[Price (];key(size)' ),

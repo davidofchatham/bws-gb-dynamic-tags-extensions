@@ -663,6 +663,8 @@
 			"symbols": [
 				"bws_build_fold_slot_options",
 				"bws_fold_slot_struct",
+				"bws_fold_slot_limit",
+				"bws_fold_slot_limit_default",
 				"bws_fold_slot_chain_options",
 				"bws_join_callback",
 				"generate_base_try_tags",

@@ -149,7 +149,7 @@ foreach ( $corpus['srcOptions'] as $i => $case ) {
 	}
 }
 
-// ── Chain JOIN (the editor's `same` materialization, #190) ──────────────────
+// ── Chain JOIN (the editor's `same` materialization) ──────────────────
 foreach ( $corpus['joins'] as $i => $case ) {
 	$label = "joins[$i]: {$case['carried']} + {$case['own']}";
 	twin_same( "$label — kind", $php_doc['joins'][ $i ]['kind'] ?? 'MISSING', $js_doc['joins'][ $i ]['kind'] ?? 'MISSING' );

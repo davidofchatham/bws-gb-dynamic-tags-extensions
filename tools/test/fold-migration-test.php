@@ -305,7 +305,7 @@ $t5c = bws_fold_migrate_slots(
 	$text_cfg
 );
 check( 'M5.2c a FANNING slot ≥2 takes the tag-level limit, not the materialized 1', 'src(refs,office,limit[4]);use(title)' === ( $t5c['C'] ?? null ), json_encode( $t5c ) );
-// Slot 1 does not fan, so render read the tag-level 4 for it as its own bound (#197).
+// Slot 1 does not fan, so render read the tag-level 4 for it as its own bound.
 check( 'M5.2c …and a NON-fanning slot 1 beside it states the 4 it read', 'limit(4);key(a)' === ( $t5c['A'] ?? null ), json_encode( $t5c ) );
 
 check( 'M5.2b no tag-level limit → the flat era default lands on the fanning step alone', 'src(refs,office,limit[1]);key(name)' === ( $t5b['A'] ?? null ) && 'src(same);key(role)' === ( $t5b['B'] ?? null ), json_encode( $t5b ) );
@@ -414,7 +414,7 @@ check(
 // tag string.
 check(
 	'M6.6 an already-folded tag with a tag-level limit still reaches the entry',
-	// B carried A's unlimited default before; A now states 3, so B states the 0 it carried (#197).
+	// B carried A's unlimited default before; A now states 3, so B states the 0 it carried.
 	'{{try_text A:src(refs,office,limit[3]);use(title)|B:limit(0);key(role)}}' === MigrationRegistry::apply_option_migration( 'try_text', '{{try_text A:src(refs,office);use(title)|B:key(role)|limit:3}}' ),
 	MigrationRegistry::apply_option_migration( 'try_text', '{{try_text A:src(refs,office);use(title)|B:key(role)|limit:3}}' )
 );
@@ -849,7 +849,7 @@ check(
 );
 check( 'M10.2 …and the tag-level key goes with it', ! array_key_exists( 'limit', (array) $m10 ), json_encode( $m10 ) );
 
-// #197. Slot A does not fan and states no limit, so render read the tag-level 3 as A's
+// Slot A does not fan and states no limit, so render read the tag-level 3 as A's
 // bound (a list field reads 3 values). It states that 3 now. Slot B carried A's bound,
 // which was A's default 1 while A stated none; A now hands on 3, so B states the 1.
 $m10 = bws_fold_migrate_slots( array( 'A' => 'key(a)', 'B' => 'src(same);key(b)', 'limit' => '3' ), $text_cfg );

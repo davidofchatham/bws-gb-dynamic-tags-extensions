@@ -197,7 +197,7 @@ const doc = {
 		};
 	} ),
 
-	// Chain JOIN (#190), with the PHP driver's vocabulary.
+	// Chain JOIN, with the PHP driver's vocabulary.
 	joins: corpus.joins.map( function ( c ) {
 		const carried = '' === c.carried ? [] : fold.parseChain( c.carried );
 		const own = '' === c.own ? [] : fold.parseChain( c.own );
