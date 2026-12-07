@@ -1309,9 +1309,7 @@ moment letters tokenize. `bws_migrate_join_format_escape()` escapes it to `%%`, 
 (a folded slot key cannot predate the letters) because literal-or-token is undecidable from the
 format string alone — and a wrong guess would destroy an intended token.
 
-**Template mode — smart literal removal.** After token substitution, punctuation attached to
-EMPTY tokens is removed with them (ordered steps; full contract + edge cases pinned by
-`php tools/test/join-template-test.php`):
+**Template mode — smart literal removal.** Punctuation attached to EMPTY tokens is removed with them (ordered steps; full contract + edge cases pinned by `php tools/test/join-template-test.php`). The steps read and edit only the format's literal text: slot values print exactly as resolved, including their own punctuation, whitespace, and token-like text.
 
 0. **`~…~` unit groups (1.15.0)** — wrap a token and its unit text in tildes so they live or die
    together: `~%E lbs.~` sheds whole (including adjacent separators, Step 3 rules) when `%E` is

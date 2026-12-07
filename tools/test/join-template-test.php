@@ -299,6 +299,15 @@ assert_same(
 	tpl( array( 1 => '0' ), '~{1} lbs.~' )
 );
 
+echo "Values are opaque to cleanup (#195)\n";
+
+assert_same( "value's trailing period kept beside an empty token", 'Acme Inc.', tpl( array( 1 => 'Acme Inc.', 2 => '' ), '{1} {2}' ) );
+assert_same( "value's inner comma and trailing period kept", 'Washington, D.C.', tpl( array( 1 => 'Washington, D.C.', 2 => '' ), '{1} {2}' ) );
+assert_same( "value's floating separator kept (single survivor)", '9 am - 5 pm', tpl( array( 1 => '9 am - 5 pm', 2 => '' ), '{1} {2}' ) );
+assert_same( "value's inner whitespace not collapsed", 'a  b', tpl( array( 1 => 'a  b', 2 => '' ), '{1} {2}' ) );
+assert_same( "value's trailing comma kept; literal separator still sheds", 'Smith,', tpl( array( 1 => 'Smith,', 2 => '' ), '{1} · {2}' ) );
+assert_same( 'token-like text inside a value is never treated as a token', 'x {3} y z', tpl( array( 1 => 'x {3} y', 2 => 'z', 3 => '' ), '{1} {2} {3}' ) );
+
 echo "All-empty / degenerate formats\n";
 
 assert_same( 'all tokens empty → empty string (fallback fires upstream)', '', tpl( array( 1 => '', 2 => '' ), '{1} ({2})' ) );

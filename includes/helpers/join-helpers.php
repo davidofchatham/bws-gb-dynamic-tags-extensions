@@ -284,8 +284,13 @@ function bws_join_separator( array $values, string $sep ): string {
 }
 
 /**
- * Template mode: substitute positional {N} tokens, then smart-remove literal
+ * Template mode: fill positional {N} tokens and smart-remove literal
  * punctuation attached to empty tokens (Steps 0–5, file header).
+ *
+ * Values are opaque to Steps 0–5: each non-empty token becomes a \x04N\x05
+ * placeholder, and the values go in only after cleanup. Cleanup therefore
+ * reads and edits the format's literal text alone; a value's own punctuation,
+ * whitespace or token-like text is never touched.
  *
  * All-empty short-circuit: when the format contains at least one {N} token and
  * every one of them resolved empty, returns '' (so literal-only residue like a
@@ -310,6 +315,7 @@ function bws_join_template( array $values, string $format ): string {
 
 	$result    = $format;
 	$empty     = array();
+	$restore   = array(); // placeholder => value, applied after cleanup
 	$markers   = substr_count( $format, "\x02" );
 	$present   = $markers; // each marker = one all-empty group
 	$non_empty = 0;        // present tokens with a non-empty value
@@ -322,7 +328,9 @@ function bws_join_template( array $values, string $format ): string {
 		$present++;
 		if ( '' !== ( $values[ $n ] ?? '' ) ) {
 			$non_empty++;
-			$result = str_replace( $token, $values[ $n ], $result );
+			$holder             = "\x04" . $n . "\x05";
+			$restore[ $holder ] = $values[ $n ];
+			$result             = str_replace( $token, $holder, $result );
 		} else {
 			$empty[] = $n;
 		}
@@ -332,7 +340,7 @@ function bws_join_template( array $values, string $format ): string {
 		return '';
 	}
 	if ( empty( $empty ) && 0 === $markers ) {
-		return $result;
+		return strtr( $result, $restore );
 	}
 
 	// Highest {N} present in the ORIGINAL format = the "last token" (drives
@@ -389,7 +397,7 @@ function bws_join_template( array $values, string $format ): string {
 		$result = bws_join_strip_connective_separators( $result );
 	}
 
-	return trim( $result );
+	return strtr( trim( $result ), $restore );
 }
 
 /**
