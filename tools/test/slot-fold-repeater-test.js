@@ -1719,7 +1719,11 @@ const hdrGroup = keyedNodes( renderPanel( HDR_CONF, hdrState ), 'headergroup' );
 check( 'header control: a table slot offers it', hdrGroup.length, 1 );
 const hdrInput = keyedNodes( hdrGroup, 'header' )[ 0 ];
 check( 'header control: shows the slot\'s header', hdrInput && hdrInput.props.value, 'Name' );
-check( 'header control: help arrives from the shipped config', hdrInput && hdrInput.props.help, HDR_OPT.help );
+// A free-text field's help is [ status span, help span ]; the status span holds the draft notice.
+const helpPart = function ( panel, i ) {
+	return keyedNodes( panel, 'header' )[ 0 ].props.help.children[ i ];
+};
+check( 'header control: help arrives from the shipped config', hdrInput && hdrInput.props.help.children[ 1 ].children[ 0 ], HDR_OPT.help );
 let wrote = null;
 const hdrWrite = keyedNodes( renderPanel( HDR_CONF, hdrState, function ( s ) { wrote = s; } ), 'header' )[ 0 ];
 hdrWrite.props.onChange( 'City' );
@@ -1737,11 +1741,15 @@ keyedNodes( hdrDraftRender(), 'header' )[ 0 ].props.onChange( 'Price ( [' );
 const hdrHeld = hdrDraftRender();
 check( 'header draft: unstorable text writes nothing', wrote, null );
 check( 'header draft: the field keeps showing what was typed', keyedNodes( hdrHeld, 'header' )[ 0 ].props.value, 'Price ( [' );
-check( 'header draft: a notice says it is not saved', keyedNodes( hdrHeld, 'headerdraft' ).length, 1 );
+check( 'header draft: a notice says it is not saved', helpPart( hdrHeld, 0 ).children[ 0 ] !== '', true );
+check( 'header draft: the notice sits in a status region', helpPart( hdrHeld, 0 ).props.role, 'status' );
+check( 'header draft: the input is marked invalid', keyedNodes( hdrHeld, 'header' )[ 0 ].props[ 'aria-invalid' ], true );
+check( 'header draft: the help stays for screen readers only', helpPart( hdrHeld, 1 ).props.className, 'screen-reader-text' );
 keyedNodes( hdrHeld, 'header' )[ 0 ].props.onChange( 'Price (' );
 const hdrSaved = hdrDraftRender();
 check( 'header draft: storable text writes in the pair that keeps it', wrote && wrote.A, 'header[Price (];key(name)' );
-check( 'header draft: and the notice goes', keyedNodes( hdrSaved, 'headerdraft' ).length, 0 );
+check( 'header draft: and the notice goes', helpPart( hdrSaved, 0 ).children[ 0 ], '' );
+check( 'header draft: and the help shows again', helpPart( hdrSaved, 1 ).props.className, void 0 );
 hookCell = null;
 check( 'header control: absent on a {{join}} slot', keyedNodes( renderPanel( COMBINING, { A: 'key(name)', B: 'key(x)' } ), 'headergroup' ).length, 0 );
 

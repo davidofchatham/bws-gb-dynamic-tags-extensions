@@ -319,6 +319,15 @@
 		}, text );
 	}
 
+	var DRAFT_BOX = {
+		display: 'block',
+		padding: '8px 12px',
+		background: '#fff',
+		borderLeft: '4px solid #cc1818',
+		boxShadow: '0 0 0 1px #e0e0e0',
+		color: '#cc1818'
+	};
+
 	// ── Field configuration note (#96) ──────────────────────────────────────
 	//
 	// A statement about the FIELD the author just picked, not about the control: what
@@ -1539,17 +1548,29 @@
 			setDrafts( held );
 		}
 
-		/** The field's value plus, while a draft is held, the notice saying it is not saved. */
+		/** The field's value while a draft is held, else the stored one. */
 		function hasDraft( field ) {
 			return Object.prototype.hasOwnProperty.call( drafts, field );
 		}
 		function draftOf( field, stored ) {
 			return hasDraft( field ) ? drafts[ field ] : stored;
 		}
-		function draftNotice( field ) {
-			return hasDraft( field )
-				? warnNode( field + 'draft', __( 'Not saved yet: a bracket in this text has no partner. Close or remove the unmatched bracket to save it.', 'generateblocks' ) )
-				: null;
+		/**
+		 * The help and validity props of a free-text field. While a draft is held the notice
+		 * takes the help line's place, inside the node the input's aria-describedby names.
+		 * The status span stays mounted while empty, so that filling it is announced, and
+		 * the help text stays readable to screen readers.
+		 */
+		function draftProps( field, help ) {
+			var held = hasDraft( field );
+			return {
+				'aria-invalid': held ? true : void 0,
+				help: el( Fragment, null,
+					el( 'span', { key: 'draft', role: 'status', style: held ? DRAFT_BOX : void 0 },
+						held ? __( 'Unmatched round ( ) and square [ ] brackets can\'t be saved together. Fix either kind.', 'generateblocks' ) : '' ),
+					el( 'span', { key: 'help', className: held ? 'screen-reader-text' : void 0 }, help )
+				)
+			};
 		}
 
 		/** Whether a chain's ROOT is one whose item IS the read (conf.fixedReadRoots). */
@@ -1800,9 +1821,8 @@
 			if ( 'fixed' === readVal ) {
 				var fixedCfg = conf.fixedOption || {};
 				readNodes.push( el( 'div', { key: 'readArg', style: STACKED, className: 'bws-slot-fold' },
-					el( TextControl, {
+					el( TextControl, Object.assign( {
 						label: fixedCfg.label,
-						help: fixedCfg.help,
 						placeholder: fixedCfg.placeholder,
 						value: draftOf( 'fixed', ( read && read.text ) || '' ),
 						onChange: function ( v ) {
@@ -1812,8 +1832,7 @@
 							} );
 						},
 						__nextHasNoMarginBottom: true
-					} ),
-					draftNotice( 'fixed' )
+					}, draftProps( 'fixed', fixedCfg.help ) ) )
 				) );
 			}
 
@@ -1856,12 +1875,11 @@
 		// container that ships a header but no styling) the header stays a captioned box.
 		if ( conf.headerOption ) {
 			var UI = conf.styleOption ? window.bwsTableStyleUI : null;
-			var headerField = el( TextControl, {
+			var headerField = el( TextControl, Object.assign( {
 				key: 'header',
 				id: headerId,
 				label: UI ? __( 'Column Header', 'generateblocks' ) : conf.headerOption.label,
 				hideLabelFromVision: true,
-				help: conf.headerOption.help,
 				value: draftOf( 'header', slot.header || '' ),
 				onChange: function ( v ) {
 					var next = Object.assign( {}, slot );
@@ -1871,22 +1889,19 @@
 					} );
 				},
 				__nextHasNoMarginBottom: true
-			} );
-			var headerNotice = draftNotice( 'header' );
+			}, draftProps( 'header', conf.headerOption.help ) ) );
 			if ( UI ) {
 				children.push( el( 'div', { key: 'headergroup', className: CLS.group + ' bws-ts bws-ts-sect' }, [
 					el( 'div', { key: 'hdrrow', className: 'bws-ts-pair bws-ts-hdrrow' }, [
 						el( UI.Field, { key: 'header', level: 'l', label: __( 'Column Header', 'generateblocks' ) }, headerField ),
 						el( UI.ColumnWidthField, { key: 'width', slot: slot, tagState: state, write: write } )
 					] ),
-					headerNotice,
 					el( UI.ColumnStyle, { key: 'colstyle', slot: slot, tagState: state, write: write, slotKey: key } )
 				] ) );
 			} else {
 				children.push( el( 'div', { key: 'headergroup', className: CLS.group }, [
 					el( 'span', { key: 'caption', className: CLS.caption }, conf.headerOption.label ),
-					headerField,
-					headerNotice
+					headerField
 				] ) );
 			}
 		}
