@@ -795,7 +795,7 @@ function bws_fixture_page_content_matrix_post_meta() {
 		// terms half lives on the term-hop pages, where the fixture has real terms.
 		bws_fixture_gb_row( 'F7a.4 a refs-spelled slot returns EVERY target - no limit anywhere (-> (555) 200-3000, (555) 200-4000)', '{{join A:src(refs,related_staff);use(key);key(main_line)}}' ),
 		bws_fixture_gb_row( 'F7a.4b the legacy spelling still bounds at 1 - the row that makes F7a.4 non-vacuous (-> (555) 200-3000)', '{{join src:ref|ref:related_staff|use:key|key:main_line}}' ),
-		bws_fixture_gb_row( 'F7a.12 legacy: no fanning step, so limit:4 bounds nothing (-> Captain)', '{{try_text key:role|limit:4}}' ),
+		bws_fixture_gb_row( 'F7a.12 legacy: no fanning step, so slot A keeps limit:4 as its own on update (-> Captain)', '{{try_text key:role|limit:4}}' ),
 		bws_fixture_gb_row( 'F7b.3 MIGRATED twin - the slot does not fan, so it states the 4 render read as its bound (#197) (-> same)', '{{try_text A:limit(4);key(role)}}' ),
 		bws_fixture_gb_row( 'F7b.4b legacy-era fold: slot 2 carries slot 1 unlimited default, beside a tag-level 1 (-> Sales)', '{{try_text A:src(terms,department);use(title)|B:key(role)|limit:1}}' ),
 		bws_fixture_gb_row( 'F7b.4c MIGRATED twin - slot 2 states the 0 it carried (#197) (-> same)', '{{try_text A:src(terms,department,limit[1]);use(title)|B:limit(0);key(role)}}' ),
