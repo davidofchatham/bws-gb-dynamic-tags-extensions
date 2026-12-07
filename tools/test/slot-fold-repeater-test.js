@@ -273,6 +273,16 @@ check(
 	show( rep.removeSlotFrom( 2, { 'A': 'src(refs,office);key(a)', 'B': 'src(same);key(b);limit(2)', 'C': 'src(same);key(c)' }, 3, SELECTING ), SELECTING ),
 	'A:src(refs,office);key(a) | B:src(same);limit(2);key(c)'
 );
+check(
+	'removal, a later argless `refs` takes the field the removed slot lent it',
+	show( rep.removeSlotFrom( 2, { 'A': 'src(refs,r1);key(a)', 'B': 'src(refs,r2);key(b)', 'C': 'src(refs);key(c)' }, 3, SELECTING ), SELECTING ),
+	'A:src(refs,r1);key(a) | B:src(refs,r2);key(c)'
+);
+check(
+	'removal, combining: the lent field keeps the one value the argless step read',
+	show( rep.removeSlotFrom( 2, { 'A': 'src(refs,r1);key(a)', 'B': 'src(refs,r2);key(b)', 'C': 'src(refs);key(c)' }, 3, COMBINING ), COMBINING ),
+	'A:src(refs,r1);key(a) | B:src(refs,r2);limit(1);key(c)'
+);
 
 // ── Seed shape — CONTAINER-DEPENDENT ───────────────────────────────────────
 check( 'SELECTING seed = src(same);use(same)', fold.emitSlot( rep.seedSlot( SELECTING ) ), 'src(same);use(same)' );

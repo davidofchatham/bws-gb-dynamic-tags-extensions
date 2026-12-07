@@ -675,15 +675,53 @@
 		return Math.max( conf.min, highest );
 	}
 
+	/** Slot n's struct stamped with the wire era render reads it in, for slotLimit(). */
+	function inEra( slot, n, state ) {
+		return Object.assign( {}, slot, { era: state[ fold.slotKey( n ) ] ? 'chain' : 'flat' } );
+	}
+
+	/** The relationship field a chain leaves for a later argless `refs`; '' when it states none. */
+	function statedRef( chain ) {
+		return chain.reduce( function ( ref, s ) {
+			return ( 'refs' === s.slug && s.arg ) ? s.arg : ref;
+		}, '' );
+	}
+
+	/**
+	 * Write onto a slot behind the removal the limit it read before, where it would now
+	 * read another. Only a list can be bounded: a number on a single source would be inert.
+	 * A chain still starting with `same` or an argless `refs` may be a list, so it takes one
+	 * too. A {{table}} column takes no default bound, so it never needs one written.
+	 */
+	function keepBound( slot, bound, carry, conf ) {
+		var moved = Object.assign( {}, slot, { era: 'chain' } );
+		var reads = fold.slotLimit( moved, carry, conf.combining ).carry;
+		var root = slot.chain[ 0 ];
+		var mayList = 0 === fold.slotLimitDefault( moved ) || ( root && ( 'same' === root.slug || ( 'refs' === root.slug && ! root.arg ) ) );
+		if ( 'table' === conf.container || ! mayList || reads === bound ) {
+			return;
+		}
+		var fanning = fold.chainFanningSteps( slot.chain );
+		var last = slot.chain.length - 1;
+		var lastStep = slot.chain[ last ];
+		if ( -1 === fanning.indexOf( last ) || void 0 === lastStep.limit || null === lastStep.limit || '' === lastStep.limit ) {
+			slot.opts = Object.assign( {}, slot.opts, { limit: bound } );
+		} else if ( 1 === fanning.length && Number( bound ) > 0 && ( Number( reads ) <= 0 || Number( bound ) < Number( reads ) ) ) {
+			// The last step's limit beats a slot-level one, so lower the step itself,
+			// and only lower it: it already caps what a larger number would allow.
+			// shortcut: with two or more list steps the bound cannot be written (a step
+			// limit is per input), so the slot may show more; needs a wire that can.
+			slot.chain[ last ] = Object.assign( {}, lastStep, { limit: bound } );
+		}
+	}
+
 	/**
 	 * Remove slot n and CLOSE THE HOLE — out-of-order removal must not leave a gap.
 	 *
-	 * THE HAZARD compaction introduces: `same` is a POSITIONAL backreference, so
-	 * sliding a slot down re-points its carry-over at a DIFFERENT neighbour, silently
-	 * changing meaning. So the survivor's carried axes are MATERIALIZED against the
-	 * slot being removed BEFORE any renumbering. Only the immediate successor can be
-	 * affected (only it referenced the removed slot), so this is one fixup, not a
-	 * cascade.
+	 * THE HAZARD compaction introduces: `same`, an absent read, and an argless `refs` are
+	 * POSITIONAL backreferences, so sliding a slot down re-points them at a DIFFERENT
+	 * neighbour, silently changing meaning. So what a survivor carried from the removed slot
+	 * is MATERIALIZED on it BEFORE any renumbering.
 	 *
 	 * Position 1 cannot hold a carry-over (no predecessor), so any `same` that lands
 	 * there after the slide is dropped to a plain unset axis.
@@ -692,14 +730,21 @@
 	 * legacy sibling key across the block is cleared too: a compaction rewrites all
 	 * slots densely, which also completes the touch-migration.
 	 */
-	/** Slot n's struct stamped with the wire era render reads it in, for slotLimit(). */
-	function inEra( slot, n, state ) {
-		return Object.assign( {}, slot, { era: state[ fold.slotKey( n ) ] ? 'chain' : 'flat' } );
-	}
-
 	function removeSlotFrom( n, state, count, conf ) {
-		var removed = readSlot( n, state, conf );
-		var successor = ( n + 1 <= count ) ? readSlot( n + 1, state, conf ) : null;
+		var slots = [];
+		// Each slot's limit as it reads now, before anything moves.
+		var bounds = [];
+		var carry = null;
+		for ( var p = 1; p <= count; p++ ) {
+			slots[ p ] = readSlot( p, state, conf );
+			if ( slots[ p ] ) {
+				carry = fold.slotLimit( inEra( slots[ p ], p, state ), carry, conf.combining ).carry;
+				bounds[ p ] = carry;
+			}
+		}
+
+		var removed = slots[ n ];
+		var successor = slots[ n + 1 ];
 
 		if ( removed && successor ) {
 			if ( successor.chain.length && 'same' === successor.chain[ 0 ].slug ) {
@@ -707,40 +752,7 @@
 				// joins them (chainJoin). A removed chain starting with `same` keeps it: the slot
 				// it pointed at is the successor's new predecessor.
 				var own = successor.chain.slice( 1 );
-				// A bare `same` reads a bound (try_: the one handed on; {{join}}: one) that the
-				// spelled-out chain would not, so read it before the rewrite.
-				var carry = null;
-				for ( var p = 1; p < n; p++ ) {
-					var prior = readSlot( p, state, conf );
-					if ( prior ) {
-						carry = fold.slotLimit( inEra( prior, p, state ), carry, conf.combining ).carry;
-					}
-				}
-				var held = fold.slotLimit( inEra( removed, n, state ), carry, conf.combining ).carry;
-				var bound = fold.slotLimit( inEra( successor, n + 1, state ), held, conf.combining ).carry;
-
 				successor.chain = fold.chainJoin( removed.chain, own, conf ).concat( own );
-
-				// Only a list can be bounded: a number on a single source would be inert. A chain
-				// still starting with `same` may be a list, so it takes one too. A {{table}} column
-				// takes no default bound, so it never needs one written.
-				var moved = Object.assign( {}, successor, { era: 'chain' } );
-				var reads = fold.slotLimit( moved, carry, conf.combining ).carry;
-				var mayList = 0 === fold.slotLimitDefault( moved ) || ( moved.chain.length && 'same' === moved.chain[ 0 ].slug );
-				if ( 'table' !== conf.container && mayList && reads !== bound ) {
-					var fanning = fold.chainFanningSteps( successor.chain );
-					var last = successor.chain.length - 1;
-					var lastStep = successor.chain[ last ];
-					if ( -1 === fanning.indexOf( last ) || void 0 === lastStep.limit || null === lastStep.limit || '' === lastStep.limit ) {
-						successor.opts = Object.assign( {}, successor.opts, { limit: bound } );
-					} else if ( 1 === fanning.length && Number( bound ) > 0 && ( Number( reads ) <= 0 || Number( bound ) < Number( reads ) ) ) {
-						// The last step's limit beats a slot-level one, so lower the step itself,
-						// and only lower it: it already caps what a larger number would allow.
-						// shortcut: with two or more list steps the bound cannot be written (a step
-						// limit is per input), so the slot may show more; needs a wire that can.
-						successor.chain[ last ] = Object.assign( {}, lastStep, { limit: bound } );
-					}
-				}
 			}
 			// An absent read carries over in a selecting container, so it counts as `same`. Where
 			// the removed slot carried too, the successor already reads past it.
@@ -761,6 +773,32 @@
 			}
 		}
 
+		// An argless `refs` borrows the last stated field, so hand the removed one to the first
+		// later slot that was borrowing it.
+		var lent = removed ? statedRef( removed.chain ) : '';
+		for ( var q = n + 1; lent && q <= count; q++ ) {
+			var chain = slots[ q ] ? slots[ q ].chain : [];
+			if ( chain.length && 'refs' === chain[ 0 ].slug && ! chain[ 0 ].arg ) {
+				slots[ q ].chain = [ Object.assign( {}, chain[ 0 ], { arg: lent } ) ].concat( chain.slice( 1 ) );
+				break;
+			}
+			if ( statedRef( chain ) ) {
+				break;
+			}
+		}
+
+		var after = null;
+		for ( var r = 1; r <= count; r++ ) {
+			if ( r === n || ! slots[ r ] ) {
+				continue;
+			}
+			if ( r > n ) {
+				keepBound( slots[ r ], bounds[ r ], after, conf );
+			}
+			var era = r > n ? Object.assign( {}, slots[ r ], { era: 'chain' } ) : inEra( slots[ r ], r, state );
+			after = fold.slotLimit( era, after, conf.combining ).carry;
+		}
+
 		// A slot this control cannot read survives as its raw text, moved but untouched: the
 		// author's hand-edited value is theirs to fix, never this control's to discard.
 		var survivors = [];
@@ -768,7 +806,7 @@
 			if ( i === n ) {
 				continue;
 			}
-			var s = ( i === n + 1 && successor ) ? successor : readSlot( i, state, conf );
+			var s = slots[ i ];
 			var rawValue = state[ fold.slotKey( i ) ] || '';
 			if ( s ) {
 				survivors.push( s );
