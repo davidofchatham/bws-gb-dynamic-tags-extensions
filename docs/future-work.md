@@ -1065,6 +1065,18 @@ Open: Whether matrix tables are regular enough to parse, or the cases move to da
 
 Blocked by: —  •  Interacts with: —
 
+#### FW-217 — Render datetime rows on the testbed under a real non-English locale
+
+The testbed has no language packs, so no run renders a date tag the way a non-English site does. Seeding French and Polish core packs, and rendering datetime rows under a real `switch_to_locale()` with the site language left English, would cover the locale path end to end, repeater rows in a query loop included.
+
+Detail home: this row
+
+Progress: 2026-12-08: the #194 fix was measured through stand-in `$wp_locale` objects in `datetime-format-test.php` and through ACF output read with the WordPress 6.8.3 core packs loaded by hand in a throwaway container; the testbed runs WordPress 7.1.5.
+
+Open: Whether a non-English render runs as a per-render locale switch or on its own fixture page, so English page snapshots do not move.
+
+Blocked by: —  •  Interacts with: #194, #196
+
 ### Docs & vocabulary
 
 Repairs to the documentation corpus itself: prose that has outgrown its reader, pointers that no longer resolve, and vocabulary the docs use inconsistently. Split out of §Testing & infrastructure 2026-08-28 — those items had nothing in common with a fixture site beyond "not a feature and not a bug".
