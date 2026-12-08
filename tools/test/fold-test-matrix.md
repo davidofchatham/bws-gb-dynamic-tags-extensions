@@ -844,11 +844,7 @@ by the grammar's own emit rows (`slot-fold-test.php` §P9 — `limit` tokens sur
 the control's keep-limit-on-slug-change rule; the suppressed control writes nothing by construction.
 
 **Byte-identity spot-run, re-run 2026-08-21 on the REVERSED build (ticket 04):** the same ten
-pre-existing rows — F7a.1/.2/.3/.5/.7 and F7b.7 on `/matrix-terms-valid/`, F7d.1/.2 on
-`/matrix-terms-mixed/`, the `{{content}}` blurb walk on `/matrix-content/`, phone R3.2 — all render
-their stated values unchanged, as they did on 2026-08-20. Every one reads a POPULATED first source,
-which is why the two builds agree on them and disagree on §F15: the only rows the reversal can move
-are those whose first usable source has an empty field.
+pre-existing rows — F7a.1/.2/.3/.5/.7 and F7b.7 on `/matrix-terms-valid/`, F7d.1/.2 on `/matrix-terms-mixed/`, the `{{content}}` blurb walk on `/matrix-content/`, phone PH3.2 — all render their stated values unchanged, as they did on 2026-08-20. Every one reads a POPULATED first source, which is why the two builds agree on them and disagree on §F15: the only rows the reversal can move are those whose first usable source has an empty field.
 
 Editor-eyeball (open a collapsing tag on any page): no limit field (**Limit Posts Read** and its per-step siblings) on any
 step of `{{content}}` / `{{permalink}}` / `{{image}}` or their `try_` slots; present with the

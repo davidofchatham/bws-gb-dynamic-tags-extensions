@@ -317,7 +317,7 @@ return array(
 	// Keyed by term fixture slug above.
 	'term_fields' => array(
 		'department-support'   => array(
-			'phone'      => '(987) 111-2222',   // R3.2 valid
+			'phone'      => '(987) 111-2222',   // PH3.2 valid
 			'email'      => 'support@example.test',
 			'event_date' => '20301005',         // datetime D4 valid
 			// blurb deliberately ABSENT. It was seeded that way to make a term walk
@@ -329,7 +329,7 @@ return array(
 			// both rows pass whatever the order is.
 		),
 		'department-sales'     => array(
-			'phone'      => '(987) 333-4444',   // R3.2 valid
+			'phone'      => '(987) 333-4444',   // PH3.2 valid
 			'email'      => 'sales@example.test',
 			'blurb'      => 'Sales handles quotes, renewals and the annual customer roadshow.',
 			'event_date' => '20301112',         // datetime D4 valid
@@ -355,7 +355,7 @@ return array(
 			'dept_logo_id'    => 'fixture-photo',
 		),
 		'department-warehouse' => array(
-			'phone'      => 'abc',              // R3.3 junk — skipped in list mode
+			'phone'      => 'abc',              // PH3.3 junk — skipped in list mode
 			'email'      => 'warehouse@example.test',
 			// v12 first-usable (§F15): warehouse is the LAST department term
 			// alphabetically, and it is the ONLY term carrying `charter` — so on
@@ -372,7 +372,7 @@ return array(
 	),
 
 	'posts' => array(
-		// Relationship target for src:ref rows (R4.4).
+		// Relationship target for src:ref rows (PH4.4).
 		'staff-jane-partner' => array(
 			'post_type'       => 'staff',
 			'post_name'       => 'jane-partner',
@@ -393,7 +393,7 @@ return array(
 		// family adds its rows to the page whose carried state it needs.
 
 		// Explicit reads off the current post: full field value set, src:site,
-		// src:ref relationship. Also carries VALID department terms (R3.2).
+		// src:ref relationship. Also carries VALID department terms (PH3.2).
 		'page-matrix-post-meta' => array(
 			'post_type'       => 'page',
 			'post_name'       => 'matrix-post-meta',
@@ -425,7 +425,7 @@ return array(
 			'content_builder' => 'matrix_term_hop',
 		),
 
-		// Term-hop, one junk term among valid (R3.3 junk-skip).
+		// Term-hop, one junk term among valid (PH3.3 junk-skip).
 		'page-matrix-terms-mixed' => array(
 			'post_type'       => 'page',
 			'post_name'       => 'matrix-terms-mixed',
@@ -433,7 +433,7 @@ return array(
 			'content_builder' => 'matrix_term_hop',
 		),
 
-		// Term-hop, ONLY junk terms → fallback fires (R3.4).
+		// Term-hop, ONLY junk terms → fallback fires (PH3.4).
 		'page-matrix-terms-junk' => array(
 			'post_type'       => 'page',
 			'post_name'       => 'matrix-terms-junk',
@@ -975,7 +975,7 @@ return array(
 			// A generation suffix is implausible on this name, so the DENSE
 			// full-name stress fixture lives on Tom (male) instead; Jane is the
 			// sparse-collapse case. related_staff/main_line/contact_email rows
-			// (J16b, R4.4) are untouched — they read phone/email, not name_*.
+			// (J16b, PH4.4) are untouched — they read phone/email, not name_*.
 			'name_first' => 'Jane',
 			'name_last'  => 'Johnson',
 			// datetime matrix — src:ref list rows (D4/D5): distinct per-staff
@@ -1025,30 +1025,30 @@ return array(
 		),
 
 		'page-matrix-post-meta' => array(
-			// R0 — href rebuild, global CC 1, strip OFF
-			'main_line'        => '(987) 654-3210',            // R0.1
-			'booking_line'     => '987.654.3210',              // R0.2
-			'after_hours_line' => '(987)654-3210',             // R0.3
-			'sms_number'       => '9876543210',                // R0.4, R1.5
-			'intl_desk'        => '987 654 3210',              // R0.5
-			// R1 — CC 2-tier + trunk-0
-			'us_toll_free'     => '+1 987 654 3210',           // R1.1
-			'intl_exchange'    => '0011 22 3333',              // R1.2
-			'uk_mobile'        => '07911 123456',              // R1.3, R1.4, R3.1
-			// R2 — separated-CC dedupe
-			'support_tollfree' => '1-800-555-1212',            // R2.1, R2.2, R2.6
-			'sales_tollfree'   => '1 (800) 555-1212',          // R2.3
-			'fax_tollfree'     => '1.800.555.1212',            // R2.4
-			'intl_support'     => '12-800-5551',               // R2.5
-			// R2b — flat leading CC
-			'flat_tollfree'    => '18005551212',               // R2b.1, R2b.2, R2b.4
-			'flat_local'       => '8005551212',                // R2b.3
-			// R3/R4/R6 — edge values
-			'front_desk_ext'   => '555-867-5309 x99',          // R4.1
-			'unused_line'      => '',                          // R3.5 empty
-			'short_code'       => '12345',                     // R3.6 length gate
-			'hacked_line'      => '+1-987"><script>654-3210',  // R6.1
-			'related_staff'    => array( 'staff-jane-partner', 'staff-tom-associate' ), // R4.4 + text T7 list mode (slugs resolved to IDs at seed; jane FIRST — limit:1 rows pin her)
+			// PH0 — href rebuild, global CC 1, strip OFF
+			'main_line'        => '(987) 654-3210',            // PH0.1
+			'booking_line'     => '987.654.3210',              // PH0.2
+			'after_hours_line' => '(987)654-3210',             // PH0.3
+			'sms_number'       => '9876543210',                // PH0.4, PH1.5
+			'intl_desk'        => '987 654 3210',              // PH0.5
+			// PH1 — CC 2-tier + trunk-0
+			'us_toll_free'     => '+1 987 654 3210',           // PH1.1
+			'intl_exchange'    => '0011 22 3333',              // PH1.2
+			'uk_mobile'        => '07911 123456',              // PH1.3, PH1.4, PH3.1
+			// PH2 — separated-CC dedupe
+			'support_tollfree' => '1-800-555-1212',            // PH2.1, PH2.2, PH2.6
+			'sales_tollfree'   => '1 (800) 555-1212',          // PH2.3
+			'fax_tollfree'     => '1.800.555.1212',            // PH2.4
+			'intl_support'     => '12-800-5551',               // PH2.5
+			// PH2b — flat leading CC
+			'flat_tollfree'    => '18005551212',               // PH2b.1, PH2b.2, PH2b.4
+			'flat_local'       => '8005551212',                // PH2b.3
+			// PH3/PH4/PH6 — edge values
+			'front_desk_ext'   => '555-867-5309 x99',          // PH4.1
+			'unused_line'      => '',                          // PH3.5 empty
+			'short_code'       => '12345',                     // PH3.6 length gate
+			'hacked_line'      => '+1-987"><script>654-3210',  // PH6.1
+			'related_staff'    => array( 'staff-jane-partner', 'staff-tom-associate' ), // PH4.4 + text T7 list mode (slugs resolved to IDs at seed; jane FIRST — limit:1 rows pin her)
 			// SAME targets, SAME order, ACF's other return_format (RF1) — the hop's
 			// output must be byte-identical to related_staff's, which is the whole
 			// assertion. lead_staff_obj (RF2) is post_object, so it is singular and
@@ -1462,7 +1462,7 @@ return array(
 
 	// Options-page ACF fields (update_field with 'option').
 	'option_fields' => array(
-		'org_phone'                  => '(987) 555-0000',      // R4.2
+		'org_phone'                  => '(987) 555-0000',      // PH4.2
 		'organization_phone_display' => '(800) 555-9999',
 		'organization_email'         => 'info@example.test',
 		'organization_address'       => "123 Fixture Lane\nChatham, NC 27517",

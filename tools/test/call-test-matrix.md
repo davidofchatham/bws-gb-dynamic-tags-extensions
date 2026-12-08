@@ -6,7 +6,7 @@
 >
 > **Two layers:**
 > - **Pure helpers (automated):** `php tools/test/call-tag-test.php` — allowlist normalize (VC-allow), security gate accept/reject internal (VC-gate), argument build (VC-arg). Run first; must be green before manual rows.
-> - **Integration (manual, WP):** the R-rows below — registration, source resolution in loops, output, failure buckets, preview, admin mirror. Run on a WP test instance with **GenerateBlocks (Pro)** + **ACF**, per the runtime-debug workflow (TEST instance, never the live/cached site).
+> - **Integration (manual, WP):** the CL-rows below — registration, source resolution in loops, output, failure buckets, preview, admin mirror. Run on a WP test instance with **GenerateBlocks (Pro)** + **ACF**, per the runtime-debug workflow (TEST instance, never the live/cached site).
 
 **Setup.** In the test theme's `functions.php` (or a snippet), define + allowlist a few functions:
 

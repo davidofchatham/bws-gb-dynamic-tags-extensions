@@ -332,7 +332,7 @@ $check(
 );
 $check(
 	'P17.5 meta name="description" survives, for the same reason',
-	false !== strpos( $norm( $doc( '<meta name="description" content="R0.1: (987) 654-3210">' ) ), 'R0.1: (987) 654-3210' )
+	false !== strpos( $norm( $doc( '<meta name="description" content="PH0.1: (987) 654-3210">' ) ), 'PH0.1: (987) 654-3210' )
 );
 $check(
 	'P17.6 og:description survives, for the same reason',

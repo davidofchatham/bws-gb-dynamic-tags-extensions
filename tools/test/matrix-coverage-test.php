@@ -170,7 +170,7 @@ $self = array(
 	'parent covers'              => mc_covers( 'A2', 'A2.1', $ids ),
 	'a parent that is a row not' => ! mc_covers( 'A1', 'A1.1', $ids ),
 	'a grandparent does not'     => ! mc_covers( 'A2', 'A2.1.1', $ids ),
-	'ids read'                   => array( 'CT-A', 'R2b.1', 'D9.T1', 'F9.5l2' ) === array_map( 'mc_leading_id', array( 'CT-A x', 'R2b.1', 'D9.T1 expect', 'F9.5l2' ) ),
+	'ids read'                   => array( 'CT-A', 'PH2b.1', 'D9.T1', 'F9.5l2' ) === array_map( 'mc_leading_id', array( 'CT-A x', 'PH2b.1', 'D9.T1 expect', 'F9.5l2' ) ),
 	'non-ids refused'            => array( null, null, null ) === array_map( 'mc_leading_id', array( 'FALLBACK-LINK x', 'PASS', 'F j, Y' ) ),
 	'blocks read'                => array( 'A1', 'A2', 'B3', 'C4', 'D5', 'H9' ) === array_keys( mc_block_ids( "<?php bws_fixture_gb_section( 'S1 - t', array( bws_fixture_gb_row( 'A1/A2 x', '{{t}}' ), \$row( \"B3 {\$v}\", 'z' ), array( 'C4', 'F7' ), \$f( array( 'k' => 'G8', 'D5 x' => 'y' ) ), bws_fixture_gb_post_meta_loop( g( 1 ), 'H9 x', 's' ) ) );" ) ),
 	'bare phrase is an error'    => 1 === count( mc_parse_matrix( "| # | x |\n|---|---|\n| A1 | no visible block: |" )['errors'] ),
@@ -267,7 +267,7 @@ function mc_ratchet_rows() {
 		// limit-default
 		'L4a.4',
 		// phone
-		'R3.3', 'R3.4',
+		'PH3.3', 'PH3.4',
 		// src-site
 		'SS0.1', 'SS0.2', 'SS0.3', 'SS0.4', 'SS0.5', 'SS1.1', 'SS1.2', 'SS1.3', 'SS1.4', 'SS1.5', 'SS1.6',
 		'SS1.7', 'SS1.8', 'SS1.9', 'SS4.1', 'SS4.2', 'SS4.3', 'SS4.4', 'SS4.5', 'SS4.6', 'SS4.7', 'SS5.1',

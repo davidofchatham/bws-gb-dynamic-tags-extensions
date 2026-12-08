@@ -212,7 +212,7 @@ function bws_fixture_gb_section( $title, array $rows ) {
 	return "<!-- wp:generateblocks/element {\"uniqueId\":\"{$uid}\",\"tagName\":\"div\",\"className\":\"\"} -->\n<div>{$inner}</div>\n<!-- /wp:generateblocks/element -->";
 }
 
-/** Labelled matrix row: "R0.1: " prefix + tag, so front-end output maps to matrix rows. */
+/** Labeled matrix row: "PH0.1: " prefix + tag, so front-end output maps to matrix rows. */
 function bws_fixture_gb_row( $label, $tag ) {
 	return bws_fixture_gb_text_block( $label . ': ' . $tag, $label . $tag );
 }
@@ -269,69 +269,69 @@ function bws_fixture_page_content_matrix_post_meta() {
 		bws_fixture_gb_row( 'E2.7 (expect info@example.com / info@example.com - once per staff post)', '{{try_email A:src(refs,related_staff);fixed(info@example.com)|sep: / |noLink}}' ),
 	) );
 
-	$sections[] = bws_fixture_gb_section( 'Phone R0 - href rebuild', array(
-		bws_fixture_gb_row( 'R0.1', '{{phone key:main_line}}' ),
-		bws_fixture_gb_row( 'R0.2', '{{phone key:booking_line}}' ),
-		bws_fixture_gb_row( 'R0.3', '{{phone key:after_hours_line}}' ),
-		bws_fixture_gb_row( 'R0.4', '{{phone key:sms_number}}' ),
-		bws_fixture_gb_row( 'R0.5', '{{phone key:intl_desk}}' ),
+	$sections[] = bws_fixture_gb_section( 'Phone PH0 - href rebuild', array(
+		bws_fixture_gb_row( 'PH0.1', '{{phone key:main_line}}' ),
+		bws_fixture_gb_row( 'PH0.2', '{{phone key:booking_line}}' ),
+		bws_fixture_gb_row( 'PH0.3', '{{phone key:after_hours_line}}' ),
+		bws_fixture_gb_row( 'PH0.4', '{{phone key:sms_number}}' ),
+		bws_fixture_gb_row( 'PH0.5', '{{phone key:intl_desk}}' ),
 	) );
 
-	$sections[] = bws_fixture_gb_section( 'Phone R1 - country code + trunk-0', array(
-		bws_fixture_gb_row( 'R1.1', '{{phone key:us_toll_free}}' ),
-		bws_fixture_gb_row( 'R1.2', '{{phone key:intl_exchange}}' ),
-		bws_fixture_gb_row( 'R1.3/R1.4', '{{phone key:uk_mobile}}' ),
-		bws_fixture_gb_row( 'R1.5', '{{phone key:sms_number}}' ),
+	$sections[] = bws_fixture_gb_section( 'Phone PH1 - country code + trunk-0', array(
+		bws_fixture_gb_row( 'PH1.1', '{{phone key:us_toll_free}}' ),
+		bws_fixture_gb_row( 'PH1.2', '{{phone key:intl_exchange}}' ),
+		bws_fixture_gb_row( 'PH1.3/PH1.4', '{{phone key:uk_mobile}}' ),
+		bws_fixture_gb_row( 'PH1.5', '{{phone key:sms_number}}' ),
 	) );
 
-	$sections[] = bws_fixture_gb_section( 'Phone R2 - separated-CC dedupe', array(
-		bws_fixture_gb_row( 'R2.1/R2.2/R2.6', '{{phone key:support_tollfree}}' ),
-		bws_fixture_gb_row( 'R2.3', '{{phone key:sales_tollfree}}' ),
-		bws_fixture_gb_row( 'R2.4', '{{phone key:fax_tollfree}}' ),
-		bws_fixture_gb_row( 'R2.5', '{{phone key:intl_support}}' ),
+	$sections[] = bws_fixture_gb_section( 'Phone PH2 - separated-CC dedupe', array(
+		bws_fixture_gb_row( 'PH2.1/PH2.2/PH2.6', '{{phone key:support_tollfree}}' ),
+		bws_fixture_gb_row( 'PH2.3', '{{phone key:sales_tollfree}}' ),
+		bws_fixture_gb_row( 'PH2.4', '{{phone key:fax_tollfree}}' ),
+		bws_fixture_gb_row( 'PH2.5', '{{phone key:intl_support}}' ),
 	) );
 
-	$sections[] = bws_fixture_gb_section( 'Phone R2b - flat leading CC', array(
-		bws_fixture_gb_row( 'R2b.1/R2b.2/R2b.4', '{{phone key:flat_tollfree}}' ),
-		bws_fixture_gb_row( 'R2b.3', '{{phone key:flat_local}}' ),
+	$sections[] = bws_fixture_gb_section( 'Phone PH2b - flat leading CC', array(
+		bws_fixture_gb_row( 'PH2b.1/PH2b.2/PH2b.4', '{{phone key:flat_tollfree}}' ),
+		bws_fixture_gb_row( 'PH2b.3', '{{phone key:flat_local}}' ),
 	) );
 
-	$sections[] = bws_fixture_gb_section( 'Phone R3 - noLink / list / fallback', array(
-		bws_fixture_gb_row( 'R3.1', '{{phone key:uk_mobile|noLink}}' ),
-		bws_fixture_gb_row( 'R3.2', '{{phone srcTermIn:department|key:phone|limit:5}}' ),
-		bws_fixture_gb_row( 'R3.5', '{{phone key:unused_line}}' ),
-		bws_fixture_gb_row( 'R3.6', '{{phone key:short_code}}' ),
+	$sections[] = bws_fixture_gb_section( 'Phone PH3 - noLink / list / fallback', array(
+		bws_fixture_gb_row( 'PH3.1', '{{phone key:uk_mobile|noLink}}' ),
+		bws_fixture_gb_row( 'PH3.2', '{{phone srcTermIn:department|key:phone|limit:5}}' ),
+		bws_fixture_gb_row( 'PH3.5', '{{phone key:unused_line}}' ),
+		bws_fixture_gb_row( 'PH3.6', '{{phone key:short_code}}' ),
 	) );
 
-	$sections[] = bws_fixture_gb_section( 'Phone R4 - extension + sources', array(
-		bws_fixture_gb_row( 'R4.1', '{{phone key:front_desk_ext}}' ),
-		bws_fixture_gb_row( 'R4.2', '{{phone src:site|key:org_phone}}' ),
-		bws_fixture_gb_row( 'R4.3', '{{phone src:current|key:main_line}}' ),
-		bws_fixture_gb_row( 'R4.4', '{{phone src:ref|ref:related_staff|key:main_line}}' ),
+	$sections[] = bws_fixture_gb_section( 'Phone PH4 - extension + sources', array(
+		bws_fixture_gb_row( 'PH4.1', '{{phone key:front_desk_ext}}' ),
+		bws_fixture_gb_row( 'PH4.2', '{{phone src:site|key:org_phone}}' ),
+		bws_fixture_gb_row( 'PH4.3', '{{phone src:current|key:main_line}}' ),
+		bws_fixture_gb_row( 'PH4.4', '{{phone src:ref|ref:related_staff|key:main_line}}' ),
 	) );
 
-	$sections[] = bws_fixture_gb_section( 'Phone R6 - security', array(
-		bws_fixture_gb_row( 'R6.1', '{{phone key:hacked_line}}' ),
+	$sections[] = bws_fixture_gb_section( 'Phone PH6 - security', array(
+		bws_fixture_gb_row( 'PH6.1', '{{phone key:hacked_line}}' ),
 	) );
 
-	$sections[] = bws_fixture_gb_section( 'Phone R7 - fixed read (FW-141)', array(
-		bws_fixture_gb_row( 'R7.1 (expect 555-867-5309 as a tel link)', '{{phone fixed:555-867-5309}}' ),
-		bws_fixture_gb_row( 'R7.2 (expect the same link twice, one per staff post)', '{{phone src:refs,related_staff|fixed:555-867-5309}}' ),
-		bws_fixture_gb_row( 'R7.3 (expect the link once - the step limit applies)', '{{phone src:refs,related_staff,limit(1)|fixed:555-867-5309}}' ),
-		bws_fixture_gb_row( 'R7.4 (expect 555-867-5309, plain text)', '{{phone fixed:555-867-5309|noLink}}' ),
-		bws_fixture_gb_row( 'R7.5 (expect 555-000-1111 - no source resolved, so the fallback fires)', '{{phone src:refs,no_such_rel|fixed:555-867-5309|fallback:555-000-1111}}' ),
-		bws_fixture_gb_row( 'R7.6 (expect 555-000-1111 - the entry will not normalize)', '{{phone fixed:abc|fallback:555-000-1111}}' ),
-		bws_fixture_gb_row( 'R7.7 (expect (987) 654-3210 - a stored key+fixed pair reads the key)', '{{phone key:main_line|fixed:555-867-5309}}' ),
-		bws_fixture_gb_row( 'R7.8 (expect 555-867-5309 - the site is a source)', '{{phone src:site|fixed:555-867-5309}}' ),
+	$sections[] = bws_fixture_gb_section( 'Phone PH7 - fixed read (FW-141)', array(
+		bws_fixture_gb_row( 'PH7.1 (expect 555-867-5309 as a tel link)', '{{phone fixed:555-867-5309}}' ),
+		bws_fixture_gb_row( 'PH7.2 (expect the same link twice, one per staff post)', '{{phone src:refs,related_staff|fixed:555-867-5309}}' ),
+		bws_fixture_gb_row( 'PH7.3 (expect the link once - the step limit applies)', '{{phone src:refs,related_staff,limit(1)|fixed:555-867-5309}}' ),
+		bws_fixture_gb_row( 'PH7.4 (expect 555-867-5309, plain text)', '{{phone fixed:555-867-5309|noLink}}' ),
+		bws_fixture_gb_row( 'PH7.5 (expect 555-000-1111 - no source resolved, so the fallback fires)', '{{phone src:refs,no_such_rel|fixed:555-867-5309|fallback:555-000-1111}}' ),
+		bws_fixture_gb_row( 'PH7.6 (expect 555-000-1111 - the entry will not normalize)', '{{phone fixed:abc|fallback:555-000-1111}}' ),
+		bws_fixture_gb_row( 'PH7.7 (expect (987) 654-3210 - a stored key+fixed pair reads the key)', '{{phone key:main_line|fixed:555-867-5309}}' ),
+		bws_fixture_gb_row( 'PH7.8 (expect 555-867-5309 - the site is a source)', '{{phone src:site|fixed:555-867-5309}}' ),
 	) );
 
-	$sections[] = bws_fixture_gb_section( 'Phone R8 - fixed try_phone attempt (FW-141 05)', array(
-		bws_fixture_gb_row( 'R8.1 (expect 555-867-5309 as a tel link)', '{{try_phone A:fixed(555-867-5309)}}' ),
-		bws_fixture_gb_row( 'R8.2 (expect (987) 654-3210 - the field attempt has a value, so the fixed one never runs)', '{{try_phone A:key(main_line)|B:fixed(555-867-5309)|noLink}}' ),
-		bws_fixture_gb_row( 'R8.3 (expect 555-867-5309 - the empty field attempt falls through)', '{{try_phone A:key(nonexistent_field)|B:fixed(555-867-5309)|noLink}}' ),
-		bws_fixture_gb_row( 'R8.4 (expect 555-867-5309 - the entry that will not normalize is empty)', '{{try_phone A:fixed(abc)|B:fixed(555-867-5309)|noLink}}' ),
-		bws_fixture_gb_row( 'R8.5 (expect 555-000-1111 - the fixed attempt resolved no source)', '{{try_phone A:src(refs,no_such_rel);fixed(555-867-5309)|fallback:555-000-1111|noLink}}' ),
-		bws_fixture_gb_row( 'R8.6 (expect 555-867-5309 / 555-867-5309 - once per staff post)', '{{try_phone A:src(refs,related_staff);fixed(555-867-5309)|sep: / |noLink}}' ),
+	$sections[] = bws_fixture_gb_section( 'Phone PH8 - fixed try_phone attempt (FW-141 05)', array(
+		bws_fixture_gb_row( 'PH8.1 (expect 555-867-5309 as a tel link)', '{{try_phone A:fixed(555-867-5309)}}' ),
+		bws_fixture_gb_row( 'PH8.2 (expect (987) 654-3210 - the field attempt has a value, so the fixed one never runs)', '{{try_phone A:key(main_line)|B:fixed(555-867-5309)|noLink}}' ),
+		bws_fixture_gb_row( 'PH8.3 (expect 555-867-5309 - the empty field attempt falls through)', '{{try_phone A:key(nonexistent_field)|B:fixed(555-867-5309)|noLink}}' ),
+		bws_fixture_gb_row( 'PH8.4 (expect 555-867-5309 - the entry that will not normalize is empty)', '{{try_phone A:fixed(abc)|B:fixed(555-867-5309)|noLink}}' ),
+		bws_fixture_gb_row( 'PH8.5 (expect 555-000-1111 - the fixed attempt resolved no source)', '{{try_phone A:src(refs,no_such_rel);fixed(555-867-5309)|fallback:555-000-1111|noLink}}' ),
+		bws_fixture_gb_row( 'PH8.6 (expect 555-867-5309 / 555-867-5309 - once per staff post)', '{{try_phone A:src(refs,related_staff);fixed(555-867-5309)|sep: / |noLink}}' ),
 	) );
 
 	// text read-seam matrix (text-test-matrix.md). Standing rendered rows for
@@ -1346,10 +1346,10 @@ function bws_fixture_page_content_staff_join() {
 
 /**
  * Page content: term-hop pages (page-matrix-terms-mixed / page-matrix-terms-junk).
- * Same tags; the page's assigned terms make the case (R3.3 mixed / R3.4 all-junk).
+ * Same tags; the page's assigned terms make the case (PH3.3 mixed / PH3.4 all-junk).
  */
 function bws_fixture_page_content_matrix_term_hop() {
-	return bws_fixture_gb_section( 'Phone term hop (R3.2-R3.4)', array(
+	return bws_fixture_gb_section( 'Phone term hop (PH3.2-PH3.4)', array(
 		bws_fixture_gb_row( 'no fallback', '{{phone srcTermIn:department|key:phone|limit:5}}' ),
 		bws_fixture_gb_row( 'with fallback', '{{phone srcTermIn:department|key:phone|limit:5|fallback:555-123-4567}}' ),
 	) )

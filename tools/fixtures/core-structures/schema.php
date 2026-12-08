@@ -105,15 +105,15 @@ function bws_fixture_core_structures_register_meta() {
  * ACF field groups.
  *
  * Group inventory (matrix rows each serves):
- *  Staff Contact         — phone-format value fields (phone matrix R0–R6) + contact_email
- *                          (second home, M3.3) + related_staff relationship (R4.4).
- *  Site Settings         — options page fields (R4.2, src:site rows, corpus organization_* keys).
+ *  Staff Contact         — phone-format value fields (phone matrix PH0–PH6) + contact_email
+ *                          (second home, M3.3) + related_staff relationship (PH4.4).
+ *  Site Settings         — options page fields (PH4.2, src:site rows, corpus organization_* keys).
  *  Event Details         — type variety (M2.3), label-falls-back-to-key (M3.4 event_date),
  *                          case-variant key (M1.6 Event_Date), substring label (M1.5 venue_city),
  *                          registered-meta collision (M9.3 subtitle), </script> label (M8.2).
  *  Team / Product Features — the two collision repeaters (M3.1 name, M3.2 description).
  *  Page Builder          — two flex fields, each with a Hero layout + headline (M2.6).
- *  Department Details    — term meta fields on the department taxonomy (R3.2–R3.4, M9.5 area).
+ *  Department Details    — term meta fields on the department taxonomy (PH3.2–PH3.4, M9.5 area).
  */
 function bws_fixture_core_structures_register_acf() {
 	if ( ! function_exists( 'acf_add_local_field_group' ) ) {
