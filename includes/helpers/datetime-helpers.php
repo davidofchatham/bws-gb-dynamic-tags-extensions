@@ -324,6 +324,23 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
         return $field ? bws_read_resolved_source( $target, $field, $instance ) : null;
     };
 
+    // The PARSE prefers a field's stored value: the seam's value is formatted in the
+    // site's language, the stored one is not. Called only with a value the seam answered
+    // (bws_read_resolved_source_stored_date()'s PHPDoc has why that matters). A stored
+    // time the return format does not show is dropped: a date-only side holds its day's
+    // first instant (the `has_time` invariant above).
+    $parse = static function ( $field, $value, $format ) use ( $target ) {
+        $stored = bws_read_resolved_source_stored_date( $target, (string) $field );
+        if ( ! $stored ) {
+            return bws_parse_acf_date_value( $value, $format );
+        }
+        $date = bws_parse_acf_date_value( $stored['value'], $stored['format'] );
+        if ( $date && $format && ! bws_format_utils()['has_time']( $format ) ) {
+            $date->setTime( 0, 0, 0 );
+        }
+        return $date;
+    };
+
     // Get primary field value and format
     $date_value  = $read_value( $date_field );
     $date_format = bws_read_resolved_source_return_format( $target, (string) $date_field );
@@ -337,7 +354,7 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
     // Parse primary field
     $date_obj = null;
     if ( $date_value ) {
-        $date_obj = bws_parse_acf_date_value( $date_value, $date_format );
+        $date_obj = $parse( $date_field, $date_value, $date_format );
     }
 
     // Determine field types. Primary signal: ACF return_format. Fallback when it is
@@ -363,7 +380,7 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
     // Parse time field
     $time_obj = null;
     if ( $time_value ) {
-        $time_obj = bws_parse_acf_date_value( $time_value, $time_format );
+        $time_obj = $parse( $time_field, $time_value, $time_format );
     }
 
     // Handle time-only primary field
@@ -479,6 +496,88 @@ function bws_datetime_verb_result( $verb, $source ) {
 }
 
 /**
+ * A formatted date with its month, weekday and am/pm words put back into English, for a
+ * parse with the format that produced it.
+ *
+ * WordPress formats dates in the site's language (`date_i18n()`, which ACF's formatted
+ * values go through), and PHP parses English words only. The words come from the loaded
+ * `$wp_locale`: full and short month names, the declined (genitive) month names, full and
+ * short weekday names, and am/pm. Matching ignores case and takes whole words only.
+ *
+ * NOT RESTORED: the ORDER. Where a locale declines months, WordPress also moves the day
+ * ahead of the month for a format with `F j`, so the value no longer matches its format
+ * and the parse that follows fails; the tag shows its fallback.
+ *
+ * @since Unreleased
+ * @param string $value Formatted date.
+ * @return string The value with its words in English; unchanged when no locale is loaded.
+ */
+if ( ! function_exists( 'bws_date_words_to_english' ) ) {
+function bws_date_words_to_english( string $value ): string {
+    global $wp_locale;
+    static $cache = null;
+
+    if ( ! is_object( $wp_locale ) || empty( $wp_locale->month ) || '' === $value ) {
+        return $value;
+    }
+
+    // One map per locale object; switch_to_locale() loads a new one. The cache holds the
+    // object itself, so it is compared by identity and never mistaken for a later one.
+    if ( null === $cache || $cache['locale'] !== $wp_locale ) {
+        $lower = function_exists( 'mb_strtolower' ) ? 'mb_strtolower' : 'strtolower';
+        $words = array();
+        $add   = static function ( $local, string $english ) use ( &$words, $lower ) {
+            $local = $lower( (string) $local );
+            if ( '' !== $local && $local !== $lower( $english ) && ! isset( $words[ $local ] ) ) {
+                $words[ $local ] = $english;
+            }
+        };
+        for ( $m = 1; $m <= 12; $m++ ) {
+            $mm      = sprintf( '%02d', $m );
+            $name    = $wp_locale->month[ $mm ] ?? '';
+            $english = gmdate( 'F', gmmktime( 0, 0, 0, $m, 1, 2000 ) );
+            $add( $name, $english );
+            $add( $wp_locale->month_genitive[ $mm ] ?? '', $english );
+            $add( $wp_locale->month_abbrev[ $name ] ?? '', $english );
+        }
+        for ( $d = 0; $d < 7; $d++ ) {
+            $name    = $wp_locale->weekday[ $d ] ?? '';
+            $english = gmdate( 'l', gmmktime( 0, 0, 0, 1, 2 + $d, 2000 ) ); // 2000-01-02 was a Sunday.
+            $add( $name, $english );
+            $add( $wp_locale->weekday_abbrev[ $name ] ?? '', $english );
+        }
+        foreach ( (array) ( $wp_locale->meridiem ?? array() ) as $english => $local ) {
+            $add( $local, (string) $english );
+        }
+
+        // Longest first, so a word is never taken for a shorter one it begins with.
+        $keys = array_keys( $words );
+        usort( $keys, static function ( $a, $b ) { return strlen( $b ) - strlen( $a ); } );
+        $quoted = array_map( static function ( $w ) { return preg_quote( $w, '/' ); }, $keys );
+
+        $cache = array(
+            'locale'  => $wp_locale,
+            'lower'   => $lower,
+            'words'   => $words,
+            'pattern' => $keys ? '/(?<![\pL\pN])(?:' . implode( '|', $quoted ) . ')(?![\pL\pN])/iu' : null,
+        );
+    }
+
+    if ( null === $cache['pattern'] ) {
+        return $value;
+    }
+    $translated = preg_replace_callback(
+        $cache['pattern'],
+        static function ( $match ) use ( $cache ) {
+            return $cache['words'][ ( $cache['lower'] )( $match[0] ) ] ?? $match[0];
+        },
+        $value
+    );
+    return is_string( $translated ) ? $translated : $value;
+}
+}
+
+/**
  * Parse ACF date value with intelligent format detection and timezone handling
  *
  * CRITICAL TIMEZONE HANDLING:
@@ -523,7 +622,18 @@ function bws_parse_acf_date_value( $date_value, $return_format = null ) {
     if ( $return_format ) {
         // Parse date in WP timezone - prevents "2025-01-16" from being interpreted as UTC
         $date = DateTime::createFromFormat( $return_format, $date_value, $wp_timezone );
-        if ( $date && $date->format( $return_format ) === $date_value ) {
+        if ( ! ( $date && $date->format( $return_format ) === $date_value ) ) {
+            // A value formatted in the site's language parses once its words are English.
+            // The round trip above cannot vouch for it (it would print English), so the
+            // parse itself must be clean: no overflow such as 31 February, no leftover text.
+            $english = bws_date_words_to_english( (string) $date_value );
+            $date    = $english !== $date_value ? DateTime::createFromFormat( $return_format, $english, $wp_timezone ) : false;
+            $errors  = DateTime::getLastErrors();
+            if ( is_array( $errors ) && ( $errors['warning_count'] || $errors['error_count'] ) ) {
+                $date = false;
+            }
+        }
+        if ( $date ) {
             // createFromFormat() fills an unnamed time with the current one; a date-only
             // value takes its day's first instant instead.
             $utils = bws_format_utils();
@@ -566,6 +676,17 @@ function bws_parse_acf_date_value( $date_value, $return_format = null ) {
     }
 
     // Third attempt: Direct DateTime parsing
+    // A date whose four-digit number the parse does not read as the year read it as
+    // something else, most often a clock time ("5 mars 2027" is 20:27 on March 5 of the
+    // current year): refuse it, so the tag shows its fallback and never a wrong date. A
+    // value with no day or month names no date to lose a year from, and a signed number is
+    // a zone offset ("10:00 +0100").
+    $parsed = date_parse( $date_value );
+    if ( false === $parsed['year']
+        && ( false !== $parsed['month'] || false !== $parsed['day'] )
+        && preg_match( '/(?<![\d+\-])\d{4}(?!\d)/', $date_value ) ) {
+        return false;
+    }
     try {
         // Use WP timezone for parsing - critical for correct date interpretation
         $date = new DateTime( $date_value, $wp_timezone );
@@ -574,7 +695,6 @@ function bws_parse_acf_date_value( $date_value, $return_format = null ) {
             // ("2026-03-09 UTC"), which would otherwise anchor it in that zone and show the
             // previous day west of it. An input with a time, or a relative one ("+1 day",
             // which resolves to the current time), keeps its instant and its zone.
-            $parsed = date_parse( $date_value );
             if ( false === $parsed['hour'] && empty( $parsed['relative'] ) ) {
                 $date = new DateTime( $date->format( 'Y-m-d' ), $wp_timezone );
             }

@@ -856,37 +856,100 @@ function bws_acf_source_field_object( array $source, string $key ): ?array {
 		return null;
 	}
 
-	$kind = $source['kind'] ?? '';
-
-	if ( 'meta_row' === $kind ) {
+	if ( 'meta_row' === ( $source['kind'] ?? '' ) ) {
 		$field = $source['fields'][ $key ] ?? null;
 		return is_array( $field ) ? $field : null;
 	}
+
+	$object_id = bws_acf_source_object_id( $source );
+	if ( null === $object_id ) {
+		return null;
+	}
+
+	$field = get_field_object( $key, $object_id, false, false );
+	return is_array( $field ) ? $field : null;
+}
+}
+
+/**
+ * The custom-fields plugin's object id for a source: a post's own id, `user_{id}`,
+ * `{taxonomy}_{id}`, or `'option'` for the site. Null for any other kind (a repeater row
+ * has no object of its own) and for an id-less post or user.
+ *
+ * @since Unreleased
+ * @param array $source One resolved source.
+ * @return int|string|null Object id, or null.
+ */
+if ( ! function_exists( 'bws_acf_source_object_id' ) ) {
+function bws_acf_source_object_id( array $source ) {
+	$kind = $source['kind'] ?? '';
 
 	switch ( $kind ) {
 		case 'post':
 		case 'user':
 			// An id-less post or user has no object to ask: ACF would answer for the
 			// CURRENT post, an entity the source never named. A query loop's repeater
-			// row arrives as a meta_row (above), never as a post with no id.
+			// row arrives as a meta_row, never as a post with no id.
 			$entity_id = (int) ( $source['id'] ?? 0 );
 			if ( $entity_id <= 0 ) {
 				return null;
 			}
-			$object_id = ( 'user' === $kind ) ? 'user_' . $entity_id : $entity_id;
-			break;
+			return ( 'user' === $kind ) ? 'user_' . $entity_id : $entity_id;
 		case 'term':
-			$object_id = ( $source['taxonomy'] ?? 'term' ) . '_' . (int) ( $source['id'] ?? 0 );
-			break;
+			return ( $source['taxonomy'] ?? 'term' ) . '_' . (int) ( $source['id'] ?? 0 );
 		case 'site':
-			$object_id = 'option';
-			break;
-		default:
-			return null;
+			return 'option';
 	}
 
-	$field = get_field_object( $key, $object_id, false, false );
-	return is_array( $field ) ? $field : null;
+	return null;
+}
+}
+
+/**
+ * The STORED value of a date, date-time or time field, beside the formatted value the L2
+ * seam reads: (source, key) → `{ value, format }`, where format is the custom-fields
+ * plugin's storage format for the field's type, or null.
+ *
+ * The seam's value is formatted by the field's return format, which also translates month,
+ * weekday and am/pm words into the site's language; the stored value is not, so a datetime
+ * parse reads this first.
+ *
+ * NOT A GATE. A caller asks only for a key the seam has already answered with a value, so
+ * every gate the seam applies has passed.
+ *
+ * NULL: no field object (bws_acf_source_field_object()'s boundary), a field of any other
+ * type, a source with no object of its own (a repeater row, whose values arrive formatted),
+ * a USER source (excluded for the reason bws_read_resolved_source_return_format() gives),
+ * and an empty or non-scalar stored value.
+ *
+ * @since Unreleased
+ * @param array  $source One resolved source.
+ * @param string $key    Field key.
+ * @return array{value:string, format:string}|null Stored value and its format, or null.
+ */
+if ( ! function_exists( 'bws_read_resolved_source_stored_date' ) ) {
+function bws_read_resolved_source_stored_date( array $source, string $key ): ?array {
+	static $storage = array(
+		'date_picker'      => 'Ymd',
+		'date_time_picker' => 'Y-m-d H:i:s',
+		'time_picker'      => 'H:i:s',
+	);
+
+	// A repeater row has a field object (off its `fields`) but no object id: it stops here.
+	$object_id = bws_acf_source_object_id( $source );
+	if ( null === $object_id || 'user' === ( $source['kind'] ?? '' ) || ! function_exists( 'get_field' ) ) {
+		return null;
+	}
+	$field  = bws_acf_source_field_object( $source, $key );
+	$format = $storage[ $field['type'] ?? '' ] ?? null;
+	if ( null === $format ) {
+		return null;
+	}
+
+	$value = get_field( $key, $object_id, false );
+	return ( is_scalar( $value ) && '' !== (string) $value )
+		? array( 'value' => (string) $value, 'format' => $format )
+		: null;
 }
 }
 

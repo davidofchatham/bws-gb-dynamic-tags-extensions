@@ -1054,6 +1054,93 @@ $before = ( new DateTime( 'now', wp_timezone() ) )->format( 'H:i' );
 $got    = bws_parse_acf_date_value( '+1 day' );
 $after  = ( new DateTime( 'now', wp_timezone() ) )->format( 'H:i' );
 assert_same( 'P3 a relative input keeps the current time', true, $got && in_array( $got->format( 'H:i' ), array( $before, $after ), true ) );
+// #194: a direct parse that reads the year as something else is refused, not shown.
+// "5 mars 2027" parses as 20:27 on the fifth of March of the current year.
+foreach ( array( '5 mars 2027', '5 marca, 2027' ) as $in ) {
+	assert_same( "P4 a year the direct parse did not read as a year is refused: {$in}", false, bws_parse_acf_date_value( $in ) );
+}
+// A time with a four-digit zone offset names no date, so it has no year to lose: kept.
+$got = bws_parse_acf_date_value( '10:00 +0100' );
+assert_same( 'P4 a time with a four-digit zone offset still parses: 10:00 +0100', '10:00 +01:00', $got ? $got->format( 'H:i P' ) : $got );
+
+// #194: a value formatted in the site's language parses with its return format once its
+// words are English again. The stand-in locales carry WP_Locale's own shape: `month` and
+// `month_genitive` keyed '01'..'12', `month_abbrev` and `weekday_abbrev` keyed by the full
+// name, `weekday` keyed 0..6, `meridiem` keyed by the English word. Words follow
+// the WordPress core translations; the formatted values below are ACF output measured on
+// the testbed on 2026-12-08 under the 6.8.3 core packs, except `12 juin 2026` and the
+// `j. M Y` value, which were not measured. The Russian weekday is
+// lowercase here and capitalized in the value, as measured, so the match must ignore case.
+$test_locale = static function ( array $months, array $genitive, array $abbrev, array $weekdays, array $meridiem ) {
+	$l = new stdClass();
+	foreach ( $months as $i => $name ) {
+		$mm                       = sprintf( '%02d', $i + 1 );
+		$l->month[ $mm ]          = $name;
+		$l->month_genitive[ $mm ] = $genitive[ $i ] ?? $name;
+		$l->month_abbrev[ $name ] = $abbrev[ $i ] ?? $name;
+	}
+	foreach ( $weekdays as $i => $name ) {
+		$l->weekday[ $i ]            = $name;
+		$l->weekday_abbrev[ $name ] = mb_substr( $name, 0, 3 );
+	}
+	$l->meridiem = $meridiem;
+	return $l;
+};
+$locales = array(
+	'fr_FR' => $test_locale(
+		array( 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre' ),
+		array(),
+		array( 'Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc' ),
+		array( 'dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi' ),
+		array( 'am' => 'am', 'pm' => 'pm', 'AM' => 'AM', 'PM' => 'PM' )
+	),
+	'de_DE' => $test_locale(
+		array( 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember' ),
+		array(),
+		array( 'Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.' ),
+		array( 'Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag' ),
+		array( 'am' => 'a.m.', 'pm' => 'p.m.', 'AM' => 'a.m.', 'PM' => 'p.m.' )
+	),
+	'pl_PL' => $test_locale(
+		array( 'styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień' ),
+		array( 'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia' ),
+		array( 'sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru' ),
+		array( 'niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota' ),
+		array( 'am' => 'am', 'pm' => 'pm', 'AM' => 'AM', 'PM' => 'PM' )
+	),
+	'ru_RU' => $test_locale(
+		array( 'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь' ),
+		array( 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря' ),
+		array( 'Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек' ),
+		array( 'воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота' ),
+		array( 'am' => 'ДП', 'pm' => 'ПП', 'AM' => 'ДП', 'PM' => 'ПП' )
+	),
+);
+foreach ( array(
+	array( 'fr_FR', '5 mars 2027', 'j F Y', '2027-03-05 00:00' ),
+	array( 'fr_FR', '12 juin 2026', 'j F Y', '2026-06-12 00:00' ),
+	array( 'fr_FR', 'Août 5, 2030', 'M j, Y', '2030-08-05 00:00' ),
+	array( 'de_DE', '5. März 2026', 'j. F Y', '2026-03-05 00:00' ),
+	array( 'de_DE', 'Mai 1, 2030 10:00 a.m.', 'F j, Y g:i a', '2030-05-01 10:00' ),
+	array( 'de_DE', '1. Jan. 2030 3:30 p.m.', 'j. M Y g:i a', '2030-01-01 15:30' ),
+	array( 'pl_PL', '5 marca 2027', 'j F Y', '2027-03-05 00:00' ),
+	array( 'ru_RU', 'Пятница, 5 марта 2027', 'l, j F Y', '2027-03-05 00:00' ),
+	array( 'ru_RU', '5 марта 2027 3:30 ПП', 'j F Y g:i A', '2027-03-05 15:30' ),
+) as list( $loc, $in, $format, $want ) ) {
+	$GLOBALS['wp_locale'] = $locales[ $loc ];
+	$got                  = bws_parse_acf_date_value( $in, $format );
+	assert_same( "P5 a value in the site's language parses with its return format ({$loc}): {$in}", $want, $got ? $got->format( 'Y-m-d H:i' ) : $got );
+}
+// The stated limit: Polish and Russian move the day ahead of the month for `F j`, so the
+// value no longer matches its format. It shows the fallback, never a wrong date.
+$GLOBALS['wp_locale'] = $locales['pl_PL'];
+assert_same( 'P6 a value WordPress reordered (pl_PL, F j, Y) is refused', false, bws_parse_acf_date_value( '5 marca, 2027', 'F j, Y' ) );
+$GLOBALS['wp_locale'] = $locales['ru_RU'];
+assert_same( 'P6 a value WordPress reordered (ru_RU, F j, Y) is refused', false, bws_parse_acf_date_value( '5 марта, 2027', 'F j, Y' ) );
+// An English site, or none loaded, parses as before: nothing is translated.
+unset( $GLOBALS['wp_locale'] );
+$got = bws_parse_acf_date_value( 'March 5, 2027', 'F j, Y' );
+assert_same( 'P7 no locale loaded: an English value parses with its return format', '2027-03-05 00:00', $got ? $got->format( 'Y-m-d H:i' ) : $got );
 
 // ===========================================================================
 echo "\nQ — a repeater row's parse: the field's return format, else the value's shape\n";
@@ -1082,6 +1169,40 @@ assert_same( 'Q3 no format: the same day-first value parses month-first', array(
 assert_same( 'Q4 no format: a value with a colon has a time', array( '2031-03-05 14:00', true, false ), $row_parse( '2031-03-05 14:00:00' ) );
 $time_only = $row_parse( '14:30:00' );
 assert_same( 'Q5 no format: a time-shaped value is time-only', array( '14:30', true ), array( $time_only[0], $time_only[2] ) );
+
+// #194: a field whose stored value is reachable parses that, in its storage format, and not
+// the value the seam read, which is formatted in the site's language. No locale is loaded
+// here, so the seam's value alone would not parse. The return format still decides
+// whether the side has a time.
+function bws_read_resolved_source_stored_date( array $source, string $key ): ?array {
+	return $source['stored'][ $key ] ?? null;
+}
+$stored_parse = static function ( string $seam_value, string $return_format, array $stored ) {
+	$source = array(
+		'kind'    => 'post',
+		'id'      => 1,
+		'row'     => array( 'd' => $seam_value ),
+		'formats' => array( 'd' => $return_format ),
+		'stored'  => array( 'd' => $stored ),
+	);
+	$r   = bws_parse_combined_date_time( $source, 'd', '', 'datetime' );
+	$got = $r['date'] ?? $r['time_only'];
+	return array( $got ? $got->format( $r['date'] ? 'Y-m-d H:i' : 'H:i' ) : null, $r['has_time'], (bool) $r['time_only'] );
+};
+assert_same( 'Q6 stored date (Ymd) parses, not the French value read',
+	array( '2027-03-05 00:00', false, false ),
+	$stored_parse( '5 mars 2027', 'j F Y', array( 'value' => '20270305', 'format' => 'Ymd' ) ) );
+assert_same( 'Q7 stored date-time (Y-m-d H:i:s) parses, not the German value read',
+	array( '2030-05-01 10:00', true, false ),
+	$stored_parse( 'Mai 1, 2030 10:00 a.m.', 'F j, Y g:i a', array( 'value' => '2030-05-01 10:00:00', 'format' => 'Y-m-d H:i:s' ) ) );
+$time_only = $stored_parse( '3:30 p.m.', 'g:i a', array( 'value' => '15:30:00', 'format' => 'H:i:s' ) );
+assert_same( 'Q8 stored time (H:i:s) parses as time-only, not the German value read', array( '15:30', true ), array( $time_only[0], $time_only[2] ) );
+assert_same( 'Q9 a stored value not in its storage format still parses (ACF normalizes it when formatting)',
+	array( '2026-09-01 00:00', false, false ),
+	$stored_parse( '20260901', 'Ymd', array( 'value' => 'September 2026', 'format' => 'Ymd' ) ) );
+assert_same( 'Q10 a stored date-time shown date-only is its whole day: the stored time is dropped',
+	array( '2030-05-01 00:00', false, false ),
+	$stored_parse( 'May 1, 2030', 'F j, Y', array( 'value' => '2030-05-01 10:00:00', 'format' => 'Y-m-d H:i:s' ) ) );
 
 // ===========================================================================
 echo "\nL — literal text in a format: a lettered Date/Time Separator, an escaped Format (FW-201)\n";

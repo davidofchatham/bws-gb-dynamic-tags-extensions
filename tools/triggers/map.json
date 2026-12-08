@@ -481,7 +481,9 @@
 				"bws_read_field_preserving_arrays",
 				"bws_meta_handler_read_preserving_arrays",
 				"bws_read_resolved_source_return_format",
+				"bws_read_resolved_source_stored_date",
 				"bws_acf_source_field_object",
+				"bws_acf_source_object_id",
 				"bws_pipeline_refs_target_kind",
 				"bws_enclosing_loop_enter"
 			],

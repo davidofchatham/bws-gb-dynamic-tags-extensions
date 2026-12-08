@@ -365,6 +365,57 @@ $flex_def = array( 'type' => 'flexible_content', 'layouts' => array( array( 'nam
 $flex_row = bws_pipeline_rows_to_sources( array( array( 'acf_fc_layout' => 'drill' ) ), $flex_def )[0];
 assert_same( 'R6.16 a FLEXIBLE-CONTENT row reads the sub-field format of its layout', 'm/d/Y', fmt_read( $flex_row, 'review' ) );
 
+echo "\n=== R7 - the stored date read beside the formatted one (#194) ===\n";
+
+// (source, key) -> the stored value and its storage format, for a date, date-time or time
+// field. The get_field() stub answers "selector@object" and records whether it was asked
+// unformatted. Real ACF's side is measured, not modeled here: on the testbed on 2026-12-08
+// (ACF Pro 6.8.12), get_field() with its third argument false returned `Ymd`,
+// `Y-m-d H:i:s` and `H:i:s` for the three field types.
+$GLOBALS['acf_field_objects'] += array(
+	'event_on@5'     => array( 'type' => 'date_picker', 'return_format' => 'j F Y' ),
+	'event_on@term_7' => array( 'type' => 'date_picker', 'return_format' => 'j F Y' ),
+	'event_at@option' => array( 'type' => 'date_time_picker', 'return_format' => 'F j, Y g:i a' ),
+	'doors@5'        => array( 'type' => 'time_picker', 'return_format' => 'g:i a' ),
+	'empty_on@5'     => array( 'type' => 'date_picker', 'return_format' => 'j F Y' ),
+);
+$GLOBALS['acf_stored']    = array(
+	'event_on@5'      => '20270305',
+	'event_on@term_7' => '20270306',
+	'event_at@option' => '2030-09-20 18:00:00',
+	'doors@5'         => '15:30:00',
+	'start_date@5'    => '20270305',
+	'empty_on@5'      => '',
+);
+$GLOBALS['acf_get_field'] = array();
+if ( ! function_exists( 'get_field' ) ) {
+	function get_field( $selector, $object_id = false, $format_value = true ) {
+		$GLOBALS['acf_get_field'][] = $selector . '@' . $object_id . ( $format_value ? ' formatted' : ' stored' );
+		return $GLOBALS['acf_stored'][ $selector . '@' . $object_id ] ?? null;
+	}
+}
+function stored_read( array $source, string $key ) {
+	return bws_read_resolved_source_stored_date( $source, $key );
+}
+
+assert_same( 'R7.1 a date field on a post: its stored Ymd', array( 'value' => '20270305', 'format' => 'Ymd' ), stored_read( POST_SRC, 'event_on' ) );
+assert_same( 'R7.2 a date field on a term, off its taxonomy-prefixed id', array( 'value' => '20270306', 'format' => 'Ymd' ), stored_read( array( 'kind' => 'term', 'id' => 7, 'taxonomy' => 'term' ), 'event_on' ) );
+assert_same( 'R7.3 a date-time field on the site', array( 'value' => '2030-09-20 18:00:00', 'format' => 'Y-m-d H:i:s' ), stored_read( array( 'kind' => 'site' ), 'event_at' ) );
+assert_same( 'R7.4 a time field', array( 'value' => '15:30:00', 'format' => 'H:i:s' ), stored_read( POST_SRC, 'doors' ) );
+assert_same( 'R7.5 every value read was asked for unformatted', array( 'event_on@5 stored', 'event_on@term_7 stored', 'event_at@option stored', 'doors@5 stored' ), $GLOBALS['acf_get_field'] );
+
+// THE BOUNDARIES: each answers null and asks for no value, and the parse then takes the
+// seam's formatted value.
+$GLOBALS['acf_get_field'] = array();
+assert_same( 'R7.6 a field with no type (not a date field) answers null', null, stored_read( POST_SRC, 'start_date' ) );
+assert_same( 'R7.7 a text field answers null', null, stored_read( POST_SRC, 'plain' ) );
+assert_same( 'R7.8 a field ACF does not know answers null', null, stored_read( POST_SRC, 'absent' ) );
+assert_same( 'R7.9 a repeater row answers null (its values arrive formatted)', null, stored_read( row_src( array( 'review' => array( 'name' => 'review', 'type' => 'date_picker' ) ) ), 'review' ) );
+assert_same( 'R7.10 a user source answers null', null, stored_read( USER_SRC, 'event_on' ) );
+assert_same( 'R7.11 an id-less post answers null', null, stored_read( array( 'kind' => 'post', 'id' => 0 ), 'event_on' ) );
+assert_same( 'R7.12 none of those asked for a value', array(), $GLOBALS['acf_get_field'] );
+assert_same( 'R7.13 an empty stored value answers null', null, stored_read( POST_SRC, 'empty_on' ) );
+
 echo "\n";
 echo $failures
 	? "FAILED - {$failures} of {$count} assertions\n"
