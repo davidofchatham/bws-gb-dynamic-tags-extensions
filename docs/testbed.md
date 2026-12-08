@@ -124,7 +124,7 @@ Driven by a shell loop over the context list, one `wp eval-file … --url=<ctx>`
 
 The container's opcache can serve a front-end request pre-edit bytecode for about two minutes after a source edit while the disk bytes are already correct — no cache-bust and no file check can see it (env README §"Caching that fails green" owns the mechanism).
 
-That makes front-end MUTATION testing silently vacuous: two mutations that blank a whole fixture section both read as "no change". Run `./bin/recycle-lsphp.sh || exit 1` from `~/wp-litespeed` between arms, instead of restarting the whole container or waiting the window out. **Never inline `killall` or `pkill` in a script here** — the env's `testing-against-the-env.md` rule 3 owns why.
+That makes front-end MUTATION testing silently vacuous: two mutations that blank a whole fixture section both read as "no change". Run `bash ./bin/recycle-lsphp.sh || exit 1` from `~/wp-litespeed` between arms, instead of restarting the whole container or waiting the window out. **Never inline `killall` or `pkill` in a script here** — the env's `testing-against-the-env.md` rule 3 owns why.
 
 WP-CLI is exempt (`opcache.enable_cli = Off`), so `render-tag` sweeps need none of this.
 
