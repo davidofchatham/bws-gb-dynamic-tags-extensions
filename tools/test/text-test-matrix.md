@@ -105,9 +105,9 @@ bws_base_text_callback( array( 'key' => 'nonexistent_key_xyz' ), array( 'blockNa
 
 | # | Case | Expected |
 |---|---|---|
-| T6.1 | empty key, `bwsEditorPreview` on | preview label renders (bracket placeholder, e.g. `['nonexistent_key_xyz']`), NOT blank (no visible block: editor (Claude in Chrome)) |
-| T6.2 | real key, `bwsEditorPreview` on | real value, no placeholder (no visible block: editor (Claude in Chrome)) |
-| T6.3 | empty key, no preview context (front end) | empty string (no placeholder leak) (no visible block: editor (Claude in Chrome)) |
+| T6.1 | empty key, `bwsEditorPreview` on | preview label renders (bracket placeholder, e.g. `['nonexistent_key_xyz']`), NOT blank (no visible block: `wp eval` with the preview context faked) |
+| T6.2 | real key, `bwsEditorPreview` on | real value, no placeholder (no visible block: `wp eval` with the preview context faked) |
+| T6.3 | empty key, no preview context (front end) | empty string (no placeholder leak) (no visible block: `wp eval` with no preview context) |
 
 ## T7 — src:ref list mode (1.14.0 fix lives in the moved code)
 
@@ -239,9 +239,9 @@ The `fixed` read prints the author's text once per resolved source. Visible on `
 | T12.8 | `{{text fixed:<b>Bold</b> text}}` | `Bold text` — HTML stripped. no visible block: render-tag |
 | T12.9 | `{{text key:main_line\|fixed:Bar}}` | `(987) 654-3210` — a stored `key`+`fixed` pair reads the key |
 | T12.10 | `{{text src:site\|fixed:Varsity}}` | `Varsity` |
-| T12.11 | `{{text fixed:Varsity\|linkTo:permalink}}` on `/department/support/` | `Varsity` linked to the Support term archive (term-analog arm) |
-| T12.12 | same on `/author/fixture-author/` | `Varsity` linked to the author archive (user arm) |
-| T12.13 | same on `/staff/` | `Varsity`, unlinked (query-context arm: no link identity) |
+| T12.11 | `{{text fixed:Varsity\|linkTo:permalink}}` on `/department/support/` | `Varsity` linked to the Support term archive (term-analog arm) (no visible block: render-tag) |
+| T12.12 | same on `/author/fixture-author/` | `Varsity` linked to the author archive (user arm) (no visible block: render-tag) |
+| T12.13 | same on `/staff/` | `Varsity`, unlinked (query-context arm: no link identity) (no visible block: render-tag) |
 
 ## T13 — a fixed `try_text` attempt (FW-141 03)
 

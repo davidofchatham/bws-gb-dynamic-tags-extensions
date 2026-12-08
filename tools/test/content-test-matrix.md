@@ -107,13 +107,13 @@ Fixture (blueprint v33): the `department-annex` term (two-paragraph description 
 
 **Render-tag only (ambient context, measured 2026-10-26 before and after):**
 
-| Context | Tag | Before | After |
-|---|---|---|---|
-| `/department/sales/` | `{{content}}`, `{{try_content}}` | the description, bare | the description in `<p>` |
-| `/author/fixture-author/` | `{{content}}` | the bio, bare | the bio in `<p>` |
-| `/staff/` (post type archive) | `{{content}}` | `<p>…</p>` | unchanged |
-| any | `{{content src:site\|use:key\|key:organization_address}}` | `<p>…<br />…</p>` | unchanged |
-| any | `{{content src:ref\|ref:related_staff}}` (post content) | blocks | unchanged |
+| # | Context | Tag | Before | After |
+|---|---|---|---|---|
+| CT7.1 | `/department/sales/` | `{{content}}`, `{{try_content}}` | the description, bare | the description in `<p>` (no visible block: render-tag) |
+| CT7.2 | `/author/fixture-author/` | `{{content}}` | the bio, bare | the bio in `<p>` (no visible block: render-tag) |
+| CT7.3 | `/staff/` (post type archive) | `{{content}}` | `<p>…</p>` | unchanged (no visible block: render-tag) |
+| CT7.4 | any | `{{content src:site\|use:key\|key:organization_address}}` | `<p>…<br />…</p>` | unchanged (no visible block: render-tag) |
+| CT7.5 | any | `{{content src:ref\|ref:related_staff}}` (post content) | blocks | unchanged (no visible block: render-tag) |
 
 The author bio arrived bare before this change, contrary to the FW-144 spec's reading of the code; it is wrapped now by the same rule.
 

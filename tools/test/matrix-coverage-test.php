@@ -1,16 +1,17 @@
 <?php
 /**
  * Pure harness: every `*-test-matrix.md` row has a visible fixture block or states
- * why not, and every fixture block has a row (FW-216).
+ * why not, and every fixture block has a row.
  *
  * ROWS are the first cell of each table data row that STARTS with an id; such a cell
  * must hold exactly that one id. In a table headed `#` or `Row`, every first cell
  * must be one, so a row cannot slip out by being unnamed. Ids are unique across all
  * matrices.
  *
- * BLOCKS are read from `tools/fixtures/core-structures/blocks.php` as source text:
- * every string literal that starts with an id (`A1`, or `A1/A2`), whatever helper
- * takes it, except a section title.
+ * BLOCKS are read from `tools/fixtures/core-structures/blocks.php` as source text: a
+ * string that starts with an id (`A1`, or `A1/A2`) and stands where a label does,
+ * which is an argument of a row or loop helper, an array key, or the first element of
+ * an array (the table a builder loop reads).
  *
  * A row is covered when a block id equals it, is it plus one trailing letter, or is
  * its parent (row = block + `.N`) and is not itself a row.
@@ -100,7 +101,9 @@ function mc_block_ids( $source ) {
 			}
 		)
 	);
-	$ids    = array();
+	// `$row` is the core-blocks page's own label closure. A new helper that takes a label goes here.
+	$helpers = array( 'bws_fixture_gb_row', 'bws_fixture_gb_empty_row', 'bws_fixture_gb_block_host_row', 'bws_fixture_gb_text_block', 'bws_fixture_gb_query_loop', 'bws_fixture_gb_post_meta_loop', '$row' );
+	$ids     = array();
 	foreach ( $tokens as $i => $t ) {
 		if ( ! is_array( $t ) ) {
 			continue;
@@ -114,7 +117,18 @@ function mc_block_ids( $source ) {
 		} else {
 			continue;
 		}
-		if ( '(' === $tokens[ $before ] && is_array( $tokens[ $before - 1 ] ) && 'bws_fixture_gb_section' === $tokens[ $before - 1 ][1] ) {
+		// The call or `array(` this string sits directly in.
+		for ( $open = $before, $depth = 0; $open > 0; $open-- ) {
+			if ( ')' === $tokens[ $open ] || ']' === $tokens[ $open ] ) {
+				++$depth;
+			} elseif ( ( '(' === $tokens[ $open ] || '[' === $tokens[ $open ] ) && 0 === $depth-- ) {
+				break;
+			}
+		}
+		$callee = $open > 0 && is_array( $tokens[ $open - 1 ] ) ? $tokens[ $open - 1 ][1] : '';
+		$is_key = is_array( $tokens[ $i + 1 ] ?? null ) && T_DOUBLE_ARROW === $tokens[ $i + 1 ][0];
+		$heads  = 'array' === $callee && $open === $before;
+		if ( ! $is_key && ! $heads && ! in_array( $callee, $helpers, true ) ) {
 			continue;
 		}
 		while ( null !== ( $id = mc_leading_id( $s ) ) ) {
@@ -154,7 +168,7 @@ $self = array(
 	'a grandparent does not'     => ! mc_covers( 'A2', 'A2.1.1', $ids ),
 	'ids read'                   => array( 'CT-A', 'R2b.1', 'D9.T1', 'F9.5l2' ) === array_map( 'mc_leading_id', array( 'CT-A x', 'R2b.1', 'D9.T1 expect', 'F9.5l2' ) ),
 	'non-ids refused'            => array( null, null, null ) === array_map( 'mc_leading_id', array( 'FALLBACK-LINK x', 'PASS', 'F j, Y' ) ),
-	'blocks read'                => array( 'A1', 'A2', 'B3' ) === array_keys( mc_block_ids( "<?php bws_fixture_gb_section( 'S1 - t', array( f( 'A1/A2 x', 'y' ), f( \"B3 {\$v}\", 'z' ) ) );" ) ),
+	'blocks read'                => array( 'A1', 'A2', 'B3', 'C4', 'D5', 'H9' ) === array_keys( mc_block_ids( "<?php bws_fixture_gb_section( 'S1 - t', array( bws_fixture_gb_row( 'A1/A2 x', '{{t}}' ), \$row( \"B3 {\$v}\", 'z' ), array( 'C4', 'F7' ), \$f( array( 'k' => 'G8', 'D5 x' => 'y' ) ), bws_fixture_gb_post_meta_loop( g( 1 ), 'H9 x', 's' ) ) );" ) ),
 	'bare phrase is an error'    => 1 === count( mc_parse_matrix( "| # | x |\n|---|---|\n| A1 | no visible block: |" )['errors'] ),
 	'row with no id is an error' => 1 === count( mc_parse_matrix( "| # | x |\n|---|---|\n| — | y |" )['errors'] ),
 	'range is an error'          => 1 === count( mc_parse_matrix( "| K | x |\n|---|---|\n| A1–A2 | y |" )['errors'] ),
@@ -256,7 +270,7 @@ function mc_ratchet_rows() {
 		'SS5.2', 'SS5.3', 'SS5.4',
 		// text
 		'T11.1', 'T11.2', 'T11.3', 'T11.4', 'T11.5', 'T11.6', 'T11.7', 'T11.8', 'T11.9', 'T11.10',
-		'T11.11', 'T12.11', 'T12.12', 'T12.13',
+		'T11.11',
 	);
 }
 
