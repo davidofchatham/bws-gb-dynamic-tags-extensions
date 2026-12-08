@@ -14,7 +14,8 @@
  * an array (the table a builder loop reads).
  *
  * A row is covered when a block id equals it, is it plus one trailing letter, or is
- * its parent (row = block + `.N`) and is not itself a row.
+ * its parent (row = block + `.N`). A block whose id is itself a row covers only that
+ * row.
  *
  * EXEMPTIONS: `no visible block: <where it is checked>` in a row, or as a line of its
  * own among a matrix's first ten lines (exempts the whole file).
@@ -148,20 +149,23 @@ function mc_covers( $block, $row, array $row_ids ) {
 	if ( $block === $row ) {
 		return true;
 	}
+	if ( isset( $row_ids[ $block ] ) ) {
+		return false;
+	}
 	if ( 0 === strpos( $block, $row ) ) {
 		return 1 === preg_match( '/^[a-z]$/', substr( $block, strlen( $row ) ) );
 	}
-	return ! isset( $row_ids[ $block ] )
-		&& 0 === strpos( $row, $block . '.' )
+	return 0 === strpos( $row, $block . '.' )
 		&& 1 === preg_match( '/^\d+[a-z]?$/', substr( $row, strlen( $block ) + 1 ) );
 }
 
 // Self-check of the rules, so a pass below cannot come from a rule that matches everything.
-$ids  = array( 'A1' => true, 'A2.1' => true, 'B.1' => true );
+$ids  = array( 'A1' => true, 'A2.1' => true, 'B.1' => true, 'A3' => true, 'A3b' => true );
 $self = array(
 	'equal covers'               => mc_covers( 'A1', 'A1', $ids ),
 	'trailing letter covers'     => mc_covers( 'A1a', 'A1', $ids ),
 	'two letters do not'         => ! mc_covers( 'A1ab', 'A1', $ids ),
+	'a lettered row not'         => ! mc_covers( 'A3b', 'A3', $ids ),
 	'a longer number does not'   => ! mc_covers( 'A10', 'A1', $ids ),
 	'parent covers'              => mc_covers( 'A2', 'A2.1', $ids ),
 	'a parent that is a row not' => ! mc_covers( 'A1', 'A1.1', $ids ),
