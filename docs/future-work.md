@@ -1041,16 +1041,6 @@ Progress: Seen once, on 2026-12-04.
 
 Blocked by: —  •  Interacts with: —
 
-#### FW-216 — Run the test matrices instead of reading them
-
-Matrix expectations are checked by hand, so a row goes stale with nothing failing. Two pure harnesses: one holds the fold matrix's Legacy/Migrated pairs against the converter; the other fails on a matrix row with no visible fixture block, unless the row says where it is checked instead. A runner that renders rows against their Expected cells stays rejected (D24): most Expected cells are prose.
-
-Detail home: `.scratch/matrix-runner/spec.md`
-
-Progress: 2026-12-07: a three-matrix run found one row stale from that cycle (F7a.12, since corrected) and others that also differ on the previous release (F10.6b, F18.1b, F18.2b, F14.2, M3.4b, and several M12 and M15 row counts). 2026-12-08: F9b.13, also listed by that run, was rendered on the testbed and matches its row; the run had read the row's text from before `0a8e95b6`. Grilled the same day; spec written. The coverage check is built (`tools/test/matrix-coverage-test.php`), and so is the fold half (`tools/test/migrate-string-test.php` §MF).
-
-Blocked by: —  •  Interacts with: FW-215 (closed; it checks the fold matrix's §F1 pairs)
-
 #### FW-217 — Render datetime rows on the testbed under a real non-English locale
 
 The testbed has no language packs, so no run renders a date tag the way a non-English site does. Seeding French and Polish core packs, and rendering datetime rows under a real `switch_to_locale()` with the site language left English, would cover the locale path end to end, repeater rows in a query loop included.
@@ -1083,7 +1073,7 @@ Detail home: the ratchet arrays at the bottom of `tools/test/matrix-coverage-tes
 
 Progress: 2026-12-08: 150 rows and 52 blocks.
 
-Blocked by: —  •  Interacts with: FW-216, FW-97 (new blocks need a page, and `/matrix-post-meta/` is already the largest)
+Blocked by: —  •  Interacts with: FW-97 (new blocks need a page, and `/matrix-post-meta/` is already the largest)
 
 ### Docs & vocabulary
 
@@ -1627,6 +1617,7 @@ Append-only ledger of closed, shipped, or cut work — both `FW-N` items deleted
 | FW-201 | Literal text in a datetime format is read as date codes: a lettered Date/Time Separator, escaped text in a custom Format | Shipped 1.26.0 ([PR #183](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/pull/183)), closing [#181](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/181) and [#182](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/182). One escape-aware reader, `bws_date_format_parts()`, sits under every datetime format helper, so a separator such as ` at ` and a Format's `\a\t` print as text on every path; text touching a part that Return As, the year rule or the midnight rule drops goes with it. The separator is escaped in memory only, so no stored value moved | CHANGELOG (1.26.0); `bws_date_format_remove_codes()` PHPDoc; `datetime-test-matrix.md` §D15; build record `docs/design-history/fw201-format-escapes.md` |
 | FW-204 | A nested repeater row cannot find its own field definitions | Shipped 1.27.0: each repeater row carries its sub-fields' definitions as `fields`, handed down by the `rows` step and, for a query loop's repeater row, by the loop entry; Flexible Content rows take their own layout's. The four provenance keys, and `bws_acf_parent_object_id()` with them, are gone. A nested query loop is FW-207 | CHANGELOG (1.27.0); `bws_pipeline_row_fields()` PHPDoc; `fold-test-matrix.md` §F23 |
 | FW-215 | Check that removing a slot changes nothing else | Closed 2026-12-08, test-only: a removal pass and an updater pass, the latter with the fold matrix's §F1 pairs as fixed cases. The removal pass filed #206, #207, and #208, fixed with #209. Left unmeasured: whether the base tags' own update (`bws_fold_migrate_base_src()`) needs a third pass | `tools/test/slot-removal-test.php`, `tools/test/slot-update-test.php`; build records: `docs/design-history/slot-removal-harness.md`, `docs/design-history/slot-update-harness.md` |
+| FW-216 | Run the test matrices instead of reading them | Closed 2026-12-08, test-only: the fold matrix's Legacy/Migrated tables are held to the converter, and every matrix row needs a visible block or a stated exemption (the tolerated gaps are FW-219). A runner that renders rows stays rejected. Left unchecked: rows a 2026-12-07 run found differing on the previous release too (F10.6b, F18.1b, F18.2b, F14.2, M3.4b, and several M12 and M15 row counts) | `tools/test/matrix-coverage-test.php`, `tools/test/migrate-string-test.php`; build record: `docs/design-history/matrix-runner.md` |
 | #21 | Editor preview: resolve-then-label | Closed 2026-05-19 (commit 9f4fa96), shipped v1.6.2 | Resolve-then-label on all base/modifier/try/datetime callbacks; CHANGELOG v1.6.2 |
 | #26 | Derive try_ slot option DEFS from base builders | Closed 2026-06-26 | `bws_build_slot_traversal_options`; option-DEFINITION derivation only, never the resolve loop |
 | C1 (#2) | Consolidate field extraction logic | Closed 2026-05-01, shipped v1.6.0 | `bws_read_field()`/`bws_read_term_field()` in `content-helpers.php`; CHANGELOG v1.6.0 |
