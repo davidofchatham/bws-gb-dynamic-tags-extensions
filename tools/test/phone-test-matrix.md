@@ -86,9 +86,9 @@ Fixture keys: `flat_tollfree` (R2b.1/R2b.2/R2b.4), `flat_local` (R2b.3).
 
 | # | Check | Expected |
 |---|---|---|
-| R5.1 | Editor preview, `key` empty | `[⚠ No field key set]` |
-| R5.2 | Editor preview, `key:phone` set | `[Phone: 'phone']` (label-only, no sample href) |
-| R5.3 | Tag picker on an `<a>` / `<button>` / `<img>` / `<picture>` element | `{{phone}}` **not offered** (visibility gate) |
+| R5.1 | Editor preview, `key` empty | `[⚠ No field key set]` (no visible block: editor (Claude in Chrome)) |
+| R5.2 | Editor preview, `key:phone` set | `[Phone: 'phone']` (label-only, no sample href) (no visible block: editor (Claude in Chrome)) |
+| R5.3 | Tag picker on an `<a>` / `<button>` / `<img>` / `<picture>` element | `{{phone}}` **not offered** (visibility gate) (no visible block: editor (Claude in Chrome)) |
 
 ## R6 — security (VP-href-safe)
 

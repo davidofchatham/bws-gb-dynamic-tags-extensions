@@ -94,8 +94,8 @@ Same tag string on both contexts. Format (7 slots): `%1 %2 %3. %4 %5, %6, %7`
 |---|---|---|
 | J21 | tom (DENSE) | `Dr. Tom M. Smith Jr., PhD, USN (Ret.)` — every part rendered, literal `.`/`,` kept |
 | J22 | jane (SPARSE) | `Jane Johnson` — mid-initial `.` shed, commas around empty credential/service collapsed, no orphan `, ,`, no trailing punctuation |
-| J23 | pure harness | `Dr. Tom M. Smith, PhD, USN (Ret.)` — empty `{5}` only (see harness) |
-| J24 | pure harness | `Dr. Tom M. Smith Jr., USN (Ret.)` — empty `{6}` sheds ONE comma (Gap-2 core; see harness) |
+| J23 | pure harness | `Dr. Tom M. Smith, PhD, USN (Ret.)` — empty `{5}` only (see harness) (no visible block: `join-template-test.php`) |
+| J24 | pure harness | `Dr. Tom M. Smith Jr., USN (Ret.)` — empty `{6}` sheds ONE comma (Gap-2 core; see harness) (no visible block: `join-template-test.php`) |
 
 > **J23/J24 → pure harness (decided 2026-07-17).** One empty middle part against an
 > otherwise-dense name is a 100% pure string transform; `render-tag` has no per-field blanking
@@ -198,7 +198,7 @@ for the fuller writeup; these rows are the same cases, kept here because they ar
 
 | # | Case | Expected |
 |---|---|---|
-| J20 | slot 2 has neither `key` nor non-default `use` | slot 3 controls hidden (reveal keys on `2-key not_empty` OR `2-use not_empty`, NOT `2-src`) |
+| J20 | slot 2 has neither `key` nor non-default `use` | slot 3 controls hidden (reveal keys on `2-key not_empty` OR `2-use not_empty`, NOT `2-src`) (no visible block: editor (Claude in Chrome)) |
 
 ## Editor configuration preview (`bws_build_join_preview_label`)
 
@@ -219,17 +219,17 @@ bin/wp.sh testbed bws render-tag '{{TAG}}' --preview --porcelain
 
 | # | Tag | Expected preview |
 |---|---|---|
-| JP1 | `{{join key:name_first\|2-key:name_last}}` | `[Join 'name_first', 'name_last']` |
-| JP2 | `{{join key:name_first\|2-key:name_last\|valueSep: }}` | `[Join 'name_first', 'name_last' (sep: “ ”)]` |
-| JP3 | `{{join mode:template\|format:%1 (%2)\|key:name_first\|2-key:name_last}}` | `[Join “'name_first' ('name_last')”]` — `%N` substituted by slot field parts (1.15.0) |
-| JP3b | `{{join mode:template\|format:%1 / %2\|src:ref\|ref:related_staff\|key:name_first\|2-src:current\|2-key:role}}` | `[Join “'name_first' from Ref 'related_staff' / 'role'”]` — non-current source inline on its slot |
-| JP4 | `{{join mode:template\|key:name_first}}` | `[⚠ Join: no format set]` |
-| JP5 | `{{join src:ref\|key:name_first}}` | `[⚠ Join: A no ref]` |
-| JP6 | `{{join key:name_first\|2-key:name_last\|fallback:—}}` | `[Join 'name_first', 'name_last' (fallback: “—”)]` — preview shows the config + annotated fallback; the front end returns the literal `—` |
-| JP7 | `{{join A:fixed(Varsity)}}` | `[Join “Varsity”]` — a fixed slot alone, curly-quoted like the base tag's own fixed preview (FW-141 01) |
-| JP8 | `{{join A:key(name_first)\|B:fixed(Team)}}` | `[Join 'name_first', “Team”]` — fixed beside a keyed field slot |
-| JP9 | `{{join A:use(fixed)}}` | `[⚠ Join: A fixed text not entered]` — `use(fixed)` with no text yet is the warned state, not an error |
-| JP10 | `{{join mode:template\|format:%A (%B)\|A:fixed(Varsity)\|B:key(name_last)}}` | `[Join “Varsity (\'name_last\')”]` — template mode substitutes a fixed-text slot's text bare, since the format is already wrapped in quotes |
+| JP1 | `{{join key:name_first\|2-key:name_last}}` | `[Join 'name_first', 'name_last']` (no visible block: editor (Claude in Chrome)) |
+| JP2 | `{{join key:name_first\|2-key:name_last\|valueSep: }}` | `[Join 'name_first', 'name_last' (sep: “ ”)]` (no visible block: editor (Claude in Chrome)) |
+| JP3 | `{{join mode:template\|format:%1 (%2)\|key:name_first\|2-key:name_last}}` | `[Join “'name_first' ('name_last')”]` — `%N` substituted by slot field parts (1.15.0) (no visible block: editor (Claude in Chrome)) |
+| JP3b | `{{join mode:template\|format:%1 / %2\|src:ref\|ref:related_staff\|key:name_first\|2-src:current\|2-key:role}}` | `[Join “'name_first' from Ref 'related_staff' / 'role'”]` — non-current source inline on its slot (no visible block: editor (Claude in Chrome)) |
+| JP4 | `{{join mode:template\|key:name_first}}` | `[⚠ Join: no format set]` (no visible block: editor (Claude in Chrome)) |
+| JP5 | `{{join src:ref\|key:name_first}}` | `[⚠ Join: A no ref]` (no visible block: editor (Claude in Chrome)) |
+| JP6 | `{{join key:name_first\|2-key:name_last\|fallback:—}}` | `[Join 'name_first', 'name_last' (fallback: “—”)]` — preview shows the config + annotated fallback; the front end returns the literal `—` (no visible block: editor (Claude in Chrome)) |
+| JP7 | `{{join A:fixed(Varsity)}}` | `[Join “Varsity”]` — a fixed slot alone, curly-quoted like the base tag's own fixed preview (FW-141 01) (no visible block: editor (Claude in Chrome)) |
+| JP8 | `{{join A:key(name_first)\|B:fixed(Team)}}` | `[Join 'name_first', “Team”]` — fixed beside a keyed field slot (no visible block: editor (Claude in Chrome)) |
+| JP9 | `{{join A:use(fixed)}}` | `[⚠ Join: A fixed text not entered]` — `use(fixed)` with no text yet is the warned state, not an error (no visible block: editor (Claude in Chrome)) |
+| JP10 | `{{join mode:template\|format:%A (%B)\|A:fixed(Varsity)\|B:key(name_last)}}` | `[Join “Varsity (\'name_last\')”]` — template mode substitutes a fixed-text slot's text bare, since the format is already wrapped in quotes (no visible block: editor (Claude in Chrome)) |
 
 ## Fail triage
 
@@ -237,9 +237,9 @@ Fill in per failure; seam-implicating failures route to `text-test-matrix.md` §
 
 | Symptom | Likely cause |
 |---|---|
-| J15/J18/J19 right value but missing arm behavior | absorb seam not threading the src:site / list arm — check `bws_join_resolve_slot` still delegates to `bws_base_text_resolve_value` |
-| J14 shows `5'` | join re-decided `'0'` emptiness — VIOLATES absorb; hunt for a truthiness check on slot values |
-| J12 keeps `"` | Step-1 unit-quote shed regressed (`bws_join_remove_empty_token`) — run the pure harness |
-| J19 shows one term | per-slot `limit` no longer threaded into `$slot_opts` |
+| Right value but missing arm behavior (J15/J18/J19) | absorb seam not threading the src:site / list arm — check `bws_join_resolve_slot` still delegates to `bws_base_text_resolve_value` |
+| Shows `5'` (J14) | join re-decided `'0'` emptiness — VIOLATES absorb; hunt for a truthiness check on slot values |
+| Keeps `"` (J12) | Step-1 unit-quote shed regressed (`bws_join_remove_empty_token`) — run the pure harness |
+| Shows one term (J19) | per-slot `limit` no longer threaded into `$slot_opts` |
 | Template rows render the raw tag string | `}`/brace leaked into the wire format — GB kills the tag match (`[^}]+`); check `%N` translation + help text |
-| J16b second value from ambient page | `$last_ref` cleared on carry-forward — see the callback PHPDoc (deliberately NOT cleared) |
+| Second value from ambient page (J16b) | `$last_ref` cleared on carry-forward — see the callback PHPDoc (deliberately NOT cleared) |

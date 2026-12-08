@@ -214,11 +214,17 @@ A tag in a GB Pro `post_meta` or `option` query loop cannot tell from the item w
 | LR1.7 | `{{text src:refs,lead_ref\|use:title\|fallback:(no lead)}}` | `Jane Partner`, then `(no lead)` | **PASS** |
 | LR1.8 | `{{content src:refs,lead_ref\|use:key\|key:role\|fallback:(no lead)}}` | `(no lead)` on both rows. Before: row 2 printed its OWN role, `Training` — a chain that stepped out of the row and found nothing answered from the row ([I15]) | **PASS** |
 | LR1.9 | `{{datetime_single key:next_call}}` (a date-time sub-field, `d/m/Y g:i a`) | `05/03/2031 2:30 pm`, then `23/11/2031 9:15 am`: the date and time in the field's format | **PASS** |
-| LR2.1–2.2 | the same reads in a loop whose `meta_key_id` names `/matrix-post-meta/` | `Alice Adams` `04/03/2030`, then `Bob Brown` `22/11/2030`; the format is looked up on THAT post, not the page. Before: `April 3, 2030` | **PASS** |
-| LR3.1–3.2 | `offset: 1` | `Dev Patel`, `23/11/2031` alone — an offset loop's row keeps its sub-field's format | **PASS** |
-| LR3.3–3.4 | one row per page, `offset: 1`, page 1 | `Dev Patel`, `23/11/2031` | **PASS** |
-| LR4.1–4.2 | an `option` loop over `org_holidays` | `Spring Holiday` `07/03/2031`, then `Founders Day` `15/07/2031`. Before: `July 3, 2031` for row 1 | **PASS** |
+| LR2.1 | `{{text key:name}}` in a loop whose `meta_key_id` names `/matrix-post-meta/` | `Alice Adams`, then `Bob Brown` | **PASS** |
+| LR2.2 | `{{datetime_single key:review_dmy}}` in the same loop | `04/03/2030`, then `22/11/2030`; the format is looked up on THAT post, not the page. Before: `April 3, 2030` | **PASS** |
+| LR3.1 | `{{text key:name}}`, `offset: 1` | `Dev Patel` alone | **PASS** |
+| LR3.2 | `{{datetime_single key:review_dmy}}` in the same loop | `23/11/2031`: an offset loop's row keeps its sub-field's format | **PASS** |
+| LR3.3 | `{{text key:name}}`, one row per page, `offset: 1`, page 1 | `Dev Patel` | **PASS** |
+| LR3.4 | `{{datetime_single key:review_dmy}}` in the same loop | `23/11/2031` | **PASS** |
+| LR4.1 | `{{text key:holiday_name}}` in an `option` loop over `org_holidays` | `Spring Holiday`, then `Founders Day` | **PASS** |
+| LR4.2 | `{{datetime_single key:holiday_date}}` in the same loop | `07/03/2031`, then `15/07/2031`. Before: `July 3, 2031` for row 1 | **PASS** |
 | LR4.3 | the same with `offset: 1` | `Founders Day 15/07/2031` | **PASS** |
-| LR5.1–5.2 | this page's repeater loop NESTED in a GBQE term loop (Sales, Support) | under each term, `Carmen Diaz 05/03/2031` then `Dev Patel 23/11/2031` — the parent is the page's post | **PASS** |
-| LR5.3–5.4 | a repeater loop NESTED in a post loop over this page and `/matrix-post-meta/` | each page's own rows: `Carmen Diaz 05/03/2031`, `Dev Patel 23/11/2031`, then `Alice Adams 04/03/2030`, `Bob Brown 22/11/2030` — the parent is each item's post | **PASS** |
+| LR5.1 | `{{text use:title}}` in a GBQE term loop (Sales, Support) | `Sales`, then `Support` | **PASS** |
+| LR5.2 | this page's repeater loop NESTED in that term loop | under each term, `Carmen Diaz 05/03/2031` then `Dev Patel 23/11/2031` — the parent is the page's post | **PASS** |
+| LR5.3 | `{{text use:title}}` in a post loop over this page and `/matrix-post-meta/` | `Matrix: Loop Rows`, then that page's title | **PASS** |
+| LR5.4 | a repeater loop NESTED in that post loop | each page's own rows: `Carmen Diaz 05/03/2031`, `Dev Patel 23/11/2031`, then `Alice Adams 04/03/2030`, `Bob Brown 22/11/2030` — the parent is each item's post | **PASS** |
 | LR6.1 | `{{datetime key:log_date}}` in a loop over `/matrix-repeaters/`'s `duty_log`, a Flexible Content field | `04/03/2030`, then `2030.05.06`: each row reads the return format of its own layout (FW-204). Before: `April 3, 2030`, and nothing for row 2 | **PASS** |

@@ -4,24 +4,24 @@ Standing manual regression suite for the `{{email}}` base tag. Rows anchor invar
 
 **Re-run trigger:** a change to `bws_base_email_resolve_value`, `bws_email_finish_values`, `bws_email_render_one`, `bws_email_obfuscation_enabled`, `bws_resolve_fixed_values` or `bws_email_callback`.
 
-**How to run:** on the fixture testbed, seeded from the `core-structures` blueprint (see [`tools/fixtures/core-structures/README.md`](../fixtures/core-structures/README.md)) — page `/matrix-post-meta/` renders the E1 rows (section "Email E1"); the R6 rows take substituted keys and are not on it. The fixture seeds email obfuscation OFF (see [`docs/testbed.md`](../../docs/testbed.md), the `{{email}}` obfuscation note), so addresses read plainly. E1 verified 2026-09-29 via `render-tag`.
+**How to run:** on the fixture testbed, seeded from the `core-structures` blueprint (see [`tools/fixtures/core-structures/README.md`](../fixtures/core-structures/README.md)) — page `/matrix-post-meta/` renders the E1 rows (section "Email E1"); the EM6 rows take substituted keys and are not on it. The fixture seeds email obfuscation OFF (see [`docs/testbed.md`](../../docs/testbed.md), the `{{email}}` obfuscation note), so addresses read plainly. E1 verified 2026-09-29 via `render-tag`.
 
-## R6 — `{{email}}` base tag (1.9.0)
+## EM6 — `{{email}}` base tag (1.9.0)
 
 Needs an email-valued field: an ACF options-page email field for `src:site` (e.g. `org_email`), and a post/term meta email field for the cross-source rows. `[SUB ...]` = substitute a real key.
 
 | # | Tag | Expected |
 |---|---|---|
-| R6.1 | `{{email src:site\|key:[SUB org_email]}}` | `<a href="mailto:VALUE">VALUE</a>`, clean — the fixture seeds obfuscation OFF (manifest entry owns why). Entity-encoded instead when the toggle is on, which is R6.9 |
-| R6.2 | `{{email src:site\|key:[SUB org_email]\|noLink}}` | plain address, no anchor |
-| R6.3 | `{{email src:site\|key:[SUB org_email]\|subject:Hello there}}` | anchor with `?subject=Hello%20there` in href |
-| R6.4 | `{{email src:site\|key:[SUB org_email]\|subject:Quote\: 20\% off}}` | href subject = `Quote%3A%2020%25%20off` (escaped editor-side, rawurlencoded at render) |
-| R6.5 | `{{email key:[SUB contact_email]}}` (no src) | post/term meta email, wrapped |
-| R6.6 | `{{email src:site\|key:[SUB org_email]\|fallback:dept@example.com}}` with the primary field EMPTY | `dept@example.com`, wrapped (fallback fires) |
-| R6.7 | `{{email src:site\|key:[SUB a non-email text option]}}` | **empty** (invalid → no fallback set → empty) |
-| R6.8 | `{{email src:site}}` (no key) | **empty**; editor preview `[⚠ No field key set]` |
-| R6.9 | Global **Email → Obfuscate** ON, re-run R6.1, then turn it back OFF | `antispambot` entities in both the href and the display text, and NOT double-encoded (VE4 — its output is terminal-escaped and never re-`esc_html`'d). The direction reversed when the fixture default moved to OFF; this is the only row that wants it on, and leaving it on makes every `{{email}}` sweep compare randomized bytes |
-| R6.10 | Try to insert `{{email}}` on a Button / Image / link (`<a>`) element | tag **hidden** in the GB dynamic-tag selector (visibility gate) |
+| EM6.1 | `{{email src:site\|key:[SUB org_email]}}` | `<a href="mailto:VALUE">VALUE</a>`, clean — the fixture seeds obfuscation OFF (manifest entry owns why). Entity-encoded instead when the toggle is on, which is EM6.9 |
+| EM6.2 | `{{email src:site\|key:[SUB org_email]\|noLink}}` | plain address, no anchor |
+| EM6.3 | `{{email src:site\|key:[SUB org_email]\|subject:Hello there}}` | anchor with `?subject=Hello%20there` in href |
+| EM6.4 | `{{email src:site\|key:[SUB org_email]\|subject:Quote\: 20\% off}}` | href subject = `Quote%3A%2020%25%20off` (escaped editor-side, rawurlencoded at render) |
+| EM6.5 | `{{email key:[SUB contact_email]}}` (no src) | post/term meta email, wrapped |
+| EM6.6 | `{{email src:site\|key:[SUB org_email]\|fallback:dept@example.com}}` with the primary field EMPTY | `dept@example.com`, wrapped (fallback fires) |
+| EM6.7 | `{{email src:site\|key:[SUB a non-email text option]}}` | **empty** (invalid → no fallback set → empty) |
+| EM6.8 | `{{email src:site}}` (no key) | **empty**; editor preview `[⚠ No field key set]` |
+| EM6.9 | Global **Email → Obfuscate** ON, re-run EM6.1, then turn it back OFF | `antispambot` entities in both the href and the display text, and NOT double-encoded (VE4 — its output is terminal-escaped and never re-`esc_html`'d). The direction reversed when the fixture default moved to OFF; this is the only row that wants it on, and leaving it on makes every `{{email}}` sweep compare randomized bytes |
+| EM6.10 | Try to insert `{{email}}` on a Button / Image / link (`<a>`) element | tag **hidden** in the GB dynamic-tag selector (visibility gate) |
 
 ## E1 — the fixed read (FW-141)
 

@@ -100,13 +100,13 @@ Mirrors base text/title list mode: slice to `limit` (default 1), join with `sep`
 | D5.2 | `{{datetime_single src:site|key:organization_founded|format:F j, Y}}` | `January 15, 2020` |
 | D5.3 | `{{datetime_single src:site|key:org_party_datetime}}` | `September 20, 2030 6:00 PM` (site value read through the L2 seam) |
 | D5.4 | `{{datetime_single src:ref|ref:related_staff|key:event_datetime}}` | `May 1, 2030 10:00 AM` (single ref read, jane first) |
-| D5.5 | `{{datetime_single key:event_datetime}}` + `--loop-item=<jane id>` | `May 1, 2030 10:00 AM` (the loop item wins over page context). **render-tag-only** — synthetic loop item, no fixture query loop on the page (stated exception to the visible-rows rule) |
+| D5.5 | `{{datetime_single key:event_datetime}}` + `--loop-item=<jane id>` | `May 1, 2030 10:00 AM` (the loop item wins over page context). **no visible block: render-tag** — synthetic loop item, no fixture query loop on the page |
 | D5.6 | `{{datetime_single key:missing_dt_field|fallback:Date TBA}}` | `Date TBA` |
-| D5.7 | `{{datetime_single src:site|key:org_party_datetime}}` on `/department/support/` | `September 20, 2030 6:00 PM` (the option, not the queried term). **render-tag-only** — needs a term archive as ambient context (stated exception to the visible-rows rule) |
-| D5.8 | the same tag inside a post query loop | `September 20, 2030 6:00 PM` on every item (the option, not the loop post). Visible on `/matrix-loops/` as QL6.1; `--loop-item=<id>` reproduces it under render-tag |
-| D5.9 | the same tag inside a repeater (post-meta) query loop | `September 20, 2030 6:00 PM` on every row (the option, not the row). Visible on `/matrix-repeaters/` as QL6.2 |
+| D5.7 | `{{datetime_single src:site|key:org_party_datetime}}` on `/department/support/` | `September 20, 2030 6:00 PM` (the option, not the queried term). **no visible block: render-tag** — needs a term archive as ambient context |
+| D5.8 | the same tag inside a post query loop | `September 20, 2030 6:00 PM` on every item (the option, not the loop post). Visible on `/matrix-loops/` as QL6.1; `--loop-item=<id>` reproduces it under render-tag (no visible block: `/matrix-loops/` as QL6.1) |
+| D5.9 | the same tag inside a repeater (post-meta) query loop | `September 20, 2030 6:00 PM` on every row (the option, not the row). Visible on `/matrix-repeaters/` as QL6.2 (no visible block: `/matrix-repeaters/` as QL6.2) |
 
-`src:site` range rows: see [`src-site-test-matrix.md`](src-site-test-matrix.md) §R5 (R5.3) — linked, not duplicated.
+`src:site` range rows: see [`src-site-test-matrix.md`](src-site-test-matrix.md) §SS5 (SS5.3) — linked, not duplicated.
 
 ## D6 — editor preview (manual, testbed wp-admin)
 
@@ -114,21 +114,21 @@ The pure preview harness pins datetime labels with the live-clock sample masked 
 
 | # | Check |
 |---|---|
-| D6.1 | Open `/matrix-post-meta/` in the editor: an unresolved datetime block shows `[Date-Time like "…"]` (live current time in the active format), range blocks `[Date-Time Range like "…"]`, `as:` variants swap the prefix (Date / Time / Date Range / Time Range). |
-| D6.2 | `limit` / `sep` controls appear ONLY when `srcTermIn` is set or `src` = Related Post Field (post-#30; conditional-options JS). |
-| D6.3 | A datetime tag whose source is a pinned post or term (`src:post,<id>`, `src:term,<id>`), a repeater row (`src:rows,<field>`) or a related post (`src:ref`), with a `key` that reads empty and `fallback:Date TBA`: the preview shows the description with the fallback noted, e.g. `[Date-Time like "…" from Post: … (fallback: “Date TBA”)]`, matching `{{text}}`, not the bare `Date TBA`. A tag with no `src` shows the bare fallback. A resolved value shows the value. Measured with `render-tag --preview` on 2026-11-17 (all four sources); the editor itself has not been opened for this row. |
-| D6.4 | `{{datetime}}` warnings (FW-81, 1.26.0), each on a tag that reads empty (a missing field key, on `/matrix-post-meta/`): `{{datetime use:key;now}}` shows `[⚠ No field key set for read 1]`; `{{datetime use:key;key;now\|key:nonexistent_field}}` shows `[⚠ 2 field reads but only 1 field key set]`; `{{datetime key:nonexistent_a+b+c}}` shows `[⚠ Only a date and a time can be joined with +, so extra parts are ignored]`; `{{datetime_single key:nonexistent_a+b+c}}` shows no warning. A tag that still resolves (`{{datetime use:now;key\|key:nonexistent_a;nonexistent_b}}`, whose surplus key is ignored and whose start prints) shows its value and no warning. Measured with `render-tag --preview` on 2026-11-18 (all rows above), and the extra-operand label in the editor on 2026-11-19. `try_datetime` warns per slot: rows D6.4a to D6.4k. |
-| D6.4a | `{{try_datetime A:key(nonexistent_a)}}` (FW-193, 1.26.0): a single read previews `[Try Date-Time like “…”]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written (the sample is the live clock). A real render prints nothing. |
-| D6.4b | `{{try_datetime A:key(nonexistent_a;nonexistent_b)}}`: two entries preview as a range, `[Try Date-Time Range like “…”]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. |
-| D6.4c | `{{try_datetime A:key(nonexistent_a)\|B:key(nonexistent_a;nonexistent_b)}}`: slot A decides, so `[Try Date-Time like “…”]` although slot B reads a range. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. |
-| D6.4d | `{{try_datetime A:key(nonexistent_a;nonexistent_b)\|B:key(nonexistent_a)}}`: `[Try Date-Time Range like “…”]` although slot B reads a single. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. |
-| D6.4e | `{{try_datetime A:key(nonexistent_a;nonexistent_b)\|B:src(parent)}}`: slot B states no read and reuses A's, so the range shape with the source list, `[Try Date-Time Range like “…” from Current, Current Parent]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written, with the wording `from Current, Current Parent` exactly. `/matrix-post-meta/` has no parent, so `src(parent)` leaves the tag empty on a real render (measured, prints nothing). |
-| D6.4f | `{{try_datetime A:src(parent)\|B:key(nonexistent_a;nonexistent_b)}}`: slot A states no read and has none to reuse, so the read-less single shape, `[Try Date-Time like “…” from Current Parent, Current]`, whatever slot B reads. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written, with the wording `from Current Parent, Current` exactly. A real render prints nothing (`src(parent)` has no parent here). |
-| D6.4g | `{{try_datetime A:key(nonexistent_a+b+c)}}`: `[⚠ Try: A: Only a date and a time can be joined with +, so extra parts are ignored]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. |
-| D6.4h | `{{try_datetime A:key(nonexistent_a)\|B:use(key;key;now);key(nonexistent_a)}}`: the warning names slot B, `[⚠ Try: B: 2 field reads but only 1 field key set]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. |
-| D6.4i | `{{try_datetime A:use(key;now)\|B:use(key;now)}}`: both slots state a verb list with no field key, so each warns and the two join with `; `, `[⚠ Try: A: No field key set for read 1; B: No field key set for read 1]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing: a `use(key;now)` with no field key reads empty (measured, not inferred). |
-| D6.4j | `{{try_datetime A:key(nonexistent_a+b+c)\|B:src(parent)}}`: slot B reuses the read slot A states, so only A is named, `[⚠ Try: A: Only a date and a time can be joined with +, so extra parts are ignored]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. |
-| D6.4k | `{{try_datetime A:use(key;now)\|B:use(published)}}`: slot A would warn, but slot B resolves, so the tag shows the post's published date and no warning. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19: the preview prints `March 3, 2025` and no warning, and a real render prints the same, so slot A reads empty and slot B resolves (measured, not inferred). |
+| D6.1 | Open `/matrix-post-meta/` in the editor: an unresolved datetime block shows `[Date-Time like "…"]` (live current time in the active format), range blocks `[Date-Time Range like "…"]`, `as:` variants swap the prefix (Date / Time / Date Range / Time Range). (no visible block: editor (Claude in Chrome)) |
+| D6.2 | `limit` / `sep` controls appear ONLY when `srcTermIn` is set or `src` = Related Post Field (post-#30; conditional-options JS). (no visible block: editor (Claude in Chrome)) |
+| D6.3 | A datetime tag whose source is a pinned post or term (`src:post,<id>`, `src:term,<id>`), a repeater row (`src:rows,<field>`) or a related post (`src:ref`), with a `key` that reads empty and `fallback:Date TBA`: the preview shows the description with the fallback noted, e.g. `[Date-Time like "…" from Post: … (fallback: “Date TBA”)]`, matching `{{text}}`, not the bare `Date TBA`. A tag with no `src` shows the bare fallback. A resolved value shows the value. Measured with `render-tag --preview` on 2026-11-17 (all four sources); the editor itself has not been opened for this row. (no visible block: render-tag --preview) |
+| D6.4 | `{{datetime}}` warnings (FW-81, 1.26.0), each on a tag that reads empty (a missing field key, on `/matrix-post-meta/`): `{{datetime use:key;now}}` shows `[⚠ No field key set for read 1]`; `{{datetime use:key;key;now\|key:nonexistent_field}}` shows `[⚠ 2 field reads but only 1 field key set]`; `{{datetime key:nonexistent_a+b+c}}` shows `[⚠ Only a date and a time can be joined with +, so extra parts are ignored]`; `{{datetime_single key:nonexistent_a+b+c}}` shows no warning. A tag that still resolves (`{{datetime use:now;key\|key:nonexistent_a;nonexistent_b}}`, whose surplus key is ignored and whose start prints) shows its value and no warning. Measured with `render-tag --preview` on 2026-11-18 (all rows above), and the extra-operand label in the editor on 2026-11-19. `try_datetime` warns per slot: rows D6.4a to D6.4k. (no visible block: editor (Claude in Chrome)) |
+| D6.4a | `{{try_datetime A:key(nonexistent_a)}}` (FW-193, 1.26.0): a single read previews `[Try Date-Time like “…”]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written (the sample is the live clock). A real render prints nothing. (no visible block: render-tag --preview) |
+| D6.4b | `{{try_datetime A:key(nonexistent_a;nonexistent_b)}}`: two entries preview as a range, `[Try Date-Time Range like “…”]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. (no visible block: render-tag --preview) |
+| D6.4c | `{{try_datetime A:key(nonexistent_a)\|B:key(nonexistent_a;nonexistent_b)}}`: slot A decides, so `[Try Date-Time like “…”]` although slot B reads a range. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. (no visible block: render-tag --preview) |
+| D6.4d | `{{try_datetime A:key(nonexistent_a;nonexistent_b)\|B:key(nonexistent_a)}}`: `[Try Date-Time Range like “…”]` although slot B reads a single. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. (no visible block: render-tag --preview) |
+| D6.4e | `{{try_datetime A:key(nonexistent_a;nonexistent_b)\|B:src(parent)}}`: slot B states no read and reuses A's, so the range shape with the source list, `[Try Date-Time Range like “…” from Current, Current Parent]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written, with the wording `from Current, Current Parent` exactly. `/matrix-post-meta/` has no parent, so `src(parent)` leaves the tag empty on a real render (measured, prints nothing). (no visible block: render-tag --preview) |
+| D6.4f | `{{try_datetime A:src(parent)\|B:key(nonexistent_a;nonexistent_b)}}`: slot A states no read and has none to reuse, so the read-less single shape, `[Try Date-Time like “…” from Current Parent, Current]`, whatever slot B reads. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written, with the wording `from Current Parent, Current` exactly. A real render prints nothing (`src(parent)` has no parent here). (no visible block: render-tag --preview) |
+| D6.4g | `{{try_datetime A:key(nonexistent_a+b+c)}}`: `[⚠ Try: A: Only a date and a time can be joined with +, so extra parts are ignored]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. (no visible block: render-tag --preview) |
+| D6.4h | `{{try_datetime A:key(nonexistent_a)\|B:use(key;key;now);key(nonexistent_a)}}`: the warning names slot B, `[⚠ Try: B: 2 field reads but only 1 field key set]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. (no visible block: render-tag --preview) |
+| D6.4i | `{{try_datetime A:use(key;now)\|B:use(key;now)}}`: both slots state a verb list with no field key, so each warns and the two join with `; `, `[⚠ Try: A: No field key set for read 1; B: No field key set for read 1]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing: a `use(key;now)` with no field key reads empty (measured, not inferred). (no visible block: render-tag --preview) |
+| D6.4j | `{{try_datetime A:key(nonexistent_a+b+c)\|B:src(parent)}}`: slot B reuses the read slot A states, so only A is named, `[⚠ Try: A: Only a date and a time can be joined with +, so extra parts are ignored]`. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19, as written. A real render prints nothing. (no visible block: render-tag --preview) |
+| D6.4k | `{{try_datetime A:use(key;now)\|B:use(published)}}`: slot A would warn, but slot B resolves, so the tag shows the post's published date and no warning. Measured with `render-tag --preview` on `/matrix-post-meta/` 2026-11-19: the preview prints `March 3, 2025` and no warning, and a real render prints the same, so slot A reads empty and slot B resolves (measured, not inferred). (no visible block: render-tag --preview) |
 | D6.5 | The read control's notices (FW-81, 1.26.0), in the tag's settings whatever the tag renders: `{{datetime use:now;key\|key:event_datetime;event_end_datetime}}` shows a warning naming `event_end_datetime` as removed on the next change, and changing a read then inserting writes `use:published;key\|key:event_datetime`; `{{datetime key:event_date+event_time+event_end_time}}` names `event_end_time` as ignored; `{{datetime key:event_datetime;event_end_datetime}}` shows none. Neither notice has a dismiss button, and each is announced in WordPress's polite live region. The Start/End headings match the "Date/Time Read" label's type. Measured in the testbed editor on 2026-11-19 (a new page, trashed after). Visible rows to open in the editor: section D6.5 on `/matrix-datetime/` (D6.5.1 a key entry no read takes, D6.5.2 a third `+` field, D6.5.3 a key entry past the most reads, which the control shows as two reads, D6.5.4 a clean range with no notice). |
 
 ## D7 — FW-3(a) term-ambient parity — ✅ shipped (testbed-verified 2026-07-18)
@@ -150,13 +150,13 @@ seeded — no new fixture state).
 
 | # | URL context | Tag | Expected (post-FW-3) | Pre-FW-3 baseline |
 |---|---|---|---|---|
-| D7.1 | support | `{{datetime_single key:event_date}}` | `October 5, 2030` (ambient term read, field return format) | empty |
-| D7.2 | support | `{{datetime_single key:event_date|format:Y-m-d}}` | `2030-10-05` | empty |
-| D7.3 | support | `{{datetime_single key:event_date|fallback:Date TBA}}` | `October 5, 2030` (value wins, fallback idle) | `Date TBA` |
-| D7.4 | support | `{{datetime_single key:event_date|as:date}}` | `October 5, 2030` | empty |
-| D7.5 | support | `{{datetime_range startKey:event_date}}` | `October 5, 2030` (single-ended range off the term) | empty |
-| D7.6 | warehouse | `{{datetime_single key:event_date|fallback:Date TBA}}` | `Date TBA` (empty term field stays honest-empty → fallback) | `Date TBA` |
-| D7.7 | support | `{{datetime_single key:event_date|as:time}}` | empty (date-only term field has no time portion; midnight suppressed by smart default — same as the post-source rule) | empty |
+| D7.1 | support | `{{datetime_single key:event_date}}` | `October 5, 2030` (ambient term read, field return format) | empty (no visible block: render-tag) |
+| D7.2 | support | `{{datetime_single key:event_date|format:Y-m-d}}` | `2030-10-05` | empty (no visible block: render-tag) |
+| D7.3 | support | `{{datetime_single key:event_date|fallback:Date TBA}}` | `October 5, 2030` (value wins, fallback idle) | `Date TBA` (no visible block: render-tag) |
+| D7.4 | support | `{{datetime_single key:event_date|as:date}}` | `October 5, 2030` | empty (no visible block: render-tag) |
+| D7.5 | support | `{{datetime_range startKey:event_date}}` | `October 5, 2030` (single-ended range off the term) | empty (no visible block: render-tag) |
+| D7.6 | warehouse | `{{datetime_single key:event_date|fallback:Date TBA}}` | `Date TBA` (empty term field stays honest-empty → fallback) | `Date TBA` (no visible block: render-tag) |
+| D7.7 | support | `{{datetime_single key:event_date|as:time}}` | empty (date-only term field has no time portion; midnight suppressed by smart default — same as the post-source rule) | empty (no visible block: render-tag) |
 
 ## D8 — all-day range + ungated consolidation (`/matrix-post-meta/`) — #125 / #126
 
@@ -249,7 +249,7 @@ Every row below is a visible block on `/matrix-datetime/` (blueprint v43, D9.54 
 | D9.47 | `{{datetime src:post,<meta id>;refs,related_staff,limit[1]|key:event_datetime}}` | D5.4 | `May 1, 2030 10:00 AM` |
 | D9.48 | `{{datetime key:missing_dt_field|fallback:Date TBA}}` | D5.6 | `Date TBA` |
 | D9.49 | `{{datetime fallback:No field}}` | new combination | `No field` |
-| D9.50 | `{{datetime src:site|key:org_party_datetime;}}` | R5.3 | `September 20, 2030 6:00 PM` |
+| D9.50 | `{{datetime src:site|key:org_party_datetime;}}` | SS5.3 | `September 20, 2030 6:00 PM` |
 
 **A pinned post or term prints the stated fallback on an empty read**, unwrapped even with `linkTo`, as `{{text}}` does for a pinned source. A repeater-row source does too.
 
@@ -275,16 +275,16 @@ Every row below is a visible block on `/matrix-datetime/` (blueprint v43, D9.54 
 
 | # | Tag | Same as | Expected |
 |---|---|---|---|
-| D9.T1 | `{{datetime srcTermIn:department|key:event_date|limit:5}}` on `/matrix-terms-valid/` | D4.1 | `November 12, 2030, October 5, 2030` |
-| D9.T2 | `{{datetime srcTermIn:department|key:event_date;|limit:5|sep:; }}` on `/matrix-terms-valid/` | D4.5 | `November 12, 2030; October 5, 2030` |
-| D9.T3 | `{{datetime key:event_date}}` on `/department/support/` | D7.1 | `October 5, 2030` (ambient term read) |
-| D9.T4 | `{{datetime key:event_date;}}` on `/department/support/` | D7.5 | `October 5, 2030` |
-| D9.T5 | `{{datetime key:event_date|fallback:Date TBA}}` on `/department/warehouse/` | D7.6 | `Date TBA` |
-| D9.T6 | `{{datetime key:event_datetime}}` with `--loop-item=<jane id>` | D5.5 | `May 1, 2030 10:00 AM` |
-| D9.T7 | `{{datetime key:event_datetime;event_end_datetime}}` with `--loop-item=<jane id>` | D5.5 | `May 1 10:00 AM–May 3, 2030 3:00 PM` (the loop item wins over page context) |
-| D9.T8 | `{{datetime key:;event_end_date|fallback:FB}}` on `/matrix-post-meta/` | D26 | `FB` (an end with no start prints the fallback, as the old range does) |
-| D9.T9 | `{{datetime key:event_start_date+event_time+event_end_time}}` | — | `August 1, 2030, 9:00 am` (a third operand is ignored; its warning is D6.4) |
-| D9.T10 | `{{datetime}}` (no `key`) | — | empty, and `fallback:No field` prints `No field` (the read-less tag shows its fallback) |
+| D9.T1 | `{{datetime srcTermIn:department|key:event_date|limit:5}}` on `/matrix-terms-valid/` | D4.1 | `November 12, 2030, October 5, 2030` (no visible block: render-tag) |
+| D9.T2 | `{{datetime srcTermIn:department|key:event_date;|limit:5|sep:; }}` on `/matrix-terms-valid/` | D4.5 | `November 12, 2030; October 5, 2030` (no visible block: render-tag) |
+| D9.T3 | `{{datetime key:event_date}}` on `/department/support/` | D7.1 | `October 5, 2030` (ambient term read) (no visible block: render-tag) |
+| D9.T4 | `{{datetime key:event_date;}}` on `/department/support/` | D7.5 | `October 5, 2030` (no visible block: render-tag) |
+| D9.T5 | `{{datetime key:event_date|fallback:Date TBA}}` on `/department/warehouse/` | D7.6 | `Date TBA` (no visible block: render-tag) |
+| D9.T6 | `{{datetime key:event_datetime}}` with `--loop-item=<jane id>` | D5.5 | `May 1, 2030 10:00 AM` (no visible block: render-tag) |
+| D9.T7 | `{{datetime key:event_datetime;event_end_datetime}}` with `--loop-item=<jane id>` | D5.5 | `May 1 10:00 AM–May 3, 2030 3:00 PM` (the loop item wins over page context) (no visible block: render-tag) |
+| D9.T8 | `{{datetime key:;event_end_date|fallback:FB}}` on `/matrix-post-meta/` | D26 | `FB` (an end with no start prints the fallback, as the old range does) (no visible block: render-tag) |
+| D9.T9 | `{{datetime key:event_start_date+event_time+event_end_time}}` | — | `August 1, 2030, 9:00 am` (a third operand is ignored; its warning is D6.4) (no visible block: render-tag) |
+| D9.T10 | `{{datetime}}` (no `key`) | — | empty, and `fallback:No field` prints `No field` (the read-less tag shows its fallback) (no visible block: render-tag) |
 
 ## D10 — one time display (FW-81, 1.26.0, #164)
 
@@ -349,12 +349,12 @@ Every row is a visible block on `/matrix-datetime/` and pinned to `/matrix-post-
 
 | # | Tag | Context | Expected |
 |---|---|---|---|
-| D11.T1 | `{{datetime use:now\|as:date\|format:Y\|showCurrentYear}}` | `/no-such-page-xyz/`, `/?bwsfx_scope=core` (the blog home), `/department/support/` | the current year (a tag whose every read is `now` reads no source, so no context can empty it) |
-| D11.T2 | the same, with `\|linkTo:permalink` | the same | the current year, no link (there is nothing to link to) |
-| D11.T3 | `{{datetime use:published\|fallback:FB}}` | the same | `FB` |
-| D11.T4 | `{{datetime use:key;now\|key:event_date\|as:date\|format:Y\|showCurrentYear}}` | `/department/support/` | `2030–` and the current year (the ambient term's field, until now) |
-| D11.T5 | the same | `/no-such-page-xyz/`, the blog home | empty (no post or term for the field to read; `now` alone cannot make it a range) |
-| D11.T6 | `{{datetime use:published}}` with `--loop-item=<meta id>` | `/matrix-datetime/` | `March 3, 2025` (a loop item is a post for a post verb) |
+| D11.T1 | `{{datetime use:now\|as:date\|format:Y\|showCurrentYear}}` | `/no-such-page-xyz/`, `/?bwsfx_scope=core` (the blog home), `/department/support/` | the current year (a tag whose every read is `now` reads no source, so no context can empty it) (no visible block: render-tag) |
+| D11.T2 | the same, with `\|linkTo:permalink` | the same | the current year, no link (there is nothing to link to) (no visible block: render-tag) |
+| D11.T3 | `{{datetime use:published\|fallback:FB}}` | the same | `FB` (no visible block: render-tag) |
+| D11.T4 | `{{datetime use:key;now\|key:event_date\|as:date\|format:Y\|showCurrentYear}}` | `/department/support/` | `2030–` and the current year (the ambient term's field, until now) (no visible block: render-tag) |
+| D11.T5 | the same | `/no-such-page-xyz/`, the blog home | empty (no post or term for the field to read; `now` alone cannot make it a range) (no visible block: render-tag) |
+| D11.T6 | `{{datetime use:published}}` with `--loop-item=<meta id>` | `/matrix-datetime/` | `March 3, 2025` (a loop item is a post for a post verb) (no visible block: render-tag) |
 
 ## D12 — `try_datetime` (FW-81, FW-193, 1.26.0)
 
@@ -397,7 +397,7 @@ Every row is a visible block on `/matrix-datetime/`.
 
 The tool renames `datetime_single`, `datetime_range`, `try_datetime_single` and `try_datetime_range` to `datetime` / `try_datetime` and rewrites their six datetime options to the one `key` (the rule is `bws_datetime_legacy_reads_rewrite()`, shared with the editor's mount step and run through `tools/test/datetime-mount-corpus.json`). On a `try_` tag the one `key` is written into slot A as `key(…)`, the form `try_datetime` reads (`bws_datetime_legacy_key_to_slot_a()`, its twin run over the same corpus as `expectTry`): a one-slot old tag becomes a one-slot new tag, a range with a time join lands as one `key(s+st;e)` list, and slots 2+ state no read and so reuse it. The editor's mount step does not do this, because the old hidden `try_` tags still read the tag-level `key`. Every rewritten tag must print what its old form printed. One shape is left whole: a range that states an end and no start, which prints its fallback today and would gain a read under `key`. The scan lists it as skipped (reason `range_without_start`), and the run does not touch it.
 
-The converted half has no rows of its own, because every old-form row on `/matrix-datetime/` (D0 to D12) is converted by the run and compared: `tools/fixtures/core-structures/verify-migration.php` §4b renders each old tag before the run and its rewrite after (36 rewritten, 42 checked, all byte-identical when measured 2026-11-18, and again 2026-11-19 with the `try_` tags rewritten into slot A), and `php tools/test/page-snapshots.php` after a full run shows `/matrix-datetime/` unchanged. Run it, then reseed (it mutates the corpus). The same day, outside the page, 21 old `try_` tags (a single with `timeKey`, a range with `startTimeKey`, `2-src` slots that carry the read, a one-slot `src` only, the R8.1 to R8.7 site rows, F13.1, F9.5m5, D12.3, D12.5 and D12.12) rendered byte for byte the same as the string `bws_datetime_legacy_plan()` writes for them, through `render-tag` on `/matrix-post-meta/` and again on `/matrix-datetime/`, and the nine rows of the first group (single, range, slot-carry and one-slot forms) wrote exactly the per-slot form spelled out by hand.
+The converted half has no rows of its own, because every old-form row on `/matrix-datetime/` (D0 to D12) is converted by the run and compared: `tools/fixtures/core-structures/verify-migration.php` §4b renders each old tag before the run and its rewrite after (36 rewritten, 42 checked, all byte-identical when measured 2026-11-18, and again 2026-11-19 with the `try_` tags rewritten into slot A), and `php tools/test/page-snapshots.php` after a full run shows `/matrix-datetime/` unchanged. Run it, then reseed (it mutates the corpus). The same day, outside the page, 21 old `try_` tags (a single with `timeKey`, a range with `startTimeKey`, `2-src` slots that carry the read, a one-slot `src` only, the SS8.1 to SS8.7 site rows, F13.1, F9.5m5, D12.3, D12.5 and D12.12) rendered byte for byte the same as the string `bws_datetime_legacy_plan()` writes for them, through `render-tag` on `/matrix-post-meta/` and again on `/matrix-datetime/`, and the nine rows of the first group (single, range, slot-carry and one-slot forms) wrote exactly the per-slot form spelled out by hand.
 
 | # | Tag | Expected |
 |---|---|---|

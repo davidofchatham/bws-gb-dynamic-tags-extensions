@@ -34,68 +34,68 @@ function bws_demo_raw( $post_id = null ) { return 'raw-ok'; }
 
 ---
 
-## R0 — registration + allowlist (VC-allow, VC-gate, VC-empty)
+## CL0 — registration + allowlist (VC-allow, VC-gate, VC-empty)
 
 | # | Action | Expected |
 |---|---|---|
-| R0.1 | Fresh install, no functions allowlisted | `fn:` select shows only `— Select a function —`; admin mirror says "No functions allowlisted" |
-| R0.2 | `bws_register_call_function( 'bws_demo_result' )` | `bws_demo_result` appears in the `fn:` select AND the admin mirror with `✓ OK` |
-| R0.3 | Raw `add_filter` bare-string entry (`'bws_demo_raw'`) | Normalized to the select + mirror identically to the helper path |
-| R0.4 | `bws_register_call_function( 'no_such_fn' )` | Returns false; `_doing_it_wrong` notice; NOT added |
-| R0.5 | `bws_register_call_function( 'system' )` | Returns false ("Refusing built-in"); NOT added (VC-gate hard gate) |
-| R0.6 | Allowlist a function, then delete its definition (leave the entry) | Mirror shows `⚠ Not found`; tag outputs fallback (bucket A) |
+| CL0.1 | Fresh install, no functions allowlisted | `fn:` select shows only `— Select a function —`; admin mirror says "No functions allowlisted" |
+| CL0.2 | `bws_register_call_function( 'bws_demo_result' )` | `bws_demo_result` appears in the `fn:` select AND the admin mirror with `✓ OK` |
+| CL0.3 | Raw `add_filter` bare-string entry (`'bws_demo_raw'`) | Normalized to the select + mirror identically to the helper path |
+| CL0.4 | `bws_register_call_function( 'no_such_fn' )` | Returns false; `_doing_it_wrong` notice; NOT added |
+| CL0.5 | `bws_register_call_function( 'system' )` | Returns false ("Refusing built-in"); NOT added (VC-gate hard gate) |
+| CL0.6 | Allowlist a function, then delete its definition (leave the entry) | Mirror shows `⚠ Not found`; tag outputs fallback (bucket A) |
 
-## R1 — source resolution in loops (VC1, VC2)
+## CL1 — source resolution in loops (VC1, VC2)
 
 | # | Context | Tag | Expected |
 |---|---|---|---|
-| R1.1 | Current single post | `{{call fn:bws_demo_result}}` | `<span class="r">Win #<current id></span>` |
-| R1.2 | GB query loop over a **relationship/post-object** field — the loop is on a post | `{{call fn:bws_demo_result}}` (`src:current`) | Each iteration outputs the **loop item's** id — NOT the outer page's (the fix for the ambient `get_the_ID()` break) |
-| R1.3 | Related-post hop | `{{call src:ref\|ref:[SUB rel]\|fn:bws_demo_result}}` | Output for the related post's id |
-| R1.4 | The loop is on a repeater row, `src:current` | `{{call fn:bws_demo_result\|fallback:—}}` | `—` (no post entity to bind — documented known limit, bucket B) |
-| R1.5 | `fn:` select in editor | (inspect) | Offers **Current** + **Posts in Reference/Relational Field** ONLY — no Site, no taxonomy-term hop (VC2) |
+| CL1.1 | Current single post | `{{call fn:bws_demo_result}}` | `<span class="r">Win #<current id></span>` |
+| CL1.2 | GB query loop over a **relationship/post-object** field — the loop is on a post | `{{call fn:bws_demo_result}}` (`src:current`) | Each iteration outputs the **loop item's** id — NOT the outer page's (the fix for the ambient `get_the_ID()` break) |
+| CL1.3 | Related-post hop | `{{call src:ref\|ref:[SUB rel]\|fn:bws_demo_result}}` | Output for the related post's id |
+| CL1.4 | The loop is on a repeater row, `src:current` | `{{call fn:bws_demo_result\|fallback:—}}` | `—` (no post entity to bind — documented known limit, bucket B) |
+| CL1.5 | `fn:` select in editor | (inspect) | Offers **Current** + **Posts in Reference/Relational Field** ONLY — no Site, no taxonomy-term hop (VC2) |
 
-## R2 — output contract (VC3)
+## CL2 — output contract (VC3)
 
 | # | Function | Tag | Expected |
 |---|---|---|---|
-| R2.1 | `bws_demo_result` (returns HTML) | `{{call fn:bws_demo_result}}` | HTML rendered **verbatim, unescaped** (`<span>` is a real element, not entity-encoded text) |
-| R2.2 | `bws_demo_empty` (returns '') | `{{call fn:bws_demo_empty\|fallback:none}}` | `none` (empty return → fallback, bucket B, silent) |
-| R2.3 | `bws_demo_nonstring` (returns array) | `{{call fn:bws_demo_nonstring\|fallback:none}}` | `none` (non-string → fallback, bucket B) |
+| CL2.1 | `bws_demo_result` (returns HTML) | `{{call fn:bws_demo_result}}` | HTML rendered **verbatim, unescaped** (`<span>` is a real element, not entity-encoded text) |
+| CL2.2 | `bws_demo_empty` (returns '') | `{{call fn:bws_demo_empty\|fallback:none}}` | `none` (empty return → fallback, bucket B, silent) |
+| CL2.3 | `bws_demo_nonstring` (returns array) | `{{call fn:bws_demo_nonstring\|fallback:none}}` | `none` (non-string → fallback, bucket B) |
 
-## R3 — argument (VC-arg)
+## CL3 — argument (VC-arg)
 
 | # | Tag | Expected |
 |---|---|---|
-| R3.1 | `{{call fn:bws_demo_result}}` | `…Win…` (no arg → function default `'full'` fires) |
-| R3.2 | `{{call fn:bws_demo_result\|arg:short}}` | `…W…` (arg `short` passed at position 1) |
-| R3.3 | `{{call fn:bws_demo_result\|arg:<b>x</b>}}` | arg sanitized (`sanitize_text_field`) before the call — tags stripped |
-| R3.4 | (verify) | post id is ALWAYS the first argument; the arg is the second, only when non-empty |
+| CL3.1 | `{{call fn:bws_demo_result}}` | `…Win…` (no arg → function default `'full'` fires) |
+| CL3.2 | `{{call fn:bws_demo_result\|arg:short}}` | `…W…` (arg `short` passed at position 1) |
+| CL3.3 | `{{call fn:bws_demo_result\|arg:<b>x</b>}}` | arg sanitized (`sanitize_text_field`) before the call — tags stripped |
+| CL3.4 | (verify) | post id is ALWAYS the first argument; the arg is the second, only when non-empty |
 
-## R4 — failure taxonomy (VC-fail)
+## CL4 — failure taxonomy (VC-fail)
 
 | # | Scenario | Public output | Editor preview | Log |
 |---|---|---|---|---|
-| R4.1 | `fn:` empty | fallback (or '') | `[⚠ No function set]` | — |
-| R4.2 | `fn:` not in allowlist (stale ref) | fallback | ⚠ warning (client-side) | — |
-| R4.3 | `fn:` exists in tag but function deleted | fallback | ⚠ | — |
-| R4.4 | Hand-typed builtin (`fn:phpinfo`) | fallback | ⚠ | — |
-| R4.5 | `bws_demo_throws` (throws) | **fallback** | silent | **`error_log` line present** AND `boom: /secret/path` **NOT** on the page (message never leaks) |
+| CL4.1 | `fn:` empty | fallback (or '') | `[⚠ No function set]` | — |
+| CL4.2 | `fn:` not in allowlist (stale ref) | fallback | ⚠ warning (client-side) | — |
+| CL4.3 | `fn:` exists in tag but function deleted | fallback | ⚠ | — |
+| CL4.4 | Hand-typed builtin (`fn:phpinfo`) | fallback | ⚠ | — |
+| CL4.5 | `bws_demo_throws` (throws) | **fallback** | silent | **`error_log` line present** AND `boom: /secret/path` **NOT** on the page (message never leaks) |
 
-## R5 — inert preview (VC-inert)
+## CL5 — inert preview (VC-inert)
 
 | # | Tag (in editor) | Expected preview | Must NOT |
 |---|---|---|---|
-| R5.1 | `{{call fn:bws_demo_result}}` | `[Function: bws_demo_result]` | run `bws_demo_result` (no side effects, no real output) |
-| R5.2 | `{{call fn:bws_demo_result\|arg:short}}` | `[Function: bws_demo_result (short)]` | execute |
-| R5.3 | `{{call src:ref\|ref:games\|fn:bws_demo_result}}` | `[Function: bws_demo_result from Ref 'games']` | execute |
-| R5.4 | `{{call}}` (no fn) | `[⚠ No function set]` | — |
+| CL5.1 | `{{call fn:bws_demo_result}}` | `[Function: bws_demo_result]` | run `bws_demo_result` (no side effects, no real output) |
+| CL5.2 | `{{call fn:bws_demo_result\|arg:short}}` | `[Function: bws_demo_result (short)]` | execute |
+| CL5.3 | `{{call src:ref\|ref:games\|fn:bws_demo_result}}` | `[Function: bws_demo_result from Ref 'games']` | execute |
+| CL5.4 | `{{call}}` (no fn) | `[⚠ No function set]` | — |
 
-## R6 — admin mirror (VC-select, VC-empty)
+## CL6 — admin mirror (VC-select, VC-empty)
 
 | # | Action | Expected |
 |---|---|---|
-| R6.1 | Open Settings → Tag Extensions → **Call a Custom PHP Function** | Read-only list; the desc states the allowlist lives in code, not the DB |
-| R6.2 | Allowlisted + valid function | row `✓ OK` |
-| R6.3 | Allowlisted but undefined function | row `⚠ Not found (function does not exist)` |
-| R6.4 | (verify) | No save control in this section — it is a diagnostic mirror, never config-write |
+| CL6.1 | Open Settings → Tag Extensions → **Call a Custom PHP Function** | Read-only list; the desc states the allowlist lives in code, not the DB |
+| CL6.2 | Allowlisted + valid function | row `✓ OK` |
+| CL6.3 | Allowlisted but undefined function | row `⚠ Not found (function does not exist)` |
+| CL6.4 | (verify) | No save control in this section — it is a diagnostic mirror, never config-write |

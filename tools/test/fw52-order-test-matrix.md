@@ -1,5 +1,7 @@
 # FW-52 serialization-order test matrix
 
+no visible block: editor-only matrix
+
 Editor-time checks for FW-52 (decouple serialization order from control order). Unlike
 the other matrices, these rows are **NOT front-end render checks** — the serialization
 order is a property of the SAVED TAG STRING, re-ordered by the editor-JS normalizer when

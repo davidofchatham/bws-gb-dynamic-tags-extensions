@@ -1,5 +1,7 @@
 # Smart Field Selector — Manual Regression Matrix
 
+no visible block: editor-only matrix
+
 **Standing manual regression suite** for the `bws-field-combo` editor control
 (v1.13.0) — the integration layer the pure harness can't reach. Rows are anchored
 to the field-selector invariants so they stay valid past the SPEC's post-ship

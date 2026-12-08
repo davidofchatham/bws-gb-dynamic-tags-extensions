@@ -165,13 +165,13 @@ Not reachable by `render-tag`. Open `/matrix-post-meta/` in the block editor.
 
 | Row | What to do | Expected |
 |---|---|---|
-| L5.1 | Open a tag whose source is FLAT `src:ref\|ref:related_staff`; the Source control shows one step | the chain is READ from the flat keys — display only. Cancel the modal and the stored string is untouched |
-| L5.2 | Commit any change to that source | the saved tag is `src:refs,related_staff,limit(1)`, the `ref` key is GONE, and **the step's own Limit field shows `1`** — the limit lands in the step row the author is looking at, and NO tag-level `limit` is written. Without it the tag would silently start rendering both names and drop its anchor |
-| L5.3 | Clear the `1` from the step's Limit field | both names render, and the wire is back to `src:refs,related_staff`. The point of showing the number is that it is clearable |
-| L5.4 | Re-commit the source on an ALREADY-chain tag whose step limit you cleared | the `1` does NOT come back. Only the conversion writes it |
-| L5.5 | Set the source to `Current` (root only) and commit | no `limit` is written — a source with no step has nothing to bound, and a number there is noise a reader has to decide is meaningless |
-| L5.6 | Add a step, leave its field empty | the step warns *"This tag will be skipped unless a field is set"*, and **Add hop is unavailable** until the step is complete |
-| L5.7 | On a fanning step, check the limit input | placeholder reads `0 (all)`. Type `0`, commit, reopen — the field shows `0 (all)` again and the wire carries no limit. Same glyphs, same meaning, nothing silently lost |
+| L5.1 | Open a tag whose source is FLAT `src:ref\|ref:related_staff`; the Source control shows one step | the chain is READ from the flat keys — display only. Cancel the modal and the stored string is untouched (no visible block: editor (Claude in Chrome)) |
+| L5.2 | Commit any change to that source | the saved tag is `src:refs,related_staff,limit(1)`, the `ref` key is GONE, and **the step's own Limit field shows `1`** — the limit lands in the step row the author is looking at, and NO tag-level `limit` is written. Without it the tag would silently start rendering both names and drop its anchor (no visible block: editor (Claude in Chrome)) |
+| L5.3 | Clear the `1` from the step's Limit field | both names render, and the wire is back to `src:refs,related_staff`. The point of showing the number is that it is clearable (no visible block: editor (Claude in Chrome)) |
+| L5.4 | Re-commit the source on an ALREADY-chain tag whose step limit you cleared | the `1` does NOT come back. Only the conversion writes it (no visible block: editor (Claude in Chrome)) |
+| L5.5 | Set the source to `Current` (root only) and commit | no `limit` is written — a source with no step has nothing to bound, and a number there is noise a reader has to decide is meaningless (no visible block: editor (Claude in Chrome)) |
+| L5.6 | Add a step, leave its field empty | the step warns *"This tag will be skipped unless a field is set"*, and **Add hop is unavailable** until the step is complete (no visible block: editor (Claude in Chrome)) |
+| L5.7 | On a fanning step, check the limit input | placeholder reads `0 (all)`. Type `0`, commit, reopen — the field shows `0 (all)` again and the wire carries no limit. Same glyphs, same meaning, nothing silently lost (no visible block: editor (Claude in Chrome)) |
 | L5.8 | Convert the `L5.8 subject` row — a flat tag already carrying a tag-level `limit:3` | the `3` MOVES onto the step: the wire is `src:refs,related_staff,limit(3)` and the tag-level key is gone. One limit, one place — leaving it in both would state one bound in two spellings that mean different quantities |
 
 ## Editor check (no front-end surface)

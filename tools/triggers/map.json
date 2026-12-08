@@ -1019,6 +1019,9 @@
 				"tools/fixtures/core-structures/schema.php",
 				"tools/fixtures/core-structures/blocks.php"
 			],
+			"harnesses": [
+				"matrix-coverage-test.php"
+			],
 			"manual": "update the `core-structures` blueprint (`tools/fixtures/core-structures/` — manifest = data, schema = code, blocks = page markup), reseed (`bin/seed.sh testbed core-structures`), re-run `verify.php`, and re-capture the page-snapshot baseline in the SAME commit (new fixture output moves pages by design); keep matrices linking, not duplicating"
 		},
 		{
@@ -1042,6 +1045,9 @@
 				"tools/test/src-site-test-matrix.md",
 				"tools/test/table-test-matrix.md",
 				"tools/test/text-test-matrix.md"
+			],
+			"harnesses": [
+				"matrix-coverage-test.php"
 			],
 			"manual": "ALSO generate them as visible GB blocks in `blocks.php` (see [docs/testbed.md](docs/testbed.md) \"make them VISIBLE\" — mandatory, missed twice); reseed + curl the front end + re-capture the page-snapshot baseline; matrix links, page shows"
 		},

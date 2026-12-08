@@ -2799,7 +2799,7 @@ function buildPermTag(group, scenario) {
   slots.forEach((slotParts,i)=>{
     // SHIPPED wire prefixes slots 2+ ONLY — slot 1 is BARE. Verified against the test matrices:
     // `{{join key:name_first|2-key:name_last}}` (join-test-matrix J1/J15/J16) and
-    // `{{try_text key:…|2-use:title}}` (src-site-test-matrix R4.6/R7.5). This previously emitted
+    // `{{try_text key:…|2-use:title}}` (src-site-test-matrix SS4.6/SS7.5). This previously emitted
     // `1-key:` for slot 1, which matches no shipped row — a drift in the tool's shipped column,
     // caught 2026-07-31 when pairing put the two spellings on adjacent lines.
     const p = (group.isTry && i>0) ? pfx(i) : '';

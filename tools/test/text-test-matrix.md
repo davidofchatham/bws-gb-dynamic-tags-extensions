@@ -34,7 +34,7 @@ archive → term-analog arm). T6 is editor-only (open a block on the testbed edi
 
 ## T2 — site arm (sentinel link_id)
 
-Covered by [`src-site-test-matrix.md`](src-site-test-matrix.md) R0.1–R0.2 / R4.7 — re-run those
+Covered by [`src-site-test-matrix.md`](src-site-test-matrix.md) SS0.1–SS0.2 / SS4.7 — re-run those
 rows alongside this matrix; the sentinel `link_id = 1` ('site') path lives there. No duplicate
 rows here.
 
@@ -50,8 +50,8 @@ rows here.
 
 | # | Tag (on `/department/support/`) | Expected |
 |---|---|---|
-| T4.1 | `{{text key:email}}` | `support@example.test` — term ACF field via the analog arm |
-| T4.2 | `{{text key:email\|linkTo:permalink}}` | value wrapped in the Support term-archive link (term entity type) |
+| T4.1 | `{{text key:email}}` | `support@example.test` — term ACF field via the analog arm (no visible block: render-tag) |
+| T4.2 | `{{text key:email\|linkTo:permalink}}` | value wrapped in the Support term-archive link (term entity type) (no visible block: render-tag) |
 
 ### T4.3–T4.7 — the keyed `{{image}}` read on a term archive (#143)
 
@@ -105,9 +105,9 @@ bws_base_text_callback( array( 'key' => 'nonexistent_key_xyz' ), array( 'blockNa
 
 | # | Case | Expected |
 |---|---|---|
-| T6.1 | empty key, `bwsEditorPreview` on | preview label renders (bracket placeholder, e.g. `['nonexistent_key_xyz']`), NOT blank |
-| T6.2 | real key, `bwsEditorPreview` on | real value, no placeholder |
-| T6.3 | empty key, no preview context (front end) | empty string (no placeholder leak) |
+| T6.1 | empty key, `bwsEditorPreview` on | preview label renders (bracket placeholder, e.g. `['nonexistent_key_xyz']`), NOT blank (no visible block: editor (Claude in Chrome)) |
+| T6.2 | real key, `bwsEditorPreview` on | real value, no placeholder (no visible block: editor (Claude in Chrome)) |
+| T6.3 | empty key, no preview context (front end) | empty string (no placeholder leak) (no visible block: editor (Claude in Chrome)) |
 
 ## T7 — src:ref list mode (1.14.0 fix lives in the moved code)
 
@@ -135,19 +135,19 @@ to sit outside the loop, and the blueprint has to say so.
 
 | # | Tag (on `/author/fixture-author/`) | Expected |
 |---|---|---|
-| T8.1 | `{{text use:title}}` | `Fixture Author` — display-name analog |
-| T8.2 | `{{text key:description}}` | the fixture bio — key-mode user meta read |
-| T8.3 | `{{text key:unseeded_key\|fallback:NOPE}}` | `NOPE` — key miss emits the fallback (term-core-shaped) |
-| T8.4 | `{{text use:title\|linkTo:permalink}}` | `Fixture Author` wrapped in the author-archive URL (user entity type) |
-| T8.5 | `{{join use:title}}` | `Fixture Author` — join slot absorbs the user arm through the seam |
-| T8.6 | `{{try_text use:title}}` | `Fixture Author` — the [I6] parity row; empty here through 1.16.0. It read through `try_text`'s OWN dispatcher (`try_user_fn`) from #108 until FW-136 flipped the family onto the base resolve seam, which is the same seam T8.5 rides — so the row now proves the parity by CONSTRUCTION rather than by a second arm agreeing |
-| T8.7 | `{{try_text key:description}}` | the fixture bio — key-mode parity, T8.2's twin. Not optional scope: the leg's renderer performs the `get_user_meta()` read, and suppressing it would take code base `{{text}}` does not have |
-| T8.8 | `{{try_text A:key(unseeded_key)\|B:use(title)}}` | `Fixture Author` — **attempt fallthrough**: a user key MISS must skip to the next attempt, not consume the tag. Safe because `$eval_opts` strips `fallback`/`fallback_text` before slot options are built; nothing else pins this |
-| T8.9 | `{{try_title}}` | `Fixture Author` — second template |
-| T8.10 | `{{try_content}}` | the fixture bio — third template |
-| T8.11 | `{{try_text use:title\|linkTo:permalink}}` | `<a href="…/author/fixture-author/">Fixture Author</a>` — user link identity survives an attempt. It was the arm table's `link:'user'` column's only evidence until FW-136 took `try_text` off the table; the table is deleted since, and this row moved onto the seam's own user analog without moving its output |
-| T8.12 | `{{try_permalink}}` / `{{try_image}}` / `{{try_datetime_single key:event_date}}` / `{{try_datetime_range startKey:event_date}}` | **empty — unchanged** (BARE `try_image`: a keyed one reads since #144, T8.13–T8.28 below), captured BEFORE (`main@e1bff07`) as well as after. These six families never carried a `try_user_fn`, and since FW-136 read through their base seams like the rest; `permalink` and `image` measured byte-identical across that move (ticket 10's sweep). The two DATETIME families stopped reaching it at FW-136 tickets 07 and 08, for the reason `fold-test-matrix.md` F19.4 states: their base seams answer `''` a layer earlier, and the `user` kind never claimed them anyway. Same empty, two routes. Without the before-capture the row is unfalsifiable — an empty result proves nothing on its own |
-| T8.12b | `{{try_datetime A:key(event_date)}}` | **empty**, the same as T8.12's two old datetime forms. A new tag, so there is no BEFORE capture; the measurement is its old twin `{{try_datetime_single key:event_date}}`, empty on the same build (2026-11-17), and the tag reads through the same merged seam. The row was written as `{{try_datetime key:event_date}}` before the read moved into the attempt (FW-193); measured 2026-11-19 in the per-slot form (84c80a1): `render-tag` on `/author/fixture-author/` prints empty, as does the old twin `{{try_datetime_single key:event_date}}` in the same run |
+| T8.1 | `{{text use:title}}` | `Fixture Author` — display-name analog (no visible block: render-tag) |
+| T8.2 | `{{text key:description}}` | the fixture bio — key-mode user meta read (no visible block: render-tag) |
+| T8.3 | `{{text key:unseeded_key\|fallback:NOPE}}` | `NOPE` — key miss emits the fallback (term-core-shaped) (no visible block: render-tag) |
+| T8.4 | `{{text use:title\|linkTo:permalink}}` | `Fixture Author` wrapped in the author-archive URL (user entity type) (no visible block: render-tag) |
+| T8.5 | `{{join use:title}}` | `Fixture Author` — join slot absorbs the user arm through the seam (no visible block: render-tag) |
+| T8.6 | `{{try_text use:title}}` | `Fixture Author` — the [I6] parity row; empty here through 1.16.0. It read through `try_text`'s OWN dispatcher (`try_user_fn`) from #108 until FW-136 flipped the family onto the base resolve seam, which is the same seam T8.5 rides — so the row now proves the parity by CONSTRUCTION rather than by a second arm agreeing (no visible block: render-tag) |
+| T8.7 | `{{try_text key:description}}` | the fixture bio — key-mode parity, T8.2's twin. Not optional scope: the leg's renderer performs the `get_user_meta()` read, and suppressing it would take code base `{{text}}` does not have (no visible block: render-tag) |
+| T8.8 | `{{try_text A:key(unseeded_key)\|B:use(title)}}` | `Fixture Author` — **attempt fallthrough**: a user key MISS must skip to the next attempt, not consume the tag. Safe because `$eval_opts` strips `fallback`/`fallback_text` before slot options are built; nothing else pins this (no visible block: render-tag) |
+| T8.9 | `{{try_title}}` | `Fixture Author` — second template (no visible block: render-tag) |
+| T8.10 | `{{try_content}}` | the fixture bio — third template (no visible block: render-tag) |
+| T8.11 | `{{try_text use:title\|linkTo:permalink}}` | `<a href="…/author/fixture-author/">Fixture Author</a>` — user link identity survives an attempt. It was the arm table's `link:'user'` column's only evidence until FW-136 took `try_text` off the table; the table is deleted since, and this row moved onto the seam's own user analog without moving its output (no visible block: render-tag) |
+| T8.12 | `{{try_permalink}}` / `{{try_image}}` / `{{try_datetime_single key:event_date}}` / `{{try_datetime_range startKey:event_date}}` | **empty — unchanged** (BARE `try_image`: a keyed one reads since #144, T8.13–T8.28 below), captured BEFORE (`main@e1bff07`) as well as after. These six families never carried a `try_user_fn`, and since FW-136 read through their base seams like the rest; `permalink` and `image` measured byte-identical across that move (ticket 10's sweep). The two DATETIME families stopped reaching it at FW-136 tickets 07 and 08, for the reason `fold-test-matrix.md` F19.4 states: their base seams answer `''` a layer earlier, and the `user` kind never claimed them anyway. Same empty, two routes. Without the before-capture the row is unfalsifiable — an empty result proves nothing on its own (no visible block: render-tag) |
+| T8.12b | `{{try_datetime A:key(event_date)}}` | **empty**, the same as T8.12's two old datetime forms. A new tag, so there is no BEFORE capture; the measurement is its old twin `{{try_datetime_single key:event_date}}`, empty on the same build (2026-11-17), and the tag reads through the same merged seam. The row was written as `{{try_datetime key:event_date}}` before the read moved into the attempt (FW-193); measured 2026-11-19 in the per-slot form (84c80a1): `render-tag` on `/author/fixture-author/` prints empty, as does the old twin `{{try_datetime_single key:event_date}}` in the same run (no visible block: render-tag) |
 
 ### T8.13–T8.33 — the keyed `{{image}}` read
 
@@ -177,7 +177,7 @@ The user arm claims `image`: its reader's image case is `bws_user_custom_image_c
 | T8.30 | `{{try_image A:key(author_photo_missing)\|as:id\|fallback:media,<alice id>}}` | the Alice id, on all seven: the same shape through the `try_image` shell, equal to T8.25. Measured 2026-12-01: 900004 on all seven |
 | T8.31 | `{{image as:id\|fallback:media,999999}}` | **empty** on all seven: an id that names no attachment prints nothing, never the raw `media,999999`. Measured 2026-12-01: empty on all seven (the previous build's reader reads it as a URL lookup that finds nothing, so empty there too: reasoned, not rendered; a pin, not a change) |
 | T8.32 | `{{image as:id\|fallback:media,abc}}` | **empty** on all seven: a malformed `media,` value reads nothing and is not retried as a URL. Measured 2026-12-01: empty on all seven; a bare `media` and a trailing-comma `media,` print empty too (`render-tag`) |
-| T8.33 | the fallback picker, in the editor, on the T8.22 block (bare id) and the T8.29 block (`media,<ID>`) | editor-only, no extra visible block (T8.22 and T8.29 are the blocks to open): BOTH open with the Alice picture shown in the Fallback Image control; choosing another image on the T8.22 block rewrites the tag to `fallback:media,<ID>`; Remove drops the `fallback` key entirely. MEASURED 2026-12-01 (testbed block editor in Chrome, on copies of the two blocks in a scratch draft, `fallback:900004` and `fallback:media,900004`, because the element holding the originals, `gp_elements` post 900070, ended in a WordPress critical error on its edit screen): both blocks open with the Alice picture (`fixture-photo-alice.png`) in the Fallback Image control; Change then Bob (900005) on the bare-id block rewrote the tag to `fallback:media,900005`; Remove dropped the `fallback` key. Pass |
+| T8.33 | the fallback picker, in the editor, on the T8.22 block (bare id) and the T8.29 block (`media,<ID>`) | no visible block: editor (Claude in Chrome), no extra block (T8.22 and T8.29 are the blocks to open): BOTH open with the Alice picture shown in the Fallback Image control; choosing another image on the T8.22 block rewrites the tag to `fallback:media,<ID>`; Remove drops the `fallback` key entirely. MEASURED 2026-12-01 (testbed block editor in Chrome, on copies of the two blocks in a scratch draft, `fallback:900004` and `fallback:media,900004`, because the element holding the originals, `gp_elements` post 900070, ended in a WordPress critical error on its edit screen): both blocks open with the Alice picture (`fixture-photo-alice.png`) in the Fallback Image control; Change then Bob (900005) on the bare-id block rewrote the tag to `fallback:media,900005`; Remove dropped the `fallback` key. Pass |
 
 Measured 2026-10-09: the author-archive column of every row on the testbed with `render-tag`, and all seven contexts through the page snapshots (`ctx-author` and the six others). Before the fix (measured on the `includes/` of the parent commit) T8.13–T8.21 printed empty and T8.24 printed the fallback instead of the hit, which is the shape a configured fallback gave the defect: it hid the read. T8.22, T8.23 and T8.25 printed what they print now. `{{image use:featured|key:author_photo_id}}` is empty by the explicit-`use`-wins rule and is not a row.
 
@@ -193,11 +193,11 @@ T8.1–T8.6 verified 2026-07-21 (build f6f8d1e). T8.6 flipped and T8.7–T8.12 a
 
 | # | Tag (on `/staff/`) | Expected |
 |---|---|---|
-| T9.1 | `{{text use:title}}` | `Staff` — same value as bare `{{title}}` there (the absorb seam and the title callback must agree) |
-| T9.2 | `{{text key:role}}` | empty — key-mode has no entity to read on a query context |
-| T9.3 | `{{text key:role\|fallback:NOPE}}` | `NOPE` — the empty claim still routes through the callback's own fallback tail |
-| T9.4 | `{{join use:title}}` | `Staff` — a join slot absorbs the query-context arm through the seam |
-| T9.5 | `{{text use:title\|linkTo:permalink}}` | `Staff` **unwrapped** — a query context has no link identity (`bws_source_link_identity()` maps it to null), so `linkTo` configures nothing |
+| T9.1 | `{{text use:title}}` | `Staff` — same value as bare `{{title}}` there (the absorb seam and the title callback must agree) (no visible block: render-tag) |
+| T9.2 | `{{text key:role}}` | empty — key-mode has no entity to read on a query context (no visible block: render-tag) |
+| T9.3 | `{{text key:role\|fallback:NOPE}}` | `NOPE` — the empty claim still routes through the callback's own fallback tail (no visible block: render-tag) |
+| T9.4 | `{{join use:title}}` | `Staff` — a join slot absorbs the query-context arm through the seam (no visible block: render-tag) |
+| T9.5 | `{{text use:title\|linkTo:permalink}}` | `Staff` **unwrapped** — a query context has no link identity (`bws_source_link_identity()` maps it to null), so `linkTo` configures nothing (no visible block: render-tag) |
 
 Verified 2026-08-29 via `render-tag`. The `try_` half lives in `fold-test-matrix.md` §F19.
 
@@ -236,7 +236,7 @@ The `fixed` read prints the author's text once per resolved source. Visible on `
 | T12.5 | `{{text src:refs,no_such_rel\|fixed:Read more\|fallback:NONE}}` | `NONE` — nothing resolved, so the fixed text does not print and the fallback fires |
 | T12.6 | `{{text fixed:Varsity\|case:upper}}` | `VARSITY` — GB's text transforms apply |
 | T12.7 | `{{text fixed:Note\: see \| this}}` | `Note: see \| this` — GB unescapes `\:` / `\|` |
-| T12.8 | `{{text fixed:<b>Bold</b> text}}` | `Bold text` — HTML stripped. Render-tag only |
+| T12.8 | `{{text fixed:<b>Bold</b> text}}` | `Bold text` — HTML stripped. no visible block: render-tag |
 | T12.9 | `{{text key:main_line\|fixed:Bar}}` | `(987) 654-3210` — a stored `key`+`fixed` pair reads the key |
 | T12.10 | `{{text src:site\|fixed:Varsity}}` | `Varsity` |
 | T12.11 | `{{text fixed:Varsity\|linkTo:permalink}}` on `/department/support/` | `Varsity` linked to the Support term archive (term-analog arm) |
@@ -280,7 +280,7 @@ A `try_text` attempt can be the fixed read. It takes its turn like any attempt: 
   string, or the per-value identities stopped reaching the wrap step.
 - **T11.3/T11.4 anchors present but every href the same:** each value is being wrapped against a shared identity rather than its own — the per-value capture in `bws_collect_value_list()` is feeding one entity's id to the whole list.
 - **T11.5 prints three anchors:** either `staff-fixture-root` gained a `profile_url` (the fixture, not the code — the manifest's own comment says so) or an empty key read is resolving to something.
-- **Site rows (src-site R0.2) unlinked:** sentinel `link_id = 1` lost — site arm must return
+- **Site rows (src-site SS0.2) unlinked:** sentinel `link_id = 1` lost — site arm must return
   `{link_id:1, link_type:'site'}`.
 - **T4.x reads a post value on the term archive:** term-analog arm bypassed — factory/ambient
   detection regression, see traversal pipeline (CONTEXT.md L1).

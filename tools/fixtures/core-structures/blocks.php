@@ -429,34 +429,34 @@ function bws_fixture_page_content_matrix_post_meta() {
 		bws_fixture_gb_row( 'T14.5 (expect NONE - the first read is empty and the second does not rescue it)', '{{text key:no_such_field;main_line|fallback:NONE}}' ),
 	) );
 
-	// src:site matrix (src-site-test-matrix.md) — R7 try_ site-slot rows (FW-4,
-	// 1.15.0). R7.8 (WYSIWYG option), R7.9-positive (site logo) and R7.12
+	// src:site matrix (src-site-test-matrix.md) — SS7 try_ site-slot rows (FW-4,
+	// 1.15.0). SS7.8 (WYSIWYG option), SS7.9-positive (site logo) and SS7.12
 	// (org_email) need [SUB] state the fixture doesn't seed — matrix notes them;
-	// R7.11 is editor-only (open any try_ block below, check slot src dropdowns).
-	$sections[] = bws_fixture_gb_section( 'Site R7 - try_ site slots', array(
-		bws_fixture_gb_row( 'R7.1', '{{try_title src:site}}' ),
-		bws_fixture_gb_row( 'R7.2', '{{try_permalink src:site}}' ),
-		bws_fixture_gb_row( 'R7.3', '{{try_text src:site|use:title}}' ),
-		bws_fixture_gb_row( 'R7.4', '{{try_text src:site|use:key|key:blogname}}' ),
-		bws_fixture_gb_row( 'R7.5', '{{try_text key:no_such_meta|2-src:site|2-use:key|2-key:blogname}}' ),
-		bws_fixture_gb_row( 'R7.6', '{{try_title src:site|linkTo:permalink}}' ),
-		bws_fixture_gb_row( 'R7.7', '{{try_content src:site}}' ),
-		bws_fixture_gb_row( 'R7.10', '{{try_image as:url|src:site}}' ),
+	// SS7.11 is editor-only (open any try_ block below, check slot src dropdowns).
+	$sections[] = bws_fixture_gb_section( 'Site SS7 - try_ site slots', array(
+		bws_fixture_gb_row( 'SS7.1', '{{try_title src:site}}' ),
+		bws_fixture_gb_row( 'SS7.2', '{{try_permalink src:site}}' ),
+		bws_fixture_gb_row( 'SS7.3', '{{try_text src:site|use:title}}' ),
+		bws_fixture_gb_row( 'SS7.4', '{{try_text src:site|use:key|key:blogname}}' ),
+		bws_fixture_gb_row( 'SS7.5', '{{try_text key:no_such_meta|2-src:site|2-use:key|2-key:blogname}}' ),
+		bws_fixture_gb_row( 'SS7.6', '{{try_title src:site|linkTo:permalink}}' ),
+		bws_fixture_gb_row( 'SS7.7', '{{try_content src:site}}' ),
+		bws_fixture_gb_row( 'SS7.10', '{{try_image as:url|src:site}}' ),
 	) );
 
-	// src:site matrix — R8 datetime try_ site slots (FW-84). The two datetime_
+	// src:site matrix — SS8 datetime try_ site slots (FW-84). The two datetime_
 	// templates were the last families without a site slot; FW-4 wired five and
 	// left these out. Their keys are TAG-LEVEL, not per-slot, so the fallthrough
 	// rows vary only the SOURCE and read one key from whichever store the winning
 	// slot names. The property under test is byte-parity with the base tag.
-	$sections[] = bws_fixture_gb_section( 'Site R8 - datetime try_ site slots', array(
-		bws_fixture_gb_row( 'R8.1 (expect September 20, 2030 6:00 PM)', '{{try_datetime_single src:site|key:org_party_datetime}}' ),
-		bws_fixture_gb_row( 'R8.2 (expect January 15, 2020 - custom format over the ACF return format)', '{{try_datetime_single src:site|key:organization_founded|format:F j, Y}}' ),
-		bws_fixture_gb_row( 'R8.3 (expect September 20 9:00 am-September 22, 2030 5:00 pm - site range pair, times included)', '{{try_datetime_range src:site|startKey:org_conference_start|endKey:org_conference_end}}' ),
-		bws_fixture_gb_row( 'R8.4 (expect the date LINKED to the home URL - site sentinel wrap)', '{{try_datetime_single src:site|key:org_party_datetime|linkTo:key|linkKey:home}}' ),
-		bws_fixture_gb_row( 'R8.5 (expect September 20, 2030 6:00 PM - slot A misses on this page, site slot wins)', '{{try_datetime_single key:org_party_datetime|2-src:site}}' ),
-		bws_fixture_gb_row( 'R8.6 (expect August 12, 2030 9:00 AM - slot A hits, site slot never reached)', '{{try_datetime_single key:event_datetime|2-src:site}}' ),
-		bws_fixture_gb_row( 'R8.7 (expect September 20 9:00 am-September 22, 2030 5:00 pm - range falls through to the site slot)', '{{try_datetime_range startKey:org_conference_start|endKey:org_conference_end|2-src:site}}' ),
+	$sections[] = bws_fixture_gb_section( 'Site SS8 - datetime try_ site slots', array(
+		bws_fixture_gb_row( 'SS8.1 (expect September 20, 2030 6:00 PM)', '{{try_datetime_single src:site|key:org_party_datetime}}' ),
+		bws_fixture_gb_row( 'SS8.2 (expect January 15, 2020 - custom format over the ACF return format)', '{{try_datetime_single src:site|key:organization_founded|format:F j, Y}}' ),
+		bws_fixture_gb_row( 'SS8.3 (expect September 20 9:00 am-September 22, 2030 5:00 pm - site range pair, times included)', '{{try_datetime_range src:site|startKey:org_conference_start|endKey:org_conference_end}}' ),
+		bws_fixture_gb_row( 'SS8.4 (expect the date LINKED to the home URL - site sentinel wrap)', '{{try_datetime_single src:site|key:org_party_datetime|linkTo:key|linkKey:home}}' ),
+		bws_fixture_gb_row( 'SS8.5 (expect September 20, 2030 6:00 PM - slot A misses on this page, site slot wins)', '{{try_datetime_single key:org_party_datetime|2-src:site}}' ),
+		bws_fixture_gb_row( 'SS8.6 (expect August 12, 2030 9:00 AM - slot A hits, site slot never reached)', '{{try_datetime_single key:event_datetime|2-src:site}}' ),
+		bws_fixture_gb_row( 'SS8.7 (expect September 20 9:00 am-September 22, 2030 5:00 pm - range falls through to the site slot)', '{{try_datetime_range startKey:org_conference_start|endKey:org_conference_end|2-src:site}}' ),
 	) );
 
 	// FW-52 serialization-order editor rows (fw52-order-test-matrix.md). These are
@@ -2744,7 +2744,7 @@ function bws_fixture_page_content_matrix_datetime() {
 		bws_fixture_gb_row( 'D9.47 (= D5.4) expect "May 1, 2030 10:00 AM"', "{{datetime src:post,{$meta_id};refs,related_staff,limit[1]|key:event_datetime}}" ),
 		bws_fixture_gb_row( 'D9.48 (= D5.6) expect "Date TBA"', "{{datetime key:missing_dt_field|fallback:Date TBA}}" ),
 		bws_fixture_gb_row( 'D9.49 (= new combination) expect "No field"', "{{datetime fallback:No field}}" ),
-		bws_fixture_gb_row( 'D9.50 (= R5.3) expect "September 20, 2030 6:00 PM"', "{{datetime src:site|key:org_party_datetime;}}" ),
+		bws_fixture_gb_row( 'D9.50 (= SS5.3) expect "September 20, 2030 6:00 PM"', "{{datetime src:site|key:org_party_datetime;}}" ),
 	) );
 
 	// A pinned post or term with an empty read prints the stated fallback, unwrapped, as `{{text}}`

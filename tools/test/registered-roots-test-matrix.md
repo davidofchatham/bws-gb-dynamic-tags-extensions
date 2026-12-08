@@ -110,7 +110,7 @@ resolve anywhere would satisfy the negative while asserting nothing at all.
 |---|---|---|---|
 | FR2b.1 | `{{text src:fixture_scoped\|use:key\|key:role}}` | `Fixture Root Role` | The scoped root resolves on the page it is scoped to |
 | FR2b.2 | `{{text key:role}}` | `Ambient Page Role` | The ambient contrast, same key — a root that fell through would print this |
-| FR2b.3 | FR2b.1's tag, on `/matrix-post-meta/` | EMPTY | Stated here as the pointer; the row itself is fold §F11a.4, beside its own ambient contrast |
+| FR2b.3 | FR2b.1's tag, on `/matrix-post-meta/` | EMPTY | Stated here as the pointer; the row itself is fold §F11a.4, beside its own ambient contrast (no visible block: fold §F11a.4 on `/matrix-post-meta/`) |
 
 ## §FR3 — The retired-prefix corpus (pre-conversion)
 
@@ -158,12 +158,12 @@ The enum is the other half of the offering assertion and only the editor shows i
 
 | Row | Where | Expected |
 |---|---|---|
-| FR5.1 | FR1.1's tag → Source control | Order: **Current Context**; the steps (**Posts in Reference/Relational Field**, **Terms in Taxonomy**, **Rows in Repeater Field**) in a native **Starting from Current Context** group; **Specific Post**, **Specific Term** (both DECLARING rows, 1.20.0 FW-39 — see below); **Site**; then **Fixture Root (class)** and **Fixture Root (filter)** in a native **Integrations** group, in registration order. Both group headings are unselectable. The labels name their ROUTE (for the fixture pair), so a row present through the wrong one is visible. **No `ref` row is expected** — a relationship is a STEP, not a root, and is added with `+ Add step` |
-| FR5.2 | FR2.1's tag → attempt A's source dropdown | The same rows, in the same order — one appender feeds both surfaces, so "offered here, absent there" cannot happen |
-| FR5.3 | FR2.4's tag → field A's and field B's source dropdowns | Same rows in a `{{join}}` field |
-| FR5.4 | Any `{{fixture_text}}` row (FR3.x) → its own Source control | **No tag panel at all.** Nothing mints the family, so the block holds unrecognized wire and GB offers nothing to configure. This row used to assert that a modifier family was not offered a second root inside its own dropdown; the shape it guarded against cannot exist once no constructor mints a family |
-| FR5.5 | Any base tag's Source control | No row for the four retired traversal-substitute sources — a registry that keeps its dead must not leak it into an authoring surface. **Specific Post and Specific Term DO appear** (1.20.0, FW-39): each is now a declaring root, not an internal-only key; selecting either mounts the entity-picker control (D11/D15) rather than a plain enum row. The dedicated entity-selection eyeball (picker browsing, filtering, the resolved-label caption, the "nothing selected" warning) lives on `/matrix-pinned-roots/` — see `fold-test-matrix.md` §F20 |
-| FR5.6 | FR1.1's tag, preview text | Names the source in author terms (**Fixture Root (class)**, the registered source label), never the `src:fixture` token |
+| FR5.1 | FR1.1's tag → Source control | Order: **Current Context**; the steps (**Posts in Reference/Relational Field**, **Terms in Taxonomy**, **Rows in Repeater Field**) in a native **Starting from Current Context** group; **Specific Post**, **Specific Term** (both DECLARING rows, 1.20.0 FW-39 — see below); **Site**; then **Fixture Root (class)** and **Fixture Root (filter)** in a native **Integrations** group, in registration order. Both group headings are unselectable. The labels name their ROUTE (for the fixture pair), so a row present through the wrong one is visible. **No `ref` row is expected** — a relationship is a STEP, not a root, and is added with `+ Add step` (no visible block: editor (Claude in Chrome)) |
+| FR5.2 | FR2.1's tag → attempt A's source dropdown | The same rows, in the same order — one appender feeds both surfaces, so "offered here, absent there" cannot happen (no visible block: editor (Claude in Chrome)) |
+| FR5.3 | FR2.4's tag → field A's and field B's source dropdowns | Same rows in a `{{join}}` field (no visible block: editor (Claude in Chrome)) |
+| FR5.4 | Any `{{fixture_text}}` row (FR3.x) → its own Source control | **No tag panel at all.** Nothing mints the family, so the block holds unrecognized wire and GB offers nothing to configure. This row used to assert that a modifier family was not offered a second root inside its own dropdown; the shape it guarded against cannot exist once no constructor mints a family (no visible block: editor (Claude in Chrome)) |
+| FR5.5 | Any base tag's Source control | No row for the four retired traversal-substitute sources — a registry that keeps its dead must not leak it into an authoring surface. **Specific Post and Specific Term DO appear** (1.20.0, FW-39): each is now a declaring root, not an internal-only key; selecting either mounts the entity-picker control (D11/D15) rather than a plain enum row. The dedicated entity-selection eyeball (picker browsing, filtering, the resolved-label caption, the "nothing selected" warning) lives on `/matrix-pinned-roots/` — see `fold-test-matrix.md` §F20 (no visible block: editor (Claude in Chrome)) |
+| FR5.6 | FR1.1's tag, preview text | Names the source in author terms (**Fixture Root (class)**, the registered source label), never the `src:fixture` token (no visible block: editor (Claude in Chrome)) |
 
 ## §FR6 — The converter, end to end
 

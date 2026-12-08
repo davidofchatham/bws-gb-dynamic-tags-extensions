@@ -144,9 +144,9 @@ The user browses these on the actual site — front end to eyeball, editor to in
 check reveal rows. Do NOT leave rows as `render-tag`-only. Reseed + curl the front end (with the
 `?nocache=` bust above — a cached page hides brand-new rows) to confirm before commit.
 
-Exceptions (render-tag/harness-only): a bare tag needing a term ARCHIVE as ambient context (text T4), synthetic per-field blanking with no fixture (join J23/J24), or a tag string carrying literal HTML, which the fixture text block's own markup would parse before the tag ever sees it (text T12.8) — state the exception in the matrix.
+A row that cannot have a visible block states `no visible block: <where it is checked>`, anywhere in the row. A whole matrix states it once, on a line of its own among its first ten lines. The usual places are `editor (Claude in Chrome)`, `render-tag`, and `admin screen`; another place is fine, an empty one is not. Examples of rows that cannot: a bare tag needing a term ARCHIVE as ambient context (text T4), synthetic per-field blanking with no fixture (join J23/J24), a tag string carrying literal HTML, which the fixture text block's own markup would parse before the tag ever sees it (text T12.8), and a row that exercises an admin screen only (the Migration Tool, a settings page).
 
-A row that exercises an admin screen only (the Migration Tool, a settings page) has no front-end render to make visible: it is exempt, and says "admin-only, no visible block".
+`tools/test/matrix-coverage-test.php` fails a row that has neither a block nor the phrase, and a block with no row. Its header states how a block id matches a row id, and holds the list of gaps tolerated when it landed.
 
 NB the visible rows are a bug surface `render-tag` cannot reach, and `wptexturize` is only part
 of it. A front-end request renders each tag inside a real block, on a real query, through
