@@ -937,7 +937,7 @@ Progress: Reviewed 2026-08-28 — narrower than a failed cut: most `*-test-matri
 
 Open: Split the catch-all, or accept it — re-measure before acting. Any reorganization must land in the SAME commit as the page-snapshot re-capture, or the pages fail for a reason no diff explains.
 
-Blocked by: —  •  Interacts with: FW-96, FW-103 (closed)
+Blocked by: —  •  Interacts with: FW-96, FW-103 (closed), FW-219 (emptying the ratchet adds fixture blocks)
 
 #### FW-117 — Serialization-order twin proves a corpus, not the `KEY_MAP` itself
 
@@ -1083,7 +1083,7 @@ Detail home: the ratchet arrays at the bottom of `tools/test/matrix-coverage-tes
 
 Progress: 2026-12-08: 150 rows and 52 blocks.
 
-Blocked by: —  •  Interacts with: FW-216
+Blocked by: —  •  Interacts with: FW-216, FW-97 (new blocks need a page, and `/matrix-post-meta/` is already the largest)
 
 ### Docs & vocabulary
 
