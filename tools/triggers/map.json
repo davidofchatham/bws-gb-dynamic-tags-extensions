@@ -678,7 +678,8 @@
 				"slot-fold-test.php",
 				"preview-label-test.php",
 				"slot-fold-repeater-test.js",
-				"slot-removal-test.php"
+				"slot-removal-test.php",
+				"slot-update-test.php"
 			],
 			"rules": "docs/update-triggers.md#folded-slot-registration-or-resolution-change"
 		},
@@ -819,7 +820,7 @@
 				"generate_base_try_tags",
 				"bws_preview_source_segments"
 			],
-			"harnesses": [ "slot-fold-test.php", "slot-fold-twin-test.php", "preview-label-test.php", "slot-removal-test.php" ],
+			"harnesses": [ "slot-fold-test.php", "slot-fold-twin-test.php", "preview-label-test.php", "slot-removal-test.php", "slot-update-test.php" ],
 			"manual": "`tools/test/fold-test-matrix.md`",
 			"rules": "docs/update-triggers.md#slot-source-hand-off-change"
 		},
@@ -1144,7 +1145,8 @@
 				"slot-options-build-test.php",
 				"slot-fold-repeater-test.js",
 				"slot-fold-test.php",
-				"whitespace-boundary-mutation-test.php"
+				"whitespace-boundary-mutation-test.php",
+				"slot-update-test.php"
 			],
 			"rules": "docs/update-triggers.md#fold-migration-change"
 		},

@@ -29,7 +29,8 @@ require __DIR__ . '/../../includes/helpers/field-helpers.php';
 // Cardinality takes foldConfig()'s defaults: any
 // ceiling at or above SR_WALK_MAX reads every generated slot.
 // shortcut: try_ is modeled as one read shape (per-slot `use`); the key-only, chain-only, and
-// per-slot-reads shapes are not modeled. Add a family per shape when one is suspected.
+// per-slot-reads shapes are not modeled, nor its skip of a slot with no field key, so a keyless
+// slot is compared as though it read. Add a family per shape when one is suspected.
 const SR_FAMILIES = array(
 	'try'   => array( 'combining' => false, 'parent' => false, 'bound' => true,  'conf' => array( 'container' => 'try', 'combining' => false, 'perSlotUse' => true ) ),
 	'join'  => array( 'combining' => true,  'parent' => false, 'bound' => true,  'conf' => array( 'container' => 'join', 'combining' => true ) ),
@@ -64,6 +65,8 @@ function sr_walk( string $family, array $state ): array {
 	$f     = SR_FAMILIES[ $family ];
 	$carry = bws_fold_empty_carry( SR_SEED_READ, $f['parent'] );
 	$out   = array();
+	// try_'s fallback to its old tag-level `limit`, copied from bws_try_run_attempts().
+	$tag_limit = $f['combining'] ? null : ( $state['limit'] ?? null );
 	for ( $n = 1; $n <= SR_WALK_MAX; $n++ ) {
 		if ( 'table' === $family && '' === trim( (string) ( $state[ bws_slot_ordinal( $n ) ] ?? '' ) ) ) {
 			$out[ $n ] = 'absent';
@@ -89,7 +92,7 @@ function sr_walk( string $family, array $state ): array {
 			$opts['use'],
 			$opts['key'],
 			$opts['fixed'],
-			$f['bound'] ? sr_shown( $carry['chain'], bws_clamp_limit( $opts['limit'] ?? null, $ldef ) ) : null,
+			$f['bound'] ? sr_shown( $carry['chain'], bws_clamp_limit( $opts['limit'] ?? $tag_limit, $ldef ) ) : null,
 		);
 	}
 	return $out;
@@ -125,9 +128,10 @@ function sr_excluded( array $exclusions, array &$skipped, ...$case ): bool {
 
 /**
  * Print the skip counts, the tally, then PASS or the first 10 failures, and exit.
- * A failure is [ case line, state-after line, list of [ slot, was, now ] ].
+ * A failure is [ case line, state-after line, list of [ slot, was, now ] ]. $total is how many
+ * cases failed, where the caller kept only the ones to print.
  */
-function sr_report( array $skipped, string $noun, string $tally, array $failures, string $pass, string $fail ): void {
+function sr_report( array $skipped, string $noun, string $tally, array $failures, string $pass, string $fail, ?int $total = null ): void {
 	foreach ( $skipped as $name => $count ) {
 		echo "SKIP  {$count} {$noun}: {$name}\n";
 	}
@@ -138,7 +142,7 @@ function sr_report( array $skipped, string $noun, string $tally, array $failures
 		exit( 0 );
 	}
 
-	echo 'FAIL  ' . count( $failures ) . " {$fail}\n";
+	echo 'FAIL  ' . ( $total ?? count( $failures ) ) . " {$fail}\n";
 	foreach ( array_slice( $failures, 0, 10 ) as list( $case, $after, $changed ) ) {
 		echo "\n  {$case}\n";
 		echo "    after: {$after}\n";
