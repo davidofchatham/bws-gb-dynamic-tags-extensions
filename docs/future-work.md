@@ -1045,25 +1045,23 @@ Blocked by: —  •  Interacts with: —
 
 The removal tests each pin one hand-picked tag, so a case nobody picked ships unnoticed. A harness would generate tags, remove one slot, and compare each remaining slot's source, read, and item bound before and after as the PHP resolves them. The same shape fits the tag updater's retirement of a tag-level `limit`.
 
-Detail home: `.scratch/archive/slot-removal-harness/spec.md` (removal pass; the updater pass has none yet)
+Detail home: `.scratch/archive/slot-removal-harness/spec.md` (removal pass), `.scratch/slot-removal-updater/spec.md` (updater pass)
 
 Progress: 2026-12-07: three removal defects found one at a time by review and by hand in the testbed (a carried limit, a `{{join}}` default, a step limit). Removal harness built the same day (`tools/test/slot-removal-test.php`); its first run filed #206, #207, and #208. All three, and #209 (a borrowed relationship field), were fixed the same day.
 
-Open: The updater's `limit` retirement is the second pass, on the same comparison.
+Open: The updater pass is next: the same comparison over the whole slot update (flat-to-folded plus the `limit` retirement) on generated try_, `{{join}}`, and `{{table}}` tags, with the fold matrix's §F1 Legacy/Folded pairs as fixed cases, since §F1 claims equal output and only this comparison checks it. Grilled 2026-12-08; spec written. Whether base tags' own update (`bws_fold_migrate_base_src()`) needs a third pass is unmeasured.
 
-Blocked by: —  •  Interacts with: FW-114
+Blocked by: —  •  Interacts with: FW-114, FW-216
 
 #### FW-216 — Run the test matrices instead of reading them
 
-Matrix expectations are checked by hand, so a row goes stale with nothing failing. First half: a plain PHP harness that holds the fold matrix's old-to-updated tag pairs against the converter. Second half: a runner that renders matrix rows in one container. Third part: a harness that fails on a matrix row with no visible fixture block, unless the row says why it is exempt. The rows it exempts are the ones to run by hand, so `update-triggers.md` need not list them.
+Matrix expectations are checked by hand, so a row goes stale with nothing failing. Two pure harnesses: one holds the fold matrix's Legacy/Migrated pairs against the converter; the other fails on a matrix row with no visible fixture block, unless the row says where it is checked instead. A runner that renders rows against their Expected cells stays rejected (D24): most Expected cells are prose.
 
-Detail home: this row
+Detail home: `.scratch/matrix-runner/spec.md`
 
-Progress: 2026-12-07: a three-matrix run found one row stale from that cycle (F7a.12, since corrected) and others that also differ on the previous release (F9b.13, F10.6b, F18.1b, F18.2b, F14.2, M3.4b, and several M12 and M15 row counts). F9b.13 expects empty output and prints an author name or bio; not looked into.
+Progress: 2026-12-07: a three-matrix run found one row stale from that cycle (F7a.12, since corrected) and others that also differ on the previous release (F10.6b, F18.1b, F18.2b, F14.2, M3.4b, and several M12 and M15 row counts). 2026-12-08: F9b.13, also listed by that run, was rendered on the testbed and matches its row; the run had read the row's text from before `0a8e95b6`. Grilled the same day; spec written.
 
-Open: Whether matrix tables are regular enough to parse, or the cases move to data files.
-
-Blocked by: —  •  Interacts with: —
+Blocked by: FW-215 (the fold half only; updater fixes change converter output)  •  Interacts with: FW-215
 
 #### FW-217 — Render datetime rows on the testbed under a real non-English locale
 
