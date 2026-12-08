@@ -1,3 +1,7 @@
+# Store text as LF, so WSL git (no core.autocrlf) reads a CRLF checkout as clean. First, so
+# the narrower rules below win.
+* text=auto
+
 # Shell scripts must check out with LF: they run under bash (Git Bash or WSL), and a CRLF
 # line ending rides into their commands as a stray carriage return. Git hooks carry no
 # extension, so they are named by folder.
