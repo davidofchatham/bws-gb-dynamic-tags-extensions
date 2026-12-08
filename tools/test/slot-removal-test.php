@@ -27,56 +27,7 @@ define( 'ABSPATH', __DIR__ );
 // The whole batch's removal results are decoded at once.
 ini_set( 'memory_limit', '1024M' );
 
-if ( ! function_exists( 'sanitize_key' ) ) {
-	function sanitize_key( $k ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $k ) ); }
-}
-require __DIR__ . '/../../includes/helpers/serialization-order.php';
-require __DIR__ . '/../../includes/helpers/slot-fold.php';
-require __DIR__ . '/../../includes/helpers/slot-fold-compile.php';
-require __DIR__ . '/../../includes/helpers/registration-helpers.php';
-require __DIR__ . '/../../includes/tags/datetime-tags.php';
-require __DIR__ . '/../../includes/helpers/traversal-pipeline.php';
-// bws_clamp_limit: the bound as render clamps it.
-require __DIR__ . '/../../includes/helpers/field-helpers.php';
-
-// ── Families ────────────────────────────────────────────────────────────────
-// How each render path seeds its walk is its own: bws_try_run_attempts(), bws_join_callback(),
-// and bws_table_columns(). Two parts of that seed are copied here: whether the walk combines,
-// and whether it starts off a parent ({{table}}). The seeded READ is a sentinel instead: a
-// value only ever compared with itself, so any string no slot writes does.
-//
-// `conf` carries only what the removal reads. Cardinality takes foldConfig()'s defaults: any
-// ceiling at or above SR_WALK_MAX reads every generated slot.
-// shortcut: try_ is modeled as one read shape (per-slot `use`); the key-only, chain-only, and
-// per-slot-reads shapes are not generated. Add a family per shape when one is suspected.
-const SR_FAMILIES = array(
-	'try'   => array( 'combining' => false, 'parent' => false, 'bound' => true,  'conf' => array( 'container' => 'try', 'combining' => false, 'perSlotUse' => true ) ),
-	'join'  => array( 'combining' => true,  'parent' => false, 'bound' => true,  'conf' => array( 'container' => 'join', 'combining' => true ) ),
-	'table' => array( 'combining' => true,  'parent' => true,  'bound' => false, 'conf' => array( 'container' => 'table', 'combining' => true ) ),
-);
-const SR_SEED_READ = 'seed-read';
-// The most slots a generated tag holds; a removal never adds one.
-const SR_WALK_MAX = 3;
-
-/**
- * How many items a slot can show, from its clamped bound and its resolved chain: null where
- * the chain does not fan, else the bound capped by the last step's own limit. Why a bound over
- * one entity is inert, and why the last step's limit bounds the items: bws_fold_slot_limit()'s
- * docblock.
- */
-function sr_shown( array $chain, int $bound ): ?int {
-	if ( ! bws_fold_chain_fanning_steps( $chain ) ) {
-		return null;
-	}
-	$last = end( $chain );
-	$cap  = ( is_array( $last ) && in_array( (string) ( $last['slug'] ?? '' ), BWS_FOLD_FANNING_SLUGS, true ) )
-		? bws_clamp_limit( $last['limit'] ?? null, 0 )
-		: 0;
-	if ( 0 === $cap ) {
-		return $bound;
-	}
-	return 0 === $bound ? $cap : min( $cap, $bound );
-}
+require __DIR__ . '/lib-slot-compare.php';
 
 /**
  * The step vocabulary the editor's chainJoin() reads, from the constants
@@ -98,47 +49,6 @@ function sr_vocab(): array {
 	return $vocab;
 }
 
-/** One slot's resolution: 'absent', [ 'skip', reason ], or [ src, use, key, fixed, shown ]. */
-function sr_walk( string $family, array $state ): array {
-	$f     = SR_FAMILIES[ $family ];
-	$carry = bws_fold_empty_carry( SR_SEED_READ, $f['parent'] );
-	$out   = array();
-	for ( $n = 1; $n <= SR_WALK_MAX; $n++ ) {
-		if ( 'table' === $family && '' === trim( (string) ( $state[ bws_slot_ordinal( $n ) ] ?? '' ) ) ) {
-			$out[ $n ] = 'absent';
-			continue;
-		}
-		$slot = bws_fold_slot_struct( $n, $state, $family );
-		if ( null === $slot ) {
-			$out[ $n ] = 'absent';
-			continue;
-		}
-		$skip  = '';
-		$ldef  = 1;
-		$opts  = bws_fold_slot_chain_options( $slot, $carry, $f['combining'], $skip, $ldef );
-		if ( null === $opts ) {
-			// An unconfigured slot shows nothing and the preview says nothing, as for no slot.
-			$out[ $n ] = 'read' === $skip ? 'absent' : array( 'skip', $skip );
-			continue;
-		}
-		$out[ $n ] = array(
-			// The last step's limit is compared as part of the count shown, where there is one:
-			// removal may lower it to the number the slot already showed.
-			$f['bound'] ? preg_replace( '/,limit\(\d+\)$/', '', $opts['src'] ) : $opts['src'],
-			$opts['use'],
-			$opts['key'],
-			$opts['fixed'],
-			$f['bound'] ? sr_shown( $carry['chain'], bws_clamp_limit( $opts['limit'] ?? null, $ldef ) ) : null,
-		);
-	}
-	return $out;
-}
-
-/** The read part of a resolution, or null when the slot did not resolve. */
-function sr_read( $resolved ): ?array {
-	return ( is_array( $resolved ) && 'skip' !== $resolved[0] ) ? array_slice( $resolved, 1, 3 ) : null;
-}
-
 /** Whether slot $n takes anything from the slot before it: a `same` root or read, or, in try_, no read. */
 function sr_says_same( string $family, array $state, int $n ): bool {
 	$slot = bws_fold_slot_struct( $n, $state, $family );
@@ -148,18 +58,6 @@ function sr_says_same( string $family, array $state, int $n ): bool {
 	$root = $slot['chain'][0]['slug'] ?? '';
 	$read = $slot['read'];
 	return 'same' === $root || ( null !== $read && 'same' === $read['kind'] ) || ( 'try' === $family && null === $read );
-}
-
-/** Render a state as `A:wire | B:wire`. */
-function sr_show( array $state ): string {
-	$rows = array();
-	for ( $n = 1; $n <= SR_WALK_MAX; $n++ ) {
-		$k = bws_slot_ordinal( $n );
-		if ( isset( $state[ $k ] ) && '' !== $state[ $k ] ) {
-			$rows[] = $k . ':' . $state[ $k ];
-		}
-	}
-	return $rows ? implode( ' | ', $rows ) : '(none)';
 }
 
 // ── Generator ───────────────────────────────────────────────────────────────
@@ -298,11 +196,8 @@ foreach ( $cases as $i => list( $family, $state ) ) {
 	$before = sr_walk( $family, $state );
 	foreach ( $after[ $i ] as $idx => $new_state ) {
 		$n = $idx + 1;
-		foreach ( $exclusions as $name => $applies ) {
-			if ( $applies( $family, $state, $n, $before ) ) {
-				$skipped[ $name ]++;
-				continue 2;
-			}
+		if ( sr_excluded( $exclusions, $skipped, $family, $state, $n, $before ) ) {
+			continue;
 		}
 		$checked++;
 		$now     = sr_walk( $family, (array) $new_state );
@@ -318,28 +213,17 @@ foreach ( $cases as $i => list( $family, $state ) ) {
 			}
 		}
 		if ( $changed ) {
-			$failures[] = array( $family, $state, $n, (array) $new_state, $changed );
+			$failures[] = array( "{$family}: " . sr_show( $state ) . "   (remove slot {$n})", sr_show( (array) $new_state ), $changed );
 		}
 	}
 }
 $t_php = microtime( true );
 
-foreach ( $skipped as $name => $count ) {
-	echo "SKIP  {$count} removals: {$name}\n";
-}
-printf( "      %d tags, %d removals checked (js %.1fs, php %.1fs)\n", count( $cases ), $checked, $t_js - $t0, $t_php - $t_js );
-
-if ( ! $failures ) {
-	echo "PASS  removing a slot changes no other slot's source, read, or bound\n";
-	exit( 0 );
-}
-
-echo 'FAIL  ' . count( $failures ) . " removals changed another slot\n";
-foreach ( array_slice( $failures, 0, 10 ) as list( $family, $state, $n, $new_state, $changed ) ) {
-	echo "\n  {$family}: " . sr_show( $state ) . "   (remove slot {$n})\n";
-	echo '    after: ' . sr_show( $new_state ) . "\n";
-	foreach ( $changed as list( $old, $was, $now ) ) {
-		echo "    slot {$old}: " . json_encode( $was ) . ' -> ' . json_encode( $now ) . "\n";
-	}
-}
-exit( 1 );
+sr_report(
+	$skipped,
+	'removals',
+	sprintf( '%d tags, %d removals checked (js %.1fs, php %.1fs)', count( $cases ), $checked, $t_js - $t0, $t_php - $t_js ),
+	$failures,
+	"removing a slot changes no other slot's source, read, or bound",
+	'removals changed another slot'
+);
