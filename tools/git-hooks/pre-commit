@@ -1,7 +1,18 @@
 #!/bin/sh
 # Versioned pre-commit hook. Install: cp tools/git-hooks/pre-commit .git/hooks/pre-commit
-# A failing harness blocks the commit; the printed testbed and manual steps never do.
+# A failing harness or a control character in an added line blocks the commit; the printed testbed
+# and manual steps never do.
 root=$(git rev-parse --show-toplevel)
+
+# A shell that halves backslashes can leave `\b` as an invisible backspace. Tab and CR are allowed.
+bad=$(git diff --cached -U0 --no-color --no-ext-diff | LC_ALL=C awk '
+	/^\+\+\+ / { file = substr($0, 7); next }
+	/^\+/ && /[\001-\010\013\014\016-\037]/ { print "  " file }
+' | sort -u)
+if [ -n "$bad" ]; then
+	printf 'Control character in an added line:\n%s\n' "$bad" >&2
+	exit 1
+fi
 
 # The suite must not inherit the variables that bind git to this commit's index.
 (unset $(git rev-parse --local-env-vars); "$root/tools/test/run-all.sh")

@@ -192,7 +192,7 @@ try {
 	const gone = edit( path.join( root, tree, 'includes/helpers/preview-helpers.php' ), 'a', 'b' );
 	ok( 'a file that cannot be read exits 0', gone.status === 0, gone.status );
 	const copy = path.join( tmp, 'repo' );
-	for ( const file of [ '.claude/hooks/trigger-map-edit.js', 'tools/triggers/match.js' ] ) {
+	for ( const file of [ '.claude/hooks/trigger-map-edit.js', 'tools/triggers/match.js', 'tools/triggers/touches.js' ] ) {
 		fs.mkdirSync( path.dirname( path.join( copy, file ) ), { recursive: true } );
 		fs.copyFileSync( path.join( root, file ), path.join( copy, file ) );
 	}

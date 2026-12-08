@@ -19,7 +19,7 @@ try {
 		// followed, and a commit that made nothing in a successful command repeats the previous one.
 		const cwd = path.resolve( input.cwd || root, ( found[ 1 ] || '' ).replace( /^["']|["']$/g, '' ) );
 		const files = gitFiles( [ 'diff-tree', '--root', '--no-commit-id', '-r', '--diff-merges=first-parent', 'HEAD' ], cwd );
-		const steps = manualSteps( codeChanged( files, 'HEAD^1', 'HEAD', cwd ) );
+		const steps = manualSteps( codeChanged( files, 'HEAD^1', 'HEAD', cwd ), 'HEAD^1', 'HEAD', cwd );
 		if ( steps ) {
 			console.log( JSON.stringify( { hookSpecificOutput: {
 				hookEventName: 'PostToolUse',

@@ -19,11 +19,9 @@ const os = require( 'os' );
 const path = require( 'path' );
 const crypto = require( 'crypto' );
 
-const escape = ( text ) => text.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
-const lines = ( text ) => text.split( '\n' );
+const { escape, lines, indent, word, declares, region, touches } = require( '../../tools/triggers/touches.js' );
+
 const lf = ( text ) => String( text || '' ).replace( /\r\n/g, '\n' );
-const indent = ( line ) => line.length - line.trimStart().length;
-const word = ( name, flags ) => new RegExp( '(?<!\\w)' + escape( name ) + '(?!\\w)', flags );
 const symbolName = ( namePath ) => String( namePath || '' ).replace( /\[\d+\]$/, '' ).split( '/' ).pop();
 
 function read( file ) {
@@ -55,14 +53,6 @@ function needlePairs( before, needle, repl, regex, all ) {
 		regex ? repl.replace( /\$!(\d+)/g, ( whole, n ) => match[ n ] || '' ) : repl
 	), all ) : [];
 	return found.length ? found : [ [ '', needle + '\n' + repl ] ];
-}
-
-/** A line that declares `name`: a function, or a constant or variable holding a block. */
-function declares( line, name ) {
-	const n = escape( name );
-	return new RegExp(
-		'\\bfunction\\s*&?\\s*' + n + '(?!\\w)|(?<!\\w)' + n + '\\s*[=:]\\s*(?:async\\s+)?(?:function\\b|\\(|array\\(|\\[|\\{)'
-	).test( line );
 }
 
 /** First and one-past-last line of the symbol's declaration, or null. Reads the block by indentation. */
@@ -143,22 +133,6 @@ function changes( toolName, input, matcher ) {
 
 // --- What a change touches --------------------------------------------------
 
-/** The lines opening each block around line `i`, read by indentation. */
-function openers( all, i ) {
-	const found = [];
-	let level = indent( all[ i ] );
-	// shortcut: unindented heredoc or string content inside a function hides it; parse if that bites.
-	for ( let j = i - 1; j >= 0 && level > 0; j-- ) {
-		const line = all[ j ];
-		if ( ! line.trim() || /^\s*(\)|\{|\/\/|\/\*|\*)/.test( line ) ) { continue; }
-		if ( indent( line ) < level ) {
-			level = indent( line );
-			found.push( line );
-		}
-	}
-	return found;
-}
-
 /** The changed lines of a pair and the lines enclosing them. */
 function difference( [ before, after ] ) {
 	const a = lines( before );
@@ -168,22 +142,7 @@ function difference( [ before, after ] ) {
 	let tail = 0;
 	while ( tail < a.length - head && tail < b.length - head && a[ a.length - 1 - tail ] === b[ b.length - 1 - tail ] ) { tail++; }
 	// shortcut: one hunk, so a Write with two distant changes also checks everything between them.
-	const changed = [];
-	const around = new Set();
-	for ( const side of [ a, b ] ) {
-		for ( let i = head; i < side.length - tail; i++ ) {
-			changed.push( side[ i ] );
-			if ( side[ i ].trim() ) { openers( side, i ).forEach( ( line ) => around.add( line ) ); }
-		}
-	}
-	return { text: changed.join( '\n' ), around: [ ...around ] };
-}
-
-function touches( entry, file, differences ) {
-	if ( ! entry.symbols || ( entry.wholeFiles || [] ).includes( file ) ) { return true; }
-	return entry.symbols.some( ( symbol ) => differences.some( ( { text, around } ) =>
-		word( symbol ).test( text ) || around.some( ( line ) => declares( line, symbol ) )
-	) );
+	return region( [ [ a, head, a.length - tail ], [ b, head, b.length - tail ] ] );
 }
 
 // --- Once per agent per session ----------------------------------------------

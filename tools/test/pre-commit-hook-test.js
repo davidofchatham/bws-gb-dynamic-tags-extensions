@@ -55,7 +55,7 @@ git( 'config', 'user.email', 'harness@example.invalid' );
 git( 'config', 'commit.gpgsign', 'false' );
 // A global core.hooksPath would otherwise decide whether the copied hook runs at all.
 git( 'config', 'core.hooksPath', '.git/hooks' );
-for ( const file of [ 'tools/git-hooks/pre-commit', 'tools/triggers/match.js', 'tools/triggers/map.json', '.claude/hooks/trigger-map-commit.js' ] ) {
+for ( const file of [ 'tools/git-hooks/pre-commit', 'tools/triggers/match.js', 'tools/triggers/touches.js', 'tools/triggers/map.json', '.claude/hooks/trigger-map-commit.js' ] ) {
 	write( file, fs.readFileSync( path.join( root, file ), 'utf8' ) );
 }
 fs.mkdirSync( path.join( repo, '.git/hooks' ), { recursive: true } );
@@ -63,7 +63,7 @@ fs.copyFileSync( path.join( repo, 'tools/git-hooks/pre-commit' ), path.join( rep
 fs.chmodSync( path.join( repo, '.git/hooks/pre-commit' ), 0o755 );
 
 const { triggers } = require( '../triggers/map.json' );
-const entry = triggers.find( ( candidate ) => candidate.manual );
+const entry = triggers.find( ( candidate ) => candidate.manual && ! candidate.symbols );
 
 const failed = commit( entry.files[ 0 ], 1 );
 ok( 'a failing suite blocks the commit', failed.status !== 0 && git( 'rev-parse', '--verify', 'HEAD' ).status !== 0, failed.text );
@@ -110,7 +110,7 @@ ok( 'after a merge commit the steps go into context', merged.status === 0 && aft
 ok( 'an unmapped file prints no steps', unmapped.status === 0 && ! unmapped.text.includes( 'manual:' ), unmapped.text );
 
 // A PHP file whose only edit is comments owes no step.
-const phpEntry = triggers.find( ( candidate ) => candidate.manual && candidate.files.some( ( file ) => file.startsWith( 'includes/' ) && file.endsWith( '.php' ) ) );
+const phpEntry = triggers.find( ( candidate ) => candidate.manual && ! candidate.symbols && candidate.files.some( ( file ) => file.startsWith( 'includes/' ) && file.endsWith( '.php' ) ) );
 const phpFile = phpEntry.files.find( ( file ) => file.startsWith( 'includes/' ) && file.endsWith( '.php' ) );
 const commitPhp = ( text ) => {
 	write( phpFile, text );
@@ -124,6 +124,29 @@ ok( 'nor does the Claude hook repeat any', after( 'git commit -m php' ).text ===
 const code = commitPhp( '<?php\n/** @since 9.9.9 */\n$a = 2;\n' );
 ok( 'a PHP code edit prints its step', code.text.includes( phpEntry.manual ), code.text );
 ok( 'and the Claude hook repeats it', after( 'git commit -m php' ).text.includes( phpEntry.manual ) );
+
+// An entry with symbols prints its step only when the change touches one; otherwise its name.
+const narrow = triggers.find( ( candidate ) => candidate.manual && candidate.symbols && candidate.files[ 0 ].endsWith( '.php' ) );
+const narrowFile = narrow.files[ 0 ];
+const body = ( symbolValue, otherValue ) => '<?php\nfunction ' + narrow.symbols[ 0 ] + '() {\n\treturn ' + symbolValue + ';\n}\n\n$unrelated = ' + otherValue + ';\n';
+const commitNarrow = ( text ) => {
+	write( narrowFile, text );
+	git( 'add', narrowFile );
+	return git( 'commit', '-m', 'narrow' );
+};
+const described = ( text ) => text.includes( narrow.name + '\n  manual:' );
+commitNarrow( body( 1, 1 ) );
+const outsideSymbol = commitNarrow( body( 1, 2 ) );
+ok( 'a change outside an entry\'s symbols only names it', ! described( outsideSymbol.text ) && outsideSymbol.text.includes( 'Candidate triggers' ) && outsideSymbol.text.includes( narrow.name ), outsideSymbol.text );
+const insideSymbol = commitNarrow( body( 2, 2 ) );
+ok( 'a change inside a symbol prints the step', described( insideSymbol.text ), insideSymbol.text );
+ok( 'and the Claude hook narrows the same way', described( after( 'git commit -m narrow' ).text ) );
+
+const head = git( 'rev-parse', 'HEAD' ).text;
+write( 'LICENSE-control-char', 'a' + String.fromCharCode( 8 ) + 'b\n' );
+git( 'add', 'LICENSE-control-char' );
+const control = git( 'commit', '-m', 'control' );
+ok( 'a control character in an added line blocks the commit', control.status !== 0 && control.text.includes( 'LICENSE-control-char' ) && git( 'rev-parse', 'HEAD' ).text === head, control.text );
 
 fs.rmSync( repo, { recursive: true, force: true } );
 console.log( failures ? '\n' + failures + ' failure(s)' : '\nall passed' );

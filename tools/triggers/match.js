@@ -1,7 +1,8 @@
 /**
  * The matcher over the trigger map (tools/triggers/map.json). Anything that reads the map for a
  * file goes through matchFile(), so there is one answer to "which triggers does this file fire".
- * The edit-time hook (.claude/hooks/trigger-map-edit.js) then narrows those entries by symbol.
+ * The edit-time hook (.claude/hooks/trigger-map-edit.js) and the commit-time step list then narrow
+ * those entries by symbol (touches.js).
  *
  * An entry's `wholeFiles` fire on any edit even when it has `symbols`; the symbols narrow `files`.
  *
@@ -11,6 +12,7 @@
 
 const path = require( 'path' );
 const { execFileSync } = require( 'child_process' );
+const { lines, region, touches } = require( './touches.js' );
 
 const root = path.resolve( __dirname, '../..' );
 const WORKTREE = /^(?:\.worktrees|\.claude\/worktrees)\/[^/]+\//;
@@ -54,11 +56,51 @@ function describe( entry ) {
 	return lines.join( '\n' );
 }
 
-/** The testbed and manual steps owed for these files, each entry once, or ''. */
-function manualSteps( files ) {
-	const entries = [ ...new Set( files.flatMap( matchFile ) ) ].filter( ( entry ) => entry.manual );
+/**
+ * The changed regions of one file between `before` and `after` ('' is the index), one per hunk,
+ * or null when git cannot give them.
+ */
+function regionsOf( name, before, after, cwd ) {
+	const options = { cwd, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, stdio: [ 'ignore', 'pipe', 'ignore' ] };
+	const blob = ( rev ) => {
+		try { return lines( execFileSync( 'git', [ 'show', rev + ':' + name ], options ).replace( /\r\n/g, '\n' ) ); } catch ( e ) { return []; }
+	};
+	let diff;
+	try {
+		const range = after ? [ before, after ] : [ '--cached', before ];
+		diff = execFileSync( 'git', [ 'diff', '-U0', '--no-renames', '--no-ext-diff', ...range, '--', ':/' + name ], options );
+	} catch ( e ) {
+		return null;
+	}
+	const a = blob( before );
+	const b = blob( after );
+	// A hunk header gives each side's first line and count; a count of 0 means nothing on that side.
+	return [ ...diff.matchAll( /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm ) ].map( ( [ , from, count = 1, to, added = 1 ] ) =>
+		region( [ [ a, from - 1, from - 1 + Number( count ) ], [ b, to - 1, to - 1 + Number( added ) ] ].filter( ( side ) => side[ 2 ] > side[ 1 ] ) )
+	);
+}
+
+/**
+ * The testbed and manual steps owed for the change to these files, each entry once, or ''. An entry
+ * whose symbols the change does not touch is named only. A change git cannot show fires every entry.
+ */
+function manualSteps( files, before, after, cwd = root ) {
+	const fired = new Set();
+	const named = new Set();
+	for ( const file of files ) {
+		const entries = matchFile( file ).filter( ( entry ) => entry.manual );
+		if ( ! entries.length ) { continue; }
+		const name = repoPath( file );
+		const regions = regionsOf( name, before, after, cwd );
+		for ( const entry of entries ) {
+			( ! regions || touches( entry, name, regions ) ? fired : named ).add( entry );
+		}
+	}
 	// Harnesses are left out: the pre-commit hook runs them all.
-	return entries.map( ( entry ) => describe( { name: entry.name, manual: entry.manual, rules: entry.rules } ) ).join( '\n\n' );
+	const out = [ ...fired ].map( ( entry ) => describe( { name: entry.name, manual: entry.manual, rules: entry.rules } ) );
+	const rest = [ ...named ].filter( ( entry ) => ! fired.has( entry ) ).map( ( entry ) => entry.name );
+	if ( rest.length ) { out.push( 'Candidate triggers, no listed symbol touched: ' + rest.join( '; ' ) ); }
+	return out.join( '\n\n' );
 }
 
 /** The files a git diff command lists, as paths the matcher takes. Throws if git fails. */
@@ -100,7 +142,7 @@ if ( require.main === module ) {
 		process.exit( 2 );
 	}
 	if ( file === '--staged' ) {
-		const steps = manualSteps( codeChanged( gitFiles( [ 'diff', '--cached' ] ), 'HEAD', '' ) );
+		const steps = manualSteps( codeChanged( gitFiles( [ 'diff', '--cached' ] ), 'HEAD', '' ), 'HEAD', '' );
 		if ( steps ) { console.log( 'Testbed and manual steps for the staged files (not blocking):\n\n' + steps ); }
 		process.exit( 0 );
 	}
