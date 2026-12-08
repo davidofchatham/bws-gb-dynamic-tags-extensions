@@ -16,6 +16,8 @@ the testbed, never the live/cached site.
 shell** in `~/wp-litespeed` — Windows Git Bash cannot reach it. Name the env, not its location.
 There is no `bin/` in this plugin repo.
 
+**A co-resident plugin's installed source** (ACF Pro, WooCommerce, GB Pro and the rest) is plain files under `~/wp-litespeed/sites/testbed/html/wp-content/plugins/` in WSL, which Read and Grep reach from Windows through `\\wsl$\Ubuntu` plus that path with `~` expanded. Read a plugin's code there, not by running a container.
+
 **From Windows,** wrap the same call: `wsl.exe -d Ubuntu -- bash -lc 'cd ~/wp-litespeed && bin/wp.sh testbed <cmd>'`. The plugin is mounted at `/plugins/bws-gb-dynamic-tags-extensions` in the wpcli container, so an `eval-file` path starts there.
 
 **wp-cli runs in the `wpcli` container (`bin/wp.sh` does this), never through `docker exec` into the web container** — the env's `testing-against-the-env.md` rule 5 and README §wp-cli own why. `curl` against `testbed.test` is the exception, because a page fetch IS a web request (and see its rule 4 for how to make one).

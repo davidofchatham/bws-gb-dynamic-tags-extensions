@@ -51,7 +51,7 @@ This section owns the rule; every other doc points here. A finished `.scratch/<f
 ## The GitHub half
 
 - Create: `gh issue create --title "..." --body "..."` (heredoc for multi-line)
-- Read: `gh issue view <number> --comments`
+- Read: `gh issue view <number> --json title,state,labels,body,comments --jq '.title, .state, ([.labels[].name] | join(", ")), .body, (.comments[] | "--- " + .author.login + ": " + .body)'`. Not `--comments`: when gh does not write to a terminal, that flag prints the comments only, so an issue with none prints nothing (measured 2026-12-08).
 - List: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'`
 - Comment: `gh issue comment <number> --body "..."`
 - Label: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
@@ -87,7 +87,7 @@ posted surface it is visible breakage in the rendered text.
 
 ## When a skill says "fetch the relevant ticket"
 
-A path → read the file. A bare `#42` → `gh issue view 42 --comments`.
+A path → read the file. A bare `#42` → the Read command in §The GitHub half.
 
 ## Wayfinding operations
 

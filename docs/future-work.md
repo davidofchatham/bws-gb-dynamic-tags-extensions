@@ -1077,6 +1077,18 @@ Open: Whether a non-English render runs as a per-render locale switch or on its 
 
 Blocked by: —  •  Interacts with: #194, #196
 
+#### FW-218 — Trigger symbols by family, so a new sibling function fires its trigger
+
+`tools/triggers/map.json` lists each trigger's symbols by exact name, so a function added beside a listed one, in the same family, fires nothing until someone adds it by hand. Letting an entry name a family (`bws_read_resolved_source*`, `bws_acf_source_*`) would make the edit hook and the pre-commit hook name the trigger for a new member too.
+
+Detail home: this row
+
+Progress: 2026-12-08: `bws_read_resolved_source_stored_date()` and `bws_acf_source_object_id()` landed with #194 outside the L2 read-seam entry's list; the code review caught it and both were added by hand in the same change.
+
+Open: How `tools/triggers/match.js` and the edit hook match symbols today, and whether a family form fits both.
+
+Blocked by: —  •  Interacts with: —
+
 ### Docs & vocabulary
 
 Repairs to the documentation corpus itself: prose that has outgrown its reader, pointers that no longer resolve, and vocabulary the docs use inconsistently. Split out of §Testing & infrastructure 2026-08-28 — those items had nothing in common with a fixture site beyond "not a feature and not a bug".
