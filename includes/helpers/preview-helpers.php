@@ -1571,7 +1571,7 @@ function bws_preview_datetime_part( array $options, ?bool $range ): string {
 		// showMidnight to the canonical keys bws_format_date_range() reads.
 		$formatted = bws_format_date_range( $now, $end, $wp_format, $normalized );
 	} else {
-		$formatted = $now->format( $wp_format );
+		$formatted = wp_date( $wp_format, $now->getTimestamp() );
 	}
 
 	return $prefix . ' like “' . $formatted . '”';

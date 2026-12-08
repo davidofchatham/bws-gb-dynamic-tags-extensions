@@ -52,7 +52,9 @@ if ( ! function_exists( 'wp_date' ) ) {
 	function wp_date( $format, $timestamp = null ) {
 		$dt = new DateTime( '@' . ( null === $timestamp ? time() : $timestamp ) );
 		$dt->setTimezone( wp_timezone() );
-		return $dt->format( $format );
+		$out = $dt->format( $format );
+		// A case sets $GLOBALS['bws_test_words'] to stand in for a translated locale.
+		return isset( $GLOBALS['bws_test_words'] ) ? strtr( $out, $GLOBALS['bws_test_words'] ) : $out;
 	}
 }
 if ( ! function_exists( 'get_option' ) ) {
@@ -1039,11 +1041,11 @@ foreach ( array(
 	'2026-03-09 00:00'          => '2026-03-09 00:00:00 +00:00',
 	'2026-03-09T00:00'          => '2026-03-09 00:00:00 +00:00',
 	'2026-03-09 00:00:00 +0000' => '2026-03-09 00:00:00 +00:00',
-	'2026-03-09T00:00:00-05:00' => '2026-03-09 00:00:00 -05:00',
+	'2026-03-09T00:00:00-05:00' => '2026-03-09 05:00:00 +00:00',
 	'2026-03-09T00:00:00Z'      => '2026-03-09 00:00:00 +00:00',
 ) as $in => $want ) {
 	$got = bws_parse_acf_date_value( $in );
-	assert_same( "P1 explicit midnight kept: {$in}", $want, $got ? $got->format( 'Y-m-d H:i:s P' ) : $got );
+	assert_same( "P1 explicit midnight keeps its instant, in site time: {$in}", $want, $got ? $got->format( 'Y-m-d H:i:s P' ) : $got );
 }
 foreach ( array( '2026/03/09', 'Mar 9, 2026', 'March 09, 2026', '9 March 2026', '09.03.2026' ) as $in ) {
 	$got = bws_parse_acf_date_value( $in );
@@ -1061,7 +1063,7 @@ foreach ( array( '5 mars 2027', '5 marca, 2027' ) as $in ) {
 }
 // A time with a four-digit zone offset names no date, so it has no year to lose: kept.
 $got = bws_parse_acf_date_value( '10:00 +0100' );
-assert_same( 'P4 a time with a four-digit zone offset still parses: 10:00 +0100', '10:00 +01:00', $got ? $got->format( 'H:i P' ) : $got );
+assert_same( 'P4 a time with a four-digit zone offset still parses: 10:00 +0100', '09:00 +00:00', $got ? $got->format( 'H:i P' ) : $got );
 
 // #194: a value formatted in the site's language parses with its return format once its
 // words are English again. The stand-in locales carry WP_Locale's own shape: `month` and
@@ -1319,6 +1321,40 @@ assert_same( 'L17 a shared meridiem drops from the start side only, escaped text
 	'9:00–11:30 am ET',
 	bws_format_time_range( dt( '2030-08-01 09:00' ), dt( '2030-08-01 11:30' ), false, 'g:i a \E\T' )
 );
+
+echo "\nZ — site time and translated words in ranges (#196)\n";
+$GLOBALS['bws_test_tz'] = 'America/New_York';
+$z = static function ( $value, $format = null ) {
+	return bws_parse_acf_date_value( $value, $format );
+};
+$z_start = $z( '2030-01-15T18:00:00+00:00' );
+$z_end   = $z( '2030-01-15T20:00:00+00:00' );
+assert_same( 'Z1 a same-day range prints an offset value in site time',
+	'January 15, 2030, 1:00–3:00 PM',
+	bws_format_date_range( $z_start, $z_end, 'F j, Y g:i A', array() )
+);
+assert_same( 'Z2 the return-format parse converts too',
+	'2030-01-15 13:00 America/New_York',
+	$z( '2030-01-15 18:00 +00:00', 'Y-m-d H:i P' )->format( 'Y-m-d H:i e' )
+);
+assert_same( 'Z3 a date-only value with a zone keeps its written day (return format)',
+	'2030-01-15 00:00 America/New_York',
+	$z( '2030-01-15 +00:00', 'Y-m-d P' )->format( 'Y-m-d H:i e' )
+);
+assert_same( 'Z4 shared am/pm is judged in site time (11:00 and 13:00 UTC are both morning)',
+	'6:00–8:00 AM',
+	bws_format_time_range( $z( '2030-01-15T11:00:00+00:00' ), $z( '2030-01-15T13:00:00+00:00' ), false, 'g:i A' )
+);
+$GLOBALS['bws_test_words'] = array( 'AM' => 'a. m.', 'PM' => 'p. m.' );
+assert_same( 'Z5 a time range prints translated am/pm',
+	'1:00–3:00 p. m.',
+	bws_format_time_range( $z_start, $z_end, false, 'g:i A' )
+);
+assert_same( 'Z6 a same-day range with one timed side prints translated am/pm',
+	'January 15, 2030, 1:00 p. m.',
+	bws_format_date_range( $z_start, $z_end, 'F j, Y g:i A', array(), true, false )
+);
+unset( $GLOBALS['bws_test_words'], $GLOBALS['bws_test_tz'] );
 
 echo "\n" . ( $failures ? "FAILED {$failures}/{$count}\n" : "PASSED {$count}/{$count}\n" );
 exit( $failures ? 1 : 0 );

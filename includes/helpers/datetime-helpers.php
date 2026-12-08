@@ -596,6 +596,9 @@ function bws_date_words_to_english( string $value ): string {
  * Pass wp_timezone() when creating DateTime objects so dates are parsed in WP timezone:
  * "2025-01-16" means "2025-01-16 in my site's timezone", not "2025-01-16 UTC".
  *
+ * Every returned DateTime is in site time, a value that names its own offset or zone
+ * included: the displays compare days, years, midnight and am/pm on it directly.
+ *
  * A date-only value is its whole day, and the parse anchors it at the day's first
  * instant in site time (01:00 where daylight saving begins at midnight). The anchor is
  * not a time the value has: the caller's `has_time` says so, and a side without one
@@ -638,9 +641,9 @@ function bws_parse_acf_date_value( $date_value, $return_format = null ) {
             // value takes its day's first instant instead.
             $utils = bws_format_utils();
             if ( ! $utils['has_time']( $return_format ) ) {
-                $date->setTime( 0, 0, 0 );
+                return new DateTime( $date->format( 'Y-m-d' ), $wp_timezone );
             }
-            return $date;
+            return $date->setTimezone( $wp_timezone );
         }
     }
 
@@ -669,9 +672,9 @@ function bws_parse_acf_date_value( $date_value, $return_format = null ) {
         if ( $date && $date->format( $format ) === $date_value ) {
             // As in the first attempt: a date-only value takes its day's first instant.
             if ( ! $utils['has_time']( $format ) ) {
-                $date->setTime( 0, 0, 0 );
+                return new DateTime( $date->format( 'Y-m-d' ), $wp_timezone );
             }
-            return $date;
+            return $date->setTimezone( $wp_timezone );
         }
     }
 
@@ -694,11 +697,11 @@ function bws_parse_acf_date_value( $date_value, $return_format = null ) {
             // A date-only input is its written day in site time, even when it names a zone
             // ("2026-03-09 UTC"), which would otherwise anchor it in that zone and show the
             // previous day west of it. An input with a time, or a relative one ("+1 day",
-            // which resolves to the current time), keeps its instant and its zone.
+            // which resolves to the current time), keeps its instant.
             if ( false === $parsed['hour'] && empty( $parsed['relative'] ) ) {
                 $date = new DateTime( $date->format( 'Y-m-d' ), $wp_timezone );
             }
-            return $date;
+            return $date->setTimezone( $wp_timezone );
         }
     } catch ( Exception $e ) {
         // Failed to parse
@@ -1120,7 +1123,7 @@ function bws_format_same_day_range( $start, $end, $format, $omit_current_year, $
         if ( ! $only || ( $hide_midnight && in_array( $only->format( 'H:i' ), $no_time, true ) ) ) {
             return $date_part;
         }
-        return $date_part . $date_time_separator . $only->format( $utils['extract_time']( $format ) );
+        return $date_part . $date_time_separator . wp_date( $utils['extract_time']( $format ), $only->getTimestamp() );
     }
 
     // Handle time range if applicable. The time part of the range renders in the
@@ -1190,7 +1193,7 @@ function bws_format_time_range( $start, $end, $hide_midnight, $time_format = 'g:
         if ( $hide_midnight && $start->format( 'H:i' ) === '00:00' ) {
             return '';
         }
-        return $start->format( $time_format );
+        return wp_date( $time_format, $start->getTimestamp() );
     }
 
     if ( $hide_midnight ) {
@@ -1201,10 +1204,10 @@ function bws_format_time_range( $start, $end, $hide_midnight, $time_format = 'g:
             return ''; // Neither end has a known time — all-day.
         }
         if ( $start_is_midnight ) {
-            return $end->format( $time_format ); // Only end time
+            return wp_date( $time_format, $end->getTimestamp() ); // Only end time
         }
         if ( $end_has_no_time ) {
-            return $start->format( $time_format ); // Only start time
+            return wp_date( $time_format, $start->getTimestamp() ); // Only start time
         }
     }
 
@@ -1215,10 +1218,10 @@ function bws_format_time_range( $start, $end, $hide_midnight, $time_format = 'g:
     if ( $is_twelve_hour && $start->format( 'A' ) === $end->format( 'A' ) ) {
         // Shared meridiem: the start side sheds its meridiem token, and the text that goes with it.
         $bare = bws_date_format_remove_codes( $time_format, 'Aa' );
-        return $start->format( $bare ) . $separator . $end->format( $time_format );
+        return wp_date( $bare, $start->getTimestamp() ) . $separator . wp_date( $time_format, $end->getTimestamp() );
     }
 
-    return $start->format( $time_format ) . $separator . $end->format( $time_format );
+    return wp_date( $time_format, $start->getTimestamp() ) . $separator . wp_date( $time_format, $end->getTimestamp() );
 }
 }
 
