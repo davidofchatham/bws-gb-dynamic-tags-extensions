@@ -1055,7 +1055,7 @@ Blocked by: —  •  Interacts with: FW-114
 
 #### FW-216 — Run the test matrices instead of reading them
 
-Matrix expectations are checked by hand, so a row goes stale with nothing failing. First half: a plain PHP harness that holds the fold matrix's old-to-updated tag pairs against the converter. Second half: a runner that renders matrix rows in one container.
+Matrix expectations are checked by hand, so a row goes stale with nothing failing. First half: a plain PHP harness that holds the fold matrix's old-to-updated tag pairs against the converter. Second half: a runner that renders matrix rows in one container. Third part: a harness that fails on a matrix row with no visible fixture block, unless the row says why it is exempt. The rows it exempts are the ones to run by hand, so `update-triggers.md` need not list them.
 
 Detail home: this row
 
