@@ -1081,7 +1081,7 @@ Blocked by: —  •  Interacts with: —
 
 Detail home: the ratchet arrays at the bottom of `tools/test/matrix-coverage-test.php`
 
-Progress: 2026-12-08: 153 rows and 52 blocks.
+Progress: 2026-12-08: 150 rows and 52 blocks.
 
 Blocked by: —  •  Interacts with: FW-216
 
