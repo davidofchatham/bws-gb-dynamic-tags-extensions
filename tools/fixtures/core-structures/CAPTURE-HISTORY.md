@@ -2,6 +2,8 @@
 
 What each capture or re-record of [`env-versions.php`](env-versions.php) moved, newest first. A new capture or re-record adds its entry here. The entries up to 2026-12-02 were moved verbatim from that file's comments.
 
+2026-12-08: an ENVIRONMENT MOVE, re-captured. The env remade `fw27-empty-base` with WooCommerce's default product category restored (and Pie Calendar active), so the three fixture products are now in `Uncategorized`. Only two pages moved: the three loop items on `page-matrix-products` gain the `product_cat-uncategorized` class, and `product-desk-riser` gains that class, a category crumb (breadcrumb and JSON-LD) and a `Category: Uncategorized` line. No dependency version or active plugin changed. Captured on the `testbed` the env had clean-seeded, under the exception in docs/testbed.md: only those two pages were written.
+
 2026-12-04: RE-RECORDED, NOT RE-CAPTURED, as on 2026-11-05. Pie Calendar (free, 1.3.1.2) joined the active set. All 33 pages matched the baseline with it active, and verify passed with that activation as its one warning. It is not in the dependency record. `captured` is still the capture's date.
 
 2026-12-02: a FIXTURE MOVE and a DEPENDENCY MOVE, re-captured. Blueprint v60 adds D15 (FW-201) to `/matrix-datetime/`, the only page that moved, by added lines only. GB Query Enhancements 1.5.0-beta.1 -> 1.5.0-beta.2 and ACF Pro 6.8.11 -> 6.8.12 moved NO line on any other page. Active set unchanged.

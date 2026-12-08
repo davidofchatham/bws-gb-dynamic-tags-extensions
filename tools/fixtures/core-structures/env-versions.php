@@ -61,7 +61,7 @@ return array(
 	// The date the baseline under `tools/test/snapshots/` was captured. Prose only —
 	// nothing compares it; it is here so a reader can place the record in time.
 	// What each capture moved: CAPTURE-HISTORY.md.
-	'captured' => '2026-12-02',
+	'captured' => '2026-12-08',
 
 	// WordPress core, as `get_bloginfo( 'version' )` reports it. A change is a WARNING like a
 	// plugin version change, never a failure. First recorded 2026-09-25, read off the site
