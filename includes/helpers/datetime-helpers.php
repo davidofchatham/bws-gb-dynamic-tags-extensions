@@ -329,12 +329,12 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
     // (bws_read_resolved_source_stored_date()'s PHPDoc has why that matters). A stored
     // time the return format does not show is dropped: a date-only side holds its day's
     // first instant (the `has_time` invariant above).
-    $parse = static function ( $field, $value, $format ) use ( $target ) {
+    $parse = static function ( $field, $value, $format, $on = null ) use ( $target ) {
         $stored = bws_read_resolved_source_stored_date( $target, (string) $field );
         if ( ! $stored ) {
-            return bws_parse_acf_date_value( $value, $format );
+            return bws_parse_acf_date_value( $value, $format, $on );
         }
-        $date = bws_parse_acf_date_value( $stored['value'], $stored['format'] );
+        $date = bws_parse_acf_date_value( $stored['value'], $stored['format'], $on );
         if ( $date && $format && ! bws_format_utils()['has_time']( $format ) ) {
             $date->setTime( 0, 0, 0 );
         }
@@ -377,23 +377,18 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
         ? $utils['has_time']( $date_format )
         : ( $date_is_time_only || $value_has_time_chars );
 
-    // Parse time field
+    // Parse time field, on the date it belongs to
+    $end_date = 'end' === $context ? $inherit_date : null;
     $time_obj = null;
     if ( $time_value ) {
-        $time_obj = $parse( $time_field, $time_value, $time_format );
+        $time_obj = $parse( $time_field, $time_value, $time_format, $date_obj ?: $end_date );
     }
 
     // Handle time-only primary field
     if ( $date_is_time_only && $date_obj ) {
-        if ( $inherit_date && $context === 'end' ) {
+        if ( $end_date ) {
             // Inherit date from start for time-only end field
-            $combined = clone $inherit_date;
-            $combined->setTime(
-                (int) $date_obj->format( 'H' ),
-                (int) $date_obj->format( 'i' ),
-                (int) $date_obj->format( 's' )
-            );
-            $result['date'] = $combined;
+            $result['date'] = $parse( $date_field, $date_value, $date_format, $end_date );
             $result['has_time'] = true;
             $result['formats']['combined_format'] = $date_format;
         } else {
@@ -413,11 +408,7 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
 
         // Override/add time from separate field if provided
         if ( $time_obj ) {
-            $result['date']->setTime(
-                (int) $time_obj->format( 'H' ),
-                (int) $time_obj->format( 'i' ),
-                (int) $time_obj->format( 's' )
-            );
+            $result['date']     = $time_obj;
             $result['has_time'] = true;
             $result['formats']['time_format'] = $time_format;
 
@@ -434,14 +425,8 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
     }
     // Handle time-only field without date field (end time case)
     elseif ( $time_obj && $inherit_date && $context === 'end' ) {
-        // Create end datetime by combining start date with end time
-        $combined = clone $inherit_date;
-        $combined->setTime(
-            (int) $time_obj->format( 'H' ),
-            (int) $time_obj->format( 'i' ),
-            (int) $time_obj->format( 's' )
-        );
-        $result['date'] = $combined;
+        // The end time, already on the start's date
+        $result['date'] = $time_obj;
         $result['has_time'] = true;
         $result['formats']['time_format'] = $time_format;
         $result['formats']['combined_format'] = $time_format ?: 'g:i A';
@@ -607,12 +592,37 @@ function bws_date_words_to_english( string $value ): string {
  * @since 3.1.1 - Added timezone handling to prevent date shifting
  * @since 1.26.0 A date-only value is anchored at its day's first instant (FW-195).
  * @since 1.26.0 Takes the field's return format, not a field key and object id.
+ * @since Unreleased Returns site time; takes `$on`.
  * @param mixed $date_value Date value from ACF
  * @param string|null $return_format The field's configured return format, when known
+ * @param DateTime|null $on The date a time value belongs to. It replaces the parsed date
+ *                          before conversion, so the value's own offset is read on that day.
  * @return DateTime|false DateTime object or false
  */
 if ( ! function_exists( 'bws_parse_acf_date_value' ) ) {
-function bws_parse_acf_date_value( $date_value, $return_format = null ) {
+function bws_parse_acf_date_value( $date_value, $return_format = null, $on = null ) {
+    $date = bws_parse_date_as_written( $date_value, $return_format );
+    if ( ! $date ) {
+        return false;
+    }
+    if ( $on ) {
+        $date->setDate( (int) $on->format( 'Y' ), (int) $on->format( 'm' ), (int) $on->format( 'd' ) );
+    }
+    return $date->setTimezone( wp_timezone() );
+}
+}
+
+/**
+ * bws_parse_acf_date_value()'s three attempts. A timed value comes back in the zone it
+ * names, if any; a date-only one is already anchored in site time.
+ *
+ * @since Unreleased
+ * @param mixed       $date_value    Date value.
+ * @param string|null $return_format The field's return format, when known.
+ * @return DateTime|false
+ */
+if ( ! function_exists( 'bws_parse_date_as_written' ) ) {
+function bws_parse_date_as_written( $date_value, $return_format = null ) {
     if ( empty( $date_value ) ) {
         return false;
     }
@@ -640,10 +650,7 @@ function bws_parse_acf_date_value( $date_value, $return_format = null ) {
             // createFromFormat() fills an unnamed time with the current one; a date-only
             // value takes its day's first instant instead.
             $utils = bws_format_utils();
-            if ( ! $utils['has_time']( $return_format ) ) {
-                return new DateTime( $date->format( 'Y-m-d' ), $wp_timezone );
-            }
-            return $date->setTimezone( $wp_timezone );
+            return $utils['has_time']( $return_format ) ? $date : new DateTime( $date->format( 'Y-m-d' ), $wp_timezone );
         }
     }
 
@@ -671,10 +678,7 @@ function bws_parse_acf_date_value( $date_value, $return_format = null ) {
         $date = DateTime::createFromFormat( $format, $date_value, $wp_timezone );
         if ( $date && $date->format( $format ) === $date_value ) {
             // As in the first attempt: a date-only value takes its day's first instant.
-            if ( ! $utils['has_time']( $format ) ) {
-                return new DateTime( $date->format( 'Y-m-d' ), $wp_timezone );
-            }
-            return $date->setTimezone( $wp_timezone );
+            return $utils['has_time']( $format ) ? $date : new DateTime( $date->format( 'Y-m-d' ), $wp_timezone );
         }
     }
 
@@ -697,11 +701,16 @@ function bws_parse_acf_date_value( $date_value, $return_format = null ) {
             // A date-only input is its written day in site time, even when it names a zone
             // ("2026-03-09 UTC"), which would otherwise anchor it in that zone and show the
             // previous day west of it. An input with a time, or a relative one ("+1 day",
-            // which resolves to the current time), keeps its instant.
-            if ( false === $parsed['hour'] && empty( $parsed['relative'] ) ) {
+            // which resolves to the current time), keeps its instant. Beside a written day a
+            // weekday name only labels it, but date_parse() then reports a relative part and
+            // hour 0, so that day is judged with the name taken out.
+            $written = false === $parsed['day']
+                ? $parsed
+                : date_parse( preg_replace( '/\b(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\b\.?,?/i', '', $date_value ) );
+            if ( false === $written['hour'] && empty( $written['relative'] ) ) {
                 $date = new DateTime( $date->format( 'Y-m-d' ), $wp_timezone );
             }
-            return $date->setTimezone( $wp_timezone );
+            return $date;
         }
     } catch ( Exception $e ) {
         // Failed to parse

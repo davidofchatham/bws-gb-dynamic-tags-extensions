@@ -1354,7 +1354,31 @@ assert_same( 'Z6 a same-day range with one timed side prints translated am/pm',
 	'January 15, 2030, 1:00 p. m.',
 	bws_format_date_range( $z_start, $z_end, 'F j, Y g:i A', array(), true, false )
 );
-unset( $GLOBALS['bws_test_words'], $GLOBALS['bws_test_tz'] );
+unset( $GLOBALS['bws_test_words'] );
+foreach ( array( 'Tue, 15 Jan 2030 +0000', 'Tuesday 2030-01-15 UTC' ) as $in ) {
+	assert_same( "Z7 a weekday name does not move a zoned date-only value: {$in}", '2030-01-15 00:00', $z( $in )->format( 'Y-m-d H:i' ) );
+}
+assert_same( 'Z7b a written time beside a weekday name is kept', '2030-01-14 19:00', $z( 'Tuesday 2030-01-15 00:00 UTC' )->format( 'Y-m-d H:i' ) );
+// A time field's own offset is read on the date it belongs to, not on today.
+$z_pair = static function ( string $d, string $t, $inherit = null ) {
+	$source = array(
+		'kind'    => 'meta_row',
+		'row'     => array( 'd' => $d, 't' => $t ),
+		'formats' => array( 'd' => 'Y-m-d', 't' => 'H:iP' ),
+	);
+	$r = bws_parse_combined_date_time( $source, '' === $d ? '' : 'd', 't', $inherit ? 'end' : 'datetime', $inherit );
+	return $r['date']->format( 'Y-m-d H:i' );
+};
+assert_same( 'Z8 a summer date takes the summer offset', '2030-07-15 14:00', $z_pair( '2030-07-15', '18:00+00:00' ) );
+assert_same( 'Z9 a winter date takes the winter offset', '2030-01-15 13:00', $z_pair( '2030-01-15', '18:00+00:00' ) );
+assert_same( 'Z10 a time that crosses midnight moves the day', '2030-01-14 21:00', $z_pair( '2030-01-15', '02:00+00:00' ) );
+assert_same( 'Z11 an end time field on the start date', '2030-07-15 14:00', $z_pair( '', '18:00+00:00', $z( '2030-07-15', 'Y-m-d' ) ) );
+$z_end_only = bws_parse_combined_date_time(
+	array( 'kind' => 'meta_row', 'row' => array( 't' => '18:00+00:00' ), 'formats' => array( 't' => 'H:iP' ) ),
+	't', '', 'end', $z( '2030-07-15', 'Y-m-d' )
+);
+assert_same( 'Z12 a time-only end field on the start date', '2030-07-15 14:00', $z_end_only['date']->format( 'Y-m-d H:i' ) );
+unset( $GLOBALS['bws_test_tz'] );
 
 echo "\n" . ( $failures ? "FAILED {$failures}/{$count}\n" : "PASSED {$count}/{$count}\n" );
 exit( $failures ? 1 : 0 );
