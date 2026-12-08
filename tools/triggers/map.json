@@ -684,9 +684,9 @@
 			"rules": "docs/update-triggers.md#folded-slot-registration-or-resolution-change"
 		},
 		{
-			"name": "Fold matrix §F1 pair change",
+			"name": "Fold matrix §F1, §F7a, or §F7b pair change",
 			"files": [ "tools/test/fold-test-matrix.md" ],
-			"harnesses": [ "slot-update-test.php" ]
+			"harnesses": [ "slot-update-test.php", "migrate-string-test.php" ]
 		},
 		{
 			"name": "Folded slot-value grammar change",
@@ -1157,6 +1157,7 @@
 				"slot-fold-repeater-test.js",
 				"slot-fold-test.php",
 				"whitespace-boundary-mutation-test.php",
+				"migrate-string-test.php",
 				"slot-update-test.php"
 			],
 			"rules": "docs/update-triggers.md#fold-migration-change"

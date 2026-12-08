@@ -1047,7 +1047,7 @@ Matrix expectations are checked by hand, so a row goes stale with nothing failin
 
 Detail home: `.scratch/matrix-runner/spec.md`
 
-Progress: 2026-12-07: a three-matrix run found one row stale from that cycle (F7a.12, since corrected) and others that also differ on the previous release (F10.6b, F18.1b, F18.2b, F14.2, M3.4b, and several M12 and M15 row counts). 2026-12-08: F9b.13, also listed by that run, was rendered on the testbed and matches its row; the run had read the row's text from before `0a8e95b6`. Grilled the same day; spec written. The coverage check is built (`tools/test/matrix-coverage-test.php`); the fold half is not.
+Progress: 2026-12-07: a three-matrix run found one row stale from that cycle (F7a.12, since corrected) and others that also differ on the previous release (F10.6b, F18.1b, F18.2b, F14.2, M3.4b, and several M12 and M15 row counts). 2026-12-08: F9b.13, also listed by that run, was rendered on the testbed and matches its row; the run had read the row's text from before `0a8e95b6`. Grilled the same day; spec written. The coverage check is built (`tools/test/matrix-coverage-test.php`), and so is the fold half (`tools/test/migrate-string-test.php` §MF).
 
 Blocked by: —  •  Interacts with: FW-215 (closed; it checks the fold matrix's §F1 pairs)
 

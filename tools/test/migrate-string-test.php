@@ -6,9 +6,14 @@
  * migrate_post() (deprecated tag renames, then option migrations, both passing the
  * ownership guard) behind a string-in, string-out seam. This drives it directly, on one
  * string holding a tag rename, an option migration and an ownership-declined tag, and
- * checks all four returned fields. The real files are loaded; only the WordPress surface
- * they touch when called (get_option, the collision record) is stubbed, and the migration
- * entries are synthetic so a registration change elsewhere cannot move this file.
+ * checks all four returned fields. The real files are loaded and only WordPress and GB are
+ * stubbed. The MS sections use synthetic migration entries so a registration change elsewhere
+ * cannot move them.
+ *
+ * §MF IS THE OPPOSITE ON PURPOSE. It reads fold-test-matrix.md and holds each Migrated cell to
+ * what migrate_string() writes for the Legacy cell under the SHIPPED registrations, so it runs
+ * last, after the real registration passes. A table qualifies when one header cell starts
+ * with `Legacy` and one is `Migrated`.
  *
  * WHAT A PASS HERE DOES NOT PROVE. That migrate_post() routes through the function, and
  * that the post write around it is unchanged: converter-ownership-test.php §O7 holds the
@@ -26,36 +31,53 @@ define( 'ABSPATH', __DIR__ );
 if ( ! function_exists( '__' ) ) {
 	function __( $s, $d = null ) { return $s; }
 }
+if ( ! function_exists( 'esc_html__' ) ) {
+	function esc_html__( $s, $d = null ) { return $s; }
+}
 if ( ! function_exists( 'get_option' ) ) {
 	function get_option( $name, $default = false ) { return $default; }
 }
 if ( ! function_exists( 'apply_filters' ) ) {
 	function apply_filters( $hook, $value ) { return $value; }
 }
-
-// The one collision this harness declares: `ms_held` is a name another plugin took.
-// bws_gb_tag_name_collisions() itself is gb-registration-boundary.php's, pinned by
-// control-order-test.php; here it is only the fact the guard reads.
-function bws_gb_tag_name_collisions(): array {
-	return array(
-		'ms_held'      => array( 'tag' => 'ms_held', 'outcome' => 'lost', 'title' => '' ),
-		'ms_held_drop' => array( 'tag' => 'ms_held_drop', 'outcome' => 'lost', 'title' => '' ),
-	);
+foreach ( array( 'add_action', 'add_filter', 'do_action', 'register_rest_route' ) as $fn ) {
+	if ( ! function_exists( $fn ) ) {
+		eval( "function {$fn}() { return null; }" );
+	}
+}
+if ( ! function_exists( 'sanitize_key' ) ) {
+	function sanitize_key( $k ) { return strtolower( preg_replace( '/[^a-zA-Z0-9_\-]/', '', (string) $k ) ); }
+}
+if ( ! function_exists( 'wp_json_encode' ) ) {
+	function wp_json_encode( $d, $f = 0 ) { return json_encode( $d, $f ); }
 }
 
-// The live-registry witness the gatherer also asks. Nothing here is held by another plugin
-// beyond what the collision stub declares: the rule is converter-ownership-test.php's.
-function bws_gb_registered_tags_now(): array { return array(); }
-function bws_gb_tags_we_registered(): array { return array(); }
-function bws_gb_tag_held_by_other( string $tag, array $registry, array $ours ): ?array { return null; }
+// What §MF's registration passes need of GB.
+class GenerateBlocks_Register_Dynamic_Tag {
+	public static array $tags = array();
+	public function __construct( $args ) { self::$tags[ $args['tag'] ] = $args; }
+	public static function get_tags() { return self::$tags; }
+}
+class GenerateBlocks_Dynamic_Tags {}
+class GenerateBlocks_Dynamic_Tag_Callbacks {
+	public static function output( $v, $o = array(), $i = null ) { return $v; }
+}
 
 $root = dirname( __DIR__, 2 );
+define( 'BWS_DYNAMIC_TAGS_PATH', $root . '/' );
 require $root . '/includes/helpers/slot-fold.php'; // bws_slot_ordinal_num(), which the key parser reads.
 require $root . '/includes/helpers/serialization-order.php';
 require $root . '/includes/helpers/gb-output-boundary.php';
+require $root . '/includes/helpers/gb-registration-boundary.php';
 require $root . '/includes/helpers/converter-ownership.php';
 require $root . '/includes/classes/class-migration-registry.php';
 require $root . '/includes/classes/admin/class-tag-converter.php';
+
+// The collisions this harness declares: names another plugin took. How one is detected is
+// control-order-test.php's; here it is only the fact the guard reads.
+foreach ( array( 'ms_held', 'ms_held_drop' ) as $held_name ) {
+	bws_gb_tag_name_collisions( array( 'tag' => $held_name, 'outcome' => 'lost', 'title' => '' ) );
+}
 
 use BWS\DynamicTags\Admin\TagConverter;
 use BWS\DynamicTags\MigrationRegistry;
@@ -166,6 +188,96 @@ $pipe = \BWS\DynamicTags\MigrationRegistry::parse_tag_string( '{{email key:email
 assert_eq( 'MS-pipe: `\|` does not split the value',
 	array( 'email', array( 'key' => 'email', 'subject' => 'Quote \\| Sales', 'noLink' => true ) ),
 	$pipe );
+
+echo "\nMF — fold matrix: each Migrated cell is what the converter writes\n";
+
+// The plugin's own load order, then the registration passes as bws_dynamic_tags_register_all()
+// runs them: stub-only templates gave wrong try_ output.
+require $root . '/autoload.php';
+foreach ( array(
+	'rest/field-discovery',
+	'helpers/image-helpers',
+	'helpers/traversal-pipeline',
+	'helpers/field-helpers',
+	'helpers/link-helpers',
+	'helpers/preview-helpers',
+	'helpers/content-helpers',
+	'helpers/datetime-helpers',
+	'helpers/taxonomy-helpers',
+	'helpers/join-helpers',
+	'helpers/registration-helpers',
+	'helpers/slot-fold-compile',
+	'helpers/slot-fold-migrate',
+	'tags/base-shared',
+	'tags/base-tags',
+	'tags/content-tags',
+	'tags/image-tags',
+	'tags/datetime-tags',
+	'tags/email-tags',
+	'tags/phone-tags',
+	'tags/table-tags',
+	'tags/fn-tags',
+	'tags/taxonomy-tags',
+	'tags/deprecated-tags',
+) as $rel ) {
+	require_once "{$root}/includes/{$rel}.php";
+}
+
+bws_register_base_tags();
+bws_register_email_tag();
+bws_register_phone_tag();
+bws_register_table_tag();
+bws_register_call_tag();
+\BWS\DynamicTags\TagTemplateRegistry::generate_base_try_tags();
+bws_register_nxm_tag_migrations();
+bws_register_early_deprecated_tag_migrations();
+bws_register_option_migrations();
+bws_register_modifier_root_migrations( 'term', 'term', BWS_TERM_FAMILY_TEMPLATE_KEYS, array( 'since' => '1.20.0', 'lifecycle' => 'retired' ) );
+bws_register_deprecated_tags();
+
+$columns = null; // [ Legacy, Migrated ] cell indexes inside a qualifying table.
+$in_table = false;
+$rows    = 0;
+$lines = file( __DIR__ . '/fold-test-matrix.md', FILE_IGNORE_NEW_LINES );
+foreach ( $lines as $n => $line ) {
+	$line = ltrim( $line );
+	if ( ! str_starts_with( $line, '|' ) ) {
+		$in_table = false;
+		continue;
+	}
+	// `\|` is a pipe inside a cell, not a cell edge.
+	$cells = array_map(
+		static fn ( string $c ): string => str_replace( '\\|', '|', trim( $c ) ),
+		preg_split( '/(?<!\\\\)\|/', trim( rtrim( $line ), '|' ) )
+	);
+	if ( ! $in_table ) { // header line
+		$in_table = true;
+		$legacy   = array_key_first( preg_grep( '/^Legacy\b/', $cells ) );
+		$migrated = array_search( 'Migrated', $cells, true );
+		$columns  = null !== $legacy && false !== $migrated ? array( $legacy, $migrated ) : null;
+		// A blank line inside a table would turn its next row into a header and drop the rest.
+		if ( ! str_starts_with( ltrim( $lines[ $n + 1 ] ?? '' ), '|-' ) ) {
+			assert_eq( 'MF line ' . ( $n + 1 ) . ' starts a table with a separator under it', '|---|', $lines[ $n + 1 ] ?? '' );
+		}
+		continue;
+	}
+	if ( null === $columns || preg_match( '/^:?-+:?$/', $cells[0] ) ) {
+		continue;
+	}
+	$rows++;
+	$pair = array();
+	foreach ( $columns as $i ) {
+		// Exactly one backticked tag, or the cell cannot be compared.
+		$pair[] = preg_match( '/^`(\{\{(?:(?!\{\{|\}\})[^`])*\}\})`$/', $cells[ $i ] ?? '', $m ) ? $m[1] : null;
+	}
+	if ( in_array( null, $pair, true ) ) {
+		assert_eq( "MF {$cells[0]} Legacy and Migrated each hold exactly one backticked tag", 'one backticked tag each', "{$cells[ $columns[0] ]}  /  {$cells[ $columns[1] ]}" );
+		continue;
+	}
+	assert_eq( "MF {$cells[0]}", $pair[1], TagConverter::migrate_string( $pair[0] )['content'] );
+}
+// A renamed header would otherwise pass by comparing nothing.
+assert_eq( "MF the matrix yielded its rows (at least 15; {$rows} read)", true, $rows >= 15 );
 
 echo "\n";
 if ( $failures ) {
