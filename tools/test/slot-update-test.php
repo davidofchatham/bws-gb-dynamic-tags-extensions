@@ -9,6 +9,11 @@
  * WHAT MUST NOT MOVE, per slot, matched by position: whether it resolves, and if so its source,
  * its read, and how many items it can show.
  *
+ * Also reads fold-test-matrix.md §F1: for each row, the Legacy tag, the Folded tag, and the
+ * updater's output for the Legacy tag must walk the same. A `—` Legacy cell has no old form and
+ * is skipped; any other cell that is not one tag fails. Slots only: a tag-level option
+ * (`mode`, `format`, `valueSep`, `fallback`) is not compared.
+ *
  * PHP only: the editor's updater is fold-migration-test.php's twin.
  * {{table}} is left out (it has no old wire), and so is a base tag's own source.
  *
@@ -26,6 +31,7 @@ require __DIR__ . '/lib-slot-compare.php';
 require __DIR__ . '/lib-try-cfg.php';
 require __DIR__ . '/../../includes/helpers/slot-fold-migrate.php';
 require __DIR__ . '/../../includes/classes/class-tag-template-registry.php';
+require __DIR__ . '/../../includes/classes/class-migration-registry.php';
 
 // try_text as its descriptor states it (lib-try-cfg.php), so the updater's container config is
 // derived by the shipped function.
@@ -238,6 +244,48 @@ $exclusions = array(
 	},
 );
 
+// ── Fixed cases: fold-test-matrix.md §F1 ────────────────────────────────────
+/** A matrix that cannot be read as written fails the run at once. */
+function su_bad_matrix( string $why ): void {
+	echo "FAIL  fold-test-matrix.md §F1 {$why}\n";
+	exit( 1 );
+}
+
+/** The options of a table cell holding exactly one `{{join …}}` tag. */
+function su_cell( string $row, string $cell ): array {
+	if ( ! preg_match( '/^`(\{\{join (?:(?!\}\}|`).)+\}\})`$/', $cell, $m ) ) {
+		su_bad_matrix( "{$row}: not one {{join}} tag: {$cell}" );
+	}
+	// `\|` is the table's escape for the tag's own pipe.
+	return \BWS\DynamicTags\MigrationRegistry::parse_tag_string( str_replace( '\|', '|', $m[1] ) )[1];
+}
+
+/** The §F1 rows as [ id, Legacy cell, Folded cell ]. Every table row but the header is one. */
+function su_f1_rows(): array {
+	preg_match( '/^## §F1 .*?(?=^## |\z)/ms', file_get_contents( __DIR__ . '/fold-test-matrix.md' ), $section );
+	$rows = array();
+	foreach ( preg_grep( '/^\s*\|(?!-| # )/', explode( "\n", $section[0] ?? '' ) ) as $line ) {
+		// Cells split on a bare `|`.
+		$cells = array_map( 'trim', preg_split( '/(?<!\\\\)\|/', trim( $line ) ) );
+		if ( count( $cells ) < 4 || ! preg_match( '/^F1\.\w+$/', $cells[1] ) ) {
+			su_bad_matrix( "row not read: {$line}" );
+		}
+		$rows[] = array_slice( $cells, 1, 3 );
+	}
+	return $rows;
+}
+
+/** The slots that differ between two walks, as sr_report() takes them. */
+function su_changed( array $before, array $after ): array {
+	$changed = array();
+	foreach ( $before as $n => $was ) {
+		if ( $was !== $after[ $n ] ) {
+			$changed[] = array( $n, $was, $after[ $n ] );
+		}
+	}
+	return $changed;
+}
+
 // ── Run ─────────────────────────────────────────────────────────────────────
 $t0       = microtime( true );
 $skipped  = array_fill_keys( array_keys( $exclusions ), 0 );
@@ -245,6 +293,32 @@ $failures = array();
 $failed    = 0;
 $tags     = 0;
 $updated  = 0;
+$compared = 0;
+$join     = bws_fold_migration_container( 'join' );
+$max      = (int) $join['max'];
+foreach ( su_f1_rows() as list( $row, $legacy_cell, $folded_cell ) ) {
+	$folded = su_cell( $row, $folded_cell );
+	if ( '—' === $legacy_cell ) {
+		continue;
+	}
+	$compared++;
+	$old = su_cell( $row, $legacy_cell );
+	$new = bws_fold_migrate_slots( $old, $join );
+	if ( null === $new ) {
+		su_bad_matrix( "{$row}: the Legacy tag has nothing to update" );
+	}
+	$before = sr_walk( 'join', $old, $max );
+	foreach ( array( 'Folded cell' => $folded, 'updated' => $new ) as $which => $other ) {
+		$changed = su_changed( $before, sr_walk( 'join', $other, $max ) );
+		if ( $changed ) {
+			$failed++;
+			$failures[] = array( "§F1 {$row} " . su_show( 'join', $old ) . ' updated to ' . su_show( 'join', $new ), "{$which} " . su_show( 'join', $other ), $changed );
+		}
+	}
+}
+if ( ! $compared ) {
+	su_bad_matrix( 'compared no rows' );
+}
 foreach ( array( 'try' => 'try_text', 'join' => 'join' ) as $family => $name ) {
 	$cfg = bws_fold_migration_container( $name );
 	foreach ( su_tags( $family ) as $old ) {
@@ -257,9 +331,9 @@ foreach ( array( 'try' => 'try_text', 'join' => 'join' ) as $family => $name ) {
 		$before  = sr_walk( $family, $old );
 		$after   = sr_walk( $family, $new );
 		$changed = array();
-		for ( $n = 1; $n <= SR_WALK_MAX; $n++ ) {
-			if ( $before[ $n ] !== $after[ $n ] && ! sr_excluded( $exclusions, $skipped, $family, $old, $n, $before, $after, $new ) ) {
-				$changed[] = array( $n, $before[ $n ], $after[ $n ] );
+		foreach ( su_changed( $before, $after ) as $change ) {
+			if ( ! sr_excluded( $exclusions, $skipped, $family, $old, $change[0], $before, $after, $new ) ) {
+				$changed[] = $change;
 			}
 		}
 		if ( $changed ) {
@@ -275,9 +349,9 @@ foreach ( array( 'try' => 'try_text', 'join' => 'join' ) as $family => $name ) {
 sr_report(
 	$skipped,
 	'slot changes',
-	sprintf( '%d tags, %d updated (%.1fs)', $tags, $updated, microtime( true ) - $t0 ),
+	sprintf( '%d tags, %d updated, %d §F1 rows (%.1fs)', $tags, $updated, $compared, microtime( true ) - $t0 ),
 	$failures,
 	"updating a tag changes no slot's source, read, or bound",
-	'updated tags changed a slot',
+	'comparisons changed a slot',
 	$failed
 );

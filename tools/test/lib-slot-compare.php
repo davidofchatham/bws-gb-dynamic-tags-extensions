@@ -37,7 +37,7 @@ const SR_FAMILIES = array(
 	'table' => array( 'combining' => true,  'parent' => true,  'bound' => false, 'conf' => array( 'container' => 'table', 'combining' => true ) ),
 );
 const SR_SEED_READ = 'seed-read';
-// The most slots a generated tag holds, and so how far the walk reads.
+// The most slots a generated tag holds, and so how far the walk reads unless told.
 const SR_WALK_MAX = 3;
 
 /**
@@ -61,13 +61,13 @@ function sr_shown( array $chain, int $bound ): ?int {
 }
 
 /** One slot's resolution: 'absent', [ 'skip', reason ], or [ src, use, key, fixed, shown ]. */
-function sr_walk( string $family, array $state ): array {
+function sr_walk( string $family, array $state, int $max = SR_WALK_MAX ): array {
 	$f     = SR_FAMILIES[ $family ];
 	$carry = bws_fold_empty_carry( SR_SEED_READ, $f['parent'] );
 	$out   = array();
 	// try_'s fallback to its old tag-level `limit`, copied from bws_try_run_attempts().
 	$tag_limit = $f['combining'] ? null : ( $state['limit'] ?? null );
-	for ( $n = 1; $n <= SR_WALK_MAX; $n++ ) {
+	for ( $n = 1; $n <= $max; $n++ ) {
 		if ( 'table' === $family && '' === trim( (string) ( $state[ bws_slot_ordinal( $n ) ] ?? '' ) ) ) {
 			$out[ $n ] = 'absent';
 			continue;

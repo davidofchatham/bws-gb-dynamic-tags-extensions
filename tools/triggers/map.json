@@ -684,6 +684,11 @@
 			"rules": "docs/update-triggers.md#folded-slot-registration-or-resolution-change"
 		},
 		{
+			"name": "Fold matrix §F1 pair change",
+			"files": [ "tools/test/fold-test-matrix.md" ],
+			"harnesses": [ "slot-update-test.php" ]
+		},
+		{
 			"name": "Folded slot-value grammar change",
 			"files": [ "includes/helpers/slot-fold.php", "assets/js/slot-fold-grammar.js" ],
 			"harnesses": [ "slot-fold-test.php", "slot-fold-twin-test.php" ],

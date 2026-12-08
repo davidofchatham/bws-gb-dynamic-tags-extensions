@@ -79,8 +79,7 @@ first — escaping that trap is why the keys are capitals.)
 
 ## §F1 — join: folded ≡ legacy
 
-Each row is two tag strings that must produce identical output. Context `/matrix-post-meta/` unless
-stated.
+Each row is two tag strings that must produce identical output. Context `/matrix-post-meta/` unless stated. `slot-update-test.php` reads this table, so a Legacy or Folded cell holds exactly one tag (`—` for no old form).
 
 | # | Legacy | Folded | Expected |
 |---|---|---|---|
@@ -94,7 +93,7 @@ stated.
 | F1.8 | `{{join mode:template\|format:%1 (%2)\|key:name_first\|2-key:name_last}}` | `{{join mode:template\|format:%A (%B)\|A:key(name_first)\|B:key(name_last)}}` | `Jane (Johnson)` on jane; `Tom (Smith)` on tom. **The tokens follow the KEYS** — the legacy column keeps `%1` and the folded column uses `%A`, and equal output is the property |
 | F1.8b | — | `{{join mode:template\|format:%1 (%2)\|A:key(name_first)\|B:key(name_last)}}` | same. The DIGIT token spelling is read forever, on folded wire too: both alphabets collapse to one internal token, which is what makes the 1.17.0 move migration-free for hand-pasted wire |
 | F1.8c | — | `{{join mode:template\|format:%A (%%B)\|A:key(name_first)}}` | `Jane (%B)` on jane, `Tom (%B)` on tom — `%%` is a literal percent, so `%B` is TEXT and slot 2 is never read. Pins the widened escape surface: `%%` protects a letter now, not just a digit. Without the escape this renders `Jane ()`, which is why a stored pre-1.17.0 literal needs the converter (§F14.7c) |
-| F1.9 | J21/J22's 7-slot full name, both spellings (see `join-test-matrix.md` for the format string) | | `Jane Johnson` on jane; `Dr. Tom M. Smith Jr., PhD, USN (Ret.)` on tom |
+| F1.9 | `{{join mode:template\|format:%1 %2 %3. %4 %5, %6, %7\|key:name_honorific\|2-key:name_first\|3-key:name_middle_initial\|4-key:name_last\|5-key:name_generation\|6-key:name_credential\|7-key:name_service}}` | `{{join mode:template\|format:%A %B %C. %D %E, %F, %G\|A:key(name_honorific)\|B:key(name_first)\|C:key(name_middle_initial)\|D:key(name_last)\|E:key(name_generation)\|F:key(name_credential)\|G:key(name_service)}}` | `Jane Johnson` on jane; `Dr. Tom M. Smith Jr., PhD, USN (Ret.)` on tom (the full name of `join-test-matrix.md` J21/J22) |
 | F1.10 | `{{join key:name_generation\|2-key:name_credential\|fallback:—}}` | `{{join A:key(name_generation)\|B:key(name_credential)\|fallback:—}}` | `—` on jane (both slots empty → fallback); `Jr., PhD` on tom |
 
 > **The option is `fallback`, not `fallback_text`** (renamed 1.16.0, FW-50 removed the active read
