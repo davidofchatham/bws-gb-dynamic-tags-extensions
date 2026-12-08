@@ -176,12 +176,12 @@ container, so a capture under `wp eval-file` can write nothing. Comparison only 
 **CAPTURE FROM A CLEAN SEED, never from a long-lived `testbed`.** From the env repo, restore the emptied starting point and seed the whole family, then capture from this repo:
 
 ```
-bin/snapshot.sh --site testbed --restore fw27-empty-base
+bin/snapshot.sh --site testbed --restore clean-base
 bin/seed-all.sh testbed --continue-on-failure   # the old baseline fails core-structures' verify; that is the one expected failure
 php tools/test/page-snapshots.php --capture     # from this repo
 ```
 
-A site that has accumulated other content can differ from that baseline where this blueprint does not own the output: recent comments, an unscoped date archive, WooCommerce's default product category. `fw27-empty-base` exists only in this machine's `sites/testbed/snapshots/`; `wp site empty --yes` and deleting the fixture users re-makes it.
+A site that has accumulated other content can differ from that baseline where this blueprint does not own the output: recent comments, an unscoped date archive, WooCommerce's default product category. `clean-base` exists only in this machine's `sites/testbed/snapshots/` and the env owns it. If it is missing or needs a change, ask the env; don't re-make it yourself (env README, *The testbed base*).
 
 **One exception: capturing on the existing `testbed` is allowed when both hold.** The capture writes only the pages your change is expected to move (every other page prints `[same] ... (left as is)`), and `git diff` on the baseline shows only the rows you added or changed. Anything else written or changed means a clean seed. This proves your rows match; it does not prove the baseline reproduces from a clean seed, which the env's isolation run does.
 
