@@ -1,6 +1,19 @@
 # Coding standards
 
-Read before writing code and again at review time by the standards reviewer, on top of `CLAUDE.md` and `CONTEXT.md`. It is an index, not a second rulebook: a rule with an owner is listed here as the consequence a reviewer checks, with a pointer to the owner, and the rule's own text stays there. Written out in full are the code-comment rule and the judgement checks that no harness can run and that have no other public home.
+Read before writing code and again at review time by the standards reviewer, on top of `CLAUDE.md` and `CONTEXT.md`. It is an index, not a second rulebook: a rule with an owner is listed here as the consequence a reviewer checks, with a pointer to the owner, and the rule's own text stays there. Written out in full are the code-comment rule and the judgment checks that no harness can run and that have no other public home.
+
+## Text style
+
+Owned outside this repo by the maintainer and copied here verbatim, so edit no line of the list. Check each against the diff.
+
+- Prose in a changed file is one paragraph per line, as are GitHub issue and PR bodies and comments. Table rows and list items keep one line each, and code blocks stay as written. Commit messages, code comments, and docblocks stay wrapped, in the file's existing style or else the language's usual one.
+- All prose (docs, comments, commit messages), and every new or renamed identifier, uses American English.
+- A list of three or more uses the Oxford comma, in "and" and "or" lists alike.
+- New or changed user-facing prose (README, docs, admin help text, and CHANGELOG copy) does not use the em dash as sentence punctuation. Code comments, commit bodies, and PR bodies are exempt.
+- "&" appears only in Title Case or ALL CAPS text; sentence case writes "and".
+- These rules apply to text being written or edited anyway; untouched lines are not rewritten for style unless asked.
+
+In this repo, user-facing prose also covers tag and option descriptions, picker help text, and `readme.txt`.
 
 ## Rules owned elsewhere
 
@@ -9,9 +22,6 @@ Check each against the diff. The owner decides what the rule says.
 | What the reviewer checks | Owner |
 |---|---|
 | Markdown prose in a changed file is one paragraph per line. Table rows, list items, and code blocks keep their own lines. Commit messages stay wrapped. | `CLAUDE.md` §Line wrapping |
-| New prose, and every new or renamed identifier, uses American spelling. | None in this repo; stated here as the maintainer's standing preference |
-| A list of three or more in prose uses the Oxford (serial) comma, in "and" and "or" lists alike. | None in this repo; stated here as the maintainer's standing preference |
-| New or changed user-facing prose (README, doc prose, tag and option descriptions, help text, and CHANGELOG copy) does not use the em dash as sentence punctuation. Restructure with a semicolon, a comma, "since" or "because", or two sentences. A set-off dash in a label and a table's empty-cell marker are fine. Code comments, PHPDoc, test matrices, commit and PR bodies, and issue text are not held to it, and existing lines are not rewritten for it. | None in this repo; stated here as the maintainer's standing preference |
 | Code written in an unreleased cycle says `@since Unreleased`. | `CLAUDE.md` §Documentation ownership, the "Shipped versions" row |
 | Every cited id carries its marker: `FW-n`, `#n`, or `<feature-slug>/NN`. A bare integer is a defect. | `docs/agents/issue-tracker.md` §IDs never appear bare |
 | Shipped code, `docs/adr/`, `README.md`, and `CHANGELOG.md` never cite a `.scratch/` or `.claude/` path. | `CLAUDE.md` §Cross-link rules |
@@ -23,9 +33,9 @@ Check each against the diff. The owner decides what the rule says.
 
 **A comment states the CURRENT rule and its reason, once, as short as it stays true.** Keep every invariant, every "never X, because Y" guard, and anything a doc points at (a "see `fn()`'s PHPDoc" citation makes that docblock load-bearing). Cut what only explains how the code got here — what it replaced, what a draft did, which release fixed what — because `git log -S` finds it; the budget test in `CLAUDE.md` §This file's own budget applies (would the sentence be true had the instance never happened?). Cite FW/ADR/`#N` ids only where they point to live work or a decision, never as provenance. An id may close a `@since` line or label a test that guards against a regression, as a lookup key after one clause of what changed; the story behind it stays in the commit and the CHANGELOG. One reason gets stated once; other sites point to it.
 
-**A comment that states a rule another site owns may MOVE to the owner** (the axis rule in `CLAUDE.md` §Documentation ownership), leaving a pointer — relocation, never duplication. Trim when already editing a file; whole-file passes only when asked, verified by an unchanged `php -w` strip plus the file's harnesses.
+**A comment that states a rule another site owns may MOVE to the owner** (the axis rule in `CLAUDE.md` §Documentation ownership), leaving a pointer — relocation, never duplication. Trim only a comment the diff already touches; whole-file passes only when asked, verified by an unchanged `php -w` strip plus the file's harnesses.
 
-## Judgement checks no harness runs
+## Judgment checks no harness runs
 
 ### A change to a shared helper is checked at every function that uses it
 
@@ -43,6 +53,10 @@ Each sentence the diff adds about what the code does at runtime (in the CHANGELO
 
 A path `.distignore` lists is present in the dev checkout and absent from the released ZIP, so an unguarded `require` of it works locally and fatals for every user. The guard carries a comment saying `.distignore` strips the path. Dev-only code reachable from a shipped hook gets the same scrutiny as the hook. To sweep: `grep -rnE "'[^']*(tools|docs|deprecated-files)/" --include=*.php includes bws-gb-dynamic-tags-extensions.php autoload.php` lists every single-quoted path under those roots in shipped PHP, comments included. It finds the path even when the `require` sits on a later line, as `$cli_cmd` does in `bws-gb-dynamic-tags-extensions.php`. Each hit that reaches a `require` or `include`, directly or through a variable, needs its guard. A double-quoted path, or any other `.distignore` root, needs its own pattern.
 
+### A change to the upgrade pass is exercised from an older stored version
+
+`bws_dynamic_tags_rebuild_allowlist_on_upgrade()` runs only when `bws_dynamic_tags_installed_version` differs from the code's version. A testbed running the working copy already stores the dev version, so the pass is skipped, and a change to `TagConverter::rebuild_allowlist()` or `PatternCache::reconcile_site( 'upgrade' )` looks untouched or passing. Clear the stored version, or set it to a stale value, before the run, as `tools/fixtures/core-structures/verify-upgrade-lock.php` does at UL1 and UL3, and reason about a site upgrading from a released version. A diff that adds work to the pass without a run from an older version is flagged.
+
 ### Fixture data is plausible
 
 Names, generations, and roles in a fixture read as real. A suffix fits the name it follows, and a surname is a surname, not a role. Implausible data shows up in editor screenshots and on testbed pages, and fixing an anchor fixture after matrix rows reference it ripples through their expected values. A fix keeps the test coverage: move the case to another fixture and do not drop it. Common US surnames are Smith, Johnson, Williams, Brown, Jones, and Davis.
@@ -59,7 +73,7 @@ A library dropped in by hand, such as Plugin Update Checker, goes in `libs/<lib>
 
 There is no internal "bare default value". "Bare" describes only the author-facing tag string when an option is absent, never a stored or read state. A default is either stripped at registration or non-serialized, and the read recovers the canonical value. Prose and review comments say that, not "resolves its bare default", which wrongly implies an absent option carries a value. The mechanism is in `docs/tag-reference.md` §Default serialization strategy.
 
-## Judgement checks owned elsewhere
+## Judgment checks owned elsewhere
 
 Each is one line here. The owner holds the rule.
 

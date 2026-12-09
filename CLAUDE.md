@@ -81,12 +81,12 @@ already disagree, resolve it as drift; this clause is about not writing the sent
 | Rationale of record for a SHIPPED or RETIRED decision ("design history") | `docs/design-history/*.md` | Committed, historical, and **never corrected** — §Spec lifecycle owns that rule; the per-file banner restates it. An archived plan MOVES here the first time a committed file cites it (see §Cross-link rules); the rest stay private under `.scratch/plans/archive/`. **Cite one with a provenance verb** — "hardened against", "build record", "the decision that produced" — never "see X for how this works". That phrasing is the whole line between a record and a false current-state source, and it is the only one of these guards a diff can catch. |
 | Claude session prefs / cross-session pointers | `memory/MEMORY.md` (external — Claude Code's per-project config dir, not in this repo) | Pointer index; don't duplicate doc content |
 | Claude in-repo behavior + this policy | `CLAUDE.md` | Dependencies, dev workflow, and the §Update triggers no file edit fires (last section); all schema and all trigger RULES deferred to `docs/` |
-| Code standards (read before writing code; what the standards reviewer checks) | `CODING_STANDARDS.md` | Index of rule owners (one consequence line each, never the axis), the judgement checks no harness runs, and a do-not-flag list. Owns in full: the code-comment rule, the judgement checks and prose-style rules no other repo file states. Every other rule stays with its owner and is pointed at, not copied |
+| Code standards (read before writing code; what the standards reviewer checks) | `CODING_STANDARDS.md` | Index of rule owners (one consequence line each, never the axis), the judgment checks no harness runs, and a do-not-flag list. Owns in full: the code-comment rule, the judgment checks and prose-style rules no other repo file states. Every other rule stays with its owner and is pointed at, not copied |
 | Agent-skill config (issue tracker, triage labels, domain doc layout) | `docs/agents/*.md` | Consumed by Pocock engineering skills; set via `/setup-matt-pocock-skills` |
 
 ### Code standards
 
-Before writing or reviewing code, read [`CODING_STANDARDS.md`](CODING_STANDARDS.md). It owns the code-comment rule and the review-time judgement checks, and points at every other rule.
+Before writing or reviewing code, read [`CODING_STANDARDS.md`](CODING_STANDARDS.md). It owns the code-comment rule and the review-time judgment checks, and points at every other rule.
 
 ### Line wrapping
 
