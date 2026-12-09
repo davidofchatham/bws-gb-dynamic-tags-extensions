@@ -13,7 +13,7 @@
  *   no user   → NO generateblocks_patterns_tree row whatever
  *   --user=1  → full entry (id, label, pattern, preview, scripts, styles, categories, …)
  *
- * because GenerateBlocks Pro's cache listener bails on ! current_user_can( 'edit_post' ).
+ * because GenerateBlocks Pro's cache listener does nothing unless the user can edit_post.
  * A capability-less seed produces a pattern with no cache entry at all, and the pattern-cache
  * verification then fails in a way that reads like a code regression.
  *

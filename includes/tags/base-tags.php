@@ -1473,7 +1473,7 @@ function bws_base_image_callback( $options, $block, $instance ): string {
  * GenerateBlocks_Meta_Handler does NOT enforce the allowlist (blocklist only);
  * calling it directly skips the gate, so gating is OUR responsibility, never the
  * handler's. The seed MIRRORS GB Pro's `get_option` callback exactly
- * (class-register.php:268-291): 6 WP defaults PLUS every registered ACF
+ * (read in 2.6.0-beta.2): 6 WP defaults PLUS every registered ACF
  * options-page field (registration IS the opt-in — ACF option fields auto-allow,
  * no manual filter needed), then the shared filter. Do NOT revert to an empty
  * seed — that blocks ACF option fields and diverges from GB Pro.

@@ -1,10 +1,6 @@
 # GenerateBlocks Dynamic Tag Constraints
 
-Catalogs GB editor/runtime constraints discovered while building this plugin.
-Several discoveries here invalidated or revised approved option renames —
-see [`deprecated-tags-options.md`](deprecated-tags-options.md) for the active
-rename tracker. The "Already-renamed keys to avoid GB conflicts" section below
-cross-references the constraints to the rename decisions they forced.
+Catalogs GB editor/runtime constraints discovered while building this plugin. Several discoveries here invalidated or revised approved option renames — see [`deprecated-tags-options.md`](deprecated-tags-options.md) for the active rename tracker. The "Already-renamed keys to avoid GB conflicts" section below cross-references the constraints to the rename decisions they forced.
 
 **Upstream developer doc:** [Dynamic Tag Registration (learn.generatepress.com)](https://learn.generatepress.com/developer-doc/dynamic-tag-registration/) — official registration API reference. Treat as canonical for `GenerateBlocks_Register_Dynamic_Tag` params, built-in filters, and tag parameter syntax. This file records *constraints and behaviors* not in the upstream doc; the [§Upstream-documented affordances](#upstream-documented-affordances) section below summarizes facts pulled from upstream that aren't otherwise referenced in our code.
 
@@ -67,28 +63,15 @@ Re-emit conditions:
 
 ### Reserved keys are destructured into GB-private state and re-serialized even when unsupported
 
-**Dropping a `supports` value stops GB RENDERING that control, but does NOT stop GB owning and
-re-emitting its reserved key.** Verified GB 2.2.1 (`DynamicTagSelect.jsx`):
+**Dropping a `supports` value stops GB RENDERING that control, but does NOT stop GB owning and re-emitting its reserved key.** Verified GB 2.2.1 (`DynamicTagSelect.jsx`):
 
-- **Parse** (`:385-395`) destructures `id`, `source`, `key`, `link`, `required`, `tax`, `size`,
-  `dateFormat` out of `parsedTag.params` **unconditionally** — before `extraParams` (which becomes
-  `extraTagParams`) is formed. `size` then goes into GB's own `imageSize` state (`:443`, ungated).
-- **Serialize** (`:541`) re-emits it from that private state — `if ( imageSize && 'full' !== imageSize )
-  options.push('size:'+imageSize)` — also **ungated on `supports`**.
+- **Parse** (`:385-395`) destructures `id`, `source`, `key`, `link`, `required`, `tax`, `size`, `dateFormat` out of `parsedTag.params` **unconditionally** — before `extraParams` (which becomes `extraTagParams`) is formed. `size` then goes into GB's own `imageSize` state (`:443`, ungated).
+- **Serialize** (`:541`) re-emits it from that private state — `if ( imageSize && 'full' !== imageSize ) options.push('size:'+imageSize)` — also **ungated on `supports`**.
 - **Render** (`:800`) is the ONLY support-gated step (`tagSupportsImageSize`).
 
-So a tag that drops `'image-size'` support still round-trips a saved `size:` token: invisible in the
-modal, absent from `extraTagParams`, yet re-serialized on every save. The `tagSpecificControls`
-filter receives only `{ state: extraTagParams, setState: setExtraTagParams }` (`:112`), so **a custom
-control can neither read nor clear these reserved keys** — there is no plugin-side lever. The one
-exception is `key` on a tag without `meta` support, which lands back in `extraTagParams` (§Reserved
-Option Keys above).
+So a tag that drops `'image-size'` support still round-trips a saved `size:` token: invisible in the modal, absent from `extraTagParams`, yet re-serialized on every save. The `tagSpecificControls` filter receives only `{ state: extraTagParams, setState: setExtraTagParams }` (`:112`), so **a custom control can neither read nor clear these reserved keys** — there is no plugin-side lever. The one exception is `key` on a tag without `meta` support, which lands back in `extraTagParams` (§Reserved Option Keys above).
 
-**Consequence for migrations:** a legacy reserved-key token can only be rewritten by transforming the
-**raw tag string before GB parses it** (our `TagConverter` path). An editor-open / control-mount fold
-is impossible for reserved keys. (This is the stranded-reserved-token trap that forced the
-`tax` → `srcTermIn` rename, in a different guise; hit again by the 1.16.0 image `as`+`size` fold —
-see [`tag-reference.md` §`as` serialization opt-out + `as`+`size` fold](tag-reference.md).)
+**Consequence for migrations:** a legacy reserved-key token can only be rewritten by transforming the **raw tag string before GB parses it** (our `TagConverter` path). An editor-open / control-mount fold is impossible for reserved keys. (This is the stranded-reserved-token trap that forced the `tax` → `srcTermIn` rename, in a different guise; hit again by the 1.16.0 image `as`+`size` fold — see [`tag-reference.md` §`as` serialization opt-out + `as`+`size` fold](tag-reference.md).)
 
 ## Option Default Serialization
 
@@ -131,21 +114,11 @@ This is the affordance the plugin's reorder normalizer stands on: a per-tag JS n
 
 ## Switching tag type in the modal DISCARDS all options — there is no carry-over
 
-Picking a different tag in the modal's tag selector resets the option state: nothing the author had
-configured on the previous tag survives the switch, even where the two tags share option keys
-verbatim. GB tracks no per-tag option memory and offers no pre-switch hook, so a plugin cannot
-observe the outgoing state to migrate it forward.
+Picking a different tag in the modal's tag selector resets the option state: nothing the author had configured on the previous tag survives the switch, even where the two tags share option keys verbatim. GB tracks no per-tag option memory and offers no pre-switch hook, so a plugin cannot observe the outgoing state to migrate it forward.
 
-**Consequence for us:** a "convert this tag to that tag" affordance can never be built as a *tag-type
-switch*. Any conversion between two of our tags that must preserve configuration has to happen
-**inside a single tag's option set** — i.e. the target behavior must be reachable as an option on the
-tag the author already has, not as a different registered tag. This is what forces the
-absorb-into-base direction for the `try_` family (a per-tag "add another source" control rather than
-a `{{text}}` → `{{try_text}}` switch); see [`future-work.md`](future-work.md) FW-60.
+**Consequence for us:** a "convert this tag to that tag" affordance can never be built as a *tag-type switch*. Any conversion between two of our tags that must preserve configuration has to happen **inside a single tag's option set** — i.e. the target behavior must be reachable as an option on the tag the author already has, not as a different registered tag. This is what forces the absorb-into-base direction for the `try_` family (a per-tag "add another source" control rather than a `{{text}}` → `{{try_text}}` switch); see [`future-work.md`](future-work.md) FW-60.
 
-Today the author's workaround is hand-editing the tag string (retype the name, keep the options).
-That path holds only while both tags spell their options identically — the FW-57 slot fold ends it
-for base → `try_`, which is the trigger that surfaced this constraint.
+Today the author's workaround is hand-editing the tag string (retype the name, keep the options). That path holds only while both tags spell their options identically — the FW-57 slot fold ends it for base → `try_`, which is the trigger that surfaced this constraint.
 
 ## The tag modal: layout, typography and mountable components
 
@@ -235,9 +208,7 @@ Where our own response is enforced is not here: `assets/js/table-style-control.j
 
 ## Replacement is gated on block NAME — and the gate is filterable
 
-GB hooks WP's `render_block` at priority 10 (`includes/dynamic-tags/class-dynamic-tags.php:25`), so
-the callback fires for **every** block on the page — including core blocks. It then gates
-immediately on block name alone (`:374-392`, re-read on GB 2.4.1):
+GB hooks WP's `render_block` at priority 10 (`includes/dynamic-tags/class-dynamic-tags.php:25`), so the callback fires for **every** block on the page — including core blocks. It then gates immediately on block name alone (`:374-392`, re-read on GB 2.4.1):
 
 ```php
 public function replace_tags( $content, $block, $instance ) {
@@ -251,9 +222,7 @@ public function replace_tags( $content, $block, $instance ) {
 }
 ```
 
-Allow-list (`:350-364`): `generateblocks/element`, `loop-item`, `looper`, `media`, `query`,
-`query-page-numbers`, `shape`, `text`. **Gated on NAME only** — not on attributes, not on content.
-A `{{tag}}` inside any other block renders as its literal string.
+Allow-list (`:350-364`): `generateblocks/element`, `loop-item`, `looper`, `media`, `query`, `query-page-numbers`, `shape`, `text`. **Gated on NAME only** — not on attributes, not on content. A `{{tag}}` inside any other block renders as its literal string.
 
 **The list is filterable: `generateblocks_dynamic_tags_allowed_blocks`.** Adding a core block name to it makes GB process tags inside that block's rendered output. This plugin hooks it for the block types a site selects ([`tag-reference.md` §Tags in core blocks](tag-reference.md#tags-in-core-blocks)). `replace_tags()` asks `get_allowed_blocks()` for every block it renders, so the list is read at render time, and the save gate reads the same list (§Dynamic data is suppressed by POST SOURCE below), so a block type added to it widens both. What makes the extension viable on the GB side: the replacement is a pure regex over `$content`, markup-agnostic and fast-pathed by a `generateblocks_str_contains( $block_html, '{{' )` guard (`class-register-dynamic-tag.php:111`) — it neither knows nor cares which block produced the HTML. Whether a given core block can actually *hold* a tag is a WP-core question, not a GB one.
 
@@ -318,54 +287,30 @@ Read in GB **2.4.1** source on the fixture site (`includes/class-dynamic-tag-sec
 
 ## No escaping anywhere in the replacement path — tags may return raw HTML
 
-There is no `esc_html`, no `wp_kses`, and no allowed-tags filter standing between a callback's
-return value and the rendered page.
+There is no `esc_html`, no `wp_kses`, and no allowed-tags filter standing between a callback's return value and the rendered page.
 
-- `class-register-dynamic-tag.php:129` calls the callback; `:196` splices the result with a bare
-  `str_replace( $full_tag, (string) $replacement, $content )`. Between those lines the value passes
-  through only two `apply_filters` (`generateblocks_dynamic_tag_replacement` `:147`,
-  `generateblocks_before_dynamic_tag_replace` `:181`).
-- `GenerateBlocks_Dynamic_Tag_Callbacks::output()` (`class-dynamic-tag-callbacks.php:218-234`) is
-  pure string transforms — trunc, replace, trim, case, wpautop, link. Nothing escapes. (The option
-  keys that method CONSUMES are a different question from the transforms it applies, and are
-  enumerated once, in `BWS_GB_TAG_OUTPUT_OPTIONS`
-  — [`includes/helpers/gb-output-boundary.php`](../includes/helpers/gb-output-boundary.php).)
-- `wp_kses_post` appears only **inside three specific GB callbacks**, applied to untrusted stored
-  meta (`:387-389` `get_post_meta`, `:495-497` `get_author_meta`, `:665,672` excerpt read-more) —
-  never as a pipeline gate. Each wraps the call in a filter that **widens** the allowlist
-  (`class-dynamic-tags.php:1030-1045` adds `<iframe>` and exposes
-  `generateblocks_dynamic_tags_allowed_html`). `wp_kses_post` permits `<ul>/<li>/<table>/<tr>/<td>`
-  regardless.
+- `class-register-dynamic-tag.php:129` calls the callback; `:196` splices the result with a bare `str_replace( $full_tag, (string) $replacement, $content )`. Between those lines the value passes through only two `apply_filters` (`generateblocks_dynamic_tag_replacement` `:147`, `generateblocks_before_dynamic_tag_replace` `:181`).
+- `GenerateBlocks_Dynamic_Tag_Callbacks::output()` (`class-dynamic-tag-callbacks.php:218-234`) is pure string transforms — trunc, replace, trim, case, wpautop, link. Nothing escapes. (The option keys that method CONSUMES are a different question from the transforms it applies, and are enumerated once, in `BWS_GB_TAG_OUTPUT_OPTIONS` — [`includes/helpers/gb-output-boundary.php`](../includes/helpers/gb-output-boundary.php).)
+- `wp_kses_post` appears only **inside three specific GB callbacks**, applied to untrusted stored meta (`:387-389` `get_post_meta`, `:495-497` `get_author_meta`, `:665,672` excerpt read-more) — never as a pipeline gate. Each wraps the call in a filter that **widens** the allowlist (`class-dynamic-tags.php:1030-1045` adds `<iframe>` and exposes `generateblocks_dynamic_tags_allowed_html`). `wp_kses_post` permits `<ul>/<li>/<table>/<tr>/<td>` regardless.
 
 **Two exceptions since GB 2.5.1** (read from source and measured on the testbed 2026-11-16, GB 2.5.1, WP 7.1.4). Both filter through `GenerateBlocks_Dynamic_Tags::get_replacement_allowed_html()`: `wp_kses_allowed_html( 'post' )` widened by `expand_allowed_html()`, plus `sandbox`, `allow`, `loading`, `referrerpolicy`, `name`, `class`, `id` and `style` on `iframe`.
 
 - **`replace`.** `with_replace()` (`class-dynamic-tag-callbacks.php:157`) re-runs kses over the output when the substitution changed it and the result still holds a `<`. Output without a `replace` option is untouched. Measured: a `<style>` tag is dropped and its CSS left as text, `<svg>` and `onclick` are stripped, an `<iframe sandbox>` survives. Every tag of ours reaches it through `bws_gb_tag_output()`.
 - **The editor preview.** `sanitize_preview_replacement()` (REST `generateblocks/v1/dynamic-tag-replacements`) now runs on every replacement for every viewer; in 2.5.0 users with `unfiltered_html` skipped it. The cache key gained a `v2` prefix. Frontend output is unchanged.
 
-**GB's own tags rely on this** — `get_term_list` (`class-dynamic-tag-callbacks.php:600-616`) builds
-raw `<a rel="tag">` / `<span>` strings and returns them through `output()`.
+**GB's own tags rely on this** — `get_term_list` (`class-dynamic-tag-callbacks.php:600-616`) builds raw `<a rel="tag">` / `<span>` strings and returns them through `output()`.
 
-**So does this plugin** — `bws_wrap_with_link` ([`link-helpers.php`](../includes/helpers/link-helpers.php))
-emits a raw `<a>` with the resolved value interpolated unescaped; `bws_phone_render_one`
-([`phone-tags.php`](../includes/tags/phone-tags.php)) and the email tag do the same. Sanitization in
-this plugin is **opt-in per site** (`bws_sanitize_rich_content`,
-[`content-helpers.php`](../includes/helpers/content-helpers.php)), called only for WYSIWYG-sourced
-content (author bio, term description) — it is not a global gate.
+**So does this plugin** — `bws_wrap_with_link` ([`link-helpers.php`](../includes/helpers/link-helpers.php)) emits a raw `<a>` with the resolved value interpolated unescaped; `bws_phone_render_one` ([`phone-tags.php`](../includes/tags/phone-tags.php)) and the email tag do the same. Sanitization in this plugin is **opt-in per site** (`bws_sanitize_rich_content`, [`content-helpers.php`](../includes/helpers/content-helpers.php)), called only for WYSIWYG-sourced content (author bio, term description) — it is not a global gate.
 
-Image tags are **not** evidence of this affordance: they return URLs/IDs/alt strings and GB's
-`media` block builds the `<img>`.
+Image tags are **not** evidence of this affordance: they return URLs/IDs/alt strings and GB's `media` block builds the `<img>`.
 
-**Consequence:** a tag returning structured markup (`<ul>…</ul>`, `<table>…</table>`) reaches the
-page live, with no GB-side change required. The corollary responsibility is ours — a tag that
-interpolates stored field values into markup must escape them itself.
+**Consequence:** a tag returning structured markup (`<ul>…</ul>`, `<table>…</table>`) reaches the page live, with no GB-side change required. The corollary responsibility is ours — a tag that interpolates stored field values into markup must escape them itself.
 
 ## An UNREGISTERED tag renders LITERALLY — braces and all
 
-If no callback is registered under a tag's name, GB does not strip it, blank it, or comment it out.
-The raw tag string reaches the page as text: a visitor sees `{{view_title src:current}}`.
+If no callback is registered under a tag's name, GB does not strip it, blank it, or comment it out. The raw tag string reaches the page as text: a visitor sees `{{view_title src:current}}`.
 
-Two independent mechanisms produce this, and the first is the one that actually fires
-(`class-register-dynamic-tag.php`, GB 2.3.0):
+Two independent mechanisms produce this, and the first is the one that actually fires (`class-register-dynamic-tag.php`, GB 2.3.0):
 
 ```php
 // find_matches() :91 — the pattern is BUILT FROM THE REGISTERED NAMES.
@@ -377,32 +322,20 @@ if ( ! isset( self::$tags[ $tag_name ] ) ) {
 }
 ```
 
-Because the name is baked into the regex, an unregistered tag never becomes a match, so there is
-nothing to replace and `str_replace` is never reached. The `isset` guard below it is belt-and-braces
-(`find_matches()` takes the tag list as a parameter, so the two can in principle disagree).
+Because the name is baked into the regex, an unregistered tag never becomes a match, so there is nothing to replace and `str_replace` is never reached. The `isset` guard below it is belt-and-braces (`find_matches()` takes the tag list as a parameter, so the two can in principle disagree).
 
-**Consequence for us, and it is a retirement constraint rather than a curiosity:** deleting a tag
-registration is not a silent no-op on content that still names it — every unconverted occurrence
-turns into visible braced text on the front end. That is what makes the evidence asymmetry in a
-family sunset real: retaining deprecated wrappers needs no proof, while DELETING requires the
-unreachable surfaces to be empty first, because the failure mode is not a blank spot but literal
-wire in the page. Our response to this constraint is the standing migration policy — registration
-never retires ahead of migration (`tag-reference.md`).
+**Consequence for us, and it is a retirement constraint rather than a curiosity:** deleting a tag registration is not a silent no-op on content that still names it — every unconverted occurrence turns into visible braced text on the front end. That is what makes the evidence asymmetry in a family sunset real: retaining deprecated wrappers needs no proof, while DELETING requires the unreachable surfaces to be empty first, because the failure mode is not a blank spot but literal wire in the page. Our response to this constraint is the standing migration policy — registration never retires ahead of migration (`tag-reference.md`).
 
 ## `tagName` enums: editor-restricted, render-permissive
 
-Each block declares a `tagName` enum in its `block.json`, and **that enum drives the editor dropdown
-at runtime.** `TagNameControl` reads it live rather than carrying its own list
-(`src/components/tagname-control/TagNameControl.jsx:5-25`, minified as `Oe` in
-`dist/blocks/element/index.js`):
+Each block declares a `tagName` enum in its `block.json`, and **that enum drives the editor dropdown at runtime.** `TagNameControl` reads it live rather than carrying its own list (`src/components/tagname-control/TagNameControl.jsx:5-25`, minified as `Oe` in `dist/blocks/element/index.js`):
 
 ```jsx
 const tagNames = getBlockType( blockName )?.attributes?.tagName?.enum ?? [];
 const tagNameOptions = options.length ? options : tagNames.map( ( tag ) => ( { label: tag, value: tag } ) );
 ```
 
-GB **Pro** does the same and additionally *intersects* configured options with the enum
-(`generateblocks-pro-*/dist/editor-access.js`).
+GB **Pro** does the same and additionally *intersects* configured options with the enum (`generateblocks-pro-*/dist/editor-access.js`).
 
 Enums as of 2.3.0 (identical in 2.2.1 and 2.3.0-beta.2):
 
@@ -416,39 +349,19 @@ Enums as of 2.3.0 (identical in 2.2.1 and 2.3.0-beta.2):
 | `query-page-numbers` | `div, section, nav` |
 | `media` | `img` |
 
-**No table tags anywhere.** This is the entire cause of the observed "a GB query loop can build
-`ul`/`ol` but not `dl` or `table`" — pure enum omission in `looper`/`loop-item`. There is no logic,
-no validation, and no comment behind it; GB appears never to have considered table output (a
-repo-wide sweep of GB + GB Pro finds no table handling and no `display:table` CSS — every
-`"table"`/`tbody`/`td` string hit in `dist/*.js` belongs to bundled DOMPurify).
+**No table tags anywhere.** This is the entire cause of the observed "a GB query loop can build `ul`/`ol` but not `dl` or `table`" — pure enum omission in `looper`/`loop-item`. There is no logic, no validation, and no comment behind it; GB appears never to have considered table output (a repo-wide sweep of GB + GB Pro finds no table handling and no `display:table` CSS — every `"table"`/`tbody`/`td` string hit in `dist/*.js` belongs to bundled DOMPurify).
 
-**PHP render performs no validation.** `element` is a save-based (static) block:
-`includes/blocks/class-element.php:37-49` runs `generateblocks_maybe_add_block_css()` and returns
-`$block_content` — no `$allowedTagNames`, no `in_array` fallback, no `wp_kses`. Contrast the
-**legacy** Container block, which does enforce one (`class-container.php:1022-1040`, filter
-`generateblocks_container_allowed_tagnames`) — `element` has no equivalent. WP core does not enforce
-JSON-Schema `enum` on attributes parsed from `post_content`, and the JS `save()` interpolates the
-attribute raw as the React element type.
+**PHP render performs no validation.** `element` is a save-based (static) block: `includes/blocks/class-element.php:37-49` runs `generateblocks_maybe_add_block_css()` and returns `$block_content` — no `$allowedTagNames`, no `in_array` fallback, no `wp_kses`. Contrast the **legacy** Container block, which does enforce one (`class-container.php:1022-1040`, filter `generateblocks_container_allowed_tagnames`) — `element` has no equivalent. WP core does not enforce JSON-Schema `enum` on attributes parsed from `post_content`, and the JS `save()` interpolates the attribute raw as the React element type.
 
-**Extension point:** there is no GB-specific filter for the tag list (verified — no
-`generateblocks_element_tag_names` or JS equivalent). WP core's `blocks.registerBlockType` JS filter
-is the lever: pushing entries onto the enum at registration adds them to the dropdown, and they
-render. GB Pro already uses that idiom for other purposes.
+**Extension point:** there is no GB-specific filter for the tag list (verified — no `generateblocks_element_tag_names` or JS equivalent). WP core's `blocks.registerBlockType` JS filter is the lever: pushing entries onto the enum at registration adds them to the dropdown, and they render. GB Pro already uses that idiom for other purposes.
 
-**Caution:** this is unversioned coupling to another plugin's `block.json`. If GB adds its own table
-tags or changes the attribute schema, an enum patch silently conflicts or breaks.
+**Caution:** this is unversioned coupling to another plugin's `block.json`. If GB adds its own table tags or changes the attribute schema, an enum patch silently conflicts or breaks.
 
 ## Block appender is suppressible via JS filter
 
-GB renders the innerblocks appender behind
-`applyFilters( 'generateblocks.editor.showBlockAppender', <default>, { clientId, isSelected, attributes } )`,
-passing a `renderAppender` that supplies the appender's *contents* (an `Inserter`) but not its
-wrapper tag. Returning `false` from the filter suppresses it entirely.
+GB renders the innerblocks appender behind `applyFilters( 'generateblocks.editor.showBlockAppender', <default>, { clientId, isSelected, attributes } )`, passing a `renderAppender` that supplies the appender's *contents* (an `Inserter`) but not its wrapper tag. Returning `false` from the filter suppresses it entirely.
 
-Noted here as an available lever: the appender's wrapper is a `<div>` emitted by WP core as a direct
-child of the innerblocks container, which matters for any `element` `tagName` whose content model
-rejects a `<div>` child. That platform behavior is out of scope for this doc — see
-`.scratch/plans/structured-output-tags-handoff.md` §4.
+Noted here as an available lever: the appender's wrapper is a `<div>` emitted by WP core as a direct child of the innerblocks container, which matters for any `element` `tagName` whose content model rejects a `<div>` child. That platform behavior is out of scope for this doc — see `.scratch/plans/structured-output-tags-handoff.md` §4.
 
 ## The query block renders its inner blocks once before it iterates, and discards that render
 
@@ -544,55 +457,22 @@ Registering a tag with `'visibility' => false` removes it from the "Select a dyn
 
 #### `visibility` blind spot — `img`/`picture` is unreachable (verified GB 2.3.0, 2026-07-21)
 
-**A `tagName` gate naming `img`/`picture` can never fire.** No editor-reachable GB block
-presents a `tagName` of `img` or `picture` to the picker's compare. Verified two ways:
+**A `tagName` gate naming `img`/`picture` can never fire.** No editor-reachable GB block presents a `tagName` of `img` or `picture` to the picker's compare. Verified two ways:
 
-1. **The Container block's enum excludes void tags.** `dist/blocks/element/block.json`
-   declares `tagName` with enum `div, section, article, aside, header, footer, nav, main,
-   figure, a, ul, ol, li, dl, dt, dd` (full enum table: [§`tagName` enums](#tagname-enums-editor-restricted-render-permissive)).
-   No `img`, no `picture`. The block that *does* serialize a real, compared `tagName` cannot be
-   set to a void element.
-2. **The media block serializes `img` but the picker never sees it.** Its
-   `dist/blocks/media/block.json` declares `tagName` as `{"type":"string","default":"",
-   "enum":["img"]}`. A saved block *does* carry `"tagName":"img"` in its markup — but the
-   picker's filter call site (`dist/blocks/media/index.js`) passes a `tagName` **prop** that
-   is not populated from the saved attribute, and the comparator falls back to `""` via
-   `const o = r?.[a] ?? ""`. So `!['a','button','img','picture'].includes("")` → **true** →
-   every tag stays offered.
+1. **The Container block's enum excludes void tags.** `dist/blocks/element/block.json` declares `tagName` with enum `div, section, article, aside, header, footer, nav, main, figure, a, ul, ol, li, dl, dt, dd` (full enum table: [§`tagName` enums](#tagname-enums-editor-restricted-render-permissive)). No `img`, no `picture`. The block that *does* serialize a real, compared `tagName` cannot be set to a void element.
+2. **The media block serializes `img` but the picker never sees it.** Its `dist/blocks/media/block.json` declares `tagName` as `{"type":"string","default":"", "enum":["img"]}`. A saved block *does* carry `"tagName":"img"` in its markup — but the picker's filter call site (`dist/blocks/media/index.js`) passes a `tagName` **prop** that is not populated from the saved attribute, and the comparator falls back to `""` via `const o = r?.[a] ?? ""`. So `!['a','button','img','picture'].includes("")` → **true** → every tag stays offered.
 
-> **Correction (2026-07-21).** This section previously attributed the hole to the media
-> block's `tagName` "never serializing." That is wrong — it serializes fine; the picker
-> just doesn't read it. The observable consequence (tags still offered on media) was and
-> remains correct. Confirmed empirically: `{{email}}`, which has carried the
-> `['a','button','img','picture']` gate since 1.9.0, is still listed in the picker on a
-> media block.
+> **Correction (2026-07-21).** This section previously attributed the hole to the media block's `tagName` "never serializing." That is wrong — it serializes fine; the picker just doesn't read it. The observable consequence (tags still offered on media) was and remains correct. Confirmed empirically: `{{email}}`, which has carried the `['a','button','img','picture']` gate since 1.9.0, is still listed in the picker on a media block.
 
 **Consequences for gate design:**
 
-- The `img`/`picture` half of any `tagName` gate is **decorative** — it costs nothing but
-  protects nothing. Only the `a`/`button` half does real work, on Container blocks set to `a`.
-- A gate is therefore only worth registering for the **anchor/button** case. Gating a tag
-  *solely* on `img`/`picture` is inert. ([#31](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/31)
-  proposed exactly that for `text`/`title`/`datetime_*`/`join` and was closed as inert on
-  this finding — see `future-work.md` Closed/Retired FW-11.)
+- The `img`/`picture` half of any `tagName` gate is **decorative** — it costs nothing but protects nothing. Only the `a`/`button` half does real work, on Container blocks set to `a`.
+- A gate is therefore only worth registering for the **anchor/button** case. Gating a tag *solely* on `img`/`picture` is inert. ([#31](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/31) proposed exactly that for `text`/`title`/`datetime_*`/`join` and was closed as inert on this finding — see `future-work.md` Closed/Retired FW-11.)
 - Anything needing real media-block protection must use the **runtime backstop** below.
 
-**Media-block `src` injection (separate, still live).** On a media block GB injects the
-tag's replacement into the `<img src>` attribute (`class-dynamic-tags.php` —
-`'generateblocks/media' === $block_name`), so any tag emitting markup (e.g. the default-on
-`<a>` wrap of `{{phone}}` / `{{email}}`) corrupts `src`. Bare-text tags are fine there, and
-`{{image as:url}}` populating `src` is the intended pattern.
+**Media-block `src` injection (separate, still live).** On a media block GB injects the tag's replacement into the `<img src>` attribute (`class-dynamic-tags.php` — `'generateblocks/media' === $block_name`), so any tag emitting markup (e.g. the default-on `<a>` wrap of `{{phone}}` / `{{email}}`) corrupts `src`. Bare-text tags are fine there, and `{{image as:url}}` populating `src` is the intended pattern.
 
-**Plugin response:** a **runtime backstop** keyed on block *name* — the only reliable media
-signal, and the same key GB itself uses. `bws_tag_blocked_on_media_block()`
-([`link-helpers.php`](../includes/helpers/link-helpers.php)) returns true for
-`generateblocks/media`; the `{{phone}}`, `{{email}}`, and `{{call}}` callbacks call it and
-return `''` early, and the template registry threads it to `term_`/`try_` variants behind its
-`$media_guard` flag. This backstop is **load-bearing, not redundant** — it is the only thing
-standing between a media block and a corrupt `src`, precisely because the native gate cannot
-fire there. Tags whose output is bare text by default (`text`/`title`/`datetime_*`/`join`)
-deliberately do NOT take it: their output in `src` is valid, and blocking it would break a
-legitimate use.
+**Plugin response:** a **runtime backstop** keyed on block *name* — the only reliable media signal, and the same key GB itself uses. `bws_tag_blocked_on_media_block()` ([`link-helpers.php`](../includes/helpers/link-helpers.php)) returns true for `generateblocks/media`; the `{{phone}}`, `{{email}}`, and `{{call}}` callbacks call it and return `''` early, and the template registry threads it to `term_`/`try_` variants behind its `$media_guard` flag. This backstop is **load-bearing, not redundant** — it is the only thing standing between a media block and a corrupt `src`, precisely because the native gate cannot fire there. Tags whose output is bare text by default (`text`/`title`/`datetime_*`/`join`) deliberately do NOT take it: their output in `src` is valid, and blocking it would break a legitimate use.
 
 ### Built-in tag parameters
 
@@ -604,14 +484,7 @@ Available on every registered tag without declaring `supports`:
 
   **It keeps the BLOCK, not the VALUE, so it is not the remedy for a field holding `0`.** A GB callback is free to discard a falsy value before the required check is ever reached: `{{post_meta key:<field holding 0>}}` comes back `''` from `get_post_meta()`'s own `if ( ! $value )`, and `required:false` renders the block around nothing (measured 2026-08-24, GB 2.4.1 — text matrix T5.3). What preserves a real zero is the `generateblocks_dynamic_tag_replacement` filter below; the rule for what that covers is stated at [`includes/hooks.php`](../includes/hooks.php) and only there.
 
-  **It DOES preserve a real `0` the callback returned** — the other half of the same rule, and the
-  case that says where a zero is lost decides the remedy. When the callback hands back a genuine
-  `'0'`, the required check is the only thing between that value and the page, so turning the check
-  off renders the zero. Measured 2026-08-28 on GB 2.4.1 / GB Pro 2.7.0, **with this plugin
-  deactivated** so its `'0'` guard could not confound the reading: text matrix T5.4's
-  `{{loop_index zeroBased:1}}` on item 1 renders `0` with the editor's **Required to render**
-  toggle unticked, and is suppressed with it ticked. Discarded inside the callback, nothing
-  recovers it; discarded at the required check, either unticking or this plugin's guard does.
+  **It DOES preserve a real `0` the callback returned** — the other half of the same rule, and the case that says where a zero is lost decides the remedy. When the callback hands back a genuine `'0'`, the required check is the only thing between that value and the page, so turning the check off renders the zero. Measured 2026-08-28 on GB 2.4.1 / GB Pro 2.7.0, **with this plugin deactivated** so its `'0'` guard could not confound the reading: text matrix T5.4's `{{loop_index zeroBased:1}}` on item 1 renders `0` with the editor's **Required to render** toggle unticked, and is suppressed with it ticked. Discarded inside the callback, nothing recovers it; discarded at the required check, either unticking or this plugin's guard does.
 - `link:post|term|author|comments` — wraps output in link (requires `'link'` in `supports`).
 - `trunc:N`, `trunc:N,words` — truncate by chars or words.
 - `case:lower|upper|title` — case transform.
@@ -628,8 +501,7 @@ GB's PHP parser (`class-register-dynamic-tag.php` `parse_options()`) recognizes 
 
 Both are unescaped before the key/value split, so on the render side `format:l\:i` arrives as `format` → `l:i`.
 
-**Asymmetry with the JS parser.** The editor-side tag parser (minified in
-`dist/blocks/element/index.js`, verified GB 2.3.0) is:
+**Asymmetry with the JS parser.** The editor-side tag parser (minified in `dist/blocks/element/index.js`, verified GB 2.3.0) is:
 
 ```js
 r.split(/(?<!\\)\|/).forEach( e => {
@@ -638,15 +510,9 @@ r.split(/(?<!\\)\|/).forEach( e => {
 } );
 ```
 
-It splits pairs on unescaped `|` and each pair on unescaped `:`, but does **not** unescape the
-captured value, and GB's serializer writes `${key}:${value}` raw with no escaping. So any colon or
-pipe in a custom control's stored state must be **pre-escaped on save and unescaped on display by the
-control itself** for the round-trip to be clean. PHP render is fine either way.
+It splits pairs on unescaped `|` and each pair on unescaped `:`, but does **not** unescape the captured value, and GB's serializer writes `${key}:${value}` raw with no escaping. So any colon or pipe in a custom control's stored state must be **pre-escaped on save and unescaped on display by the control itself** for the round-trip to be clean. PHP render is fine either way.
 
-**The limit-2 discard is the sharp edge — JS `split` ≠ PHP `explode`.** PHP's
-`explode( ':', $pair, 2 )` keeps *everything* after the first colon in element `[1]`. JavaScript's
-`String.split( regex, 2 )` **bounds the result to 2 elements and throws the rest away.** So a pair with
-a **second** colon loses its tail on the JS side:
+**The limit-2 discard is the sharp edge — JS `split` ≠ PHP `explode`.** PHP's `explode( ':', $pair, 2 )` keeps *everything* after the first colon in element `[1]`. JavaScript's `String.split( regex, 2 )` **bounds the result to 2 elements and throws the rest away.** So a pair with a **second** colon loses its tail on the JS side:
 
 | Pair on the wire | PHP `explode(':',_,2)` → value | JS `split(/…:/,2)` → value | Round-trips? |
 |---|---|---|---|
@@ -655,16 +521,11 @@ a **second** colon loses its tail on the JS side:
 | `valueSep:: ` (2 colons, empty middle) | `': '` | `''` (tail `' '` **discarded**) | ❌ |
 | `format:l\:i` (escaped 2nd colon) | `'l:i'` | `'l:i'` (lookbehind skips `\:`) | ✅ |
 
-Front-end render uses PHP only, so a `valueSep:: ` renders correctly *once*; the corruption surfaces
-only when the editor **reopens** the tag and JS reparses the stored string (control repopulates
-empty → re-serializes wrong). A render-only test (`render-tag`, front-end curl) never touches the JS
-parser and will show a false pass — verify colon/pipe-bearing values by reopening the modal.
+Front-end render uses PHP only, so a `valueSep:: ` renders correctly *once*; the corruption surfaces only when the editor **reopens** the tag and JS reparses the stored string (control repopulates empty → re-serializes wrong). A render-only test (`render-tag`, front-end curl) never touches the JS parser and will show a false pass — verify colon/pipe-bearing values by reopening the modal.
 
 ### Separator-safe vs unsafe characters (exhaustive)
 
-Three parser layers stand between an authored option value and render; a character used **inside** a
-value (a separator glue, a `format` literal, a subvalue delimiter) must clear **all three** to
-survive a tag-string round-trip:
+Three parser layers stand between an authored option value and render; a character used **inside** a value (a separator glue, a `format` literal, a subvalue delimiter) must clear **all three** to survive a tag-string round-trip:
 
 | Layer | Where | Rule | What it kills |
 |---|---|---|---|
@@ -678,13 +539,10 @@ Everything a parser doesn't name is **inert to it**. Netting the four layers:
 **Serialization-safe (survive verbatim, no escaping):**
 - Punctuation / symbols: `.` `,` `;` `/` `~` `!` `?` `-` `_` `=` `+` `*` `#` `@` `%` `^`
 - Non-brace brackets: `(` `)` `[` `]`
-- Whitespace — including a bare trailing space (`valueSep: `); PHP does **not** trim option values
-  ([§Option Default Serialization](#option-default-serialization)).
-- A **single** `:` that is the value's *only* colon (`valueSep: ` → value `' '`) — one colon is the
-  legitimate key/value boundary, safe. Two-plus colons are unsafe (limit-2 discard, above).
+- Whitespace — including a bare trailing space (`valueSep: `); PHP does **not** trim option values ([§Option Default Serialization](#option-default-serialization)).
+- A **single** `:` that is the value's *only* colon (`valueSep: ` → value `' '`) — one colon is the legitimate key/value boundary, safe. Two-plus colons are unsafe (limit-2 discard, above).
 - Escaped `\:` / `\|` — both parsers unescape; the JS lookbehind skips them at split time.
-- Any non-ASCII / Unicode glyph (`›` `·` `•` `→` `∣`) — fully opaque to every layer. Safest, at
-  legibility cost.
+- Any non-ASCII / Unicode glyph (`›` `·` `•` `→` `∣`) — fully opaque to every layer. Safest, at legibility cost.
 
 **Unsafe (never use raw as a separator / inside a value):**
 
@@ -696,32 +554,17 @@ Everything a parser doesn't name is **inert to it**. Netting the four layers:
 | `{` | render matcher | breaks `{{`/`}}` balance |
 | `&` `<` `>` `"` `'` | RichText entity-encode | round-trip as `&amp;` / `&lt;` … in the editor field |
 
-`\|` and `:` are **escapable** (`\|`, `\:` — both parsers unescape). `{` `}` have **no escape** and
-are hard-unsafe — the reason `{{join}}` template mode ships `%1`…`%10` on the wire, not `{1}`…`{8}`
-(see [Closing brace](#closing-brace) below).
+`\|` and `:` are **escapable** (`\|`, `\:` — both parsers unescape). `{` `}` have **no escape** and are hard-unsafe — the reason `{{join}}` template mode ships `%1`…`%10` on the wire, not `{1}`…`{8}` (see [Closing brace](#closing-brace) below).
 
-**Choosing a separator glue.** Among the safe set, prefer characters **rare inside the values they
-separate**: `,` and `;` almost never appear in field keys, so they split cleanly without escaping.
-`.` is wire-safe but collides with dot-path field keys (`address.city`, `repeater.0.name`) — avoid it
-as a subvalue delimiter. None of the safe separators **self-escape**: if a subvalue can itself contain
-the chosen glue, you still need the escape/encode discipline in the workarounds below.
+**Choosing a separator glue.** Among the safe set, prefer characters **rare inside the values they separate**: `,` and `;` almost never appear in field keys, so they split cleanly without escaping. `.` is wire-safe but collides with dot-path field keys (`address.city`, `repeater.0.name`) — avoid it as a subvalue delimiter. None of the safe separators **self-escape**: if a subvalue can itself contain the chosen glue, you still need the escape/encode discipline in the workarounds below.
 
-**No safe character carries parser scope.** GB's `parse_options()` is a flat key→value map with no
-nesting. A wire-safe grouping character — brackets (`src[…]`), or any paired glyph — is **visual
-only**: the parser still sees one opaque value string per key, and a `:` / `\|` / `}` *inside* a
-"group" is fully live (still triggers the KV/pair split or kills the match). Any structured
-sub-encoding (grouped, bracketed, CSV, positional) is therefore a **second parser you own on both
-sides** (JS control for round-trip + PHP for render), including its own balancing/escaping — GB
-contributes nothing beyond delivering the raw bytes.
+**No safe character carries parser scope.** GB's `parse_options()` is a flat key→value map with no nesting. A wire-safe grouping character — brackets (`src[…]`), or any paired glyph — is **visual only**: the parser still sees one opaque value string per key, and a `:` / `\|` / `}` *inside* a "group" is fully live (still triggers the KV/pair split or kills the match). Any structured sub-encoding (grouped, bracketed, CSV, positional) is therefore a **second parser you own on both sides** (JS control for round-trip + PHP for render), including its own balancing/escaping — GB contributes nothing beyond delivering the raw bytes.
 
 ### Tag-string-unsafe values
 
-The classic failure is a value whose *own content* carries a **second** colon or a raw pipe — the KV
-split's limit-2 discard (above) drops the tail on editor reopen. Affected:
+The classic failure is a value whose *own content* carries a **second** colon or a raw pipe — the KV split's limit-2 discard (above) drops the tail on editor reopen. Affected:
 
-- **Full URLs** (`https://...`) — the `:` after the scheme is the value's second colon, so JS keeps
-  only `https` and discards `//host/path`. Symptom: tag re-opens with a truncated option
-  (`fallback:https`). The slashes are inert; the **colon** is what breaks it.
+- **Full URLs** (`https://...`) — the `:` after the scheme is the value's second colon, so JS keeps only `https` and discards `//host/path`. Symptom: tag re-opens with a truncated option (`fallback:https`). The slashes are inert; the **colon** is what breaks it.
 - **Date/time literals with colons** (`12:30:00`) — same limit-2 discard.
 - **Free-text user input** that may contain `:` or `|`.
 
@@ -734,20 +577,13 @@ Avoid storing raw URLs or colon-bearing free-text in default-text controls.
 
 <a id="closing-brace"></a>
 
-**Closing brace `}` — kills the whole tag match (harder failure than `:`/`|`).** GB's render-side
-matcher (`class-register-dynamic-tag.php` `find_matches()`) captures a tag's options as `[^}]+`:
+**Closing brace `}` — kills the whole tag match (harder failure than `:`/`|`).** GB's render-side matcher (`class-register-dynamic-tag.php` `find_matches()`) captures a tag's options as `[^}]+`:
 
 ```php
 $pattern = '/\{{(' . implode( '|', array_keys( $availableTags ) ) . ')(\s+[^}]+)?}}/';
 ```
 
-A `}` anywhere inside the options doesn't truncate a value — the tag never matches at all and
-renders as its raw literal string. There is NO escape sequence for it (`parse_options()` handles
-only `\|`/`\:`). Verified against 2.2.1 and 2.3.0-beta.2 (same pattern). Consequence: option
-values must be designed brace-free — e.g. `{{join}}` template mode uses `%1`…`%10` positional
-tokens on the wire instead of `{1}`…`{8}` (translated internally; response documented in
-[`tag-reference.md` §join](tag-reference.md#join)). Also the reason a nested-braces tag-in-slot
-syntax can never ride the wire (`{{join 1:{{text …}}}}` is unparseable by construction).
+A `}` anywhere inside the options doesn't truncate a value — the tag never matches at all and renders as its raw literal string. There is NO escape sequence for it (`parse_options()` handles only `\|`/`\:`). Verified against 2.2.1 and 2.3.0-beta.2 (same pattern). Consequence: option values must be designed brace-free — e.g. `{{join}}` template mode uses `%1`…`%10` positional tokens on the wire instead of `{1}`…`{8}` (translated internally; response documented in [`tag-reference.md` §join](tag-reference.md#join)). Also the reason a nested-braces tag-in-slot syntax can never ride the wire (`{{join 1:{{text …}}}}` is unparseable by construction).
 
 ### Filter hooks
 
@@ -762,27 +598,11 @@ syntax can never ride the wire (`{{join 1:{{text …}}}}` is unparseable by cons
 
 ### `generateblocks_dynamic_tag_id` is not told WHICH entity the id was a fallback for
 
-`GenerateBlocks_Dynamic_Tags::get_id( $options, $fallback_type = 'post', $instance = null )` picks the
-id from `$fallback_type` — `get_current_user_id()` for `'user'`, `get_queried_object_id()` for
-`'term'`, `get_the_ID()` otherwise — and then filters it. **`$fallback_type` is not among the filter's
-arguments**, which are `$id`, `$options` and `$instance` only (read 2026-08-26 in GB **2.4.1**, the
-version `tools/fixtures/core-structures/env-versions.php` records on the fixture site —
-`includes/dynamic-tags/class-dynamic-tags.php`, `get_id()` at lines 403–427 with the
-`apply_filters()` call at 421–426; the docblock above it at 414–420 lists the same three).
+`GenerateBlocks_Dynamic_Tags::get_id( $options, $fallback_type = 'post', $instance = null )` picks the id from `$fallback_type` — `get_current_user_id()` for `'user'`, `get_queried_object_id()` for `'term'`, `get_the_ID()` otherwise — and then filters it. **`$fallback_type` is not among the filter's arguments**, which are `$id`, `$options` and `$instance` only (read 2026-08-26 in GB **2.4.1**, the version `tools/fixtures/core-structures/env-versions.php` records on the fixture site — `includes/dynamic-tags/class-dynamic-tags.php`, `get_id()` at lines 403–427 with the `apply_filters()` call at 421–426; the docblock above it at 414–420 lists the same three).
 
-A callback on this hook therefore receives a bare integer with nothing saying what kind of entity it
-names, and cannot decline the cases it was not written for: a plugin that publishes its query loop's
-TERM id through the hook overrides a **post** fallback with a **term** id, and no consumer downstream
-of the filter can tell that it happened. The two id spaces collide constantly — every fresh install
-has post 1 and term 1 — so the override lands on a real, wrong entity rather than on nothing.
+A callback on this hook therefore receives a bare integer with nothing saying what kind of entity it names, and cannot decline the cases it was not written for: a plugin that publishes its query loop's TERM id through the hook overrides a **post** fallback with a **term** id, and no consumer downstream of the filter can tell that it happened. The two id spaces collide constantly — every fresh install has post 1 and term 1 — so the override lands on a real, wrong entity rather than on nothing.
 
-There is no discriminating argument to read, and no other hook in GB's dynamic-tag surface carries
-one either — **method:** all 13 `apply_filters()` calls under `includes/dynamic-tags/` were
-enumerated on 2.4.1, 2026-08-26, and the only two naming an entity kind
-(`generateblocks_dynamic_tags_post_record_response`, `generateblocks_dynamic_tags_user_record_response`)
-name it in the hook name, are REST endpoints for the editor, and do not fire in a front-end render.
-A filter callback can only look at `$options` and `$instance`, neither of which states the fallback
-type. Anything that needs to know what an entity id *is* has to establish it some other way.
+There is no discriminating argument to read, and no other hook in GB's dynamic-tag surface carries one either — **method:** all 13 `apply_filters()` calls under `includes/dynamic-tags/` were enumerated on 2.4.1, 2026-08-26, and the only two naming an entity kind (`generateblocks_dynamic_tags_post_record_response`, `generateblocks_dynamic_tags_user_record_response`) name it in the hook name, are REST endpoints for the editor, and do not fire in a front-end render. A filter callback can only look at `$options` and `$instance`, neither of which states the fallback type. Anything that needs to know what an entity id *is* has to establish it some other way.
 
 ### The editor preview context is filtered during render, and travels into consumers' dependency arrays
 
@@ -798,18 +618,16 @@ Upstream lists `'post'`, `'author'`, `'user'`, `'term'`, `'media'`. We additiona
 
 ## GB Pro pattern library: the cached copy of every pattern's content
 
-Pure GB Pro facts. This plugin's response to them lives in
-[`tag-reference.md` §Pattern cache reconcile](tag-reference.md#pattern-cache-reconcile).
+Pure GB Pro facts. This plugin's response to them lives in [`tag-reference.md` §Pattern cache reconcile](tag-reference.md#pattern-cache-reconcile).
 
-Source: `generateblocks-pro/includes/pattern-library/class-pattern-library.php`, verified
-against 2.7.0-beta.1 and measured on two production clones plus the testbed (2026-08-14).
+Source: `generateblocks-pro/includes/pattern-library/class-pattern-library.php`, verified against 2.7.0-beta.1 and measured on two production clones plus the testbed (2026-08-14).
 
 | Fact | Detail |
 |---|---|
 | **Where it lives** | Post meta `generateblocks_patterns_tree` on each `wp_block` post. A list of entries; each entry is `id` (`pattern-<post_id>`), `label`, `pattern` (the content), `preview`, `scripts`, `styles`, `categories`, `globalStyleSelectors`, `formRefs`. |
 | **When it is written** | `after_save()` on `wp_after_insert_post` priority 30, via `build_tree()`. Save time ONLY. |
 | **It is NEVER rebuilt on read** | The pattern library's REST layer reads the meta and **drops** patterns that have no entry rather than regenerating one. A pattern with no entry disappears from the inserter. |
-| **The listener is capability-gated** | `after_save()` bails on `! current_user_can( 'edit_post', $post_id )`. Measured: creating a `wp_block` with no current user (plain WP-CLI) produces **no meta row at all**; the same insert under `--user=1` produces a full entry. Any instrument or fixture that seeds patterns must therefore set an administrator, or it seeds nothing. |
-| **Only the content field is slashed on write** | `build_tree()` stores `'pattern' => wp_slash( $post_content )` and every other field raw, then `update_post_meta()` unslashes the whole structure recursively. Two consequences: the **stored** `pattern` is byte-identical to `post_content` (so a raw `===` is the exact comparison, not an approximation), and every **other** field is stored already-unslashed and can never carry a backslash. A fixture rendering `/^\d+\s\w+/` has `/^d+sw+/` in its stored preview. |
+| **The listener is capability-gated** | `after_save()` does nothing unless the current user can `edit_post` that pattern. Measured: creating a `wp_block` with no current user (plain WP-CLI) produces **no meta row at all**; the same insert under `--user=1` produces a full entry. Any instrument or fixture that seeds patterns must therefore set an administrator, or it seeds nothing. |
+| **Only the content field is slashed on write** | `build_tree()` slashes the `pattern` field and stores every other field raw, then `update_post_meta()` unslashes the whole structure recursively. Two consequences: the **stored** `pattern` is byte-identical to `post_content` (so a raw `===` is the exact comparison, not an approximation), and every **other** field is stored already-unslashed and can never carry a backslash. A fixture rendering `/^\d+\s\w+/` has `/^d+sw+/` in its stored preview. |
 | **A rebuild is not neutral** | `preview` is rendered at build time and depends on request context. Comparing a freshly built entry against the stored one across every pattern: 9 of 37 differed on one clone, 11 of 16 on the other; one query-loop pattern's preview fell from 8266 to 1232 bytes. `scripts`/`styles` are derived by string-matching that preview, so a degraded preview silently empties them (three patterns on one clone lost their one script and one style). Stored entries come from real editor saves, so they are the good ones. |
 | **The content field is load-bearing beyond insertion** | The REST layer re-parses `pattern` to recover `formRefs` on entries written before that field existed, which is most of them on both clones. |

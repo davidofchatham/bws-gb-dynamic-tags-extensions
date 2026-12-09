@@ -22,8 +22,8 @@
  * not. So this file inserts a post, lets after_save build the tree, and then uses the
  * SHIPPED converter to create the divergence.
  *
- * ADMINISTRATOR CONTEXT IS A PREREQUISITE, not a nicety. GB Pro's listener bails on
- * ! current_user_can( 'edit_post' ), and WP-CLI has no current user, so without --user this
+ * ADMINISTRATOR CONTEXT IS A PREREQUISITE, not a nicety. GB Pro's listener does nothing unless
+ * the current user can edit_post, and WP-CLI has no current user, so without --user this
  * file's fixtures get no cache entry at all and every assertion below fails in a way that
  * reads like a code regression. §PC0 refuses to continue rather than let that happen.
  *
