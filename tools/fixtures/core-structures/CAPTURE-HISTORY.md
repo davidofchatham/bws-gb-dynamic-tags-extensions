@@ -1,6 +1,6 @@
 # core-structures capture history
 
-What each capture or re-record of [`env-versions.php`](env-versions.php) moved, newest first. A new capture or re-record adds its entry here. The entries up to 2026-12-02 were moved verbatim from that file's comments.
+What each capture or re-record of [`env-versions.php`](env-versions.php) moved, newest first. A dependency move, an environment move, an instrument move, or a re-record without a capture adds its entry here. A capture whose only cause is blueprint rows added or changed needs none, because its commit carries the rows (earlier entries for such captures stay). The entries up to 2026-12-02 were moved verbatim from that file's comments.
 
 2026-12-09 (later): an ENVIRONMENT MOVE, re-captured. The env added WooCommerce's pages (Shop, Cart, Checkout, My account published; Refund and returns a draft) to the `testbed` base `clean-base`, so the Shop page now exists. Only `product-desk-riser` moved, one line: the second crumb in the JSON-LD BreadcrumbList reads `"Shop"` (the Shop page's title) where it read `"Products"` (WooCommerce's fallback when no Shop page exists). No dependency version or active plugin changed, so `env-versions.php` is untouched. Captured on the existing `testbed` under the exception in docs/testbed.md, from a seed made after the base change: the other 32 pages matched before the capture. The env's isolation run (`bin/seed-all.sh testbed --isolation`) is the clean-seed proof and follows this commit.
 

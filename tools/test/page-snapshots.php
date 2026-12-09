@@ -1265,7 +1265,7 @@ if ( bws_page_snapshot_is_cli_entry() ) {
 		// only thing left to do about it.
 		echo $bws_bad
 			? "\nCAPTURE INCOMPLETE — {$bws_bad} page(s) fetched but not written, so the baseline on disk is MIXED. Do not commit it; re-run.\n"
-			: "\nBaseline written to tools/test/snapshots/. Re-record env-versions.php in the SAME commit.\n";
+			: "\nBaseline written to tools/test/snapshots/. If verify.php reports version or active-plugin drift, re-record env-versions.php in the SAME commit.\n";
 
 		exit( $bws_bad ? 1 : 0 );
 	}

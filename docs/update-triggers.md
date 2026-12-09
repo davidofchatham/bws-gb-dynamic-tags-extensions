@@ -446,6 +446,8 @@ run `php tools/test/page-snapshot-normalize-test.php` (the pure half — normali
 
 **A fixture-page change is EXPECTED to diff, and it is the one case where re-capturing is the answer rather than a cover-up.** A new visible block group moves page output by design, so the baseline is re-captured in the same commit as the blueprint edit and the reviewer reads the diff as the new rows arriving. If it also shows a page you did not touch, that is the finding.
 
+**An environment-only move is re-captured the same way, and the reviewer reads the diff as that move.** The env remaking the base the fixture site restores from, with no dependency and no tree change behind it, can move a page. Re-capturing on the existing `testbed` is allowed when only the expected pages move ([`testbed.md`](testbed.md#page-snapshots--the-committed-rendered-output-baseline) owns the conditions), and the env's isolation run after the commit is the clean-seed proof.
+
 ---
 
 ## Dependency version change
