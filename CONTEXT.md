@@ -1,21 +1,201 @@
-# CONTEXT — load-bearing cross-cutting invariants
+# CONTEXT — the source-resolution model: vocabulary and invariants
 
-**What this is:** the small set of design principles that span many tags/callbacks and are **currently binding**, but belong to no single class (so they can't live as one `@invariant` PHPDoc). An agent should read this first — it's the "constitution" the per-doc schemas assume.
+**What this is:** the small set of design principles that span many tags/callbacks and are **currently binding**, but belong to no single class (so they can't live as one `@invariant` PHPDoc). An agent should read this first — it's the "constitution" the per-doc schemas assume. It also defines the model's vocabulary, once, in §Language: the terms the invariants are written in.
 
 **What this is NOT:**
 - Not schemas or current-state tables → [`docs/tag-reference.md`](docs/tag-reference.md).
 - Not GB API facts → [`docs/gb-constraints.md`](docs/gb-constraints.md).
 - Not single-class invariants → `@invariant` PHPDoc on the enforcing method.
-- Not design *narrative / how-we-got-here* → the per-feature plan in `.scratch/plans/archive/` (linked per principle below).
+- Not design *narrative / how-we-got-here* → `docs/design-history/` once the plan is finished, the live plan until then (linked per principle below).
+- Not output-shape vocabulary (single-result, composite string, list mode, query loop) → defined beside its schema in [`docs/tag-reference.md`](docs/tag-reference.md) §Output shape.
 - Not shipped history → [`CHANGELOG.md`](CHANGELOG.md).
 
-**Rule:** a line that could live in `tag-reference.md` (a schema, a label, a current-state row) goes there and is *linked* from here — never duplicated. This doc holds only invariants and the model behind them.
+**Rule:** a line that could live in `tag-reference.md` (a schema, a label, a current-state row) goes there and is *linked* from here — never duplicated. This doc holds only invariants, the model behind them, and that model's vocabulary.
 
-**Reading posture — contradictions are refactorable.** Where current code contradicts a model or invariant below, that is a **tracked refactor candidate**, NOT a documented exception to enshrine. Don't bend the model to fit the code, and don't carve a special case to "explain" the contradiction — name it as a refactor and point the fix at the model. (Worked instances: the resolved-source §Language note — datetime's `'option'`-in-post_id param-overload and `ref`'s single-target collapse are both flagged refactorable, not canonical. The N×M source-class explosion and the resolve-clones are the same "model not yet shared" smell, not facts to preserve.)
+**Reading posture — contradictions are refactorable.** Where current code contradicts a model or invariant below, that is a **tracked refactor candidate**, NOT a documented exception to enshrine. Don't bend the model to fit the code, and don't carve a special case to "explain" the contradiction — name it as a refactor and point the fix at the model. (Worked instances: datetime's `'option'`-in-post_id param-overload and `ref`'s single-target collapse were both flagged refactorable rather than canonical, and both were fixed in the code; the §Language "Resolved source" note keeps the rule. The N×M source-class explosion and the resolve-clones are the same "model not yet shared" smell, not facts to preserve.)
 
----
+## Contents
 
-## I1 — Source-analog resolution (the base-tag mental model)
+- [Vocabulary](#vocabulary)
+  - [Tag structural vocabulary](#tag-structural-vocabulary)
+  - [Language](#language)
+- [Invariants](#invariants)
+  - [I1 — Source-analog resolution (the base-tag mental model)](#i1--source-analog-resolution-the-base-tag-mental-model)
+  - [I2 — `use` dispatches analog-vs-option, UNIFORMLY across all sources (Model B)](#i2--use-dispatches-analog-vs-option-uniformly-across-all-sources-model-b)
+  - [I3 — Empty `use` is the stripped default, not a third state](#i3--empty-use-is-the-stripped-default-not-a-third-state)
+  - [I4 — Qualifying gate for a NEW `use:` value (two-sided)](#i4--qualifying-gate-for-a-new-use-value-two-sided)
+  - [I5 — Label scope tracks source scope](#i5--label-scope-tracks-source-scope)
+  - [I6 — try_ is a transparent fallback wrapper over single-string slot outputs](#i6--try_-is-a-transparent-fallback-wrapper-over-single-string-slot-outputs)
+  - [I7 — List mode gated by output DESTINATION (where the value lands), not output structure](#i7--list-mode-gated-by-output-destination-where-the-value-lands-not-output-structure)
+  - [I8 — Field discovery projects L1's resolved-source KIND to editor time; never the runtime id, never the current post](#i8--field-discovery-projects-l1s-resolved-source-kind-to-editor-time-never-the-runtime-id-never-the-current-post)
+  - [I9 — L1 ambient resolution: the factory picks the base source by CONTEXT, never by `$post`](#i9--l1-ambient-resolution-the-factory-picks-the-base-source-by-context-never-by-post)
+  - [I10 — A tag entry's lifecycle is a HAND-SET fact, never derived from registration state](#i10--a-tag-entrys-lifecycle-is-a-hand-set-fact-never-derived-from-registration-state)
+  - [I11 — A composing tag must thread the editor-injected `id` into every post-based sub-read](#i11--a-composing-tag-must-thread-the-editor-injected-id-into-every-post-based-sub-read)
+  - [I12 — Link-wrappability is a property of the VALUE, not of the source kind](#i12--link-wrappability-is-a-property-of-the-value-not-of-the-source-kind)
+  - [I13 — Wire ERA is decided PER SLOT, never per tag](#i13--wire-era-is-decided-per-slot-never-per-tag)
+  - [I14 — A source chain's ROOT is not a step](#i14--a-source-chains-root-is-not-a-step)
+  - [I15 — An ambient read must be SPELLED, never reached by fallback](#i15--an-ambient-read-must-be-spelled-never-reached-by-fallback)
+  - [I16 — A slot's SOURCE *is* a base tag's source; the fold is storage, not a second model](#i16--a-slots-source-is-a-base-tags-source-the-fold-is-storage-not-a-second-model)
+  - [I17 — A tag's serialized option order has THREE readers, and they must agree](#i17--a-tags-serialized-option-order-has-three-readers-and-they-must-agree)
+  - [I18 — Offering a source is not resolving it](#i18--offering-a-source-is-not-resolving-it)
+  - [I19 — A limit bounds USABLE sources](#i19--a-limit-bounds-usable-sources)
+  - [I21 — A public registration API is DEFINED before the hook its callers run on](#i21--a-public-registration-api-is-defined-before-the-hook-its-callers-run-on)
+  - [Retired invariants](#retired-invariants)
+- [Pointers](#pointers)
+
+## Vocabulary
+
+The terms the invariants below are written in, defined once. Output-shape terms are not here; see the header.
+
+### Tag structural vocabulary
+
+How a tag is *constructed*, independent of what it DOES with reads (rooting/selecting/combining behavior is a separate, not-yet-canonical axis — don't coin a genus until a second instance earns it).
+
+**base tag**:
+An atomic tag that resolves ONE read target of its own (`text`, `title`, `image`, `email`, `phone`, `datetime_*`). The read-pipeline atom. `email`/`phone` are first-class base tags despite their own link mechanics ([tag-reference.md §Email/phone]).
+
+**modifier** (originally, and canonically, the **prefix** sense):
+A **prefix** that fans ONE base tag out into a variant — `{{text}}` → `try_text`, and until 1.21.0 `term_text` (minted by `register_modifier()`, deleted in 1.22.0; `try_` is the remaining modifier-template product). "modifier" names the **prefix/fan-out registration topology**, NOT a behavior. The adjective says what the prefix does to its single wrapped base tag: **context modifier** (`term_`, now removed — re-anchored the entity/source; [I4] "rooting") vs **functional modifier** (`try_` — alters the composition function over slots). Both fan out; both wrap.
+
+**Not a modifier ≠ a base tag.** A standalone tag that **absorbs multiple base tags as slots and assembles** their reads (`join`) is neither: not a prefix/fan-out (no `join_*`), and not an atom (resolves no read of its own — it composes base-tag reads). It occupies a THIRD structural position. ("**absorb**" is the house verb — base-tag *enhancements flow through automatically* to the slots: when `text` gains a feature, join's text slots absorb it. The behavioral-inheritance property, distinct from the moment-in-time structural containment.) A genus noun for the structural position is **deliberately deferred** — `join` is the only instance today; a standalone `{{try}}` collapse would be the second that earns the abstraction. Until then: describe it ("standalone, absorbs base tags, assembles"), don't name a genus.
+
+**A FOURTH position — opaque delegation (`{{call}}`).** A standalone tag that reuses **L1 post-resolution ONLY** (binds the loop-correct post entity) then **delegates to an opaque PHP function** — no L2 resolve-field, no L2b fetch, no L3 assemble; no resolved field, no field value, output is whatever PHP returns ([tag-reference.md §Call tag]). It is neither an atom (resolves no read of its own — it binds a post, then a function reads), nor an absorber (`join` — composes *base-tag* reads; `{{call}}` composes nothing, the function is opaque), nor a prefix/fan-out. It sits OUTSIDE [I6]/[I7] (no list mode, no composite, no analog — single string). It is **deliberately post-context-only, NOT source-agnostic** — the inverse of the [I1]/[I4] "just works across post/term/site" base-tag spirit: it offers `src:current`/`src:ref` only (both post-yielding), filtering `src:site`/`srcTermIn` at the source level ([I4] applied to sources, not `use:` values). Genus still **deferred** (describe-don't-name): the position is now distinct from base/modifier/absorber, but one instance does not earn an abstraction.
+
+**Editor grouping ≠ structural class.** A consuming tag may share the base-tag GROUP in the GB picker for UX (precedent: `email`/`phone` sectioned with base tags for presentation, [tag-reference.md §base tags]) without BEING a base tag. Presentation grouping never implies structural identity.
+
+### Language
+
+Terms for the **source-resolution model** (the L1/L2/L3 read pipeline shared by text/email/phone/datetime/join/try_). The shared L1/L2 seam is `bws_resolve_field_values` (field-helpers.php), reached by `email`/`phone` through `bws_contact_read_raw()`. The other base tags share L1 through `bws_base_read_source()` and are not on that seam; datetime stays off it pending a format-aware read arm. The staging decision is recorded in `docs/design-history/try-email-phone-and-slot-derivation.md`.
+
+**Read target** (casual shorthand: **target**):
+The **declared read intent** of a tag — its (source + key) specification. `{src:ref|key:email}` is one read target. Either part may be **explicit** (written token) or **implicit** (stripped default / recovered: source unset → current/context-default; both unset on `{{title}}` → analog). The resolved *intent*, NOT the literal token string. (Implicit/explicit/unset axis: handoff source-analog mode terminology. **#19 = read targets with an implicit source resolved by WP context.**) "target" alone always means read target — NOT resolved source. _Avoid_: "entity", `{kind,id}`.
+
+**Source binding** (two orthogonal axes describing WHERE a source's read-entity comes from — classifies every `src` flavor, drives the [I4] qualifying gate at the source level):
+
+*Axis 1 — invocation (is a source serialized?):*
+- **implicit** — no `src` token; the tag infers its entity from WP context. The bare queried tag ONLY (`{{title}}` on a singular/term archive, #19).
+- **explicit** — a source is serialized (author-selected). EVERY other flavor, incl. `src:current` (same OUTCOME as implicit — reads the queried item — but explicit once written, e.g. a serialized try_ slot 2+). "selected" is an informal synonym for explicit (the author selected a Source); it is NOT a pole name — all three axis-2 flavors below are "selected" in this loose sense.
+
+*Axis 2 — entity provenance (who supplies the read-entity — the meaningful split among explicit sources; the implicit tag's hidden provenance is always `detected`):*
+- **detected** — an ambient signal supplies the entity, so it varies per render: WP query object / query-loop item (`src:current`, term-archive), a related-post step (`src:ref`), or the active Site View / user session (`src:view`). `src:view` is detected-yet-explicit — detection is NOT the same axis as implicit/explicit.
+- **global** — no per-entity read; a site-wide datum (`src:site`). A Site View may ALSO act site-wide, but `src:view` stays **detected** because a signal (the active view) selects it; `src:site` consults nothing.
+- **ID** — the author identifies ONE specific entity and its id is serialized into the token (probable `src:<type>,<ID>` shape, **not final**). The **ID source** — the only flavor carrying a serialized entity id. This is the "specific resource" concept the qualifying gate points at (FW-39 ID source, FW-33 `term_` deprecation). Names the mechanism (serialized id) = the provenance (author supplies it).
+
+Grid: `implicit`→bare queried (detected). `explicit`→ detected (`current`/`term`/`ref`/`view`) | global (`site`) | ID (`src:<type>,<ID>`). Prefer **global** over "fixed" for `site` — "fixed" also fits ID sources (fixed-per-render), so it under-discriminates. _Avoid_: "contextual"/"context source" as the NAME of this axis-2 pole — say **detected** (the pole spans query, a `refs` step, AND session/view; "context" in the doc means specifically the #19 *query*-context, a subset, so naming the whole pole "contextual" blurs it with that subset). "context modifier"/"context-aware"/"context kind" elsewhere are unaffected. Also avoid "entityless" for `global` (collides with unresolvable-read / post/0 empty).
+
+**Author register for an ID source — SELECT a SPECIFIC entity; "pin" is retired here.** The verb an author performs is **select** (they select a term from a picker); the adjective naming the flavor is **specific** ("a specific term", "a specific source"); **fixed** is allowed as a plain-English gloss ("the same term on every page") but never as the flavor's NAME, because it fits `global` equally and so discriminates nothing — which is the same reason the Grid above rejects it for `site`, read from the other end. "Selected" stays barred as the flavor's NAME by the axis-1 rule above; verb yes, name no. The canonical model name is unchanged: **ID source**. _Avoid_ across the whole entity sense: "pin", "pinned", "pinning", "unpinned", "repin" — **`pin` is reserved to its OTHER meaning, an assertion that holds a behavior so it cannot drift** (`CLAUDE.md`'s axis-ownership doctrine, "pinned by `<harness>`", "a harness may name an axis it mechanically PINS"), and the two senses were living in the same files. INTERNAL identifiers for the mechanism take the stem already shipped as public API rather than a new coinage — **`root_arg`** and **`argless`** (`SourceInterface::get_root_argument()`, `ROOT_ARGLESS_OWNER_RESOLVES`, the `arg` key on a `bws_dynamic_tags_chain_roots` spec): "a pinning root" is **a root that takes an argument**. The author register and the identifier stem are deliberately different words for the same thing — author terms never name the wire ([`docs/editor-tag-previews.md`](docs/editor-tag-previews.md) owns the author-facing strings).
+
+**Current context**:
+The entity a tag is rendered FOR — the queried object or the query-loop item it stands on, supplied **ambient**ly. Every **detected** source path STARTS here (a **global** or **ID** root does not — it consults no context), and a path with no steps also ENDS here: an unserialized `src`, and `src:current`, resolve to the current context unchanged, so on those tags it is also the **resolved source**. The author-facing label is "Current Context". _Avoid_: "location" (collides with field discovery's Location filter), "final source" (say **resolved source**).
+
+**Ambient**:
+Supplied by the RENDER's own context rather than by the wire — the queried object on a
+singular page, term archive or author archive, or the item a query loop is standing on. An
+ambient read is legitimate ([I15] says when), and "ambient" never means "whatever is left
+over": it names one specific supplier.
+
+**Query-loop item**:
+The one entity GB hands a block for the iteration it is rendering inside (`generateblocks/loopItem`).
+Four shapes are recognized: a **post** — any query type, so a plain post loop and a
+relationship loop look the same to us — a **term**, a **user**, or a **repeater row**, a bag of fields
+with no entity identity of its own (kind `meta_row`). The term and user items measured so far came
+from a co-resident query extension; GB core's own loops yielded posts. A shape
+that fits none of the four is a fifth state and is **not** "no loop": we are in a loop holding an item we cannot read,
+and it refuses rather than resolving the surrounding page ([I15]). Which shape an item IS, is decided
+by `bws_classify_loop_item()` (field-helpers.php) and by nothing else. Where loops nest, the
+innermost item is the one that counts. "Query loop"
+itself is the output shape defined in [`tag-reference.md`](docs/tag-reference.md) §Output shape.
+
+Say **query-loop item** where the umbrella is the subject — defining it, or mapping iterations to what
+they hold. Once the loop is the subject, name the shape alone: *a post*, *a term*, *a user*, *a
+repeater row*. Never "post item" or "repeater-row item".
+
+_Avoid_: "mode 2a" / "mode 2b" (numbered against a Mode 1 that no longer exists, and defined in no
+committed file); "row" for the post shape, which is not
+row-shaped; "loop row" for either.
+
+**A query-loop item is GIVEN; a fan is DERIVED** — and that is the whole distinction between the two
+iterations live in one render. The item is a ROOT: GB chose it, and a source path starts there. A
+**fan** is what our own path produces from a root (`refs`/`terms`/`rows` steps), and what it yields are
+**sources**, never "items". So: **"loop" alone always means GB's query loop**; our iteration over a fan
+is never called one, whichever shape the item has.
+
+**Kind determination** (a third axis, alongside the two source-binding axes above, and
+independent of both): *when is the kind a chain resolves to knowable?* Four answers, and
+they must stay four — collapsing render-time and unrecognized into one "unknown" is what GH #109 cost, and collapsing settles-at-render into render-time costs the same way.
+
+- **parse-time** — the wire names the kind. Reading the parsed chain is enough; no render needed.
+- **render-time** — the wire cannot say, so the factory answers when the tag runs. Covers BOTH an ambient root and a registered source answering for itself, which is why the name says *when* rather than *how*. Spelled `render_time` in code.
+- **settles-at-render** — the chain STEPS, and whether it lands on a post or a term is known only once the factory answers (`parent` off the current context). Not render-time: a reader that takes the render-time shortcut reads the root and drops the step. Spelled `settles_at_render` in code.
+- **unrecognized** — the wire names step vocabulary we do not have. Not "known later": there is nothing to know, and the chain short-circuits to empty. Spelled `''`.
+
+Which answer a given chain gets is `bws_fold_chain_resolution()`'s to decide and is stated
+there. Note the layering: this axis says what kind SHOULD arrive, while resolvable / exists /
+visible below says whether anything DID — a render-time chain makes no promise that the
+factory finds something, and an unresolvable source is not an unrecognized one.
+
+_Avoid_: "static"/"dynamic" for the first two poles ("dynamic" is this plugin's own name, and
+"static analysis" is a term of art this vocabulary deliberately does without); "base" for the
+render-time pole, a former spelling — it reads as "the base tag" on the two
+surfaces where that is false, a root-only chain in a `try_` or `{{join}}` slot.
+
+**Resolved source**:
+L1's output executing a target — the **bound *where*** a read happens, key not yet applied. post/term carry an id (meta-read needs one); **site** carries the `wp_options` namespace; future ones (#19 date/search, possible external Site-Views option-set source) carry their own payload. id is a post/term implementation detail, not universal. **Payload may legitimately vary by read mechanism within one kind:** a site field value is read through `bws_site_read_option()` (GB's options handler), while a step off a site source reads ACF `get_field( key, 'option' )` in `bws_pipeline_default_reader()` — same `site` kind, different read path. Frame-B variable payload (ADR 0002). **Distinguish legitimate payload-variance from a contradiction-to-refactor:** a resolved-source payload smuggled through an argument meant for something else (a literal `'option'` passed through a post-id parameter, say) contradicts this model and is REFACTORABLE, not canonical; so is any read that collapses a fanning source to one target → fix the code, don't model around it.
+
+**Resolvable / exists / visible** (properties of a resolved source — three of the four levels a candidate passes on its way to output; the fourth, *a non-empty read*, deliberately gets no noun because the phrase is already precise):
+- **resolvable** — L1 emitted a bound: the source layer produced a `ResolvedSource` for it. Says nothing about what the bound names — a relationship field holding the id of a deleted post is resolvable; the bound exists, it names nothing.
+- **exists** — the bound names a LIVE entity. VIEWER-INDEPENDENT, which is the whole reason it is its own level: existence is checkable with no viewer in hand and permission is not, so the two are enforceable atomically at the engine gate (split out of *visible*, 2026-08-21). A trashed post EXISTS; what it fails is *visible*. Which entity kinds are tested, and how, is the gate's own rule — `bws_is_source_usable()`'s PHPDoc (`includes/helpers/source-usable.php`) owns it.
+- **visible** — the existing entity is one **the current viewer may read**. VIEWER-RELATIVE, deliberately, not a fixed status allowlist: the same author previewing their own draft must resolve it, which only works if the test is relative to who is asking. Enforced with [I19] at the engine's gate predicate, whose PHPDoc owns the deciding rule (decision record [ADR 0007](docs/adr/0007-a-limit-counts-usable-sources.md)); the gate applies at EVERY step, so an entity failing it cannot be a stepping stone — a chain routed through it is cut at that hop. An integrating plugin may narrow *visible* further through a filter, never widen it ([plugin-integration.md §3](docs/plugin-integration.md#narrowing-who-may-see-an-entity)).
+
+What a LIMIT counts against these levels is `usable`, which is a property of the limit schema, not of a source — defined once beside that schema ([tag-reference.md §List mode](docs/tag-reference.md#list-mode-limit--sep)), never here.
+
+**Resolved field**:
+L2a's output — **WHICH field to read**, determined by (resolved-source TYPE × implicit/explicit key options). Author-perspective: the field worked out before the fetch. Where the **analog** lives — `use:default` on a term resolves the field to "term name"; **I2 Model-B `use`-dispatch operates here** (use × source-type → field/analog). _Avoid_: confusing with field value (the datum).
+
+**Field value**:
+L2b's output — the **fetched datum** off the resolved field. The raw value before L3 assembly.
+
+**Singular vs fanning sources**:
+A resolved source is **`ResolvedSource[]`** — a list, usually length 1. A root (`current`, `site`) is **singular**: exactly one, always. A **fanning** step (`refs` — ACF relationship/post-object array; `terms` — taxonomy term set; `rows` — repeater rows) **may** resolve many. List mode originates here — *a fanning source, read once per source* — NOT a read-time loop.
+
+**`fanning` is a STATIC property, read off the wire: capacity, not outcome.** A fanning step routinely resolves exactly one (a relationship field limited to 1, a single-term taxonomy, a one-row repeater), and that is not a different kind of source. The runtime count is a **length**, and needs no adjective. This split is what FW-63's dispatch depends on — I8 forbids a live probe, so "does it fan" must be answerable from the wire alone.
+
+(The engine's fanning step never collapses to its first source. The tag-level `limit` default of 1 is selected by the source SPELLING — flat wire keeps it, chain wire does not; see `bws_limit_default`. **A SLOT's default is selected the same way, by the SLOT's own spelling**, which cost a seam change: the flatten collapses a slot's chain to a flat triple before any container arm resolves a limit, so the spelling is gone by the time the question is asked and the seam has to report the era it erased. Only where the slot's own chain FANS, though — a slot spelling `src(same)`, or an argless `refs`, fans by CARRYING OVER a source another slot already bounded, and a limit does not carry forward.)
+
+_Avoid_: "target cardinality" (the property is the SOURCE's, and §Read target reserves "target" for read target); "plural source" as a claim about a given render (says outcome where only capacity is known); "multi-valued" (a step produces resolved *sources*, not **field values**).
+
+**Inherit vs carry over** (two relations between a slot and another source; one word each, never swapped):
+- **inherit** is the PARENT relation: a slot reads from the source its CONTAINER resolved to. A `{{table}}` column inherits its row; an empty column chain means exactly that, and a chain that steps from the row is written `src(inherit;…)` (the editor's "Tag Source"). Per row, so one column resolves once for every row.
+- **carry over** is the SIBLING relation: a slot takes what the PREVIOUS slot used. `src(same)` / `use(same)` in a `{{join}}` slot or a `try_` attempt. `{{table}}` offers no `same`; its "Copy Previous Column's Source" writes a copy of the previous chain instead.
+
+_Avoid_: "inherit" for the sibling relation (its former name); "same" for the parent relation. Schema: [`tag-reference.md` §Table tag](docs/tag-reference.md#table-tag) and [§Folded slot wire](docs/tag-reference.md#folded-slot-wire-multislot-containers).
+
+**Inert chain**:
+A source chain that resolves to **nothing on every tag, for a reason readable off the wire alone**: an unknown step slug (the engine short-circuits, [I14]), an unregistered root token, or a retired source token. Decidable at parse time with no per-template knowledge, which is what makes it sayable in an editor preview — see [`editor-tag-previews.md` §Inert-chain warning](docs/editor-tag-previews.md).
+
+Three neighbours it is NOT, each of which renders empty too:
+- **Unfinished** — a fanning step with no argument (`src:terms` with no taxonomy). Expressible and half-written; the author's next act is to finish it, not to replace it.
+- **Unconfigured** — no read stated yet. A normal in-progress state.
+- **Unimplemented** — well-formed wire no arm consumes *yet* (a `rows` step on `{{image}}` or `{{datetime_single}}`, FW-74's remaining families — `{{text}}`, `{{content}}`, `{{email}}` and `{{phone}}`, and with them every slot that absorbs the text read, consume one since 1.21.0). **Unimplemented is not inert**, and conflating them is the mistake this term exists to prevent: it encodes a per-template fact with a shelf life, and the tag becomes correct without anyone touching the sentence that called it broken. The example moving under this definition, and the definition not needing a word changed, is that shelf life arriving.
+
+_Avoid_: "unsupported source" (it named a limit of the *storage*, not of the source); "invalid" (reserved for the `src:site`-on-a-modifier combo, which is invalid *for that tag* and resolves fine on the base one).
+
+**Output destination** (list-mode divider — see I7):
+WHERE a tag's produced value lands, gating list-joinability. **Text-flow value** (text/email/phone/datetime) → joinable. **Attribute slot** (image URL → GB `<img src>`; tag returns string, GB injects) → singular. **Body/document** (content) → not `sep`-joinable. _Avoid_: "inline/block structure", "query-loop boundary", "entity-count" (wrong-axis — superseded). Image proves destination ≠ structure: a plain URL string excluded by its attribute destination, not by being "block".
+
+**L1 / L2 / L3** (layers executing a read target):
+- **L1 — resolve source:** source options → `ResolvedSource[]`. The *where*; no key. Recovers implicit/unset source (→ #19 context resolution).
+- **L2a — resolve field:** (resolved-source type × key options) → **resolved field** (which field/analog). I2 Model-B dispatch.
+- **L2b — fetch value:** (resolved source, resolved field) → **field value**. Dispatches post/term → meta, site → option. Once per (source × field). Current code: `bws_read_field` / `bws_read_term_field` / `bws_site_read_option`; email/phone wrap L1+L2 as the shared `bws_resolve_field_values` (the seam — handles src:site, srcTermIn list mode, single post/term).
+- **L3 — assemble:** per-tag compose over sources × fields (implode/`sep`, datetime range, join template, mailto/tel wrap), landing in an output destination. Per-tag; L1/L2 shared.
+
+A tag reads **K fields × T sources** and assembles: text=1×1 (or 1×N via a fanning source), datetime/phone-ext=2×1, join=N×1, email-via-srcTermIn=1×N.
+
+## Invariants
+
+Numbered for citation. A number is never reissued; see §Retired invariants. A new or renamed invariant also updates its line in §Contents.
+
+### I1 — Source-analog resolution (the base-tag mental model)
 
 Each base tag, when it resolves to its DEFAULT `use` token, yields the best intrinsic **analog** datum for the active source, where one exists:
 
@@ -33,7 +213,7 @@ Where a source has no intrinsic analog (term image, site content-body), the defa
 
 Schema/per-tag detail: `tag-reference.md` §Source-analog resolution. Narrative: `.scratch/plans/archive/...` (source-analog handoff) + `src-site-unified-source.md`.
 
-## I2 — `use` dispatches analog-vs-option, UNIFORMLY across all sources (Model B)
+### I2 — `use` dispatches analog-vs-option, UNIFORMLY across all sources (Model B)
 
 `use` is the analog-vs-option selector — the same lever in every source, including `src:site`. `use:key` (or the stripped key-mode default) → field/option read; a named analog `use` value → that source's analog datum. The lever is the `use` VALUE, never key-presence. `src:site` selects the wp_options namespace the way `src:current` selects post meta — it does not branch independently of `use`.
 
@@ -43,7 +223,7 @@ Schema/per-tag detail: `tag-reference.md` §Source-analog resolution. Narrative:
 
 Enforced at: `bws_site_resolve_value` PHPDoc (base-tags.php). Detail: `tag-reference.md` §Field options.
 
-## I3 — Empty `use` is the stripped default, not a third state
+### I3 — Empty `use` is the stripped default, not a third state
 
 A `use`-dispatcher MUST canonicalize an empty wire `use` to the tag's FIRST enum value before dispatching — every read site does so through `bws_use_effective()`. Dispatching on the literal `''` silently drops the option read for tags whose default IS key-mode. Which value a tag's enum leads with is no longer bound here: key-mode was required wherever key-mode and a named analog share one enum only while a stale `key` could not be auto-unset, and the editor now deletes it when `use` leaves key-mode (FW-142). The one open flip is FW-143 (`image`).
 
@@ -53,7 +233,7 @@ A `use`-dispatcher MUST canonicalize an empty wire `use` to the tag's FIRST enum
 
 Enforced at: `BWS_USE_STRIPPED_DEFAULTS` PHPDoc (`registration-helpers.php`) — the obligation, the value, and the key-mode constraint. `bws_site_resolve_value`'s PHPDoc carries the B6 regression that produced the rule, as a worked instance. Pinned by `tools/test/use-stripped-default-test.php` (map ⟷ leaves, plus a census of every read site). Convention detail: `tag-reference.md` §Default serialization strategy.
 
-## I4 — Qualifying gate for a NEW `use:` value (two-sided)
+### I4 — Qualifying gate for a NEW `use:` value (two-sided)
 
 A new named `use:` value (or per-source analog) MUST satisfy AT LEAST ONE of two tests; reject ONLY if it fails BOTH:
 
@@ -66,13 +246,13 @@ A value failing both (datum already reachable AND no transform AND no cross-sour
 
 Worked examples + verdicts: `tag-reference.md` §Qualifying test (incl. the source-level `{{call}}` row). Drove cutting `text use:tagline` (the site Tagline has a tag-less path — GB native `{{site_tagline}}` or `key:blogdescription`).
 
-## I5 — Label scope tracks source scope
+### I5 — Label scope tracks source scope
 
 Adding a source type that routes through an EXISTING shared control (the `use:key` field-key path, the `key` control) widens what that control covers → its LABEL must be reconsidered. A stale label that omits a now-valid source is a defect. Every new-source addition includes a label-review pass over shared `use`/`key` controls.
 
 (Future: src-dynamic per-entry labels — #33 / V10a; entry filtering — #27 / V10b. Both share the `cloneElement(options)` JS seam.)
 
-## I6 — try_ is a transparent fallback wrapper over single-string slot outputs
+### I6 — try_ is a transparent fallback wrapper over single-string slot outputs
 
 A `try_` tag resolves its **attempts** in order and surfaces the first non-empty one; it does not compose, decompose, or transform that result. (_Avoid_: "try_ chain" — **chain** names a source chain, and an attempt HOLDS one, so the two nest. _Avoid_: "fallback" for the mechanism — `fallback` is a live option key.) A slot resolves **identically to the same underlying tag used standalone** with the same options — full parity. Whatever the slot's own resolve produces is what try_ surfaces.
 
@@ -82,7 +262,7 @@ A `try_` tag resolves its **attempts** in order and surfaces the first non-empty
 
 Consequence: a `try_` tag that truncates a list its base tag would join is a **parity defect** (try_ must be transparent to the slot's own list mode). Enforced at: `generate_base_try_tags()` slot resolver PHPDoc. Schema (list mode / composite per tag): `tag-reference.md` §List mode, §datetime. Narrative: `docs/design-history/try-email-phone-and-slot-derivation.md`.
 
-## I7 — List mode gated by output DESTINATION (where the value lands), not output structure
+### I7 — List mode gated by output DESTINATION (where the value lands), not output structure
 
 Whether a tag's output participates in **list mode** (a fanning source, read once per source, items joined with `sep`) is gated by **where the produced value is consumed**, NOT by whether the source fans, key count, or inline/block structure. Three destinations:
 
@@ -94,9 +274,7 @@ Whether a tag's output participates in **list mode** (a fanning source, read onc
 
 Single divider for list-joinability everywhere (base list mode + try_ I6 + read-target model): **does the value land in text flow (joinable) or a single-value slot / document (not)?** Narrative: `docs/design-history/try-email-phone-and-slot-derivation.md`. Schema: `tag-reference.md` §List mode.
 
----
-
-## I8 — Field discovery projects L1's resolved-source KIND to editor time; never the runtime id, never the current post
+### I8 — Field discovery projects L1's resolved-source KIND to editor time; never the runtime id, never the current post
 
 The `bws-field-combo` field selector (shipped 1.13.0) is **editor-time discovery**, orthogonal to the runtime L1/L2/L3 read. Its scoping axis is the resolved-source **KIND** (post/term/site) — the ONE half of L1 that is knowable at editor time, projected from the sibling `src`/`srcTermIn` tokens by a **static map** (`presetKind`), with **no L1 call and no runtime id** (id is a runtime-only L1 output). So the selector's location filter presets ONLY from safe source tokens (`srcTermIn`→term, `src:site`→site; `src:ref`→unscoped, since the post type a `refs` step lands on is not statically known); it **NEVER assumes the editor's current post is the read target** — that assumption is exactly the GB-native selector's blind spot (it reads the container post's meta in Patterns/Elements/templates) that this feature exists to escape.
 
@@ -106,9 +284,7 @@ Two corollaries bind:
 
 Load-bearing detail lives as PHPDoc on the enforcers: `field-combo-control.js` (kind projection, merge-by-`(kind,key,label)`, ambiguous-key display) + `field-discovery.php` (`scopes_equal` keep-both, per-subtype registered meta, the DISALLOWED gate). Schema: `tag-reference.md` §Custom control types. Rationale + follow-ups: `.scratch/plans/field-selector.md`.
 
----
-
-## I9 — L1 ambient resolution: the factory picks the base source by CONTEXT, never by `$post`
+### I9 — L1 ambient resolution: the factory picks the base source by CONTEXT, never by `$post`
 
 The traversal pipeline (shipped 1.14.0) resolves *where a bare tag reads from* through a single **source factory** (`bws_resolve_base_source`), by a fixed precedence — the load-bearing rule the whole context-aware feature rests on:
 
@@ -135,9 +311,7 @@ Two guards keep the leak dead at the edges:
 
 Single-class detail is PHPDoc on the enforcers: `bws_resolve_base_source` / `bws_capture_ambient_signals` (precedence + degenerate-term guard), `bws_run_traversal` (resolved-source typedef, pure fold), `bws_read_resolved_source_value` (kind dispatch + post/0 guard; `bws_read_resolved_source` is the string coercion over it), `bws_pipeline_default_reader` (ACF-compatible ref), `bws_base_ambient_analog` (the one ambient gate, every kind — the term/user twins retired 1.19.0), `bws_base_term_analog_read` (term analog + image fallback), `bws_base_user_analog_read` (author analogs), `bws_base_query_context_analog_read` (query-context analogs, core-following). Schema: `tag-reference.md` §Source-analog resolution, §List mode. Rationale + probe: `docs/design-history/traversal-pipeline.md`.
 
----
-
-## I10 — A tag entry's lifecycle is a HAND-SET fact, never derived from registration state
+### I10 — A tag entry's lifecycle is a HAND-SET fact, never derived from registration state
 
 The settings page files a deprecated entry under **Deprecated** or **Retired** by a hand-set fact per entry, **never derived** from GB runtime state (`get_tags()`) — deriving it would make box placement depend on load-order timing and let a settings toggle silently reclassify entries. `MigrationRegistry::register()`'s PHPDoc owns what the values mean; this invariant states the consequences. Two axes, both hand-set:
 
@@ -150,9 +324,7 @@ A settings-page row may DISPLAY the tag's current registration (hidden, listed, 
 
 Enforced at: `MigrationRegistry::register()` PHPDoc (`lifecycle`, `legacy_fallback_removed`: the axis) and `MigrationRegistry::is_entry_live()` PHPDoc (the classifier). Integrator guidance: `docs/plugin-integration.md` §4 (Migrating your own old tag names).
 
----
-
-## I11 — A composing tag must thread the editor-injected `id` into every post-based sub-read
+### I11 — A composing tag must thread the editor-injected `id` into every post-based sub-read
 
 GB's editor **preview REST route** resolves the edited post by appending `id:<postId>` to the tag string — because `GenerateBlocks_Dynamic_Tags::get_id()`'s post fallback is `get_the_ID()`, which is **`false` in the REST context** (no main query runs). A single-read tag (`text`, `phone`, …) receives that `id` in its OWN options and resolves. But a **composing tag** — one that builds a fresh option set per sub-read (`join`'s per-slot `$slot_opts`, and any future multi-slot absorber) — **drops the tag-level `id`** unless it explicitly copies it down, so its current/ref sub-reads resolve against a nonexistent post → empty-in-editor (the tag then shows only its configuration-preview label, never the real data the sibling `{{text}}` shows).
 
@@ -164,9 +336,7 @@ This is the composing-tag corollary to I9 (L1 ambient resolution) and I6 (a slot
 
 **Front-end analog — a RENDERED entity's inner tags.** The same "a sub-read with no id falls back to ambient" mechanism bites on the front end wherever we render another entity's block markup: `{{content}}`'s inner dynamic tags go through `do_blocks()` carrying no block context, so they read the global `$post`. On a hopped read that is the viewing page, not the post being rendered — the hopped post's structure filled with the ambient page's values. The correction is the same shape (make the target reachable to the sub-read) with a different mechanism: swap the global post for the duration, `bws_with_post_context()`. Enforced at: that function's PHPDoc; mechanism: [`post-content-processing-reference.md` §Post-context swap](docs/post-content-processing-reference.md#post-context-swap-1170); coverage: `tools/test/content-test-matrix.md`.
 
----
-
-## I12 — Link-wrappability is a property of the VALUE, not of the source kind
+### I12 — Link-wrappability is a property of the VALUE, not of the source kind
 
 A collected value carries a **link identity** — the `(kind, id)` pair `bws_resolve_link_url` consumes (`post|term|user|site`) — or it carries **none**. "None" is `null`, never a sentinel id. A value with no link identity is not "an entity whose id happens to be 0"; it is a datum that is not addressable.
 
@@ -178,9 +348,7 @@ Kinds with no link identity are **normal, not exceptional**: `meta_row` (a repea
 
 Enforced at: `bws_collect_value_list()` PHPDoc (field-helpers.php). Consumer contract: `bws_resolve_link_url` (link-helpers.php). Rationale + build record: `docs/design-history/traversal-convergence-fw49.md` §Design (FW-49 is built there, not in `traversal-pipeline.md`, which is Phase 1's own archived design doc). Related: [ADR 0002](docs/adr/0002-resolved-source-variable-payload.md), [I7] (list mode), [I9] (ambient kinds).
 
----
-
-## I13 — Wire ERA is decided PER SLOT, never per tag
+### I13 — Wire ERA is decided PER SLOT, never per tag
 
 A multislot tag's slots are stored either in the **folded** form (one option key per slot, spelled as a capital ordinal) or in the **flat** form (six keys per slot). **Form purity is a property of a MIGRATED tag, not of the reader.** A half-applied migration, a hand-edit, or a block widget the converter never scanned can leave slot 2 folded between flat slots 1 and 3 — so a reader that picked one form for the whole tag would silently drop half of it.
 
@@ -195,9 +363,7 @@ The same rule is why the two migration paths are complementary rather than redun
 
 Spans: the render seam, both previews, both migrators, the editor control, and their JS twins — four files in two languages, which is why it is here and not in one PHPDoc. Enforced at: `bws_fold_slot_struct()` PHPDoc (slot-fold.php). Schema: [`tag-reference.md` §Folded slot wire](docs/tag-reference.md#folded-slot-wire-multislot-containers). Rationale + build record: `docs/design-history/src-chain-encoding.md`. Related: [I6] (a slot resolves as the same tag standalone), [I11].
 
----
-
-## I14 — A source chain's ROOT is not a step
+### I14 — A source chain's ROOT is not a step
 
 A folded slot's source is an ordered CHAIN: a **root** plus N **steps**. Its first token is either an **entity root** (`current`, `site`, a registry source) or already a **fanning step** (`refs`, `terms`, `rows`), and which one it is is decidable **from the slug alone** — root slugs are singular, step slugs plural. **The plural spelling is a CATEGORY marker, never a count claim:** a fanning step *may* resolve many, and routinely resolves one (a relationship field limited to 1, a single-term taxonomy, a one-row repeater). The root binds *where* traversal starts, which is the factory's job ([I9] ambient resolution); the steps are what the engine folds.
 
@@ -213,9 +379,7 @@ The SLOT half closed in 1.17.0, and **not by the mechanism this paragraph used t
 
 Enforced at: `bws_fold_chain_root()` / `bws_fold_chain_to_steps()` PHPDoc (slot-fold-compile.php). Vocabulary: [`deprecated-tags-options.md` §Folded slot wire](docs/deprecated-tags-options.md). Measured divergences: `tools/test/fold-test-matrix.md` §F9. Related: [I9] (the factory picks the base source by context), FW-39.
 
----
-
-## I15 — An ambient read must be SPELLED, never reached by fallback
+### I15 — An ambient read must be SPELLED, never reached by fallback
 
 The ambient entity is what a bare tag resolves, so "ambient" is a legitimate answer — but only where the wire *says* so. An **absent** source spells it, at every ordinal, and `defaultRoot` makes it the displayed default. Only an explicit `same` carries the previous slot's source, and a slot ≥2 may state `src:current` to be explicit (`stripDefaultRoot` leaves it there). What the rule forbids is below: a source the wire NAMES but cannot resolve.
 
@@ -241,9 +405,7 @@ Four shapes it decides, each of which used to fall back:
 
 Enforced at: `bws_fold_slot_chain_options()` PHPDoc (slot-fold.php), `bws_fold_chain_to_steps()` and **`bws_fold_chain_join()`** (slot-fold-compile.php — the corollary's displace half, and the owner of what decides it); for the last two shapes, **`bws_factory_registry_source()`** (traversal-pipeline.php — which of its three declines refuse, and since 1.20.0 the root-argument seam that governs the fifth shape), `BWS_SOURCE_KIND_UNRESOLVED` (the refusal kind itself), and **`bws_base_read_refused()`** (base-shared.php — the arms' one test, which a `try_` attempt reaches through its base resolve seam since FW-136). For the loop-item route, **`bws_classify_loop_item()`** (field-helpers.php — what an item is) and **`bws_read_field()`** (no id, no read). Tests: `tools/test/slot-fold-test.php` §P16, `tools/test/fold-chain-compile-test.php` §C3/§C6, `tools/test/traversal-pipeline-test.php` (the two terminal refusals, the load-fallthrough staying non-terminal, the refusal reaching each consumer, its `#123` section for the loop item, and its D3/D8 section for the root-argument seam), `tools/test/loop-item-classify-test.php` (the five answers and the refusal). Rendered: `tools/test/fold-test-matrix.md` §F11, `tools/test/loop-test-matrix.md` (the loop-item route). Rationale: [#74](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/74), [#112](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/112). Related: [I13] (wire era is per slot), [I14] (root is not a step; the fourth shape above is its unknown-step case), [I16] (the corollary becomes structural once the carry holds a chain).
 
----
-
-## I16 — A slot's SOURCE *is* a base tag's source; the fold is storage, not a second model
+### I16 — A slot's SOURCE *is* a base tag's source; the fold is storage, not a second model
 
 A slot and a base tag do not have two kinds of source that resemble each other. They have **one** — one wire language, one parser, one resolution path. What differs is STORAGE: a slot folds its source into a single option value nested one level down, a base tag holds it in a bare `src` option. That is [I13]'s axis (`flat`/`folded` name STRUCTURE), not a second model.
 
@@ -262,9 +424,7 @@ Four consequences, each with a wrong-looking-right alternative:
 
 Enforced at: `bws_fold_slot_chain_options()` PHPDoc (slot-fold.php), which replaced `bws_fold_slot_flat_options()`. Tests: `tools/test/slot-fold-test.php` §P18 (the emit fixed point, the chain-shaped carry, the named leak, the per-step bounds) and §P13.5, whose four inexpressible-chain SKIPS inverted to resolves; `tools/test/control-order-test.php` §7 (the offer). Measured divergences: `tools/test/fold-test-matrix.md` §F9d. Schema: [`tag-reference.md` §Folded slot wire](docs/tag-reference.md#folded-slot-wire-multislot-containers). Rationale + the rejected alternatives: `docs/design-history/multi-step-slot-sources.md`. Related: [I13] (storage is the other axis), [I14] (root is not a step; its slot half resolves here), [I15] (the inherit corollary becomes structural), [ADR 0004].
 
----
-
-## I17 — A tag's serialized option order has THREE readers, and they must agree
+### I17 — A tag's serialized option order has THREE readers, and they must agree
 
 A tag's option keys are canonically ordered by one ranking (`format` → per-slot `source` → `link` → `fallback`), but three independent code paths each apply it: the **editor normalizer** (`serialization-order-normalizer.js`, sorts on every `setState`), the **fold grammar** (`slot-fold-grammar.js`, ranks folded-slot tokens at emit), and the **converter** (`MigrationRegistry::run_transform()` step 8, canonicalizes migrated wire). A `transform_callback` entry is exempt by construction — it overrides the pipeline and owns its own output order (as+size, related_post, modifier→base).
 
@@ -272,7 +432,7 @@ A tag's option keys are canonically ordered by one ranking (`format` → per-slo
 
 Enforced at: `bws_serialization_order_sort()` / `bws_serialization_order_sort_map()` PHPDoc (`includes/helpers/serialization-order.php` — the single PHP owner both the fold grammar and the converter's step 8 call through) + its JS port `assets/js/serialization-order-normalizer.js`. Tests: `tools/test/serialization-order-test.php` (pure sort + a JS-port twin block, `node`-required) + `tools/test/datetime-migration-test.php` §D6 (ties the migration harness's literal key-order expectations back to this ranking, so a `KEY_MAP` change fails there by name). Schema: [`tag-reference.md` §Option order](docs/tag-reference.md#option-order).
 
-## I18 — Offering a source is not resolving it
+### I18 — Offering a source is not resolving it
 
 A source's opt-in to the chain-**root** enum (`is_selectable_root()`, #83) governs ONLY the authoring-surface dropdown — which rows an editor control renders. It must never gate resolution. Stored wire naming a source is hand-editable by decision ([ADR 0004](docs/adr/0004-serialized-tag-string-human-readable.md)), and an integrator can stop offering a root after tags already name it (FW-70's migration writes such wire the moment it runs) — gating resolution on the flag would blank every one of those tags. `bws_factory_registry_source()` resolves ANY registered source unconditionally, whether or not it opted into the root enum; the flag is read nowhere in the resolution path.
 
@@ -280,7 +440,7 @@ A source's opt-in to the chain-**root** enum (`is_selectable_root()`, #83) gover
 
 Enforced at: `bws_registered_root_rows()` PHPDoc (`includes/tags/base-shared.php` — the one-appender rule) + `bws_factory_registry_source()` PHPDoc (`includes/helpers/traversal-pipeline.php` — the unconditional resolve). Pinned BY MUTATION: gating `bws_factory_registry_source()` on `is_selectable_root()` fails `tools/test/traversal-pipeline-test.php`'s registry-delegation section by name. Tests: `tools/test/slot-options-build-test.php` (registration output — which rows each enum contains), `tools/test/traversal-pipeline-test.php` (resolution, unaffected by offering), `tools/test/registered-roots-test-matrix.md` §FR1/§FR2/§FR5. Related: [I14] (a chain's root), [I15] (an unidentifiable `src` refuses, one of `bws_factory_registry_source()`'s three declines).
 
-## I19 — A limit bounds USABLE sources
+### I19 — A limit bounds USABLE sources
 
 A `limit` — a step's, or the tag-level key — bounds **usable** sources: candidates that pass the source gate ([resolvable] × [exists] × [visible], §Language). A source failing the gate never spends budget; an EMPTY READ of a usable source spends its slot and outputs nothing. Field population is no part of the test, so selection is FIELD-INDEPENDENT: adjacent tags on the same source path always read the same entity, and `limit(1)` on a refs step means the first stored reference, only. Every step's limit is the same kind of bound, applied per input by the engine after the gate; the tag-level key is the one GLOBAL slice (a preserved holdover — ADR 0005). The gate's deciding rule is owned at its enforcing site, the traversal engine's gate predicate PHPDoc (traversal-pipeline.php); this invariant states its consequence. `usable` and the limit schema it governs are owned at [`tag-reference.md` §List mode](docs/tag-reference.md#list-mode-limit--sep).
 
@@ -288,167 +448,17 @@ The collapsing tags (`content` / `permalink` / `image`) ignore every limit at ev
 
 Decision record: [ADR 0007](docs/adr/0007-a-limit-counts-usable-sources.md) — what a limit COUNTS, companion to [ADR 0005](docs/adr/0005-limits-are-stated-where-the-source-is-stated.md), which owns WHERE a limit is stated.
 
-## Retired invariants
-
-**A retired number is never reissued.** Records elsewhere cite invariants by number, and those citations are not repointed (`docs/cross-link-rules.md` — a design-history record naming a dead path is the record working). Reusing a number would silently redirect them at an unrelated rule, so the next invariant is I21.
-
-- **I20 — `term_*` is kind-LOCKED; a base tag is kind-AGNOSTIC.** Live 1.20.0–1.21.0. Retired with the family it compared against (FW-129); it said so itself. The text, and what the retirement did and did not change, are in [`docs/design-history/term-family-kind-lock.md`](docs/design-history/term-family-kind-lock.md). The capability difference it records still governs the migration entries, which outlive the family.
-
----
-
-## Tag structural vocabulary
-
-How a tag is *constructed*, independent of what it DOES with reads (rooting/selecting/combining behavior is a separate, not-yet-canonical axis — don't coin a genus until a second instance earns it).
-
-**base tag**:
-An atomic tag that resolves ONE read target of its own (`text`, `title`, `image`, `email`, `phone`, `datetime_*`). The read-pipeline atom. `email`/`phone` are first-class base tags despite their own link mechanics ([tag-reference.md §Email/phone]).
-
-**modifier** (originally, and canonically, the **prefix** sense):
-A **prefix** that fans ONE base tag out into a variant — `{{text}}` → `try_text`, and until 1.21.0 `term_text` (minted by `register_modifier()`, deleted in 1.22.0; `try_` is the remaining modifier-template product). "modifier" names the **prefix/fan-out registration topology**, NOT a behavior. The adjective says what the prefix does to its single wrapped base tag: **context modifier** (`term_`, now removed — re-anchored the entity/source; [I4] "rooting") vs **functional modifier** (`try_` — alters the composition function over slots). Both fan out; both wrap.
-
-**Not a modifier ≠ a base tag.** A standalone tag that **absorbs multiple base tags as slots and assembles** their reads (`join`) is neither: not a prefix/fan-out (no `join_*`), and not an atom (resolves no read of its own — it composes base-tag reads). It occupies a THIRD structural position. ("**absorb**" is the house verb — base-tag *enhancements flow through automatically* to the slots: when `text` gains a feature, join's text slots absorb it. The behavioral-inheritance property, distinct from the moment-in-time structural containment.) A genus noun for the structural position is **deliberately deferred** — `join` is the only instance today; a standalone `{{try}}` collapse would be the second that earns the abstraction. Until then: describe it ("standalone, absorbs base tags, assembles"), don't name a genus.
-
-**A FOURTH position — opaque delegation (`{{call}}`).** A standalone tag that reuses **L1 post-resolution ONLY** (binds the loop-correct post entity) then **delegates to an opaque PHP function** — no L2 resolve-field, no L2b fetch, no L3 assemble; no resolved field, no field value, output is whatever PHP returns ([tag-reference.md §Call tag]). It is neither an atom (resolves no read of its own — it binds a post, then a function reads), nor an absorber (`join` — composes *base-tag* reads; `{{call}}` composes nothing, the function is opaque), nor a prefix/fan-out. It sits OUTSIDE [I6]/[I7] (no list mode, no composite, no analog — single string). It is **deliberately post-context-only, NOT source-agnostic** — the inverse of the [I1]/[I4] "just works across post/term/site" base-tag spirit: it offers `src:current`/`src:ref` only (both post-yielding), filtering `src:site`/`srcTermIn` at the source level ([I4] applied to sources, not `use:` values). Genus still **deferred** (describe-don't-name): the position is now distinct from base/modifier/absorber, but one instance does not earn an abstraction.
-
-**Editor grouping ≠ structural class.** A consuming tag may share the base-tag GROUP in the GB picker for UX (precedent: `email`/`phone` sectioned with base tags for presentation, [tag-reference.md §base tags]) without BEING a base tag. Presentation grouping never implies structural identity.
-
----
-
-## Registration-API load order
+### I21 — A public registration API is DEFINED before the hook its callers run on
 
 **A public developer registration API must be DEFINED before the hook on which callers invoke it.** A `bws_register_*()` function that site code calls (snippets, theme `functions.php`) has to exist by the time those callers run. Site code conventionally registers on `init` at the default priority 10; the plugin's own tag pass runs at `init:20` (later). So the file *defining* the API must load at **plugin top level** (before `init`), NOT inside the deferred init pass that *uses* it — otherwise an `init:10` caller hits a "Call to undefined function" fatal. Only the function DEFINITIONS load early; the GB tag REGISTRATION that consumes them still runs in the init pass. The early-loaded file must therefore have **no load-time side effects** (the WP/GB symbols it references are touched only inside functions that run at/after the init pass, never at `require`).
 
-Drove the `{{call}}` B1 fix (`fn-tags.php` top-level require, 1.12.0): `bws_register_call_function` was trapped in the init:20 pass and fataled an init:10 snippet. Generalizes to any future registration API. Enforced at: the top-level `require` in `bws-gb-dynamic-tags-extensions.php` + its PHPDoc. Schema/usage: [tag-reference.md §Call tag] (register-on-init note).
+Generalizes to any future registration API. Enforced at: the top-level `require` in `bws-gb-dynamic-tags-extensions.php` + its PHPDoc. Schema/usage: [tag-reference.md §Call tag] (register-on-init note).
 
----
+### Retired invariants
 
-## Language
+**A retired number is never reissued.** Records elsewhere cite invariants by number, and those citations are not repointed (`docs/cross-link-rules.md` — a design-history record naming a dead path is the record working). Reusing a number would silently redirect them at an unrelated rule, so the next invariant is I22.
 
-Terms for the **source-resolution model** (the L1/L2/L3 read pipeline shared by text/email/phone/datetime/join/try_). The L1/L2 seam is **built for email/phone** as the shared `bws_resolve_field_values` (field-helpers.php, 1.11.0 — retired the per-tag clones); other tags still inline their own L1/L2. Full unification is incremental — the staging was decided in `docs/design-history/try-email-phone-and-slot-derivation.md`: the datetime param-overload retire + `src:ref` fanning landed 1.15.0 (FW-3a — datetime cores take resolved-source payloads, kind-dispatched, though still off-seam pending its format-aware read arm); #19 context kinds remain.
-
-**Read target** (casual shorthand: **target**):
-The **declared read intent** of a tag — its (source + key) specification. `{src:ref|key:email}` is one read target. Either part may be **explicit** (written token) or **implicit** (stripped default / recovered: source unset → current/context-default; both unset on `{{title}}` → analog). The resolved *intent*, NOT the literal token string. (Implicit/explicit/unset axis: handoff source-analog mode terminology. **#19 = read targets with an implicit source resolved by WP context.**) "target" alone always means read target — NOT resolved source. _Avoid_: "entity", `{kind,id}`.
-
-**Source binding** (two orthogonal axes describing WHERE a source's read-entity comes from — classifies every `src` flavor, drives the [I4] qualifying gate at the source level):
-
-*Axis 1 — invocation (is a source serialized?):*
-- **implicit** — no `src` token; the tag infers its entity from WP context. The bare queried tag ONLY (`{{title}}` on a singular/term archive, #19).
-- **explicit** — a source is serialized (author-selected). EVERY other flavor, incl. `src:current` (same OUTCOME as implicit — reads the queried item — but explicit once written, e.g. a serialized try_ slot 2+). "selected" is an informal synonym for explicit (the author selected a Source); it is NOT a pole name — all three axis-2 flavors below are "selected" in this loose sense.
-
-*Axis 2 — entity provenance (who supplies the read-entity — the meaningful split among explicit sources; the implicit tag's hidden provenance is always `detected`):*
-- **detected** — an ambient signal supplies the entity, so it varies per render: WP query object / query-loop item (`src:current`, term-archive), a related-post step (`src:ref`), or the active Site View / user session (`src:view`). `src:view` is detected-yet-explicit — detection is NOT the same axis as implicit/explicit.
-- **global** — no per-entity read; a site-wide datum (`src:site`). A Site View may ALSO act site-wide, but `src:view` stays **detected** because a signal (the active view) selects it; `src:site` consults nothing.
-- **ID** — the author identifies ONE specific entity and its id is serialized into the token (probable `src:<type>,<ID>` shape, **not final**). The **ID source** — the only flavor carrying a serialized entity id. This is the "specific resource" concept the qualifying gate points at (FW-39 ID source, FW-33 `term_` deprecation). Names the mechanism (serialized id) = the provenance (author supplies it).
-
-Grid: `implicit`→bare queried (detected). `explicit`→ detected (`current`/`term`/`ref`/`view`) | global (`site`) | ID (`src:<type>,<ID>`). Prefer **global** over "fixed" for `site` — "fixed" also fits ID sources (fixed-per-render), so it under-discriminates. _Avoid_: "contextual"/"context source" as the NAME of this axis-2 pole — say **detected** (the pole spans query, a `refs` step, AND session/view; "context" in the doc means specifically the #19 *query*-context, a subset, so naming the whole pole "contextual" blurs it with that subset). "context modifier"/"context-aware"/"context kind" elsewhere are unaffected. Also avoid "entityless" for `global` (collides with unresolvable-read / post/0 empty).
-
-**Author register for an ID source — SELECT a SPECIFIC entity; "pin" is retired here** (ruled 2026-09-15, while FW-39 was still unreleased). The verb an author performs is **select** (they select a term from a picker); the adjective naming the flavor is **specific** ("a specific term", "a specific source"); **fixed** is allowed as a plain-English gloss ("the same term on every page") but never as the flavor's NAME, because it fits `global` equally and so discriminates nothing — which is the same reason the Grid above rejects it for `site`, read from the other end. "Selected" stays barred as the flavor's NAME by the axis-1 rule above; verb yes, name no. The canonical model name is unchanged: **ID source**. _Avoid_ across the whole entity sense: "pin", "pinned", "pinning", "unpinned", "repin" — **`pin` is reserved to its OTHER meaning, an assertion that holds a behavior so it cannot drift** (`CLAUDE.md`'s axis-ownership doctrine, "pinned by `<harness>`", "a harness may name an axis it mechanically PINS"), and the two senses were living in the same files. INTERNAL identifiers for the mechanism take the stem already shipped as public API rather than a new coinage — **`root_arg`** and **`argless`** (`SourceInterface::get_root_argument()`, `ROOT_ARGLESS_OWNER_RESOLVES`, the `arg` key on a `bws_dynamic_tags_chain_roots` spec): "a pinning root" is **a root that takes an argument**. The author register and the identifier stem are deliberately different words for the same thing — author terms never name the wire ([`docs/editor-tag-previews.md`](docs/editor-tag-previews.md) owns the author-facing strings).
-
-**Current context**:
-The entity a tag is rendered FOR — the queried object or the query-loop item it stands on, supplied **ambient**ly. Every **detected** source path STARTS here (a **global** or **ID** root does not — it consults no context), and a path with no steps also ENDS here: an unserialized `src`, and `src:current`, resolve to the current context unchanged, so on those tags it is also the **resolved source**. The author-facing label is "Current Context". _Avoid_: "location" (collides with field discovery's Location filter), "final source" (say **resolved source**).
-
-**Ambient**:
-Supplied by the RENDER's own context rather than by the wire — the queried object on a
-singular page, term archive or author archive, or the item a query loop is standing on. An
-ambient read is legitimate ([I15] says when), and "ambient" never means "whatever is left
-over": it names one specific supplier.
-
-**Query-loop item**:
-The one entity GB hands a block for the iteration it is rendering inside (`generateblocks/loopItem`).
-Four shapes are recognized: a **post** — any query type, so a plain post loop and a
-relationship loop look the same to us — a **term**, a **user**, or a **repeater row**, a bag of fields
-with no entity identity of its own (kind `meta_row`). Terms and users arrived in 1.19.0; the ones
-measured came from a co-resident query extension, GB core's own loops having yielded posts. A shape
-that fits none of the four is a fifth state and is **not** "no loop": we are in a loop holding an item we cannot read,
-and it refuses rather than resolving the surrounding page ([I15]). Which shape an item IS, is decided
-by `bws_classify_loop_item()` (field-helpers.php) and by nothing else. Where loops nest, the
-innermost item is the one that counts. "Query loop"
-itself is the output shape defined in [`tag-reference.md`](docs/tag-reference.md) §Output shape.
-
-Say **query-loop item** where the umbrella is the subject — defining it, or mapping iterations to what
-they hold. Once the loop is the subject, name the shape alone: *a post*, *a term*, *a user*, *a
-repeater row*. Never "post item" or "repeater-row item".
-
-_Avoid_: "mode 2a" / "mode 2b" (retired 2026-08-22 — coined in a 2026-05 plan whose Mode 1 stopped
-existing days later, and defined in no committed file); "row" for the post shape, which is not
-row-shaped; "loop row" for either.
-
-**A query-loop item is GIVEN; a fan is DERIVED** — and that is the whole distinction between the two
-iterations live in one render. The item is a ROOT: GB chose it, and a source path starts there. A
-**fan** is what our own path produces from a root (`refs`/`terms`/`rows` steps), and what it yields are
-**sources**, never "items". So: **"loop" alone always means GB's query loop**; our iteration over a fan
-is never called one, whichever shape the item has.
-
-**Kind determination** (a third axis, alongside the two source-binding axes above, and
-independent of both): *when is the kind a chain resolves to knowable?* Four answers, and
-they must stay four — collapsing render-time and unrecognized into one "unknown" is what GH #109 cost, and collapsing settles-at-render into render-time costs the same way.
-
-- **parse-time** — the wire names the kind. Reading the parsed chain is enough; no render needed.
-- **render-time** — the wire cannot say, so the factory answers when the tag runs. Covers BOTH an ambient root and a registered source answering for itself, which is why the name says *when* rather than *how*. Spelled `render_time` in code.
-- **settles-at-render** — the chain STEPS, and whether it lands on a post or a term is known only once the factory answers (`parent` off the current context). Not render-time: a reader that takes the render-time shortcut reads the root and drops the step. Spelled `settles_at_render` in code.
-- **unrecognized** — the wire names step vocabulary we do not have. Not "known later": there is nothing to know, and the chain short-circuits to empty. Spelled `''`.
-
-Which answer a given chain gets is `bws_fold_chain_resolution()`'s to decide and is stated
-there. Note the layering: this axis says what kind SHOULD arrive, while resolvable / exists /
-visible below says whether anything DID — a render-time chain makes no promise that the
-factory finds something, and an unresolvable source is not an unrecognized one.
-
-_Avoid_: "static"/"dynamic" for the first two poles ("dynamic" is this plugin's own name, and
-"static analysis" is a term of art this vocabulary deliberately does without); "base" for the
-render-time pole, the spelling retired 2026-08-22 — it read as "the base tag" on the two
-surfaces where that is false, a root-only chain in a `try_` or `{{join}}` slot.
-
-**Resolved source**:
-L1's output executing a target — the **bound *where*** a read happens, key not yet applied. post/term carry an id (meta-read needs one); **site** carries the `wp_options` namespace; future ones (#19 date/search, possible external Site-Views option-set source) carry their own payload. id is a post/term implementation detail, not universal. **Payload may legitimately vary by read mechanism within one kind:** site-datetime reads via ACF `get_field(key,'option')`, site-text via plain `get_option` — same `site` kind, different L2b read path. Frame-B variable payload (ADR 0002). **Distinguish legitimate payload-variance from a contradiction-to-refactor:** today datetime overloads the *post_id parameter slot* by passing the literal string `'option'` through it (datetime-tags.php:1005) — that param-overload is a contradiction of this model (a resolved-source payload smuggled through an id arg), REFACTORABLE, not canonical. Likewise `ref` collapsing to one target (`bws_extract_post_id`) contradicts the fanning-source model → fix the code, don't model around it.
-
-**Resolvable / exists / visible** (properties of a resolved source — three of the four levels a candidate passes on its way to output; the fourth, *a non-empty read*, deliberately gets no noun because the phrase is already precise):
-- **resolvable** — L1 emitted a bound: the source layer produced a `ResolvedSource` for it. Says nothing about what the bound names — a relationship field holding the id of a deleted post is resolvable; the bound exists, it names nothing.
-- **exists** — the bound names a LIVE entity. VIEWER-INDEPENDENT, which is the whole reason it is its own level: existence is checkable with no viewer in hand and permission is not, so the two are enforceable atomically at the engine gate (split out of *visible*, 2026-08-21). A trashed post EXISTS; what it fails is *visible*. Which entity kinds are tested, and how, is the gate's own rule — `bws_is_source_usable()`'s PHPDoc (`includes/helpers/source-usable.php`) owns it.
-- **visible** — the existing entity is one **the current viewer may read**. VIEWER-RELATIVE, deliberately, not a fixed status allowlist: the same author previewing their own draft must resolve it, which only works if the test is relative to who is asking. Enforced with [I19] at the engine's gate predicate, whose PHPDoc owns the deciding rule (decision record [ADR 0007](docs/adr/0007-a-limit-counts-usable-sources.md)); the gate applies at EVERY step, so an entity failing it cannot be a stepping stone — a chain routed through it is cut at that hop. An integrating plugin may narrow *visible* further through a filter, never widen it ([plugin-integration.md §3](docs/plugin-integration.md#narrowing-who-may-see-an-entity)).
-
-What a LIMIT counts against these levels is `usable`, which is a property of the limit schema, not of a source — defined once beside that schema ([tag-reference.md §List mode](docs/tag-reference.md#list-mode-limit--sep)), never here.
-
-**Resolved field**:
-L2a's output — **WHICH field to read**, determined by (resolved-source TYPE × implicit/explicit key options). Author-perspective: the field worked out before the fetch. Where the **analog** lives — `use:default` on a term resolves the field to "term name"; **I2 Model-B `use`-dispatch operates here** (use × source-type → field/analog). _Avoid_: confusing with field value (the datum).
-
-**Field value**:
-L2b's output — the **fetched datum** off the resolved field. The raw value before L3 assembly.
-
-**Singular vs fanning sources**:
-A resolved source is **`ResolvedSource[]`** — a list, usually length 1. A root (`current`, `site`) is **singular**: exactly one, always. A **fanning** step (`refs` — ACF relationship/post-object array; `terms` — taxonomy term set; `rows` — repeater rows) **may** resolve many. List mode originates here — *a fanning source, read once per source* — NOT a read-time loop.
-
-**`fanning` is a STATIC property, read off the wire: capacity, not outcome.** A fanning step routinely resolves exactly one (a relationship field limited to 1, a single-term taxonomy, a one-row repeater), and that is not a different kind of source. The runtime count is a **length**, and needs no adjective. This split is what FW-63's dispatch depends on — I8 forbids a live probe, so "does it fan" must be answerable from the wire alone.
-
-(Scoped: the RETIRED source-class path collapsed `refs` to the first via `bws_extract_post_id`. The ENGINE's step has never collapsed, and the flat assemblers retired behind the chain compiler in 1.17.0. What survives of that defect is the tag-level `limit` default of 1, which is now selected by the source SPELLING — flat wire keeps it, chain wire does not; see `bws_limit_default`. **A SLOT's default is selected the same way, by the SLOT's own spelling**, which cost a seam change: the flatten collapses a slot's chain to a flat triple before any container arm resolves a limit, so the spelling is gone by the time the question is asked and the seam has to report the era it erased. Only where the slot's own chain FANS, though — a slot spelling `src(same)`, or an argless `refs`, fans by CARRYING OVER a source another slot already bounded, and a limit does not carry forward.)
-
-_Avoid_: "target cardinality" (the property is the SOURCE's, and :236 reserves "target" for read target); "plural source" as a claim about a given render (says outcome where only capacity is known); "multi-valued" (a step produces resolved *sources*, not **field values**).
-
-**Inherit vs carry over** (two relations between a slot and another source; one word each, never swapped):
-- **inherit** is the PARENT relation: a slot reads from the source its CONTAINER resolved to. A `{{table}}` column inherits its row; an empty column chain means exactly that, and a chain that steps from the row is written `src(inherit;…)` (the editor's "Tag Source"). Per row, so one column resolves once for every row.
-- **carry over** is the SIBLING relation: a slot takes what the PREVIOUS slot used. `src(same)` / `use(same)` in a `{{join}}` slot or a `try_` attempt. `{{table}}` offers no `same`; its "Copy Previous Column's Source" writes a copy of the previous chain instead.
-
-_Avoid_: "inherit" for the sibling relation (its name before 1.20.0, when FW-121 freed the word); "same" for the parent relation. Schema: [`tag-reference.md` §Table tag](docs/tag-reference.md#table-tag) and [§Folded slot wire](docs/tag-reference.md#folded-slot-wire-multislot-containers).
-
-**Inert chain**:
-A source chain that resolves to **nothing on every tag, for a reason readable off the wire alone**: an unknown step slug (the engine short-circuits, [I14]), an unregistered root token, or a retired source token. Decidable at parse time with no per-template knowledge, which is what makes it sayable in an editor preview — see [`editor-tag-previews.md` §Inert-chain warning](docs/editor-tag-previews.md).
-
-Three neighbours it is NOT, each of which renders empty too:
-- **Unfinished** — a fanning step with no argument (`src:terms` with no taxonomy). Expressible and half-written; the author's next act is to finish it, not to replace it.
-- **Unconfigured** — no read stated yet. A normal in-progress state.
-- **Unimplemented** — well-formed wire no arm consumes *yet* (a `rows` step on `{{image}}` or `{{datetime_single}}`, FW-74's remaining families — `{{text}}`, `{{content}}`, `{{email}}` and `{{phone}}`, and with them every slot that absorbs the text read, consume one since 1.21.0). **Unimplemented is not inert**, and conflating them is the mistake this term exists to prevent: it encodes a per-template fact with a shelf life, and the tag becomes correct without anyone touching the sentence that called it broken. The example moving under this definition, and the definition not needing a word changed, is that shelf life arriving.
-
-_Avoid_: "unsupported source" (retired in 1.17.0 with the flatten — it named a limit of the *storage*, not of the source); "invalid" (reserved for the `src:site`-on-a-modifier combo, which is invalid *for that tag* and resolves fine on the base one).
-
-**Output destination** (list-mode divider — see I7):
-WHERE a tag's produced value lands, gating list-joinability. **Text-flow value** (text/email/phone/datetime) → joinable. **Attribute slot** (image URL → GB `<img src>`; tag returns string, GB injects) → singular. **Body/document** (content) → not `sep`-joinable. _Avoid_: "inline/block structure", "query-loop boundary", "entity-count" (wrong-axis — superseded). Image proves destination ≠ structure: a plain URL string excluded by its attribute destination, not by being "block".
-
-**L1 / L2 / L3** (layers executing a read target):
-- **L1 — resolve source:** source options → `ResolvedSource[]`. The *where*; no key. Recovers implicit/unset source (→ #19 context resolution).
-- **L2a — resolve field:** (resolved-source type × key options) → **resolved field** (which field/analog). I2 Model-B dispatch.
-- **L2b — fetch value:** (resolved source, resolved field) → **field value**. Dispatches post/term → meta, site → option. Once per (source × field). Current code: `bws_read_field` / `bws_read_term_field` / `bws_site_read_option`; email/phone wrap L1+L2 as the shared `bws_resolve_field_values` (the seam — handles src:site, srcTermIn list mode, single post/term).
-- **L3 — assemble:** per-tag compose over sources × fields (implode/`sep`, datetime range, join template, mailto/tel wrap), landing in an output destination. Per-tag; L1/L2 shared.
-
-A tag reads **K fields × T sources** and assembles: text=1×1 (or 1×N via a fanning source), datetime/phone-ext=2×1, join=N×1, email-via-srcTermIn=1×N.
+- **I20 — `term_*` is kind-LOCKED; a base tag is kind-AGNOSTIC.** Live 1.20.0–1.21.0. Retired with the family it compared against (FW-129); it said so itself. The text, and what the retirement did and did not change, are in [`docs/design-history/term-family-kind-lock.md`](docs/design-history/term-family-kind-lock.md). The capability difference it records still governs the migration entries, which outlive the family.
 
 ## Pointers
 
