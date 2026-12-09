@@ -2949,9 +2949,10 @@ function bws_fixture_page_content_matrix_datetime() {
 		bws_fixture_gb_row( 'D15.12 expect "August 12, 2030 at 9:00 AM-5:00 PM" (two combined fields, unchanged)', $dt_src . 'key:event_datetime;event_end_datetime|timeSep: at }}' ),
 	) );
 
-	$sections[] = bws_fixture_gb_section( 'Datetime D16 - a Timestamp field keeps its time', array(
+	$sections[] = bws_fixture_gb_section( 'Datetime D16 - a Timestamp field keeps its time; a leading am/pm stays in front', array(
 		bws_fixture_gb_row( 'D16.1 expect "August 12, 2030 6:00 pm" (Timestamp field, shown in the site\'s date and time settings)', $dt_src . 'key:event_timestamp}}' ),
 		bws_fixture_gb_row( 'D16.2 expect "6:00 pm" (Timestamp field, Time Only)', $dt_src . 'key:event_timestamp|as:time}}' ),
+		bws_fixture_gb_row( 'D16.3 expect "am 9:00-11:30" (shared am/pm written ahead of the hour)', $dt_src . 'key:event_time;event_end_time|as:time|format:a g:i}}' ),
 	) );
 
 	// The read control's notices (FW-81, matrix D6.5): each row is for opening in the editor, where

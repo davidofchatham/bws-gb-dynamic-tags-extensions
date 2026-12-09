@@ -730,6 +730,17 @@ assert_same( 'T25 same instant, midnight, hiding midnight → empty',
 	bws_format_time_range( dt( '2030-08-12 00:00' ), dt( '2030-08-12 00:00' ), true )
 );
 
+// #212: a shared meridiem collapses on the side away from where the format writes it, so
+// one written ahead of the hour stays at the front of the range.
+assert_same( 'T26 meridiem ahead of the hour (a g:i), shared → kept on the start only',
+	'am 9:00–11:00',
+	bws_format_time_range( dt( '2030-08-12 09:00' ), dt( '2030-08-12 11:00' ), false, 'a g:i' )
+);
+assert_same( 'T27 meridiem ahead of the hour (A g:i), across noon → both sides full',
+	'AM 9:00–PM 1:00',
+	bws_format_time_range( dt( '2030-08-12 09:00' ), dt( '2030-08-12 13:00' ), false, 'A g:i' )
+);
+
 // ===========================================================================
 echo "\nS — bws_format_single_date_time (year omission, midnight suppression)\n";
 // ===========================================================================

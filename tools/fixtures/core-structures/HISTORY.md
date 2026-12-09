@@ -4,7 +4,7 @@ One entry per `version` of [`manifest.php`](manifest.php), newest first. A versi
 
 ## v65
 
-WHOLE DATE-TIME RETURN FORMAT (#213) - the `Event Schedule` group gains `event_timestamp` (Date Time Picker, return format `U`), seeded on page-matrix-post-meta, and `matrix-datetime` gains section D16 (two rows). Additive; the datetime page's snapshot moves, no other page's.
+WHOLE DATE-TIME RETURN FORMAT (#213) AND A LEADING AM/PM (#212) - the `Event Schedule` group gains `event_timestamp` (Date Time Picker, return format `U`), seeded on page-matrix-post-meta, and `matrix-datetime` gains section D16 (three rows). Additive; the datetime page's snapshot moves, no other page's.
 
 ## v64
 

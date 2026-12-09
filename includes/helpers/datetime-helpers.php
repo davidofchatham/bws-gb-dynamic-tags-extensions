@@ -1205,6 +1205,7 @@ function bws_format_same_day_range( $start, $end, $format, $omit_current_year, $
  * @param string $time_format Time-only PHP date format for both sides.
  * @param string $separator   Text between the two sides: the tag's Range Separator.
  * @since 1.26.0 $separator param.
+ * @since Unreleased A meridiem written ahead of the hour collapses from the end side (#212).
  * @return string Formatted time range
  */
 if ( ! function_exists( 'bws_format_time_range' ) ) {
@@ -1242,9 +1243,19 @@ function bws_format_time_range( $start, $end, $hide_midnight, $time_format = 'g:
     $is_twelve_hour = bws_date_format_has_code( $time_format, 'gh' ) && bws_date_format_has_code( $time_format, 'Aa' );
 
     if ( $is_twelve_hour && $start->format( 'A' ) === $end->format( 'A' ) ) {
-        // Shared meridiem: the start side sheds its meridiem token, and the text that goes with it.
-        $bare = bws_date_format_remove_codes( $time_format, 'Aa' );
-        return wp_date( $bare, $start->getTimestamp() ) . $separator . wp_date( $time_format, $end->getTimestamp() );
+        // Shared meridiem: the side away from where the format writes it sheds its meridiem
+        // token, and the text that goes with it, so `g:i A` keeps it last and `A g:i` first.
+        $bare          = bws_date_format_remove_codes( $time_format, 'Aa' );
+        $meridiem_lead = false;
+        foreach ( bws_date_format_parts( $time_format ) as $part ) {
+            if ( $part['code'] && false !== strpos( 'AagGhH', $part['raw'] ) ) {
+                $meridiem_lead = false !== strpos( 'Aa', $part['raw'] );
+                break;
+            }
+        }
+        return $meridiem_lead
+            ? wp_date( $time_format, $start->getTimestamp() ) . $separator . wp_date( $bare, $end->getTimestamp() )
+            : wp_date( $bare, $start->getTimestamp() ) . $separator . wp_date( $time_format, $end->getTimestamp() );
     }
 
     return wp_date( $time_format, $start->getTimestamp() ) . $separator . wp_date( $time_format, $end->getTimestamp() );
