@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- **Showing another post's content or excerpt no longer changes the author later on the page.** After a `{{content}}` or excerpt read of a post by a different author, later author output on the page showed that post's author. The page's own author now comes back after the read. *(#198)*
 - **Updating the plugin on a large site no longer breaks the admin.** After an update, the plugin rescans site content for old tags. On a site with thousands of posts that hold them, the scan could run out of memory, and because it retried on every admin request, every admin page failed. The scan now reads posts in batches, so its memory use no longer grows with the size of the content, and only one request runs it at a time. If a run still fails, the next try waits 10 minutes. The **Scan All Content** button and the migration tool use the same batched scan.
 - **Typing a bracket in a Column Header or Fixed Text no longer wipes the slot.** Typing `Price (USD)` passed through `Price (`, which the slot could not store, and the next keystroke lost the slot's source, field, and styles. Text with an unmatched bracket, such as `1)`, is now saved in square brackets instead (`header[1)]`). Text that has unmatched round and square brackets at once is kept in the field with a note, and saved once the brackets match. *(#189)*
 - **Removing a slot keeps the slots after it intact.**

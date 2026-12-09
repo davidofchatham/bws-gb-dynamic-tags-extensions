@@ -452,11 +452,13 @@ run `php tools/test/page-snapshot-normalize-test.php` (the pure half — normali
 
 **Trigger:** Dependency version change on the fixture site — WordPress core, GenerateBlocks, GB Pro, GB Query Enhancements, ACF Pro, WooCommerce or GeneratePress AI moving version (the set `env-versions.php` records)
 
-**Run:** `php tools/test/page-snapshots.php`; re-capture the baseline + re-record `env-versions.php` in the SAME commit when the new output is right. For GeneratePress AI that run proves nothing about it: also `tools/debug/gpai-exposure-check.php` (active, then deactivated) and `tools/debug/gpai-mcp-roundtrip.sh`
+**Run:** `php tools/test/page-snapshots.php`; re-capture the baseline + re-record `env-versions.php` in the SAME commit when the new output is right. For GeneratePress AI that run proves nothing about it: also `tools/debug/gpai-exposure-check.php` (active, then deactivated) and `tools/debug/gpai-mcp-roundtrip.sh`. For WordPress core also diff the `global` line of `WP_Query::setup_postdata()` against the list in `bws_with_post_context()`'s PHPDoc
 
 run `php tools/test/page-snapshots.php` against the testbed. If output moved and the new output is CORRECT, re-capture the baseline and re-record `env-versions.php` in the same commit; if it moved and is not correct, that is a bug against the new version and the diff is the report.
 
 **This is the one trigger with no code change behind it.** Every other row here fires on an edit somebody made and can review. A dependency update moves rendered output with our tree byte-identical: no harness fires, no diff exists to read, and the next person to see it is a site owner. The version bump itself is therefore the trigger.
+
+**A WordPress core move re-checks the post-context swap by hand.** `bws_with_post_context()` restores the globals `setup_postdata()` writes, by name, and its harness stubs the same names, so a global a new WP version adds leaks with every harness green and no snapshot page guaranteed to show it. Compare the `global` line in `wp-includes/class-wp-query.php` with the PHPDoc's list; a new name goes into the function, its PHPDoc, and the harness stub together.
 
 **Read the version comparison before the hunks.** `verify.php` prints it first for a reason `env-versions.php`'s header owns — that file states why the record exists, why our own version is excluded, and why a re-capture and a re-record share a commit.
 
@@ -599,6 +601,16 @@ The hints are invisible to authors and to the editor, so no one sees one go stal
 **Trigger:** Content RE-ENTRY guard change — `ContentProcessor::guard()` / `can_process()` / `start()` / `end()` in `class-content-processor.php` (THE stack and the rule that refuses a key), or a read that runs under it: `bws_process_post_content()` (key `post:<id>`) and `bws_post_excerpt_core()` (key `excerpt:<id>`, through `guard()`)
 
 **Run:** `php tools/test/inline-css-pipeline-test.php` and `php tools/test/rich-content-filter-test.php` (the password gate), then against the testbed `verify.php`'s self-excerpt section (a REST edit read of the context-header Element, counted in `get_the_excerpt` entries, not memory), `content-test-matrix.md` §CT10 and `php tools/test/page-snapshots.php`; a new key kind or a new caller gets its own row there
+
+## Post-context swap change
+
+**Trigger:** Post-context swap change — `bws_with_post_context()` in `content-helpers.php` (THE swap a hopped `{{content}}` or excerpt read runs inside, and the list of globals it restores)
+
+**Run:** `php tools/test/post-context-swap-test.php`, then `content-test-matrix.md` §CT6 against the testbed
+
+**What a clean harness run proves.** After the callable returns or throws, `$post` and every global the stub's `setup_postdata()` writes are back to their ambient values, including when there was no ambient post; inside the callable the target is current; the skip paths write nothing.
+
+**What it does NOT prove.** The stub writes the globals WP 7.1.5's `WP_Query::setup_postdata()` declares, so a global a later WP adds is invisible to it and the harness stays green while that global leaks (the WordPress core step in [§Dependency version change](#dependency-version-change) is where that surfaces). It fires no `the_post` action, so nothing a listener writes is covered, and the swap does not restore it either. §CT6 is the one check against real WordPress, and it covers `$post` only: an ambient field read after a hop still returns the page's own value. No testbed row reads `$authordata` or the date globals after a hop.
 
 ## `{{content}}` block-level wrap change
 

@@ -320,10 +320,15 @@ function bws_render_block_content( $raw, $cache_key, $args = array() ) {
  * "put back what was there" — it assigns $post from $wp_query->post and sets
  * that up, so calling it where there was NO ambient post (a REST render, an
  * admin context) leaves the main query's post current instead of leaving the
- * globals empty. It would swap one leak for a quieter one. setup_postdata()
- * writes $pages/$page/$numpages/$multipage/$more as well as $post, so all of
- * them are captured and restored together; restoring $post alone would leave
- * the target's pagination state behind on a multi-page ambient post.
+ * globals empty. It would swap one leak for a quieter one.
+ *
+ * EVERY GLOBAL setup_postdata() WRITES is captured and restored with $post:
+ * $id, $authordata, $currentday, $currentmonth, $page, $pages, $multipage,
+ * $more and $numpages — the `global` line of WP_Query::setup_postdata() as of
+ * WP 7.1.5. Missing one leaves the target's value behind on the ambient page:
+ * its author for later author output (#198), its pagination on a multi-page
+ * ambient post. A WP core bump re-checks this list against that line. What a
+ * `the_post` listener writes is NOT restored here.
  *
  * @since 1.17.0
  * @param int      $post_id Post the callable should see as current.
@@ -343,32 +348,23 @@ function bws_with_post_context( $post_id, callable $fn ) {
 		return $fn();
 	}
 
-	global $post, $pages, $page, $numpages, $multipage, $more;
-
-	$prev = array(
-		'post'      => $post,
-		'pages'     => $pages,
-		'page'      => $page,
-		'numpages'  => $numpages,
-		'multipage' => $multipage,
-		'more'      => $more,
-	);
+	$setup_postdata_globals = array( 'post', 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages' );
+	$prev                   = array();
+	foreach ( $setup_postdata_globals as $name ) {
+		$prev[ $name ] = $GLOBALS[ $name ] ?? null;
+	}
 
 	// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restored in the finally below.
-	$post = $target;
-	setup_postdata( $post );
+	$GLOBALS['post'] = $target;
+	setup_postdata( $target );
 
 	try {
 		return $fn();
 	} finally {
-		// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited -- restoring the captured values.
-		$post      = $prev['post'];
-		$pages     = $prev['pages'];
-		$page      = $prev['page'];
-		$numpages  = $prev['numpages'];
-		$multipage = $prev['multipage'];
-		$more      = $prev['more'];
-		// phpcs:enable WordPress.WP.GlobalVariablesOverride.Prohibited
+		foreach ( $prev as $name => $value ) {
+			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restoring the captured value.
+			$GLOBALS[ $name ] = $value;
+		}
 	}
 }
 }
