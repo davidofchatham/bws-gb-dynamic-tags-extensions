@@ -440,7 +440,7 @@
 		{
 			"name": "Post-context swap change",
 			"files": [ "includes/helpers/content-helpers.php", "tools/fixtures/core-structures/lib-postdata-globals.php", "tools/fixtures/core-structures/verify.php" ],
-			"symbols": [ "bws_with_post_context", "BWS_SETUP_POSTDATA_GLOBALS" ],
+			"symbols": [ "bws_with_post_context", "BWS_SETUP_POSTDATA_GLOBALS", "BWS_THE_POST_LISTENER_GLOBALS" ],
 			"harnesses": [ "post-context-swap-test.php", "post-context-globals-test.php" ],
 			"manual": "`tools/test/content-test-matrix.md` §CT6 against the testbed",
 			"rules": "docs/update-triggers.md#post-context-swap-change"

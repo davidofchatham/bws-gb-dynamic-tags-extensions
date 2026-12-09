@@ -604,13 +604,13 @@ The hints are invisible to authors and to the editor, so no one sees one go stal
 
 ## Post-context swap change
 
-**Trigger:** Post-context swap change — `bws_with_post_context()` in `content-helpers.php` (THE swap a hopped `{{content}}` or excerpt read runs inside), or `BWS_SETUP_POSTDATA_GLOBALS` (the list of globals it restores)
+**Trigger:** Post-context swap change — `bws_with_post_context()` in `content-helpers.php` (THE swap a hopped `{{content}}` or excerpt read runs inside), or `BWS_SETUP_POSTDATA_GLOBALS` and `BWS_THE_POST_LISTENER_GLOBALS` (the lists of globals it restores)
 
 **Run:** `php tools/test/post-context-swap-test.php` and `php tools/test/post-context-globals-test.php` (the global extractor and the list diff, on written method bodies), then `content-test-matrix.md` §CT6 against the testbed
 
-**What a clean harness run proves.** After the callable returns or throws, `$post` and every global the stub's `setup_postdata()` writes are back to their ambient values, including when there was no ambient post; inside the callable the target is current; the skip paths write nothing.
+**What a clean harness run proves.** After the callable returns or throws, `$post`, every global the stub's `setup_postdata()` writes and every global `BWS_THE_POST_LISTENER_GLOBALS` names are back to their ambient values, and a global that was absent stays absent, including when there was no ambient post; inside the callable the target is current; the skip paths write nothing. Both rows of #214 hold against the stub's stand-in for WooCommerce's listener.
 
-**What it does NOT prove.** The stub writes the globals in `BWS_SETUP_POSTDATA_GLOBALS`, so a global a later WP adds that the list lacks is invisible to it and the harness stays green while that global leaks (`verify.php`'s post-context globals section, described in [§Dependency version change](#dependency-version-change), is where that surfaces). It fires no `the_post` action, so nothing a listener writes is covered, and the swap does not restore it either. §CT6 is the one check against real WordPress, and it covers `$post` only: an ambient field read after a hop still returns the page's own value. No testbed row reads `$authordata` or the date globals after a hop.
+**What it does NOT prove.** The stub writes the globals in `BWS_SETUP_POSTDATA_GLOBALS`, so a global a later WP adds that the list lacks is invisible to it and the harness stays green while that global leaks (`verify.php`'s post-context globals section, described in [§Dependency version change](#dependency-version-change), is where that surfaces). It fires no `the_post` action; it imitates WooCommerce's listener by hand, so what the real listener writes is not measured, and a global any other listener writes is neither covered nor restored. §CT6 is the one check against real WordPress, and it covers `$post` only: an ambient field read after a hop still returns the page's own value. No testbed row reads `$authordata` or the date globals after a hop.
 
 ## `{{content}}` block-level wrap change
 

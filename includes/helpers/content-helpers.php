@@ -314,6 +314,20 @@ if ( ! defined( 'BWS_SETUP_POSTDATA_GLOBALS' ) ) {
 	define( 'BWS_SETUP_POSTDATA_GLOBALS', array( 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages' ) );
 }
 
+if ( ! defined( 'BWS_THE_POST_LISTENER_GLOBALS' ) ) {
+	/**
+	 * The globals a co-resident plugin's `the_post` listener writes that bws_with_post_context()
+	 * also restores. setup_postdata() fires `the_post` and the swap's restore does not, so a
+	 * listener's write would otherwise describe the swapped-in post on the page being viewed.
+	 * Kept apart from BWS_SETUP_POSTDATA_GLOBALS, which must match core exactly.
+	 *
+	 * - product: WooCommerce's wc_setup_product_data() (#214, docs/coresident/woocommerce.md).
+	 *
+	 * @since Unreleased
+	 */
+	define( 'BWS_THE_POST_LISTENER_GLOBALS', array( 'product' ) );
+}
+
 /**
  * Run a callable with the global post context switched to $post_id.
  *
@@ -339,7 +353,10 @@ if ( ! defined( 'BWS_SETUP_POSTDATA_GLOBALS' ) ) {
  * (BWS_SETUP_POSTDATA_GLOBALS). Missing one leaves the target's value behind
  * on the ambient page: its author for later author output (#198), its
  * pagination on a multi-page ambient post. What a `the_post` listener writes
- * is NOT restored here.
+ * is NOT restored here, except the globals BWS_THE_POST_LISTENER_GLOBALS names
+ * (WooCommerce's $product, #214).
+ *
+ * A global that was absent before the swap is unset again, not left as null.
  *
  * @since 1.17.0
  * @param int      $post_id Post the callable should see as current.
@@ -359,9 +376,12 @@ function bws_with_post_context( $post_id, callable $fn ) {
 		return $fn();
 	}
 
-	$prev = array();
-	foreach ( array_merge( array( 'post' ), BWS_SETUP_POSTDATA_GLOBALS ) as $name ) {
-		$prev[ $name ] = $GLOBALS[ $name ] ?? null;
+	$names = array_merge( array( 'post' ), BWS_SETUP_POSTDATA_GLOBALS, BWS_THE_POST_LISTENER_GLOBALS );
+	$prev  = array();
+	foreach ( $names as $name ) {
+		if ( array_key_exists( $name, $GLOBALS ) ) {
+			$prev[ $name ] = $GLOBALS[ $name ];
+		}
 	}
 
 	// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restored in the finally below.
@@ -371,9 +391,13 @@ function bws_with_post_context( $post_id, callable $fn ) {
 	try {
 		return $fn();
 	} finally {
-		foreach ( $prev as $name => $value ) {
-			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restoring the captured value.
-			$GLOBALS[ $name ] = $value;
+		foreach ( $names as $name ) {
+			if ( array_key_exists( $name, $prev ) ) {
+				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restoring the captured value.
+				$GLOBALS[ $name ] = $prev[ $name ];
+			} else {
+				unset( $GLOBALS[ $name ] );
+			}
 		}
 	}
 }
