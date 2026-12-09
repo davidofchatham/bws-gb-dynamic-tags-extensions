@@ -319,7 +319,7 @@ if ( ! defined( 'BWS_THE_POST_LISTENER_GLOBALS' ) ) {
 	 * The globals a co-resident plugin's `the_post` listener writes that bws_with_post_context()
 	 * also restores. setup_postdata() fires `the_post` and the swap's restore does not, so a
 	 * listener's write would otherwise describe the swapped-in post on the page being viewed.
-	 * Kept apart from BWS_SETUP_POSTDATA_GLOBALS, which must match core exactly.
+	 * Kept apart from BWS_SETUP_POSTDATA_GLOBALS: see its docblock for why that list holds core's names only.
 	 *
 	 * - product: WooCommerce's wc_setup_product_data() (#214, docs/coresident/woocommerce.md).
 	 *
@@ -385,10 +385,11 @@ function bws_with_post_context( $post_id, callable $fn ) {
 	}
 
 	// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restored in the finally below.
-	$GLOBALS['post'] = $target;
-	setup_postdata( $target );
-
+	// setup_postdata() runs `the_post` listeners, so it sits inside the try: a throwing listener is still restored.
 	try {
+		$GLOBALS['post'] = $target;
+		setup_postdata( $target );
+
 		return $fn();
 	} finally {
 		foreach ( $names as $name ) {

@@ -3,9 +3,10 @@
  * Standalone harness for bws_with_post_context() (content-helpers.php) — the post-context
  * swap behind a hopped {{content}} or excerpt read (#58, #198).
  *
- * Holds: after the callable returns or throws, $post, every global setup_postdata()
- * writes and every global BWS_THE_POST_LISTENER_GLOBALS names are back to their ambient
- * values, and a global absent before the swap is absent after it; inside it, the target
+ * Holds: after the callable or a `the_post` listener returns or throws, $post, every global
+ * setup_postdata() writes, and every global BWS_THE_POST_LISTENER_GLOBALS names are back to
+ * their ambient values, a global absent before the swap is absent after it, and one that
+ * held null holds null again; inside it, the target
  * post is current; the skip paths (no id, target already ambient, missing post) write
  * nothing. Both rows of #214 hold: a product read from an ordinary page leaves $product
  * unset, and a non-product read from a product page leaves the page's product.
@@ -30,6 +31,7 @@ $posts = array(
 	10 => (object) array( 'ID' => 10, 'post_author' => 'A' ),
 	20 => (object) array( 'ID' => 20, 'post_author' => 'B', 'is_product' => true ),
 	30 => (object) array( 'ID' => 30, 'post_author' => 'C' ),
+	40 => (object) array( 'ID' => 40, 'post_author' => 'D', 'is_product' => true, 'listener_throws' => true ),
 );
 $setup_calls = 0;
 
@@ -51,6 +53,9 @@ function setup_postdata( $p ) {
 	unset( $GLOBALS['product'] );
 	if ( ! empty( $p->is_product ) ) {
 		$GLOBALS['product'] = "product-of-{$p->ID}";
+	}
+	if ( ! empty( $p->listener_throws ) ) {
+		throw new RuntimeException( 'listener' );
 	}
 	return true;
 }
@@ -151,7 +156,26 @@ bws_with_post_context( 30, static function () use ( &$seen ) {
 check( '#214 product page: callable sees no product', false === $seen, var_export( $seen, true ) );
 check_restored( '#214 product page', $ambient );
 
-// 6. Skip paths: no setup_postdata() call, no global writes.
+// 6. A `the_post` listener throws after writing: the swap's globals still come back.
+set_globals( $ordinary );
+$thrown = false;
+try {
+	bws_with_post_context( 40, static fn() => null );
+} catch ( RuntimeException $e ) {
+	$thrown = true;
+}
+check( 'listener throws: exception propagates', $thrown );
+check_restored( 'listener throws', $ordinary );
+
+// 7. A global that held null holds null again, not unset.
+$with_null            = $ordinary;
+$with_null['product'] = null;
+set_globals( $with_null );
+bws_with_post_context( 20, static fn() => null );
+check( 'null global: still set', array_key_exists( 'product', $GLOBALS ) );
+check_restored( 'null global', $with_null );
+
+// 8. Skip paths: no setup_postdata() call, no global writes.
 foreach ( array( 'target is ambient' => 10, 'no id' => 0, 'missing post' => 99 ) as $label => $target ) {
 	set_globals( $ambient );
 	$setup_calls = 0;
