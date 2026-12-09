@@ -16,7 +16,7 @@ the testbed, never the live/cached site.
 shell** in `~/wp-litespeed` — Windows Git Bash cannot reach it. Name the env, not its location.
 There is no `bin/` in this plugin repo.
 
-**A co-resident plugin's installed source** (ACF Pro, WooCommerce, GB Pro and the rest) is plain files under `~/wp-litespeed/sites/testbed/html/wp-content/plugins/` in WSL, which Read and Grep reach from Windows through `\\wsl$\Ubuntu` plus that path with `~` expanded. Read a plugin's code there, not by running a container.
+**A co-resident plugin's installed source** (ACF Pro, WooCommerce, GB Pro and the rest) is plain files under `~/wp-litespeed/sites/testbed/html/wp-content/plugins/` in WSL, which Read and Grep reach from Windows through `\\wsl$\Ubuntu` plus that path with `~` expanded. Read a plugin's code there, not by running a container. **WordPress core** is under the same docroot (`~/wp-litespeed/sites/testbed/html/wp-includes/`), and it is the version `env-versions.php` records; a WordPress copy elsewhere on the machine may be a different version.
 
 **From Windows,** wrap the same call: `wsl.exe -d Ubuntu -- bash -lc 'cd ~/wp-litespeed && bin/wp.sh testbed <cmd>'`. The plugin is mounted at `/plugins/bws-gb-dynamic-tags-extensions` in the wpcli container, so an `eval-file` path starts there.
 

@@ -35,6 +35,10 @@ Follow a changed helper, code set, or constant into each function that reads it,
 
 Name each route an input takes to the changed code and check them all: the field's return format, a custom Format the author sets, and a separate field joined in. The same split applies to other tag families, so look for the equivalent routes there. (#213: a custom Format `U` is a different route from a field return format `U`.)
 
+### A claim about runtime behavior rests on a measurement or an assertion
+
+Each sentence the diff adds about what the code does at runtime (in the CHANGELOG, a doc, a PHPDoc, or a test matrix) traces to a run in the change's own record or to a harness assertion. A consequence that only follows from reading the code is flagged: say it was not measured, measure it, or drop it. This widens the instrument-claim rule above to every runtime claim. (#198: a CHANGELOG line about `the_date()` and a sentence calling §CT6 a check of globals it never reads were both inferred.)
+
 ### A `require` or `include` of a path in `.distignore` is `file_exists`-guarded
 
 A path `.distignore` lists is present in the dev checkout and absent from the released ZIP, so an unguarded `require` of it works locally and fatals for every user. The guard carries a comment saying `.distignore` strips the path. Dev-only code reachable from a shipped hook gets the same scrutiny as the hook. To sweep: `grep -rnE "'[^']*(tools|docs|deprecated-files)/" --include=*.php includes bws-gb-dynamic-tags-extensions.php autoload.php` lists every single-quoted path under those roots in shipped PHP, comments included. It finds the path even when the `require` sits on a later line, as `$cli_cmd` does in `bws-gb-dynamic-tags-extensions.php`. Each hit that reaches a `require` or `include`, directly or through a variable, needs its guard. A double-quoted path, or any other `.distignore` root, needs its own pattern.

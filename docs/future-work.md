@@ -1075,6 +1075,16 @@ Progress: 2026-12-08: 150 rows and 52 blocks.
 
 Blocked by: —  •  Interacts with: FW-97 (new blocks need a page, and `/matrix-post-meta/` is already the largest)
 
+#### FW-221 — Check the post-context swap's global list against the testbed's WordPress
+
+`bws_with_post_context()` restores the globals `WP_Query::setup_postdata()` writes, by name, and its harness stubs the same names, so a global a new WordPress version adds leaks with every harness green. A script would read the `global` line from the testbed's installed `class-wp-query.php`, compare it with the function's list, and exit non-zero on a difference, replacing the hand diff in the dependency trigger's WordPress core step.
+
+Detail home: this row; `docs/update-triggers.md` §Dependency version change (the manual step it replaces)
+
+Progress: Not started. The list matched WordPress 7.1.5's on 2026-12-09 (#198).
+
+Blocked by: —  •  Interacts with: #214 (a `the_post` listener's writes, which no list comparison sees)
+
 ### Docs & vocabulary
 
 Repairs to the documentation corpus itself: prose that has outgrown its reader, pointers that no longer resolve, and vocabulary the docs use inconsistently. Split out of §Testing & infrastructure 2026-08-28 — those items had nothing in common with a fixture site beyond "not a feature and not a bug".
