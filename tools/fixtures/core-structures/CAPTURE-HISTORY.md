@@ -2,6 +2,8 @@
 
 What each capture or re-record of [`env-versions.php`](env-versions.php) moved, newest first. A new capture or re-record adds its entry here. The entries up to 2026-12-02 were moved verbatim from that file's comments.
 
+2026-12-09: a DEPENDENCY MOVE, re-captured. WordPress 7.1.5 -> 7.2 rewrote core's inline emoji-detection module script in the page head, and that is the only block that moved, on all 33 pages: one contiguous span per file, with every line after it shifted, which is why each page reports 436 lines differing. No rendered tag, no plugin's output and no other core markup moved. The attribution is read off the `git diff` of the 33 baselines, not isolated by reverting anything. Captured on the existing `testbed` under the exception in docs/testbed.md, since the diff shows only that block. WP_Query::setup_postdata()'s globals are the same nine as under 7.1.5, and the new post-context globals section of verify.php passed on both. Active set unchanged.
+
 2026-12-08: an ENVIRONMENT MOVE, re-captured. The env remade `fw27-empty-base` with WooCommerce's default product category restored (and Pie Calendar active), so the three fixture products are now in `Uncategorized`. Only two pages moved: the three loop items on `page-matrix-products` gain the `product_cat-uncategorized` class, and `product-desk-riser` gains that class, a category crumb (breadcrumb and JSON-LD) and a `Category: Uncategorized` line. No dependency version or active plugin changed. Captured on the `testbed` the env had clean-seeded, under the exception in docs/testbed.md: only those two pages were written.
 
 2026-12-04: RE-RECORDED, NOT RE-CAPTURED, as on 2026-11-05. Pie Calendar (free, 1.3.1.2) joined the active set. All 33 pages matched the baseline with it active, and verify passed with that activation as its one warning. It is not in the dependency record. `captured` is still the capture's date.
@@ -56,4 +58,4 @@ The 2026-09-14 capture is WooCommerce joining the fixture site (chrome only, no 
 
 ## WordPress version as recorded
 
-7.1.2 from the 2026-09-25 capture, 7.1.3 from 2026-10-09, 7.1.4 from 2026-11-02, 7.1.5 since 2026-11-23.
+7.1.2 from the 2026-09-25 capture, 7.1.3 from 2026-10-09, 7.1.4 from 2026-11-02, 7.1.5 from 2026-11-23, 7.2 since 2026-12-09.

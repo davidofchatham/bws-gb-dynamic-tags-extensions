@@ -61,7 +61,7 @@ return array(
 	// The date the baseline under `tools/test/snapshots/` was captured. Prose only —
 	// nothing compares it; it is here so a reader can place the record in time.
 	// What each capture moved: CAPTURE-HISTORY.md.
-	'captured' => '2026-12-08',
+	'captured' => '2026-12-09',
 
 	// WordPress core, as `get_bloginfo( 'version' )` reports it. A change is a WARNING like a
 	// plugin version change, never a failure. First recorded 2026-09-25, read off the site
@@ -69,7 +69,7 @@ return array(
 	// version that baseline was running under unless core moved that one day. The evidence for
 	// readme.txt's `Tested up to`: page-snapshot-normalize-test.php fails if that line names a
 	// newer major.minor than the one recorded here.
-	'wordpress' => '7.1.5',
+	'wordpress' => '7.2',
 
 	// EVERY PLUGIN THAT WAS RUNNING, not only the four this record requires. The version
 	// list below answers "were the dependencies the same"; this answers "what else was in
