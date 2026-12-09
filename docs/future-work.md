@@ -1075,6 +1075,18 @@ Progress: 2026-12-08: 150 rows and 52 blocks.
 
 Blocked by: —  •  Interacts with: FW-97 (new blocks need a page, and `/matrix-post-meta/` is already the largest)
 
+#### FW-220 — A coding-standards file for the review agent
+
+Review rules are spread across `CLAUDE.md`, `docs/cross-link-rules.md`, `docs/testbed.md` and private memory, so a standards reviewer rebuilds them each run. A `CODING_STANDARDS.md` read at review time would point at each owner and hold the judgement checks no harness can run, such as "a change to a helper many callers share is checked at every caller", and "a format change is checked on the custom Format path as well as the field's return format".
+
+Detail home: this row
+
+Progress: 2026-12-09: the #213 review found its regression only through checks written into the spec reviewer's prompt; the standards reviewer, working from `CLAUDE.md`, did not.
+
+Open: Which rules it holds versus points at, its row in `CLAUDE.md`'s ownership table, and whether the issue-tracker skill config names it.
+
+Blocked by: —  •  Interacts with: —
+
 ### Docs & vocabulary
 
 Repairs to the documentation corpus itself: prose that has outgrown its reader, pointers that no longer resolve, and vocabulary the docs use inconsistently. Split out of §Testing & infrastructure 2026-08-28 — those items had nothing in common with a fixture site beyond "not a feature and not a bug".
