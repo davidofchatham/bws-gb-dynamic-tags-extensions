@@ -211,7 +211,7 @@ Where a source has no intrinsic analog (term image, site content-body), the defa
 
 **Scope:** base-tag callbacks + try_ **slot 1** only (the strip-default-first-value position). Try_ slot ≥2 empty wire = "same as previous slot" (carry-forward), NOT analog re-derivation.
 
-Schema/per-tag detail: `tag-reference.md` §Source-analog resolution. Narrative: `.scratch/plans/archive/...` (source-analog handoff) + `src-site-unified-source.md`.
+Schema/per-tag detail: `tag-reference.md` §Source-analog resolution. Build record: [`docs/design-history/src-site-unified-source.md`](docs/design-history/src-site-unified-source.md).
 
 ### I2 — `use` dispatches analog-vs-option, UNIFORMLY across all sources (Model B)
 
