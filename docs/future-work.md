@@ -1075,18 +1075,6 @@ Progress: 2026-12-08: 150 rows and 52 blocks.
 
 Blocked by: —  •  Interacts with: FW-97 (new blocks need a page, and `/matrix-post-meta/` is already the largest)
 
-#### FW-220 — A coding-standards file for the review agent
-
-Review rules are spread across `CLAUDE.md`, `docs/cross-link-rules.md`, `docs/testbed.md` and private memory, so a standards reviewer rebuilds them each run. A `CODING_STANDARDS.md` read at review time would point at each owner and hold the judgement checks no harness can run, such as "a change to a helper many callers share is checked at every caller", and "a format change is checked on the custom Format path as well as the field's return format".
-
-Detail home: this row
-
-Progress: 2026-12-09: the #213 review found its regression only through checks written into the spec reviewer's prompt; the standards reviewer, working from `CLAUDE.md`, did not.
-
-Open: Which rules it holds versus points at, its row in `CLAUDE.md`'s ownership table, and whether the issue-tracker skill config names it.
-
-Blocked by: —  •  Interacts with: —
-
 ### Docs & vocabulary
 
 Repairs to the documentation corpus itself: prose that has outgrown its reader, pointers that no longer resolve, and vocabulary the docs use inconsistently. Split out of §Testing & infrastructure 2026-08-28 — those items had nothing in common with a fixture site beyond "not a feature and not a bug".
@@ -1630,6 +1618,7 @@ Append-only ledger of closed, shipped, or cut work — both `FW-N` items deleted
 | FW-204 | A nested repeater row cannot find its own field definitions | Shipped 1.27.0: each repeater row carries its sub-fields' definitions as `fields`, handed down by the `rows` step and, for a query loop's repeater row, by the loop entry; Flexible Content rows take their own layout's. The four provenance keys, and `bws_acf_parent_object_id()` with them, are gone. A nested query loop is FW-207 | CHANGELOG (1.27.0); `bws_pipeline_row_fields()` PHPDoc; `fold-test-matrix.md` §F23 |
 | FW-215 | Check that removing a slot changes nothing else | Closed 2026-12-08, test-only: a removal pass and an updater pass, the latter with the fold matrix's §F1 pairs as fixed cases. The removal pass filed #206, #207, and #208, fixed with #209. Left unmeasured: whether the base tags' own update (`bws_fold_migrate_base_src()`) needs a third pass | `tools/test/slot-removal-test.php`, `tools/test/slot-update-test.php`; build records: `docs/design-history/slot-removal-harness.md`, `docs/design-history/slot-update-harness.md` |
 | FW-216 | Run the test matrices instead of reading them | Closed 2026-12-08, test-only: the fold matrix's Legacy/Migrated tables are held to the converter, and every matrix row needs a visible block or a stated exemption (the tolerated gaps are FW-219). A runner that renders rows stays rejected. Left unchecked: rows a 2026-12-07 run found differing on the previous release too (F10.6b, F18.1b, F18.2b, F14.2, M3.4b, and several M12 and M15 row counts) | `tools/test/matrix-coverage-test.php`, `tools/test/migrate-string-test.php`; build record: `docs/design-history/matrix-runner.md` |
+| FW-220 | A coding-standards file for the review agent | Closed 2026-12-09: one root file that indexes each rule's owner, writes out the judgement checks no harness can run, and lists what a reviewer has flagged wrongly. The code-comment rule moved into it from `CLAUDE.md`; the review-shaped rules that lived only in private memory moved with it. The issue-tracker skill config does not name it, because the review skill finds the file by name | `CODING_STANDARDS.md`; the `CLAUDE.md` ownership row |
 | #21 | Editor preview: resolve-then-label | Closed 2026-05-19 (commit 9f4fa96), shipped v1.6.2 | Resolve-then-label on all base/modifier/try/datetime callbacks; CHANGELOG v1.6.2 |
 | #26 | Derive try_ slot option DEFS from base builders | Closed 2026-06-26 | `bws_build_slot_traversal_options`; option-DEFINITION derivation only, never the resolve loop |
 | C1 (#2) | Consolidate field extraction logic | Closed 2026-05-01, shipped v1.6.0 | `bws_read_field()`/`bws_read_term_field()` in `content-helpers.php`; CHANGELOG v1.6.0 |

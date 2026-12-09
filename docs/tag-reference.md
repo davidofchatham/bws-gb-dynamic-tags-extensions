@@ -160,7 +160,7 @@ once an author converts it or the Tag Converter rewrites it.
 
 ### Source-analog resolution
 
-**Design principle.** Each base tag at its **implicit mode** (no explicit `use`/`key` — the stripped per-template default, recovered via `?? '<canonical>'` on read) resolves to the **best intrinsic analog datum for the active source — where one exists**. A tag should "just work" per context; named `use:`/`key` are **explicit-mode** overrides and escape hatches, not the primary path.
+**Design principle.** Each base tag at its **implicit mode** (no explicit `use`/`key` — the stripped per-template default, recovered on read through `bws_use_effective()`) resolves to the **best intrinsic analog datum for the active source — where one exists**. A tag should "just work" per context; named `use:`/`key` are **explicit-mode** overrides and escape hatches, not the primary path.
 
 *Mode terminology:* a `use`/`key` selection is **explicit** (written in the string), **implicit** (absent but recoverable — the stripped default, or a mode implied by a present `key`/`ref`; a selection IS in effect even though the selector's default isn't serialized), or **unset** (no choice and nothing to recover, e.g. no `src` → current entity). "Implicit" ≠ "unset": the panel always shows a default selection. Implicit mode resolves the analog only at **base / slot 1** — inside a try_ slot, the same wire-absence means *carry-over* (the implicit-in-slot collision), not analog.
 
@@ -454,12 +454,12 @@ Context: GB serializes named option defaults verbatim into the saved tag string 
 
 **Mechanism — canonical tokens + registration-boundary strip:**
 
-Option definitions declare semantic tokens (`current`, `key`, `content`, etc.) as their first value so the source files read naturally. `bws_prepare_registration_options()` (in [`registration-helpers.php`](../includes/helpers/registration-helpers.php); named `bws_strip_default_select_values()` before v1.17.0) runs at registration time and flips the first option's `value` to `''` for any option we want stripped from the saved tag string. GB drops `''` values from serialization; callbacks then apply `?? '<canonical>'` defaults on read to recover the semantic token.
+Option definitions declare semantic tokens (`current`, `key`, `content`, etc.) as their first value so the source files read naturally. `bws_prepare_registration_options()` (in [`registration-helpers.php`](../includes/helpers/registration-helpers.php); named `bws_strip_default_select_values()` before v1.17.0) runs at registration time and flips the first option's `value` to `''` for any option we want stripped from the saved tag string. GB drops `''` values from serialization, and a read recovers the canonical value: a `use` through `bws_use_effective()`, which no read site replaces with its own `?? '<canonical>'`, and an absent `src` reads the current context.
 
 Result:
 - Source code reads `'value' => 'current'` (intent is obvious).
 - Saved tags omit the default (clean wire format).
-- Callbacks see the canonical token (no `null`/empty-string special-casing).
+- A `use` read sees the canonical token through `bws_use_effective()`, so no read site special-cases `null` or the empty string.
 
 Canonical defaults applied on read:
 

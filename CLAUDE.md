@@ -81,13 +81,12 @@ already disagree, resolve it as drift; this clause is about not writing the sent
 | Rationale of record for a SHIPPED or RETIRED decision ("design history") | `docs/design-history/*.md` | Committed, historical, and **never corrected** — §Spec lifecycle owns that rule; the per-file banner restates it. An archived plan MOVES here the first time a committed file cites it (see §Cross-link rules); the rest stay private under `.scratch/plans/archive/`. **Cite one with a provenance verb** — "hardened against", "build record", "the decision that produced" — never "see X for how this works". That phrasing is the whole line between a record and a false current-state source, and it is the only one of these guards a diff can catch. |
 | Claude session prefs / cross-session pointers | `memory/MEMORY.md` (external — Claude Code's per-project config dir, not in this repo) | Pointer index; don't duplicate doc content |
 | Claude in-repo behavior + this policy | `CLAUDE.md` | Dependencies, dev workflow, and the §Update triggers no file edit fires (last section); all schema and all trigger RULES deferred to `docs/` |
+| Code standards (read before writing code; what the standards reviewer checks) | `CODING_STANDARDS.md` | Index of rule owners (one consequence line each, never the axis), the judgement checks no harness runs, and a do-not-flag list. Owns in full: the code-comment rule, the judgement checks and prose-style rules no other repo file states. Every other rule stays with its owner and is pointed at, not copied |
 | Agent-skill config (issue tracker, triage labels, domain doc layout) | `docs/agents/*.md` | Consumed by Pocock engineering skills; set via `/setup-matt-pocock-skills` |
 
-### Code comments
+### Code standards
 
-**A comment states the CURRENT rule and its reason, once, as short as it stays true.** Keep every invariant, every "never X, because Y" guard, and anything a doc points at (a "see `fn()`'s PHPDoc" citation makes that docblock load-bearing). Cut what only explains how the code got here — what it replaced, what a draft did, which release fixed what — because `git log -S` finds it; the CLAUDE.md budget test applies (would the sentence be true had the instance never happened?). Cite FW/ADR/`#N` ids only where they point to live work or a decision, never as provenance. An id may close a `@since` line or label a test that guards against a regression, as a lookup key after one clause of what changed; the story behind it stays in the commit and the CHANGELOG. One reason gets stated once; other sites point to it.
-
-**A comment that states a rule another site owns may MOVE to the owner** (the axis rule above), leaving a pointer — relocation, never duplication. Trim when already editing a file; whole-file passes only when asked, verified by an unchanged `php -w` strip plus the file's harnesses.
+Before writing or reviewing code, read [`CODING_STANDARDS.md`](CODING_STANDARDS.md). It owns the code-comment rule and the review-time judgement checks, and points at every other rule.
 
 ### Line wrapping
 

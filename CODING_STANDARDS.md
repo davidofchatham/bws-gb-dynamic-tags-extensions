@@ -1,0 +1,70 @@
+# Coding standards
+
+Read before writing code and again at review time by the standards reviewer, on top of `CLAUDE.md` and `CONTEXT.md`. It is an index, not a second rulebook: a rule with an owner is listed here as the consequence a reviewer checks, with a pointer to the owner, and the rule's own text stays there. Written out in full are the code-comment rule and the judgement checks that no harness can run and that have no other public home.
+
+## Rules owned elsewhere
+
+Check each against the diff. The owner decides what the rule says.
+
+| What the reviewer checks | Owner |
+|---|---|
+| Markdown prose in a changed file is one paragraph per line. Table rows, list items, and code blocks keep their own lines. Commit messages stay wrapped. | `CLAUDE.md` §Line wrapping |
+| New prose, and every new or renamed identifier, uses American spelling. | None in this repo; stated here as the maintainer's standing preference |
+| A list of three or more in prose uses the Oxford (serial) comma, in "and" and "or" lists alike. | None in this repo; stated here as the maintainer's standing preference |
+| New or changed user-facing prose (README, doc prose, tag and option descriptions, help text, and CHANGELOG copy) does not use the em dash as sentence punctuation. Restructure with a semicolon, a comma, "since" or "because", or two sentences. A set-off dash in a label and a table's empty-cell marker are fine. Code comments, PHPDoc, test matrices, commit and PR bodies, and issue text are not held to it, and existing lines are not rewritten for it. | None in this repo; stated here as the maintainer's standing preference |
+| Code written in an unreleased cycle says `@since Unreleased`. | `CLAUDE.md` §Documentation ownership, the "Shipped versions" row |
+| Every cited id carries its marker: `FW-n`, `#n`, or `<feature-slug>/NN`. A bare integer is a defect. | `docs/agents/issue-tracker.md` §IDs never appear bare |
+| Shipped code, `docs/adr/`, `README.md`, and `CHANGELOG.md` never cite a `.scratch/` or `.claude/` path. | `CLAUDE.md` §Cross-link rules |
+| A doc and the code that disagree are surfaced for a human decision. The diff does not quietly pick a side. | `CLAUDE.md` §Documentation ownership, the drift rule |
+| A doc, PHPDoc, or comment may state a rule's consequence. Only the enforcing site names the rule's axis. | `CLAUDE.md` §Documentation ownership, the axis rule |
+| A sentence about what an instrument does rests on a run or on an assertion, not on the code's shape or its own output. | `CLAUDE.md` §Documentation ownership, the instrument-claim rule |
+
+## Code comments
+
+**A comment states the CURRENT rule and its reason, once, as short as it stays true.** Keep every invariant, every "never X, because Y" guard, and anything a doc points at (a "see `fn()`'s PHPDoc" citation makes that docblock load-bearing). Cut what only explains how the code got here — what it replaced, what a draft did, which release fixed what — because `git log -S` finds it; the budget test in `CLAUDE.md` §This file's own budget applies (would the sentence be true had the instance never happened?). Cite FW/ADR/`#N` ids only where they point to live work or a decision, never as provenance. An id may close a `@since` line or label a test that guards against a regression, as a lookup key after one clause of what changed; the story behind it stays in the commit and the CHANGELOG. One reason gets stated once; other sites point to it.
+
+**A comment that states a rule another site owns may MOVE to the owner** (the axis rule in `CLAUDE.md` §Documentation ownership), leaving a pointer — relocation, never duplication. Trim when already editing a file; whole-file passes only when asked, verified by an unchanged `php -w` strip plus the file's harnesses.
+
+## Judgement checks no harness runs
+
+### A change to a shared helper is checked at every function that uses it
+
+Follow a changed helper, code set, or constant into each function that reads it, not only the call site the issue names. A caller the change reaches by a path the issue never mentions is where the regression shows up. (#213: adding `U`, `c`, and `r` to the time codes reached `remove_time` and `remove_date`.)
+
+### A change to how an input is read is checked on every way the input can arrive
+
+Name each route an input takes to the changed code and check them all: the field's return format, a custom Format the author sets, and a separate field joined in. The same split applies to other tag families, so look for the equivalent routes there. (#213: a custom Format `U` is a different route from a field return format `U`.)
+
+### A `require` or `include` of a path in `.distignore` is `file_exists`-guarded
+
+A path `.distignore` lists is present in the dev checkout and absent from the released ZIP, so an unguarded `require` of it works locally and fatals for every user. The guard carries a comment saying `.distignore` strips the path. Dev-only code reachable from a shipped hook gets the same scrutiny as the hook. To sweep: `grep -rnE "'[^']*(tools|docs|deprecated-files)/" --include=*.php includes bws-gb-dynamic-tags-extensions.php autoload.php` lists every single-quoted path under those roots in shipped PHP, comments included. It finds the path even when the `require` sits on a later line, as `$cli_cmd` does in `bws-gb-dynamic-tags-extensions.php`. Each hit that reaches a `require` or `include`, directly or through a variable, needs its guard. A double-quoted path, or any other `.distignore` root, needs its own pattern.
+
+### Fixture data is plausible
+
+Names, generations, and roles in a fixture read as real. A suffix fits the name it follows, and a surname is a surname, not a role. Implausible data shows up in editor screenshots and on testbed pages, and fixing an anchor fixture after matrix rows reference it ripples through their expected values. A fix keeps the test coverage: move the case to another fixture and do not drop it. Common US surnames are Smith, Johnson, Williams, Brown, Jones, and Davis.
+
+### A visible fixture row's label states what it expects
+
+A visible testbed row (`bws_fixture_gb_row` in `tools/fixtures/core-structures/blocks.php`) carries its matrix id and also what is expected, so the page reads on sight without a lookup in the matrix. The expected output when it is short (`J19 → Sales, Support`), the property under test otherwise (`TB2: header-less`). The matrix file keeps the full detail. That a row is visible at all is `docs/testbed.md` §MANDATORY when adding matrix rows.
+
+### A hand-vendored library lives in `libs/`
+
+A library dropped in by hand, such as Plugin Update Checker, goes in `libs/<lib>/`, never `vendor/`, which means Composer-managed and is stripped wholesale by a `.distignore` entry if the plugin ever uses Composer. It is runtime-required, so it is never listed in `.distignore`.
+
+### A default is described as stripped at registration or recovered on read
+
+There is no internal "bare default value". "Bare" describes only the author-facing tag string when an option is absent, never a stored or read state. A default is either stripped at registration or non-serialized, and the read recovers the canonical value. Prose and review comments say that, not "resolves its bare default", which wrongly implies an absent option carries a value. The mechanism is in `docs/tag-reference.md` §Default serialization strategy.
+
+## Judgement checks owned elsewhere
+
+Each is one line here. The owner holds the rule.
+
+- A composing tag threads the editor-injected `id` into every post-based sub-read. Owner: `CONTEXT.md` I11.
+- A new `use:` value qualifies on uniqueness or on a cross-source analog, and is rejected only when both fail. Owner: `CONTEXT.md` I4.
+- A public `bws_register_*()` function is defined at plugin top-level load, not in the deferred registration pass, because a site snippet registering on `init` runs before that pass. Owner: `CONTEXT.md` §Registration-API load order.
+
+## Do not flag
+
+A reviewer has flagged each of these wrongly. A new entry needs the same history, one line, and its owner.
+
+- An issue id closing a `@since` line, such as `@since Unreleased Reads post content in batches (#188).` It is a lookup key after one clause of what changed. Owner: this file, §Code comments.
