@@ -384,9 +384,9 @@ function bws_with_post_context( $post_id, callable $fn ) {
 		}
 	}
 
-	// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restored in the finally below.
 	// setup_postdata() runs `the_post` listeners, so it sits inside the try: a throwing listener is still restored.
 	try {
+		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restored in the finally below.
 		$GLOBALS['post'] = $target;
 		setup_postdata( $target );
 
