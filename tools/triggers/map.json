@@ -439,9 +439,9 @@
 		},
 		{
 			"name": "Post-context swap change",
-			"files": [ "includes/helpers/content-helpers.php" ],
-			"symbols": [ "bws_with_post_context" ],
-			"harnesses": [ "post-context-swap-test.php" ],
+			"files": [ "includes/helpers/content-helpers.php", "tools/fixtures/core-structures/lib-postdata-globals.php", "tools/fixtures/core-structures/verify.php" ],
+			"symbols": [ "bws_with_post_context", "BWS_SETUP_POSTDATA_GLOBALS" ],
+			"harnesses": [ "post-context-swap-test.php", "post-context-globals-test.php" ],
 			"manual": "`tools/test/content-test-matrix.md` §CT6 against the testbed",
 			"rules": "docs/update-triggers.md#post-context-swap-change"
 		},
@@ -1507,7 +1507,7 @@
 		{
 			"name": "Dependency version change on the fixture site",
 			"files": [ "tools/fixtures/core-structures/env-versions.php" ],
-			"manual": "`php tools/test/page-snapshots.php`; for GeneratePress AI also `tools/debug/gpai-exposure-check.php` (active, then deactivated) and `tools/debug/gpai-mcp-roundtrip.sh`; for WordPress core also diff `WP_Query::setup_postdata()`'s `global` line against `bws_with_post_context()`'s PHPDoc list",
+			"manual": "`php tools/test/page-snapshots.php`; for GeneratePress AI also `tools/debug/gpai-exposure-check.php` (active, then deactivated) and `tools/debug/gpai-mcp-roundtrip.sh`; for WordPress core, `verify.php`'s post-context globals section fails by name when `WP_Query::setup_postdata()` and `bws_with_post_context()` disagree on the globals it writes",
 			"rules": "docs/update-triggers.md#dependency-version-change"
 		},
 		{

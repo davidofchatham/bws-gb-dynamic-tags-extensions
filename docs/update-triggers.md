@@ -452,13 +452,13 @@ run `php tools/test/page-snapshot-normalize-test.php` (the pure half — normali
 
 **Trigger:** Dependency version change on the fixture site — WordPress core, GenerateBlocks, GB Pro, GB Query Enhancements, ACF Pro, WooCommerce or GeneratePress AI moving version (the set `env-versions.php` records)
 
-**Run:** `php tools/test/page-snapshots.php`; re-capture the baseline + re-record `env-versions.php` in the SAME commit when the new output is right. For GeneratePress AI that run proves nothing about it: also `tools/debug/gpai-exposure-check.php` (active, then deactivated) and `tools/debug/gpai-mcp-roundtrip.sh`. For WordPress core also diff the `global` line of `WP_Query::setup_postdata()` against the list in `bws_with_post_context()`'s PHPDoc
+**Run:** `php tools/test/page-snapshots.php`; re-capture the baseline + re-record `env-versions.php` in the SAME commit when the new output is right. For GeneratePress AI that run proves nothing about it: also `tools/debug/gpai-exposure-check.php` (active, then deactivated) and `tools/debug/gpai-mcp-roundtrip.sh`. For WordPress core, `verify.php`'s post-context globals section fails by name when `WP_Query::setup_postdata()` and `bws_with_post_context()` disagree on the globals it writes
 
 run `php tools/test/page-snapshots.php` against the testbed. If output moved and the new output is CORRECT, re-capture the baseline and re-record `env-versions.php` in the same commit; if it moved and is not correct, that is a bug against the new version and the diff is the report.
 
 **This is the one trigger with no code change behind it.** Every other row here fires on an edit somebody made and can review. A dependency update moves rendered output with our tree byte-identical: no harness fires, no diff exists to read, and the next person to see it is a site owner. The version bump itself is therefore the trigger.
 
-**A WordPress core move re-checks the post-context swap by hand.** `bws_with_post_context()` restores the globals `setup_postdata()` writes, by name, and its harness stubs the same names, so a global a new WP version adds leaks with every harness green and no snapshot page guaranteed to show it. Compare the `global` line in `wp-includes/class-wp-query.php` with the PHPDoc's list; a new name goes into the function, its PHPDoc, and the harness stub together.
+**A WordPress core move is checked against the post-context swap by `verify.php`.** `bws_with_post_context()` restores the globals in `BWS_SETUP_POSTDATA_GLOBALS`, and its harness stubs the same list, so a global a new WP version adds leaks with every pure harness green and no snapshot page guaranteed to show it. The post-context globals section of `verify.php` reads the installed `WP_Query::setup_postdata()` and fails by name on a difference in either direction, on every verification, so an update nobody noticed fails there too. A name it reports is a one-place edit to the constant, which the function and both harnesses read. `lib-postdata-globals.php` owns what counts as a written global. A write a `the_post` listener makes is outside it (#214).
 
 **Read the version comparison before the hunks.** `verify.php` prints it first for a reason `env-versions.php`'s header owns — that file states why the record exists, why our own version is excluded, and why a re-capture and a re-record share a commit.
 
@@ -604,13 +604,13 @@ The hints are invisible to authors and to the editor, so no one sees one go stal
 
 ## Post-context swap change
 
-**Trigger:** Post-context swap change — `bws_with_post_context()` in `content-helpers.php` (THE swap a hopped `{{content}}` or excerpt read runs inside, and the list of globals it restores)
+**Trigger:** Post-context swap change — `bws_with_post_context()` in `content-helpers.php` (THE swap a hopped `{{content}}` or excerpt read runs inside), or `BWS_SETUP_POSTDATA_GLOBALS` (the list of globals it restores)
 
-**Run:** `php tools/test/post-context-swap-test.php`, then `content-test-matrix.md` §CT6 against the testbed
+**Run:** `php tools/test/post-context-swap-test.php` and `php tools/test/post-context-globals-test.php` (the global extractor and the list diff, on written method bodies), then `content-test-matrix.md` §CT6 against the testbed
 
 **What a clean harness run proves.** After the callable returns or throws, `$post` and every global the stub's `setup_postdata()` writes are back to their ambient values, including when there was no ambient post; inside the callable the target is current; the skip paths write nothing.
 
-**What it does NOT prove.** The stub writes the globals WP 7.1.5's `WP_Query::setup_postdata()` declares, so a global a later WP adds is invisible to it and the harness stays green while that global leaks (the WordPress core step in [§Dependency version change](#dependency-version-change) is where that surfaces). It fires no `the_post` action, so nothing a listener writes is covered, and the swap does not restore it either. §CT6 is the one check against real WordPress, and it covers `$post` only: an ambient field read after a hop still returns the page's own value. No testbed row reads `$authordata` or the date globals after a hop.
+**What it does NOT prove.** The stub writes the globals in `BWS_SETUP_POSTDATA_GLOBALS`, so a global a later WP adds that the list lacks is invisible to it and the harness stays green while that global leaks (`verify.php`'s post-context globals section, described in [§Dependency version change](#dependency-version-change), is where that surfaces). It fires no `the_post` action, so nothing a listener writes is covered, and the swap does not restore it either. §CT6 is the one check against real WordPress, and it covers `$post` only: an ambient field read after a hop still returns the page's own value. No testbed row reads `$authordata` or the date globals after a hop.
 
 ## `{{content}}` block-level wrap change
 

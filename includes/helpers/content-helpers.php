@@ -301,6 +301,19 @@ function bws_render_block_content( $raw, $cache_key, $args = array() ) {
 }
 }
 
+if ( ! defined( 'BWS_SETUP_POSTDATA_GLOBALS' ) ) {
+	/**
+	 * The globals bws_with_post_context() restores besides $post, which it restores itself.
+	 * The list must match what the installed WordPress's WP_Query::setup_postdata() writes:
+	 * the post-context globals section of tools/fixtures/core-structures/verify.php fails on a
+	 * difference in either direction, and lib-postdata-globals.php there owns what counts as
+	 * a written global. The swap harness stubs setup_postdata() from this list.
+	 *
+	 * @since Unreleased
+	 */
+	define( 'BWS_SETUP_POSTDATA_GLOBALS', array( 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages' ) );
+}
+
 /**
  * Run a callable with the global post context switched to $post_id.
  *
@@ -322,13 +335,11 @@ function bws_render_block_content( $raw, $cache_key, $args = array() ) {
  * admin context) leaves the main query's post current instead of leaving the
  * globals empty. It would swap one leak for a quieter one.
  *
- * EVERY GLOBAL setup_postdata() WRITES is captured and restored with $post:
- * $id, $authordata, $currentday, $currentmonth, $page, $pages, $multipage,
- * $more and $numpages — the `global` line of WP_Query::setup_postdata() as of
- * WP 7.1.5. Missing one leaves the target's value behind on the ambient page:
- * its author for later author output (#198), its pagination on a multi-page
- * ambient post. A WP core bump re-checks this list against that line. What a
- * `the_post` listener writes is NOT restored here.
+ * EVERY GLOBAL setup_postdata() WRITES is captured and restored with $post
+ * (BWS_SETUP_POSTDATA_GLOBALS). Missing one leaves the target's value behind
+ * on the ambient page: its author for later author output (#198), its
+ * pagination on a multi-page ambient post. What a `the_post` listener writes
+ * is NOT restored here.
  *
  * @since 1.17.0
  * @param int      $post_id Post the callable should see as current.
@@ -348,9 +359,8 @@ function bws_with_post_context( $post_id, callable $fn ) {
 		return $fn();
 	}
 
-	$setup_postdata_globals = array( 'post', 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages' );
-	$prev                   = array();
-	foreach ( $setup_postdata_globals as $name ) {
+	$prev = array();
+	foreach ( array_merge( array( 'post' ), BWS_SETUP_POSTDATA_GLOBALS ) as $name ) {
 		$prev[ $name ] = $GLOBALS[ $name ] ?? null;
 	}
 

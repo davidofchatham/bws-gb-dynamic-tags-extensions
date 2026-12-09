@@ -7,9 +7,11 @@
  * writes are back to their ambient values; inside it, the target post is current; the
  * skip paths (no id, target already ambient, missing post) write nothing.
  *
- * Does NOT hold: the stub below writes the globals WP 7.1.5's WP_Query::setup_postdata()
- * declares. A global a later WP adds is invisible here, and so is anything a `the_post`
- * listener writes (the stub fires no action).
+ * Does NOT hold: the stub below writes exactly the globals BWS_SETUP_POSTDATA_GLOBALS
+ * names, so a global WordPress adds that the constant lacks is invisible here; the
+ * post-context globals section of tools/fixtures/core-structures/verify.php compares the
+ * constant with the installed WordPress. Anything a `the_post` listener writes is invisible
+ * too (the stub fires no action).
  *
  * Requires the REAL file (no WP): every function in it is function_exists-guarded.
  *
@@ -34,39 +36,25 @@ function get_the_ID() {
 	return isset( $GLOBALS['post']->ID ) ? $GLOBALS['post']->ID : false;
 }
 
-// Writes what WP 7.1.5's WP_Query::setup_postdata() writes, with values only the target yields.
+// Writes every global in BWS_SETUP_POSTDATA_GLOBALS, with a value only the target yields.
 function setup_postdata( $p ) {
 	$GLOBALS['setup_calls']++;
-	$GLOBALS['id']           = $p->ID;
-	$GLOBALS['authordata']   = 'author-' . $p->post_author;
-	$GLOBALS['currentday']   = 'day-' . $p->ID;
-	$GLOBALS['currentmonth'] = 'month-' . $p->ID;
-	$GLOBALS['page']         = 1;
-	$GLOBALS['pages']        = array( 'target-page' );
-	$GLOBALS['multipage']    = 0;
-	$GLOBALS['more']         = 0;
-	$GLOBALS['numpages']     = 1;
+	foreach ( BWS_SETUP_POSTDATA_GLOBALS as $name ) {
+		$GLOBALS[ $name ] = "{$name}-of-{$p->ID}";
+	}
 	return true;
 }
 
 require __DIR__ . '/../../includes/helpers/link-helpers.php';
 require __DIR__ . '/../../includes/helpers/content-helpers.php';
 
-$names = array( 'post', 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages' );
+$names = array_merge( array( 'post' ), BWS_SETUP_POSTDATA_GLOBALS );
 
-// A multi-page ambient post by author A, as a theme loop would leave it.
-$ambient = array(
-	'post'         => $posts[10],
-	'id'           => 10,
-	'authordata'   => 'author-A',
-	'currentday'   => '09.12.26',
-	'currentmonth' => '12',
-	'page'         => 2,
-	'pages'        => array( 'ambient-1', 'ambient-2' ),
-	'multipage'    => 1,
-	'more'         => 1,
-	'numpages'     => 2,
-);
+// An ambient post as a theme loop would leave it: every global holds a value the target never yields.
+$ambient = array( 'post' => $posts[10] );
+foreach ( BWS_SETUP_POSTDATA_GLOBALS as $name ) {
+	$ambient[ $name ] = "{$name}-of-ambient";
+}
 
 function set_globals( array $values ) {
 	foreach ( $values as $name => $value ) {
@@ -100,7 +88,7 @@ $result = bws_with_post_context( 20, static function () use ( &$seen ) {
 	$seen = array( $GLOBALS['post']->ID, $GLOBALS['authordata'], $GLOBALS['id'] );
 	return 'value';
 } );
-check( 'return: callable sees the target post and its author', array( 20, 'author-B', 20 ) === $seen, var_export( $seen, true ) );
+check( 'return: callable sees the target post and its author', array( 20, 'authordata-of-20', 'id-of-20' ) === $seen, var_export( $seen, true ) );
 check( 'return: callable value passes through', 'value' === $result );
 check_restored( 'return', $ambient );
 

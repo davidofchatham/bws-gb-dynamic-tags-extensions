@@ -1331,6 +1331,37 @@ if ( ! post_type_exists( 'gp_elements' ) ) {
 }
 
 /* ---------------------------------------------------------------------------
+ * POST-CONTEXT GLOBALS. bws_with_post_context() restores BWS_SETUP_POSTDATA_GLOBALS, and the
+ * installed WordPress's WP_Query::setup_postdata() must write exactly those names. The pure
+ * harness stubs setup_postdata() from the same list, so a global a WordPress release adds leaks
+ * with every harness green and no snapshot page guaranteed to show it; reading the installed
+ * method is the only place the list meets the real WordPress. What counts as a written global,
+ * and what a clean run does not see, is in lib-postdata-globals.php.
+ *
+ * RUNS ON EVERY VERIFICATION, so a WordPress update nobody noticed (an automatic one) fails
+ * here by name instead of at the next dependency bump.
+ * ------------------------------------------------------------------------ */
+require_once __DIR__ . '/lib-postdata-globals.php';
+
+echo "\n--- post-context globals ---\n";
+
+if ( ! defined( 'BWS_SETUP_POSTDATA_GLOBALS' ) ) {
+	$check( 'BWS_SETUP_POSTDATA_GLOBALS is defined', false, 'content-helpers.php did not load' );
+} else {
+	$pd_method  = new ReflectionMethod( 'WP_Query', 'setup_postdata' );
+	$pd_start   = $pd_method->getStartLine();
+	$pd_source  = implode( '', array_slice( file( $pd_method->getFileName() ), $pd_start - 1, $pd_method->getEndLine() - $pd_start + 1 ) );
+	$pd_written = bws_postdata_written_globals( $pd_source );
+	$pd_diff    = bws_postdata_globals_diff( BWS_SETUP_POSTDATA_GLOBALS, $pd_written );
+
+	// AN EMPTY READ MUST NOT PASS: a WordPress that moved the writes out of the method body
+	// would report every restored name as stale, but only this check says why.
+	$check( 'WP_Query::setup_postdata() source yields a global list', (bool) $pd_written, sprintf( '%d name(s) from %s:%d (%s)', count( $pd_written ), basename( $pd_method->getFileName() ), $pd_start, implode( ', ', $pd_written ) ) );
+	$check( 'bws_with_post_context() restores every global setup_postdata() writes', ! $pd_diff['unrestored'], 'not restored: ' . implode( ', ', $pd_diff['unrestored'] ) );
+	$check( 'bws_with_post_context() restores no global setup_postdata() has dropped', ! $pd_diff['stale'], 'stale: ' . implode( ', ', $pd_diff['stale'] ) );
+}
+
+/* ---------------------------------------------------------------------------
  * PAGE SNAPSHOTS + the dependency-version record.
  *
  * RUNS ON EVERY VERIFICATION, not only when something looks suspicious. A baseline
