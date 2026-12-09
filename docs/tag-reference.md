@@ -27,16 +27,10 @@ Four output shapes, deliberately distinguished (the word "scalar" is retired —
 | **list mode** | one field → many values → one joined string | many of the same thing, glued with `sep` | every email across a term's posts → `a@x, b@x` |
 | **query loop** | many entities → repeated markup | a row/card per entity, each with its own fields | staff directory (photo+name+phone block per person) — mostly GB's, **but no longer exclusively** (see below) |
 
-**The fourth shape is no longer GB-only, deliberately.** `{{table}}` produces repeated markup from
-ONE tag — a row per resolved source — which the row above once called "NOT a dynamic tag". Two
-reasons for crossing that border, and the second is the durable one:
+**The fourth shape is no longer GB-only, deliberately.** `{{table}}` produces repeated markup from ONE tag — a row per resolved source — which the row above once called "NOT a dynamic tag". Two reasons for crossing that border, and the second is the durable one:
 
-1. **GB's query loop cannot build the markup.** Its `looper`/`loop-item` `tagName` enums omit every
-   table tag, so a query loop can build `ul`/`ol` but not `table` or `dl` —
-   [`gb-constraints.md` §tagName enums](gb-constraints.md#tagname-enums-editor-restricted-render-permissive)
-   owns that fact and the sweep behind it.
-2. **GB's query loop cannot reach this plugin's sources** without query-loop hacking. A source path —
-   a root plus `refs`/`terms`/`rows` steps — is not a `WP_Query`, and nothing in GB consumes one.
+1. **GB's query loop cannot build the markup.** Its `looper`/`loop-item` `tagName` enums omit every table tag, so a query loop can build `ul`/`ol` but not `table` or `dl` — [`gb-constraints.md` §tagName enums](gb-constraints.md#tagname-enums-editor-restricted-render-permissive) owns that fact and the sweep behind it.
+2. **GB's query loop cannot reach this plugin's sources** without query-loop hacking. A source path — a root plus `refs`/`terms`/`rows` steps — is not a `WP_Query`, and nothing in GB consumes one.
 
 A **single-result** output can be a **composite string** (`datetime_range` is both: one result, built from start+end fields). These are independent axes — composite-vs-not describes *how the one string is built*; list-mode-vs-not describes *how many strings are joined*. `try_` is transparent to both (see [CONTEXT.md](../CONTEXT.md) I6); query loop is out of dynamic-tag scope entirely.
 
@@ -69,47 +63,18 @@ README §Build source paths to access related data › Starting points carries a
 
 #### Root enum membership (1.17.0, [#83](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/83))
 
-What an author can CHOOSE as a root is a shorter list than what RESOLVES as one, and the two are
-deliberately not the same rule.
+What an author can CHOOSE as a root is a shorter list than what RESOLVES as one, and the two are deliberately not the same rule.
 
-- **Offering is stated, never inferred.** A registered source appears in the root enum iff
-  `is_selectable_root()` returns true (default false) — that claim is the only gate, and a
-  source's context type does not decide the question. The precondition for opting in is that
-  the source **resolves its own id from ambient context**. Through 1.19.x a second, settings
-  gate stood beside it (`is_source_enabled()`, which answered the `term_` modifier toggle for
-  every term-context source); 1.20.0 removed it when that toggle became the deprecated `term_`
-  tag family's own switch, which seeds OFF on a new install — a fresh site must still be able
-  to author the `term` root the entity-selection feature above is built on.
+- **Offering is stated, never inferred.** A registered source appears in the root enum iff `is_selectable_root()` returns true (default false) — that claim is the only gate, and a source's context type does not decide the question. The precondition for opting in is that the source **resolves its own id from ambient context**. Through 1.19.x a second, settings gate stood beside it (`is_source_enabled()`, which answered the `term_` modifier toggle for every term-context source); 1.20.0 removed it when that toggle became the deprecated `term_` tag family's own switch, which seeds OFF on a new install — a fresh site must still be able to author the `term` root the entity-selection feature above is built on.
 - **Opt-in rather than derived, permanently.** The registry accumulates non-offerable entries by policy and never sheds them (a `register_source()` call is never deleted for lacking resolve logic), so the four retired traversal-substitute sources are registered right now and must stay out — none resolves its own id from ambient context in a way an author could usefully name. A registry that keeps its dead is the wrong shape to derive an authoring enum from. **`term` and `post` are the exceptions, and each changed rather than broke this rule** (1.20.0, FW-39, tickets 02/03): a bare `term`/`post` root is still exactly what a bare base tag does and stays unofferable, but each now also offers a ROOT ARGUMENT (`term,<ID>`, `post,<ID>`), and the root row it offers carries that argument's declaration (`arg: { label, control, argless, kind }`, from `SourceInterface::get_root_argument()`). An argless root of either kind REFUSES at the factory seam rather than degrading to the ambient entity — see the root-argument seam's own PHPDoc (`bws_factory_registry_source()`, `includes/helpers/traversal-pipeline.php`) for the full rule, which this doc does not restate per the axis-ownership convention.
 - **Offering can be narrowed per tag family.** A source may also declare which tag families offer it (`SourceInterface::get_offering_families()`; the default, an empty list, is every family, so each root above is unchanged). `media` declares `image`, so its row appears in `{{image}}`'s root enum and in a `try_image` slot's, and nowhere else. The asking family reaches `bws_registered_root_rows()` from the three builders. No step is offered after a media root either: the engine refuses one, and the editor reads the same list (`noStepRoots` on the fold config).
-- **Offering is not resolving.** The flag governs the dropdown alone; the factory's registry
-  delegation is untouched, so wire naming any registered source resolves either way. Load-bearing
-  rather than incidental: wire is hand-editable by decision (ADR 0004), and an integrator flipping
-  the flag off must not blank stored content. Pinned by mutation in
-  `tools/test/traversal-pipeline-test.php`.
-- **One appender, two surfaces.** `bws_registered_root_rows()` feeds both the base tag's root enum
-  and the folded slot's source enum, so a root cannot be offered on `{{text}}` and be silently
-  absent from a `{{join}}` field or a `try_` attempt. Rows APPEND after the built-ins, keeping
-  `current` as the row an absent `src` stands for. Slots are ungated.
-- **Never on the shared base builder.** `bws_base_source_option()` does not grow these rows — the
-  derived families (`try_*`, `{{call}}`) build their own surfaces from its
-  rows, so a leak there would offer a root inside its own Source dropdown and
-  widen `{{call}}`'s deliberate allowlist.
-- **Registered roots offered through the `bws_dynamic_tags_chain_roots` filter route declare no
-  parse-time kind.** `BWS_FOLD_PARSE_TIME_ROOT_KINDS` is scoped to sources this repo ships
-  (`site`, `term`, `post`); a chain rooted at an integrator's registered source resolves to the
-  kind the factory determines at render, and the editor's step-offer filter stays permissive
-  there.
-- **A root key must be writable as a `src` token.** The filter route refuses a key that is a chain
-  step slug (`refs`/`terms`/`rows`, read from `BWS_FOLD_STEP_TYPES` rather than re-typed), the
-  slot carry-over sentinel `same`, or one carrying a grammar character — each would parse back as
-  something other than a root, offering a row that cannot resolve. The class route cannot hit this;
-  its keys are class-authored.
+- **Offering is not resolving.** The flag governs the dropdown alone; the factory's registry delegation is untouched, so wire naming any registered source resolves either way. Load-bearing rather than incidental: wire is hand-editable by decision (ADR 0004), and an integrator flipping the flag off must not blank stored content. Pinned by mutation in `tools/test/traversal-pipeline-test.php`.
+- **One appender, two surfaces.** `bws_registered_root_rows()` feeds both the base tag's root enum and the folded slot's source enum, so a root cannot be offered on `{{text}}` and be silently absent from a `{{join}}` field or a `try_` attempt. Rows APPEND after the built-ins, keeping `current` as the row an absent `src` stands for. Slots are ungated.
+- **Never on the shared base builder.** `bws_base_source_option()` does not grow these rows — the derived families (`try_*`, `{{call}}`) build their own surfaces from its rows, so a leak there would offer a root inside its own Source dropdown and widen `{{call}}`'s deliberate allowlist.
+- **Registered roots offered through the `bws_dynamic_tags_chain_roots` filter route declare no parse-time kind.** `BWS_FOLD_PARSE_TIME_ROOT_KINDS` is scoped to sources this repo ships (`site`, `term`, `post`); a chain rooted at an integrator's registered source resolves to the kind the factory determines at render, and the editor's step-offer filter stays permissive there.
+- **A root key must be writable as a `src` token.** The filter route refuses a key that is a chain step slug (`refs`/`terms`/`rows`, read from `BWS_FOLD_STEP_TYPES` rather than re-typed), the slot carry-over sentinel `same`, or one carrying a grammar character — each would parse back as something other than a root, offering a row that cannot resolve. The class route cannot hit this; its keys are class-authored.
 
-Two registration routes, one registry — a source class overriding the flag, or a declarative spec
-through the `bws_dynamic_tags_chain_roots` filter (adapted into a `Sources\CallbackRoot` and
-registered normally, at registry init rather than at enum-build time). See
-[`docs/plugin-integration.md` §1](plugin-integration.md#1-offering-your-source-as-a-chain-root).
+Two registration routes, one registry — a source class overriding the flag, or a declarative spec through the `bws_dynamic_tags_chain_roots` filter (adapted into a `Sources\CallbackRoot` and registered normally, at registry init rather than at enum-build time). See [`docs/plugin-integration.md` §1](plugin-integration.md#1-offering-your-source-as-a-chain-root).
 
 #### Source CHAINS (1.17.0)
 
@@ -131,32 +96,15 @@ A step that resolves to a list is spelled plural, one that resolves to a single 
 
 README §Build source paths to access related data › Steps carries a simplified copy of this table (implemented steps only, editor labels, what each step can follow); a row changed here, or a change to `BWS_TRAVERSAL_STEP_INPUT_KINDS`, is changed there in the same edit.
 
-Chain wire lives in the same `src` option, `;`-separated, each step `slug[,arg][,limit(N)]` —
-`src:refs,office;terms,category`. The flat spelling (`src:ref` + `ref:` + `srcTermIn:`) is READ
-FOREVER and maps to the same chain, so nothing stored has to change; a tag is chain-spelled only
-once an author converts it or the Tag Converter rewrites it.
+Chain wire lives in the same `src` option, `;`-separated, each step `slug[,arg][,limit(N)]` — `src:refs,office;terms,category`. The flat spelling (`src:ref` + `ref:` + `srcTermIn:`) is READ FOREVER and maps to the same chain, so nothing stored has to change; a tag is chain-spelled only once an author converts it or the Tag Converter rewrites it.
 
-- **The root is not a step.** A chain's first segment is either an entity root the source FACTORY
-  consumes (`site`, `current`, a registry source) or already a step off the ambient entity.
-- **A step `limit` is PER-INPUT** — at most N results from EACH incoming result, so limiting a
-  `terms` step to one yields one term per referenced post rather than one term overall. Product
-  semantics across a chain. Unlimited by default, for every step type. Distinct from the tag-level
-  `limit`, which bounds the resolved-source list ONCE, before the read — see
-  [§List mode](#list-mode-limit--sep). Its control is labelled for what the step produces (**Limit Posts Read**, **Limit Terms Read**, **Limit Repeater Rows Read**), and it is a position in
-  this value rather than an option key — [§Chain step controls](editor-controls.md#chain-step-controls).
+- **The root is not a step.** A chain's first segment is either an entity root the source FACTORY consumes (`site`, `current`, a registry source) or already a step off the ambient entity.
+- **A step `limit` is PER-INPUT** — at most N results from EACH incoming result, so limiting a `terms` step to one yields one term per referenced post rather than one term overall. Product semantics across a chain. Unlimited by default, for every step type. Distinct from the tag-level `limit`, which bounds the resolved-source list ONCE, before the read — see [§List mode](#list-mode-limit--sep). Its control is labelled for what the step produces (**Limit Posts Read**, **Limit Terms Read**, **Limit Repeater Rows Read**), and it is a position in this value rather than an option key — [§Chain step controls](editor-controls.md#chain-step-controls).
 - **What a chain RESOLVES TO is the render path's dispatch axis** (`bws_fold_src_resolution()`: the resolved-source kind, plus whether it fans; the kinds are `bws_fold_chain_resolution()`'s). Pure and static, from the wire alone — the editor's pickers and the list-mode reveal both scope themselves before anything resolves. Every base arm asks that one question instead of comparing `src` to `'ref'`/`'site'` or reading `srcTermIn`, which is what makes the two spellings take the same arm.
-- **A source that is present but unusable makes the tag render NOTHING, and a stated fallback
-  fires.** An unregistered root token, a registered source that resolves nothing in this context,
-  and an unknown step slug all take this path; a base tag renders empty, a `try_` attempt is
-  skipped, a `{{join}}` field is dropped. An **absent** source is not this case and still means the
-  ambient entity. The rule and what decides it are [I15]'s (`CONTEXT.md`); the author-facing
-  consequence for an integrator is in
-  [`plugin-integration.md`](plugin-integration.md#what-a-non-resolving-source-renders).
+- **A source that is present but unusable makes the tag render NOTHING, and a stated fallback fires.** An unregistered root token, a registered source that resolves nothing in this context, and an unknown step slug all take this path; a base tag renders empty, a `try_` attempt is skipped, a `{{join}}` field is dropped. An **absent** source is not this case and still means the ambient entity. The rule and what decides it are [I15]'s (`CONTEXT.md`); the author-facing consequence for an integrator is in [`plugin-integration.md`](plugin-integration.md#what-a-non-resolving-source-renders).
 - **`rows` is offered on a base tag since 1.21.0, and it RENDERS.** `{{text}}`, `{{content}}`, `{{image}}`, `{{email}}`, `{{phone}}` and both `{{datetime_*}}` families read a `meta_row` chain — one named sub-field per row — and every container that absorbs the text read (`{{join}}` slots, `try_` attempts) came with it. `{{title}}` and `{{permalink}}` REFUSE a `rows` chain and render nothing — their stated fallback where the family has one, the editor preview label where it has that. **Until 1.21.0 they did not render empty, they printed the SURROUNDING PAGE**: the page's own title, address, image field or date, because a `rows` chain resolves no post and the post tail read the ambient entity. Neither will ever gain a row arm — their spellings are all analogs, and a row is not an entity. **The row read takes each family's OWN cardinality**, not a rule of its own: `{{text}}`/`{{email}}`/`{{phone}}`/`{{datetime_*}}` fan across the rows with the tag's `limit` and `sep` applying, while `{{content}}` and `{{image}}` collapse to the first row, because both are `takes_first_usable` (ADR 0007) and register neither key. An ANALOG refuses on a row (`use:title`, `{{content}}`'s `use:content`/`use:excerpt` and `{{image}}`'s `use:featured` all render nothing): a row is not an entity, and the hop those spellings imply is already sayable — `src:rows,team_members;refs,lead_ref|use:title`. **The image read is the one that needed the raw read seam**, because an image sub-field's stored shape follows its own field's return format — an array under ACF's default — and the string seam every other row arm reads through drops arrays; `bws_read_resolved_source_value()` is the half that does not. **A row date's auto format is its field's return format.** A date sub-field on a `rows` chain parses with the sub-field's own custom-fields return format and, when the tag sets no format, displays in it, exactly as the same field does on a page. It holds for a row of a post, term, site, or user, for a row of a repeater nested inside another repeater, and for a Flexible Content row, which takes the format its own layout gives the sub-field. What `{{table}}` owns is ASSEMBLY — a row across many columns — not the read. **The step joined every chain-step offer in 1.21.0** — base tags, `{{join}}` fields and `try_` attempts alike, the three lists being asserted equal — once every keyed arm read a row; it was held back only while nothing consumed one, because a step no arm reads authors a chain that renders empty.
 - **A bare tag standing in a GB Pro repeater query loop's row reads that row the way a `rows` chain does**, through the same row read, with the same per-family cardinality and refusals. The row gets its sub-field definitions through the loop's own settings while GB Pro renders it, so a date sub-field parses and prints in its field's return format, as it does off a `rows` chain, in a loop over a Flexible Content field too; a row whose loop cannot be identified (GB Pro's editor preview, another plugin's looper, a dot-path repeater name) still prints its values, with the date's format unknown. What decides which tags read the row is `bws_base_reads_rows()`'s PHPDoc; when a loop's definitions reach the row is `bws_loop_row_fields()`'s.
-- **The derived families keep the flat select.** `try_*` builds its own
-  surfaces from the root enum's rows (`{{table}}`'s tag-level source is the chain control, like a base tag's); a slot authors its chain inside its folded value instead
-  (see [§Folded slot wire](#folded-slot-wire-multislot-containers)).
+- **The derived families keep the flat select.** `try_*` builds its own surfaces from the root enum's rows (`{{table}}`'s tag-level source is the chain control, like a base tag's); a slot authors its chain inside its folded value instead (see [§Folded slot wire](#folded-slot-wire-multislot-containers)).
 
 ### Source-analog resolution
 
@@ -300,18 +248,9 @@ PHP entity resolvers used by base tag callbacks. Not surfaced directly in tag na
 | `Media` | post | the `media` chain root's target: `media,<ID>` resolves to that attachment, as a post. No ambient answer |
 | *(external source class)* | post or term | External source, registered via `SourceRegistry::register_source()` |
 
-**A source resolves a STARTING entity; it never traverses.** Since 1.14.0 the relationship hop
-(`src:ref`) and the term hop (`srcTermIn`) are generic traversal STEPS the engine runs off whatever
-entity the factory resolved (`bws_resolve_base_source()` → `bws_run_traversal()`, `includes/helpers/traversal-pipeline.php`; the L1/L2/L3 read model is in [`CONTEXT.md`](../CONTEXT.md)).
+**A source resolves a STARTING entity; it never traverses.** Since 1.14.0 the relationship hop (`src:ref`) and the term hop (`srcTermIn`) are generic traversal STEPS the engine runs off whatever entity the factory resolved (`bws_resolve_base_source()` → `bws_run_traversal()`, `includes/helpers/traversal-pipeline.php`; the L1/L2/L3 read model is in [`CONTEXT.md`](../CONTEXT.md)).
 
-The four related-post classes — `RelatedPost`, `SecondRelatedPost`, `PostTermRelatedPost`,
-`TermRelatedPost` — are **registered but INERT as of 1.17.0** ([#56](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/56)).
-Their `resolve_id()` traversed a relationship field named by `rel` (or legacy `key`), a vocabulary no
-other reader honours: the chain compiler builds its `refs` step from `ref` alone. They return `false`,
-so the factory falls through to the ambient entity. Registration is kept (entries carry the source key
-and context type, and both admin surfaces read the registry). Stored wire naming `src:related_post` is
-rewritten to `src:ref` + `ref` — see the value row in
-[`deprecated-tags-options.md`](deprecated-tags-options.md#option-name-renaming-tracker).
+The four related-post classes — `RelatedPost`, `SecondRelatedPost`, `PostTermRelatedPost`, `TermRelatedPost` — are **registered but INERT as of 1.17.0** ([#56](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/56)). Their `resolve_id()` traversed a relationship field named by `rel` (or legacy `key`), a vocabulary no other reader honours: the chain compiler builds its `refs` step from `ref` alone. They return `false`, so the factory falls through to the ambient entity. Registration is kept (entries carry the source key and context type, and both admin surfaces read the registry). Stored wire naming `src:related_post` is rewritten to `src:ref` + `ref` — see the value row in [`deprecated-tags-options.md`](deprecated-tags-options.md#option-name-renaming-tracker).
 
 ---
 
@@ -397,40 +336,16 @@ A chain step fans the same way wherever it sits: the rule above is the step's, n
 
 ### Collapsing tags (first-usable source)
 
-`{{content}}`, `{{permalink}}` and `{{image}}` have no list mode — there is nowhere for a second
-result to go. Each declares the **`takes_first_usable`** template capability
-([`class-tag-template-registry.php`](../includes/classes/class-tag-template-registry.php) descriptor
-docblock owns the axis; [ADR 0007](adr/0007-a-limit-counts-usable-sources.md) the decision): the tag
-reads the FIRST usable source its chain resolves — identically whether the chain resolves to terms
-or to posts — and outputs that read, **even when the read is empty**. It does not search past an
-empty field to a later source; which entity is read never depends on which field the tag asks for,
-so adjacent tags on the same path agree. (For terms, "first" is WP's own ordering — author/plugin
-term ordering respected, alphabetical by default — passed through, never overridden.)
-`try_content`, `try_permalink` and `try_image` inherit it from their base templates, per attempt:
-a slot whose first usable source reads empty loses its attempt and the chain falls to the next one.
+`{{content}}`, `{{permalink}}` and `{{image}}` have no list mode — there is nowhere for a second result to go. Each declares the **`takes_first_usable`** template capability ([`class-tag-template-registry.php`](../includes/classes/class-tag-template-registry.php) descriptor docblock owns the axis; [ADR 0007](adr/0007-a-limit-counts-usable-sources.md) the decision): the tag reads the FIRST usable source its chain resolves — identically whether the chain resolves to terms or to posts — and outputs that read, **even when the read is empty**. It does not search past an empty field to a later source; which entity is read never depends on which field the tag asks for, so adjacent tags on the same path agree. (For terms, "first" is WP's own ordering — author/plugin term ordering respected, alphabetical by default — passed through, never overridden.) `try_content`, `try_permalink` and `try_image` inherit it from their base templates, per attempt: a slot whose first usable source reads empty loses its attempt and the chain falls to the next one.
 
 Consequences, each stated once here:
 
-- **Every `limit` on the chain is inert, at every position** — stamped by migration or typed by
-  hand, step-level or the tag-level key. A bound on how many results to show is meaningless where
-  only one can be shown, so the number is ignored rather than narrowing. Enforced where
-  the chain compiles to steps (`bws_fold_chain_to_steps()` `$ignore_limits`), so both step
-  assemblers behave identically and neither the engine nor any callback carries a special case.
-- **Stored wire is untouched.** A saved `limit` stays exactly as authored and starts applying again
-  if the tag type changes. The tag-level `limit` read is control-retired, not deprecated
-  ([ADR 0005](adr/0005-limits-are-stated-where-the-source-is-stated.md)) — ignored here, never
-  removed.
-- **The editor offers no Limit results control on these tags** (base chain and `try_` slots both),
-  and the field configuration note stops predicting several results there —
-  [`editor-controls.md` §Chain step controls](editor-controls.md#chain-step-controls).
-- **`{{table}}` declares the capability explicitly false** (its registration in
-  `table-tags.php` says why silence would be wrong there).
+- **Every `limit` on the chain is inert, at every position** — stamped by migration or typed by hand, step-level or the tag-level key. A bound on how many results to show is meaningless where only one can be shown, so the number is ignored rather than narrowing. Enforced where the chain compiles to steps (`bws_fold_chain_to_steps()` `$ignore_limits`), so both step assemblers behave identically and neither the engine nor any callback carries a special case.
+- **Stored wire is untouched.** A saved `limit` stays exactly as authored and starts applying again if the tag type changes. The tag-level `limit` read is control-retired, not deprecated ([ADR 0005](adr/0005-limits-are-stated-where-the-source-is-stated.md)) — ignored here, never removed.
+- **The editor offers no Limit results control on these tags** (base chain and `try_` slots both), and the field configuration note stops predicting several results there — [`editor-controls.md` §Chain step controls](editor-controls.md#chain-step-controls).
+- **`{{table}}` declares the capability explicitly false** (its registration in `table-tags.php` says why silence would be wrong there).
 
-Selection runs through `bws_read_bounded_sources()` (field-helpers.php) at n = 1 with no read predicate —
-the same selector the `try_` emit loop donated — so the rule exists once and the next tag that needs
-it inherits it. The selector's optional read-predicate parameter is a DORMANT seam for a possible
-future opt-in ("search past empty fields"), called by nothing shipped; the tracker row in
-[`docs/future-work.md`](future-work.md) owns that deferral.
+Selection runs through `bws_read_bounded_sources()` (field-helpers.php) at n = 1 with no read predicate — the same selector the `try_` emit loop donated — so the rule exists once and the next tag that needs it inherits it. The selector's optional read-predicate parameter is a DORMANT seam for a possible future opt-in ("search past empty fields"), called by nothing shipped; the tracker row in [`docs/future-work.md`](future-work.md) owns that deferral.
 
 ---
 
@@ -566,24 +481,11 @@ The section's "Scan content for tags" button walks the blocks of every post of e
 
 ## Falsy replacement: the `'0'` and empty-`alt` pads
 
-GB kills the containing block when a tag's replacement is falsy, and PHP counts `'0'` as falsy
-beside `''` (the GB fact, plus what `required:false` does and does not recover:
-[`gb-constraints.md` §Built-in tag parameters](gb-constraints.md#built-in-tag-parameters)). The
-plugin answers on the `generateblocks_dynamic_tag_replacement` filter: a bare `'0'` comes back
-`'0 '`, and an empty replacement on a tag carrying `as:alt` comes back `' '`. Both pads collapse in
-rendered HTML, so an author sees `0` and an empty alt attribute.
+GB kills the containing block when a tag's replacement is falsy, and PHP counts `'0'` as falsy beside `''` (the GB fact, plus what `required:false` does and does not recover: [`gb-constraints.md` §Built-in tag parameters](gb-constraints.md#built-in-tag-parameters)). The plugin answers on the `generateblocks_dynamic_tag_replacement` filter: a bare `'0'` comes back `'0 '`, and an empty replacement on a tag carrying `as:alt` comes back `' '`. Both pads collapse in rendered HTML, so an author sees `0` and an empty alt attribute.
 
-**That response is not scoped to our own tags.** What an author sees padded is any tag on the page,
-GenerateBlocks' own and GB Pro's included — four tags that are not ours are pinned reaching it
-([`text-test-matrix.md` §T5](../tools/test/text-test-matrix.md) and
-[`loop-test-matrix.md` §QL3](../tools/test/loop-test-matrix.md)). Which replacements it covers, why
-that scope is deliberate, and the dated enumeration of what was measured are stated at the filter
-itself ([`includes/hooks.php`](../includes/hooks.php)) and nowhere else.
+**That response is not scoped to our own tags.** What an author sees padded is any tag on the page, GenerateBlocks' own and GB Pro's included — four tags that are not ours are pinned reaching it ([`text-test-matrix.md` §T5](../tools/test/text-test-matrix.md) and [`loop-test-matrix.md` §QL3](../tools/test/loop-test-matrix.md)). Which replacements it covers, why that scope is deliberate, and the dated enumeration of what was measured are stated at the filter itself ([`includes/hooks.php`](../includes/hooks.php)) and nowhere else.
 
-Two consequences worth carrying: the pad is a real byte, so a zero routed into a URL or attribute
-value arrives with a trailing space (body-content tags are unaffected, which is what makes the pad
-safe for them); and the filter runs after the callback returns, so it cannot recover a value a
-callback already discarded.
+Two consequences worth carrying: the pad is a real byte, so a zero routed into a URL or attribute value arrives with a trailing space (body-content tags are unaffected, which is what makes the pad safe for them); and the filter runs after the callback returns, so it cannot recover a value a callback already discarded.
 
 ---
 
@@ -786,9 +688,7 @@ See [§Default serialization strategy](#default-serialization-strategy) for the 
 
 ## Try_ tags
 
-`try_` tags are **entity-agnostic fallback chains**. A single tag tries up to 5 slots in sequence
-and returns the first non-empty result. The user configures which traversal each slot uses at the
-tag instance level — there is no source prefix in the tag name.
+`try_` tags are **entity-agnostic fallback chains**. A single tag tries up to 5 slots in sequence and returns the first non-empty result. The user configures which traversal each slot uses at the tag instance level — there is no source prefix in the tag name.
 
 ### Per-slot configuration
 
@@ -840,33 +740,20 @@ A slot still needs a key to produce output where its read mode requires one; a k
 
 ## Shared option groups
 
-Options common to most base tags, defined **once** here: names, labels, help text, values and
-conditionals. Each per-tag section below lists only its tag-specific options and links back to these
-groups. The control ORDER they slot into is [§Option layout &
-visibility](#option-layout--visibility). What the editor RENDERS for them — which component owns a
-group, the per-slot UI, the chain step positions, the field configuration note — is
-[`docs/editor-controls.md` §Source and field control
-mechanics](editor-controls.md#source-and-field-control-mechanics).
+Options common to most base tags, defined **once** here: names, labels, help text, values and conditionals. Each per-tag section below lists only its tag-specific options and links back to these groups. The control ORDER they slot into is [§Option layout & visibility](#option-layout--visibility). What the editor RENDERS for them — which component owns a group, the per-slot UI, the chain step positions, the field configuration note — is [`docs/editor-controls.md` §Source and field control mechanics](editor-controls.md#source-and-field-control-mechanics).
 
-Option / required-option rules for deprecated N×M wrappers (e.g. `related_post_*`,
-`term_related_post_*`, `custom_text`, `custom_image`, `term_custom_*`) live in
-[`docs/deprecated-tags-options.md`](deprecated-tags-options.md), not here.
+Option / required-option rules for deprecated N×M wrappers (e.g. `related_post_*`, `term_related_post_*`, `custom_text`, `custom_image`, `term_custom_*`) live in [`docs/deprecated-tags-options.md`](deprecated-tags-options.md), not here.
 
 ### Source group
 
-The source selector and its conditional sub-options. Present on every base tag. In a **multislot**
-container (`try_*`, `{{join}}`, `{{table}}`) the source axis lives inside the folded slot value as a
-chain instead ([§Folded slot wire](#folded-slot-wire-multislot-containers)), so the `N-`prefixed keys
-below are **legacy wire** — registered through v1.16.x, still read by the renderer, never written.
+The source selector and its conditional sub-options. Present on every base tag. In a **multislot** container (`try_*`, `{{join}}`, `{{table}}`) the source axis lives inside the folded slot value as a chain instead ([§Folded slot wire](#folded-slot-wire-multislot-containers)), so the `N-`prefixed keys below are **legacy wire** — registered through v1.16.x, still read by the renderer, never written.
 
 | Option name | Option label | Context | Notes |
 |---|---|---|---|
 | `src` | Source | Base / Slot 1 | `source` avoided — GB unconditionally strips it from extraTagParams before our controls can read it |
 | `N-src` | [N]: Source | Slot 2+ *(legacy wire)* | Pre-1.17.0 multislot spelling; the folded chain replaces it |
 
-For what each `src` VALUE resolves to, see [§`src` option values](#src-option-values). For its
-per-slot labels and serialization mechanics, see [§Source control — per-slot UI and
-serialization](editor-controls.md#source-control--per-slot-ui-and-serialization).
+For what each `src` VALUE resolves to, see [§`src` option values](#src-option-values). For its per-slot labels and serialization mechanics, see [§Source control — per-slot UI and serialization](editor-controls.md#source-control--per-slot-ui-and-serialization).
 
 **Source secondary, conditional options:**
 
@@ -879,11 +766,7 @@ serialization](editor-controls.md#source-control--per-slot-ui-and-serialization)
 
 ### Field group
 
-The field-type selector (`use`) + field key (`key`). Present on `text`, `image`, `content`.
-`title`/`permalink` have no field options (their datum is the analog); `email`/`phone` have no
-`use` enum (key-required, no analog); `datetime_*` use direct field keys (see their section). In a
-**multislot** container the read axis lives inside the folded slot value (`use(title)` /
-`key(sku)` / `use(same)`), so the `N-`prefixed keys below are **legacy wire**.
+The field-type selector (`use`) + field key (`key`). Present on `text`, `image`, `content`. `title`/`permalink` have no field options (their datum is the analog); `email`/`phone` have no `use` enum (key-required, no analog); `datetime_*` use direct field keys (see their section). In a **multislot** container the read axis lives inside the folded slot value (`use(title)` / `key(sku)` / `use(same)`), so the `N-`prefixed keys below are **legacy wire**.
 
 | Option name | Option label | Context | Notes |
 |---|---|---|---|
@@ -921,15 +804,11 @@ The field-type selector (`use`) + field key (`key`). Present on `text`, `image`,
 | `text`, `image`, `content` | `key` | Meta/Option Field Key | Base / Slot 1 | Aligns with and substitutes for GB native `key` option name generated by `supports => ['meta']`, to avoid issues with GB's filtering and set our own order. Reads post/term meta normally, or a wp_options / ACF-options value under `src:site` (the field-type prefix tracks source scope — V10). **Required** when `use:key` (or the stripped key-mode default for text/image). |
 | `text`, `image`, `content` | `N-key` | [N]: Meta/Option Field Key | Slot 2+ *(legacy wire)* | Pre-1.17.0 multislot spelling; a folded slot spells it `key(sku)` |
 
-See the [datetime options table](#datetime-options-and-control-order) for the datetime-context label and
-keys.
+See the [datetime options table](#datetime-options-and-control-order) for the datetime-context label and keys.
 
 ### Link wrap group
 
-Available on `text`, `title`, `datetime_single`, `datetime_range` (base and `try_` variants).
-Excluded: `content`, `permalink`, `image`. (`email`/`phone` have their own
-`mailto:`/`tel:` link mechanism — `noLink` — NOT the `linkTo` family; see their sections.) The
-`link` group renders after `format` in control order, after `source` in serialization order.
+Available on `text`, `title`, `datetime_single`, `datetime_range` (base and `try_` variants). Excluded: `content`, `permalink`, `image`. (`email`/`phone` have their own `mailto:`/`tel:` link mechanism — `noLink` — NOT the `linkTo` family; see their sections.) The `link` group renders after `format` in control order, after `source` in serialization order.
 
 | Option name | Option label | Notes |
 |---|---|---|
@@ -947,19 +826,11 @@ Excluded: `content`, `permalink`, `image`. (`email`/`phone` have their own
 
 Link wrap is applied **after fallback resolves**. **One fallback link rule.** On every tag that takes `linkTo`, the stated fallback is linked when the tag read exactly one linkable entity: a pinned post or term, a related post or `srcTermIn` that reads one entity, no `src`, or `src:site`. It prints plain when the tag read nothing, only repeater rows, or two or more entities; a `linkTo:key` field that is empty on the entity also leaves it plain. A date/time tag that reads only `now` reads no entity, so it never links. On a `try_` tag the entities counted are every attempt's together: attempts that read different fields of one entity link the fallback to it, attempts on different sources leave it plain, an attempt that read no entity does not count, and one that read two or more makes it plain. On a base tag it is the entity the chain lands on, and in list mode each value is wrapped against its own identity (§List mode). On `try_` tags, the single `linkTo`/`linkKey`/`newTab` applies to the winning slot's entity (post or term), and per value where that slot fans.
 
-**`email`/`phone` are the exception — their link is NOT a `linkTo` option.** They do not participate
-in the `linkTo`/`linkKey`/`newTab` family above (those wrap an *entity URL*). Their only link is the
-`mailto:`/`tel:` for the address/number itself, **default-ON** and toggled by the inverted `noLink`
-bare key (absent = wrap, present = plain text). Note the **opposite polarity**: `linkTo` defaults to
-*no* wrap, whereas `noLink` defaults to *wrapped* — because the email's/phone's own address is the
-only sensible link. The anchor is built directly (no class/target), not via `bws_wrap_with_link`.
-`newTab` does not apply to `mailto:` (opening a mail client does not navigate). See [§Email
-tag](#email-tag) / [§Phone tag](#phone-tag).
+**`email`/`phone` are the exception — their link is NOT a `linkTo` option.** They do not participate in the `linkTo`/`linkKey`/`newTab` family above (those wrap an *entity URL*). Their only link is the `mailto:`/`tel:` for the address/number itself, **default-ON** and toggled by the inverted `noLink` bare key (absent = wrap, present = plain text). Note the **opposite polarity**: `linkTo` defaults to *no* wrap, whereas `noLink` defaults to *wrapped* — because the email's/phone's own address is the only sensible link. The anchor is built directly (no class/target), not via `bws_wrap_with_link`. `newTab` does not apply to `mailto:` (opening a mail client does not navigate). See [§Email tag](#email-tag) / [§Phone tag](#phone-tag).
 
 ### Fallback group
 
-The `fallback` option (the `fallback` group — global, last in both control and serialization
-order).
+The `fallback` option (the `fallback` group — global, last in both control and serialization order).
 
 | Applicable tags | Option type | Notes |
 |---|---|---|
@@ -1262,22 +1133,11 @@ There is **no machine contract check**: site functions are untyped, so reflectio
 
 ## `join`
 
-**Standalone COMBINING tag (1.15.0)** — the counterpart to `try_`'s *selecting*. Where a `try_`
-chain returns the FIRST non-empty slot, `{{join}}` visits EVERY slot (collect-all, never
-short-circuits), keeps all non-empty values, and assembles them into one output string. It is
-neither a base tag nor a modifier: it resolves no read of its own — each slot **absorbs** a full
-base `text` read via the extracted seam (`bws_base_text_resolve_value`, 1.14.1), so every current
-and future text behavior (the `'0'`-is-a-real-value rule, the site arm, term/ref list modes,
-query-loop item context, term-analog arm) works inside a join slot by construction. One GB tag
-(`'Join Text (meta/option fields, titles/names, fixed input)'`, type `'cross-source'`), no prefix fan-out, no per-source variants.
+**Standalone COMBINING tag (1.15.0)** — the counterpart to `try_`'s *selecting*. Where a `try_` chain returns the FIRST non-empty slot, `{{join}}` visits EVERY slot (collect-all, never short-circuits), keeps all non-empty values, and assembles them into one output string. It is neither a base tag nor a modifier: it resolves no read of its own — each slot **absorbs** a full base `text` read via the extracted seam (`bws_base_text_resolve_value`, 1.14.1), so every current and future text behavior (the `'0'`-is-a-real-value rule, the site arm, term/ref list modes, query-loop item context, term-analog arm) works inside a join slot by construction. One GB tag (`'Join Text (meta/option fields, titles/names, fixed input)'`, type `'cross-source'`), no prefix fan-out, no per-source variants.
 
 **Slots.** Up to **10** (`BWS_JOIN_MAX_SLOTS`), on the **folded slot wire** (v1.17.0 — one option key per slot, [§Folded slot wire](#folded-slot-wire-multislot-containers)). Per slot: a source chain (base `src` values with **site allowed** — the `try_text` site-slot gap is not repeated — plus a `terms` taxonomy step), the field read (text's key/title/fixed enum — `fixed` since FW-141 02, [§Field group](#field-group) — **no "Same as Previous Field" row** because per-slot handlers are not built yet — a hand-written `use(same)` still resolves), and a per-step `limit` (list-mode bound so a term/ref slot reads >1 target; no control surface yet, but migrated and hand-written values round-trip). Slot ≥2 offers `src(same)` — weave several fields off one entity (see J16b in the matrix for real ref carry-forward). A list-mode slot joins its own items with text's default inner `', '` — no per-slot inner separator in v1 ([ADR 0003](adr/0003-join-per-slot-limit-not-sep.md): the v1 decision was to thread the slot limit only). NB the wire-collision that ADR 0003 cited (a slot-1 bare `sep` clashing with the tag-level assembly `sep`) dissolved twice over — first when the assembly key was renamed to `valueSep` (1.16.0, FW-52), then under the fold, where a slot's options live inside its own value. Still deferred.
 
-**Slot count (v1.17.0).** Explicit add/remove in the slot repeater; removal compacts. Through
-1.16.x the count was inferred from configuration and slot N ≥ 3 revealed when the previous slot
-had a `key` or a non-default `use` (the combining-shaped reveal — never its `src`, which is
-default-empty in combining); those predicates are gone with the flat keys they tested. Legacy wire
-still renders unchanged, and touching a slot rewrites it to folded form.
+**Slot count (v1.17.0).** Explicit add/remove in the slot repeater; removal compacts. Through 1.16.x the count was inferred from configuration and slot N ≥ 3 revealed when the previous slot had a `key` or a non-default `use` (the combining-shaped reveal — never its `src`, which is default-empty in combining); those predicates are gone with the flat keys they tested. Legacy wire still renders unchanged, and touching a slot rewrites it to folded form.
 
 **Tag-level options.**
 
@@ -1290,96 +1150,41 @@ still renders unchanged, and touching a slot rewrites it to folded form.
 
 `mode`/`valueSep`/`format` are join's **format group** — they sort serialize-early per the canonical serialization order (see [§Option order](#option-order)). They are NOT the source-group list-mode `sep`, which stays `sep` and joins repeated results of one field.
 
-**Wire token syntax `%A` (GB constraint response).** GB's tag matcher rejects `}` anywhere in a
-tag's options (captured as `[^}]+` — kills the whole tag match, no escape;
-[`gb-constraints.md` §Tag-string-unsafe values](gb-constraints.md#tag-string-unsafe-values)), so
-brace tokens `{A}` can never ride the wire. Authors write `%A`…`%J`; `%%` escapes a literal
-percent directly before a slot letter. Internally `bws_join_wire_format()` translates to the
-canonical `{N}` form the pure algorithm uses.
+**Wire token syntax `%A` (GB constraint response).** GB's tag matcher rejects `}` anywhere in a tag's options (captured as `[^}]+` — kills the whole tag match, no escape; [`gb-constraints.md` §Tag-string-unsafe values](gb-constraints.md#tag-string-unsafe-values)), so brace tokens `{A}` can never ride the wire. Authors write `%A`…`%J`; `%%` escapes a literal percent directly before a slot letter. Internally `bws_join_wire_format()` translates to the canonical `{N}` form the pure algorithm uses.
 
-**Tokens follow the slot KEY spelling (1.17.0)**, so `{{join A:key(x)|format:%A}}` reads as one
-statement rather than two. `%1`…`%10` is **still read and always will be** — both alphabets
-collapse to the same internal token at that one translation point, so nothing downstream can tell
-which the author typed, and hand-pasted pre-1.17.0 wire keeps working ([ADR 0004](adr/): the wire
-is hand-editable and paste-portable). Stored digit tokens are deliberately NOT re-spelled.
+**Tokens follow the slot KEY spelling (1.17.0)**, so `{{join A:key(x)|format:%A}}` reads as one statement rather than two. `%1`…`%10` is **still read and always will be** — both alphabets collapse to the same internal token at that one translation point, so nothing downstream can tell which the author typed, and hand-pasted pre-1.17.0 wire keeps working ([ADR 0004](adr/): the wire is hand-editable and paste-portable). Stored digit tokens are deliberately NOT re-spelled.
 
-What DID have to migrate is the **literal**: before 1.17.0 a `%` not followed by a slot DIGIT
-passed through untouched, so `Up 10%APR, paid %1` was legal stored wire whose meaning changes the
-moment letters tokenize. `bws_migrate_join_format_escape()` escapes it to `%%`, gated on wire ERA
-(a folded slot key cannot predate the letters) because literal-or-token is undecidable from the
-format string alone — and a wrong guess would destroy an intended token.
+What DID have to migrate is the **literal**: before 1.17.0 a `%` not followed by a slot DIGIT passed through untouched, so `Up 10%APR, paid %1` was legal stored wire whose meaning changes the moment letters tokenize. `bws_migrate_join_format_escape()` escapes it to `%%`, gated on wire ERA (a folded slot key cannot predate the letters) because literal-or-token is undecidable from the format string alone — and a wrong guess would destroy an intended token.
 
 **Template mode — smart literal removal.** Punctuation attached to EMPTY tokens is removed with them (ordered steps; full contract + edge cases pinned by `php tools/test/join-template-test.php`). The steps read and edit only the format's literal text: slot values print exactly as resolved, including their own punctuation, whitespace, and token-like text.
 
-0. **`~…~` unit groups (1.15.0)** — wrap a token and its unit text in tildes so they live or die
-   together: `~%E lbs.~` sheds whole (including adjacent separators, Step 3 rules) when `%E` is
-   empty; with any token inside non-empty the delimiters unwrap invisibly and the contents run
-   Steps 1–5 normally. Covers what Steps 1–3 can't: space-separated literal words belonging to a
-   token (`%E lbs.` with empty `%E` keeps `lbs.` — bind it: `~%E lbs.~`). `~~` = literal tilde; a
-   lone unpaired `~` and a token-less group render literally. `~` rides the GB wire unescaped
-   (verified: both GB parsers pass it through raw).
-1. **Attached punctuation** — unit punct (`.` `'` `"`) trailing-attached sheds with the empty
-   token (`%A'%B"` with empty inches → `5'`); connective punct (`,` `:`) collapses only when the
-   empty token sits BETWEEN two connectives (`%D %E, %F` with empty generation keeps ONE comma:
-   `Smith, PhD`), else survives as the neighbors' separator.
+0. **`~…~` unit groups (1.15.0)** — wrap a token and its unit text in tildes so they live or die together: `~%E lbs.~` sheds whole (including adjacent separators, Step 3 rules) when `%E` is empty; with any token inside non-empty the delimiters unwrap invisibly and the contents run Steps 1–5 normally. Covers what Steps 1–3 can't: space-separated literal words belonging to a token (`%E lbs.` with empty `%E` keeps `lbs.` — bind it: `~%E lbs.~`). `~~` = literal tilde; a lone unpaired `~` and a token-less group render literally. `~` rides the GB wire unescaped (verified: both GB parsers pass it through raw).
+1. **Attached punctuation** — unit punct (`.` `'` `"`) trailing-attached sheds with the empty token (`%A'%B"` with empty inches → `5'`); connective punct (`,` `:`) collapses only when the empty token sits BETWEEN two connectives (`%D %E, %F` with empty generation keeps ONE comma: `Smith, PhD`), else survives as the neighbors' separator.
 2. **Bracket pairs** around an empty token removed (`%A (%B)` → `Jane`); kept around a survivor.
-3. **Floating separators** (`·` `•` `/` `|` `-` `–` `—`) adjacent to an empty token removed
-   (look right; the format's last token looks left).
-4. **Whitespace collapse** + edge-orphan cleanup; a trailing `.` survives only when the format
-   intentionally ends with one. Trailing quote marks never stripped (a surviving `5'` is intent).
-5. **Single survivor** sheds remaining connective separators; literal text stays (`Mr. %A · %B`
-   → `Mr. Smith`).
+3. **Floating separators** (`·` `•` `/` `|` `-` `–` `—`) adjacent to an empty token removed (look right; the format's last token looks left).
+4. **Whitespace collapse** + edge-orphan cleanup; a trailing `.` survives only when the format intentionally ends with one. Trailing quote marks never stripped (a surviving `5'` is intent).
+5. **Single survivor** sheds remaining connective separators; literal text stays (`Mr. %A · %B` → `Mr. Smith`).
 
-**Unit marks and `wptexturize`.** WordPress's `wptexturize` converts straight `'`/`"` to curly
-quotes (`5'11"` → `5’11”`). It is **not** a global output filter: core registers it on
-`the_content`, `the_title`, and `the_excerpt` (priority 10) only. Whether join's output hits it
-therefore depends on **which render path the block sits in**, not on the tag:
+**Unit marks and `wptexturize`.** WordPress's `wptexturize` converts straight `'`/`"` to curly quotes (`5'11"` → `5’11”`). It is **not** a global output filter: core registers it on `the_content`, `the_title`, and `the_excerpt` (priority 10) only. Whether join's output hits it therefore depends on **which render path the block sits in**, not on the tag:
 
 | Render path | `the_content` runs? | `format:%A'%B"` renders |
 |---|---|---|
 | Page/post body — static block **or** a GB query loop inside it | yes — the whole rendered body is filtered | `5’11”` (texturized) |
 | GP Element, hooked layout, block template | no — content is rendered via `do_blocks()` without the filter | `5'11"` (straight) |
 
-**Being inside a query loop does not matter.** `do_blocks` runs on `the_content` at priority 9 and
-`wptexturize` at 10, so blocks render *first* and texturize then sweeps the whole resulting string,
-loop-generated output included. A loop iteration is built by a direct `WP_Block::render()` in
-`GenerateBlocks_Block_Looper::render_wp_query()` (which applies the `render_block` filter, never
-`the_content`), but it is already inline in the output before `wptexturize` runs — so it is
-texturized exactly like a static block. Verified: J11/J11c both render `5’11”` on a normal page.
+**Being inside a query loop does not matter.** `do_blocks` runs on `the_content` at priority 9 and `wptexturize` at 10, so blocks render *first* and texturize then sweeps the whole resulting string, loop-generated output included. A loop iteration is built by a direct `WP_Block::render()` in `GenerateBlocks_Block_Looper::render_wp_query()` (which applies the `render_block` filter, never `the_content`), but it is already inline in the output before `wptexturize` runs — so it is texturized exactly like a static block. Verified: J11/J11c both render `5’11”` on a normal page.
 
-What actually decides it is whether *anything* in the chain applies `the_content`. A GP Element
-renders its blocks and echoes them on a hook, so no content filter ever touches the string.
-GenerateBlocks never calls `the_content` or `wptexturize` itself (verified: zero references in the
-plugin), so it neither adds nor suppresses this. The consequence is that one format string renders
-two different ways depending on whether the same block lives in page content or in an Element.
+What actually decides it is whether *anything* in the chain applies `the_content`. A GP Element renders its blocks and echoes them on a hook, so no content filter ever touches the string. GenerateBlocks never calls `the_content` or `wptexturize` itself (verified: zero references in the plugin), so it neither adds nor suppresses this. The consequence is that one format string renders two different ways depending on whether the same block lives in page content or in an Element.
 
-For height/dimension formats use the **prime marks** `′` (U+2032, feet) and `″` (U+2033, inches):
-`format:%A′%B″` renders `5′11″` identically in **both** paths (they are not quote characters, so
-`wptexturize` leaves them alone), and they are the typographically correct glyphs. That consistency
-is the main reason to prefer them, beyond avoiding the curling. Numeric entities `&#39;`/`&#34;` in
-the format also survive both paths (rendering literal straight marks) if straight quotes are
-required.
+For height/dimension formats use the **prime marks** `′` (U+2032, feet) and `″` (U+2033, inches): `format:%A′%B″` renders `5′11″` identically in **both** paths (they are not quote characters, so `wptexturize` leaves them alone), and they are the typographically correct glyphs. That consistency is the main reason to prefer them, beyond avoiding the curling. Numeric entities `&#39;`/`&#34;` in the format also survive both paths (rendering literal straight marks) if straight quotes are required.
 
-Hooking `wptexturize` onto the callback's return to force uniform behavior is **not** done: the
-callback cannot tell which path it is in (so page content would double-texturize), it would
-diverge from every other GB dynamic tag in the same Element, and `wptexturize` also rewrites `--`,
-`...`, and `(c)`, which mangles field values like part numbers and codes.
+Hooking `wptexturize` onto the callback's return to force uniform behavior is **not** done: the callback cannot tell which path it is in (so page content would double-texturize), it would diverge from every other GB dynamic tag in the same Element, and `wptexturize` also rewrites `--`, `...`, and `(c)`, which mangles field values like part numbers and codes.
 
-**`'0'` is a real value.** "Empty" is exactly `''` everywhere; a stored `0` renders (`5'0"`), by
-absorb — join never re-decides emptiness. Suppressing a zero needs the author to store `''`, or
-the tracked base-text zero-as-empty opt-in (absorbed by join when it lands).
+**`'0'` is a real value.** "Empty" is exactly `''` everywhere; a stored `0` renders (`5'0"`), by absorb — join never re-decides emptiness. Suppressing a zero needs the author to store `''`, or the tracked base-text zero-as-empty opt-in (absorbed by join when it lands).
 
-**No link-wrap.** Output composes raw slot values — link identities from the seam are ignored
-(no per-slot anchors, no nested/broken markup). If wrap ever arrives it is once at the join
-layer, single-value output only (tracked).
+**No link-wrap.** Output composes raw slot values — link identities from the seam are ignored (no per-slot anchors, no nested/broken markup). If wrap ever arrives it is once at the join layer, single-value output only (tracked).
 
-**Editor preview.** In the editor a join resolves its slots against the post being edited — GB's
-preview REST route injects `id:<postId>`, and the callback threads that id into each post-based
-slot (only `src:site` slots skip it), so a join reading the edited post's own fields shows the
-real assembled value just like `{{text}}`/`{{phone}}`. When the slots still resolve empty (fields
-absent, misconfigured slot), it shows a configuration preview (target fields + assembly mode)
-instead of an empty block, built by `bws_build_join_preview_label()`. Shape + examples:
-[`editor-tag-previews.md` §join](editor-tag-previews.md#join-preview).
+**Editor preview.** In the editor a join resolves its slots against the post being edited — GB's preview REST route injects `id:<postId>`, and the callback threads that id into each post-based slot (only `src:site` slots skip it), so a join reading the edited post's own fields shows the real assembled value just like `{{text}}`/`{{phone}}`. When the slots still resolve empty (fields absent, misconfigured slot), it shows a configuration preview (target fields + assembly mode) instead of an empty block, built by `bws_build_join_preview_label()`. Shape + examples: [`editor-tag-previews.md` §join](editor-tag-previews.md#join-preview).
 
 ```
 {{join A:key(name_first)|B:src(same);key(name_last)}}                    → Jane, Smith
@@ -1391,13 +1196,9 @@ instead of an empty block, built by `bws_build_join_preview_label()`. Shape + ex
 {{join A:key(fname)|B:src(site);key(organization_email)}}                → Jane, info@example.test
 ```
 
-Pre-1.17.0 wire (`{{join key:name_first|2-key:name_last}}`) still renders — see
-[§Folded slot wire](#folded-slot-wire-multislot-containers) "Both eras render".
+Pre-1.17.0 wire (`{{join key:name_first|2-key:name_last}}`) still renders — see [§Folded slot wire](#folded-slot-wire-multislot-containers) "Both eras render".
 
-**Tests.** Pure algorithm: `php tools/test/join-template-test.php` (Steps 0–5, wire-token
-translation, `'0'`, full-name dense/sparse collapse). Integration: standing matrix
-[`tools/test/join-test-matrix.md`](../tools/test/join-test-matrix.md) against the seeded testbed
-(assembly modes, absorb-visible behavior: site arm, per-slot `limit`, carry-forward, `'0'`).
+**Tests.** Pure algorithm: `php tools/test/join-template-test.php` (Steps 0–5, wire-token translation, `'0'`, full-name dense/sparse collapse). Integration: standing matrix [`tools/test/join-test-matrix.md`](../tools/test/join-test-matrix.md) against the seeded testbed (assembly modes, absorb-visible behavior: site arm, per-slot `limit`, carry-forward, `'0'`).
 
 ---
 
@@ -1519,26 +1320,15 @@ The editor-time preview text shown in place of an unresolved tag while configuri
 
 ## Pattern cache reconcile
 
-Our response to the GB Pro pattern-library facts in
-[`gb-constraints.md` §GB Pro pattern library](gb-constraints.md#gb-pro-pattern-library-the-cached-copy-of-every-patterns-content).
-Owner: `\BWS\DynamicTags\Admin\PatternCache` (`includes/classes/admin/class-pattern-cache.php`),
-whose PHPDoc carries the invariants. Shipped 1.17.0 (#99).
+GB Pro keeps a cached copy of each block pattern's content, and the inserter serves that copy. The GB Pro facts behind this section are in the private shared reference (`generateblocks.md`). Owner: `\BWS\DynamicTags\Admin\PatternCache` (`includes/classes/admin/class-pattern-cache.php`), whose PHPDoc carries the invariants. Shipped 1.17.0 (#99).
 
-**The problem.** `TagConverter::migrate_post()` writes migrated content straight to the posts
-table, which fires no hooks, so GB Pro's cached copy of a pattern's content is never told and the
-inserter goes on serving pre-migration wire. Measured on two production clones: a full converter
-run left 30 of 31 rewritten tag strings alive in that cache. Nothing renders wrong, and the second
-scan reports nothing left to do because it reads post content only.
+**The problem.** `TagConverter::migrate_post()` writes migrated content straight to the posts table, which fires no hooks, so GB Pro's cached copy of a pattern's content is never told and the inserter goes on serving pre-migration wire. Measured on two production clones: a full converter run left 30 of 31 rewritten tag strings alive in that cache. Nothing renders wrong, and the second scan reports nothing left to do because it reads post content only.
 
-**The response.** Rewrite **only** the cached content field, leaving preview, scripts, styles,
-categories, global style selectors and form references exactly as found. Rebuilding the entry was
-rejected on measurement (see the GB constraint table). The content field is the one whose correct
-value is known exactly and independently — it *is* the post's content — so the rewrite is
-deterministic and idempotent, which a rebuild is not.
+**The response.** Rewrite **only** the cached content field, leaving preview, scripts, styles, categories, global style selectors and form references exactly as found. Rebuilding the entry was rejected on measurement: a rebuild outside a real editor save can degrade the preview and empty the scripts and styles derived from it. The content field is the one whose correct value is known exactly and independently — it *is* the post's content — so the rewrite is deterministic and idempotent, which a rebuild is not.
 
 | Rule | Detail |
 |---|---|
-| **Agreement is a raw byte compare** | `$entry['pattern'] === $post->post_content`, no slash normalisation. GB Pro's stored value is byte-identical to `post_content` (see the constraint table), so `===` is exact. An escaping-only difference is a **divergence that repairs once and agrees thereafter** — normalising would declare a genuinely over-slashed entry "agreeing" and leave it permanently unrepairable while the reconcile reports zero. |
+| **Agreement is a raw byte compare** | `$entry['pattern'] === $post->post_content`, no slash normalisation. GB Pro's stored value is byte-identical to `post_content`, so `===` is exact. An escaping-only difference is a **divergence that repairs once and agrees thereafter** — normalising would declare a genuinely over-slashed entry "agreeing" and leave it permanently unrepairable while the reconcile reports zero. |
 | **Content-agnostic, not migration-triggered** | It does not gate on "a migration fired for this post in this run". That is what makes it repair as well as prevention: a post migrated by an earlier run has correct content, a stale cache, and nothing left to trigger on. |
 | **Matched by identifier, never by position** | The live shape is a one-entry list, so a positional implementation passes every ordinary case and corrupts the unexpected one. |
 | **An unrecognised shape is left alone** | Every shape the matcher does not recognise resolves to "no write". The reconcile can never make a bad cache worse. |
@@ -1549,24 +1339,19 @@ deterministic and idempotent, which a rebuild is not.
 | **Trashed and auto-draft patterns are skipped** | So "every pattern" means every one actually in the library. A trashed pattern is not offered by the inserter and cannot seed stale wire; it self-heals on the next run after restore, because the reconcile is content-agnostic. The scanner excludes the same two statuses, so the two operate on one population. |
 | **The first meta row decides** | `get_post_meta( …, true )` returns the first row, so that is what every reader of this cache gets, GB Pro's REST layer included. Where row 0 is an unrecognised shape and a later row holds a well-formed entry, the pattern is skipped whole rather than repairing a copy nobody reads. |
 
-**Triggers.** Three, all running the same reconcile: the final step of a migrate run (beside the
-existing allowlist rebuild), the on-upgrade pass in
-`bws_dynamic_tags_rebuild_allowlist_on_upgrade()`, and "Scan All Content".
+**Triggers.** Three, all running the same reconcile: the final step of a migrate run (beside the existing allowlist rebuild), the on-upgrade pass in `bws_dynamic_tags_rebuild_allowlist_on_upgrade()`, and "Scan All Content".
 
 **Reporting.** A persisted summary in option `bws_dynamic_tags_pattern_cache_status`, shape `{ checked, reconciled, time, trigger, version }`, written on **every** run including zero-count ones — writing only on non-zero would make absence ambiguous again, which is this defect in miniature. Two numbers rather than one because a bare reconciled-count cannot distinguish "nothing needed fixing" from "nothing was checked". `trigger` and `version` are untranslated slugs, stored but never rendered: the upgrade trigger fires once per version change and cannot be replayed, so they are the only retroactive evidence that it ran. Rendered by `PatternCache::format_status()` as a persistent status line in the Migration Tool box ("As of <time>: 1 block pattern, all current." or "As of <time>: 5 of 37 block patterns updated."); the box's scope note says the cache is reconciled on every scan and migration, so the line carries no lead-in of its own. The formatter's output is the only part the two AJAX handlers replace, so an un-reloaded page shows the run that just ran.
 
 **Scope, stated to the user.** The Migration Tool section names its boundary (post content, block widgets, and the block pattern cache; not custom field values or other plugins' caches). The tool also reaches block widgets (the `widget_block` option); other widget options and other plugins' storage stay out of reach. Scan Content lists each block widget instance that holds a migratable tag, beside the post rows, as "Block widget #N" with its sidebar or "Inactive" (inactive instances included): `TagConverter::scan_widgets()` builds the rows from `bws_block_widget_rows()`, the enumeration the core-block survey shares, and `rebuild_allowlist_from_scan()` takes them unchanged, so a tag only a widget still uses stays listed on the settings page. A widget row migrates by its id `widget:N` (the migrate request takes it beside integer post ids) through the same `migrate_string()` rewriter and ownership guard as post content. Only each instance's `content` changes, every other key (`_multiwidget` included) is kept, and a request does one fresh read and one `update_option` of `widget_block`. Options have no revisions, so before that write a run that changed anything stores `{instance => {before, after}}` plus the date of the latest write in the non-autoloaded option `bws_widget_block_backup`, adding to what earlier runs stored, so migrating widgets one at a time never loses an earlier original; what a widget migrated a second time keeps is `TagConverter::merge_widget_backup()`'s rule. The "Restore block widgets" button shows only while that option exists; restore reverts an instance only while its content still equals `after`, skips one edited since or gone since and names each skipped instance. Restored and gone instances leave the backup; one edited since stays in it, and the restore result shows its original content, as text, for copying. The backup is deleted once it is empty, or by the "Delete widget backup" button, which asks for confirmation in the page first. A migrated tag in a widget reads the same source it would in a post, so a post-scoped tag can render empty there, because a widget has no current post. No action fires beyond WordPress's own `update_option_widget_block`: `bws_dynamic_tags_content_written` stays post-only. Block widget reach is tracker row FW-73; reporting a retiring tag name found in custom fields or options is FW-128.
 
-**Integration surface.** `bws_dynamic_tags_content_written` — see
-[`plugin-integration.md` §5](plugin-integration.md#5-reacting-to-a-direct-content-write).
+**Integration surface.** `bws_dynamic_tags_content_written` — see [`plugin-integration.md` §5](plugin-integration.md#5-reacting-to-a-direct-content-write).
 
 ---
 
 ## Potential future templates
 
-These template types require their own option sets and formatting logic that `combine_text` cannot
-replicate. Each would add a row to all applicable source matrices. The naming pattern follows
-`datetime_single` / `datetime_range` — no special prefix; the template key is the type name.
+These template types require their own option sets and formatting logic that `combine_text` cannot replicate. Each would add a row to all applicable source matrices. The naming pattern follows `datetime_single` / `datetime_range` — no special prefix; the template key is the type name.
 
 | Template key | Description | Link support | Status |
 |---|---|---|---|
