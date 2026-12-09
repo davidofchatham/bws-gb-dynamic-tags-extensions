@@ -164,6 +164,7 @@ function bws_date_format_remove_codes( $format, $codes ) {
  *
  * @since 3.0.0
  * @since 1.26.0 Escape-aware: the helpers ask bws_date_format_parts().
+ * @since Unreleased `U`, `c` and `r` count as date and time codes (#213).
  * @return array Collection of utility functions
  */
 if ( ! function_exists( 'bws_format_utils' ) ) {
@@ -171,8 +172,13 @@ function bws_format_utils() {
     static $utils = null;
 
     if ( null === $utils ) {
-        $time_codes = 'GHghisuAa';
-        $date_codes = 'dDjlNSwzWFmMnYyLo';
+        // `U`, `c` and `r` each write a whole date and time: they count as both, and since
+        // neither half can be cut out of one, removing a date or a time leaves them in place.
+        $whole_codes      = 'Ucr';
+        $time_part_codes  = 'GHghisuAa';
+        $date_part_codes  = 'dDjlNSwzWFmMnYyLo';
+        $time_codes       = $time_part_codes . $whole_codes;
+        $date_codes       = $date_part_codes . $whole_codes;
 
         $utils = [
             'has_time' => function( $format ) use ( $time_codes ) {
@@ -191,14 +197,14 @@ function bws_format_utils() {
                     ? bws_date_format_remove_codes( $format, $other_codes )
                     : 'g:i A';
             },
-            'remove_time' => function( $format ) use ( $time_codes ) {
-                return bws_date_format_remove_codes( $format, $time_codes );
+            'remove_time' => function( $format ) use ( $time_part_codes ) {
+                return bws_date_format_remove_codes( $format, $time_part_codes );
             },
             'remove_year' => function( $format ) {
                 return bws_date_format_remove_codes( $format, 'Yy' );
             },
-            'remove_date' => function( $format ) use ( $date_codes ) {
-                return bws_date_format_remove_codes( $format, $date_codes );
+            'remove_date' => function( $format ) use ( $date_part_codes ) {
+                return bws_date_format_remove_codes( $format, $date_part_codes );
             },
             // The format's day code, or 'j' when it has none.
             'extract_day' => function( $format ) {
@@ -285,6 +291,7 @@ function bws_value_looks_time_only( $value ) {
  *               through the L2 seam.
  * @since 1.26.0 A repeater row's sub-field format is read too (FW-3), so a row
  *               date parses and displays in its field's return format.
+ * @since Unreleased A Timestamp, ISO or RFC return format is not handed on for display (#213).
  * @param array $target Resolved source (the factory's payload shape)
  * @param string $date_field Primary date/datetime/time field key
  * @param string $time_field Optional time field key
@@ -377,6 +384,16 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
         ? $utils['has_time']( $date_format )
         : ( $date_is_time_only || $value_has_time_chars );
 
+    // A return format written in one whole date-time code (Timestamp `U`, ISO `c`, RFC `r`)
+    // says how the value is stored, not how a person reads it. It parses the value and
+    // decides the time above, but is never handed on as a display format, so the display
+    // takes the WordPress date and time settings instead. The same holds for a time field.
+    $for_display = static function ( $format ) {
+        return $format && bws_date_format_has_code( $format, 'Ucr' ) ? null : $format;
+    };
+    $display_format      = $for_display( $date_format );
+    $time_display_format = $for_display( $time_format );
+
     // Parse time field, on the date it belongs to
     $end_date = 'end' === $context ? $inherit_date : null;
     $time_obj = null;
@@ -404,23 +421,23 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
     if ( $date_obj ) {
         $result['date'] = $date_obj;
         $result['has_time'] = $date_has_time;
-        $result['formats']['date_format'] = $date_format;
+        $result['formats']['date_format'] = $display_format;
 
         // Override/add time from separate field if provided
         if ( $time_obj ) {
             $result['date']     = $time_obj;
             $result['has_time'] = true;
-            $result['formats']['time_format'] = $time_format;
+            $result['formats']['time_format'] = $time_display_format;
 
             // Build combined format with configurable separator (only when using separate fields).
             // The separator is plain text, escaped here in memory only; the stored option is never touched.
-            $date_only_format = $utils['remove_time']( $date_format ?: 'F j, Y' );
-            $time_only_format = $time_format ?: 'g:i A';
+            $date_only_format = $utils['remove_time']( $display_format ?: 'F j, Y' );
+            $time_only_format = $time_display_format ?: 'g:i A';
             $date_time_separator = ! empty( $options['date_time_separator'] ) ? $options['date_time_separator'] : ', ';
             $result['formats']['combined_format'] = $date_only_format . bws_date_format_escape_text( $date_time_separator ) . $time_only_format;
         } else {
             // Use the original format as-is (already contains proper date/time formatting)
-            $result['formats']['combined_format'] = $date_format;
+            $result['formats']['combined_format'] = $display_format;
         }
     }
     // Handle time-only field without date field (end time case)
@@ -428,15 +445,15 @@ function bws_parse_combined_date_time( $target, $date_field, $time_field, $conte
         // The end time, already on the start's date
         $result['date'] = $time_obj;
         $result['has_time'] = true;
-        $result['formats']['time_format'] = $time_format;
-        $result['formats']['combined_format'] = $time_format ?: 'g:i A';
+        $result['formats']['time_format'] = $time_display_format;
+        $result['formats']['combined_format'] = $time_display_format ?: 'g:i A';
     }
     // A time field given with no primary field and no date to inherit is a time-only read
     // (a start given only as `startTimeKey`, or an end after a time-only start), the same
     // result a time-only primary field produces above.
     elseif ( $time_obj && ! $date_field ) {
         $result['time_only'] = $time_obj;
-        $result['formats']['time_format'] = $time_format;
+        $result['formats']['time_format'] = $time_display_format;
     }
 
     return $result;

@@ -2,6 +2,10 @@
 
 One entry per `version` of [`manifest.php`](manifest.php), newest first. A version bump adds its entry here, not in the manifest. Entries v62 to v3 were moved verbatim from the manifest's comments, which held no v2 entry.
 
+## v65
+
+WHOLE DATE-TIME RETURN FORMAT (#213) - the `Event Schedule` group gains `event_timestamp` (Date Time Picker, return format `U`), seeded on page-matrix-post-meta, and `matrix-datetime` gains section D16 (two rows). Additive; the datetime page's snapshot moves, no other page's.
+
 ## v64
 
 FLEXIBLE-CONTENT QUERY LOOP (FW-204) - `matrix-loop-rows` gains LR6.1, a GB Pro repeater loop over `matrix-repeaters`' `duty_log` Flexible Content field. No data change; that page's snapshot moves, no other page's.

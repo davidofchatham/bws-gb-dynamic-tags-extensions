@@ -447,3 +447,14 @@ A Date/Time Separator is plain text and prints as typed, so ` at ` prints "at". 
 | D15.12 | `{{datetime key:event_datetime;event_end_datetime\|timeSep: at }}` (two combined fields, joined by concatenation) | `August 12, 2030 at 9:00 AM–5:00 PM` | the same |
 
 The pure half is `datetime-format-test.php` §L, which also covers the year and midnight rules, a backslash typed in the separator, and the shared-meridiem drop in a time range.
+
+## D16 — whole date-time return formats (#213)
+
+A field set to return a Unix timestamp, or a full ISO 8601 or RFC 2822 date-time string, keeps its time, and with no Format set it shows in the site's WordPress date and time settings. Every row is a visible block on `/matrix-datetime/` (blueprint v65), reading `/matrix-post-meta/`'s fields by id; `event_timestamp` holds August 12, 2030 6:00 PM. The "Before" column was measured on the build before the fix with `tools/debug/ab-render.sh`, 2026-12-09.
+
+| # | Tag (`src:post,<meta id>\|` omitted) | Expected | Before |
+|---|---|---|---|
+| D16.1 | `{{datetime key:event_timestamp}}` | `August 12, 2030 6:00 pm` | `1912737600 1912737600` |
+| D16.2 | `{{datetime key:event_timestamp\|as:time}}` | `6:00 pm` | empty |
+
+The pure half is `datetime-format-test.php` §Q11 to §Q20.

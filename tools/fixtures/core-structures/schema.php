@@ -968,6 +968,15 @@ function bws_fixture_core_structures_register_acf() {
 					'return_format'  => 'F j, Y',
 					'display_format' => 'F j, Y',
 				),
+				array(
+					// Timestamp return format: a whole date and time in one code (D16, #213).
+					'key'            => 'field_bwsfx_event_timestamp',
+					'name'           => 'event_timestamp',
+					'label'          => 'Event Timestamp',
+					'type'           => 'date_time_picker',
+					'return_format'  => 'U',
+					'display_format' => 'F j, Y g:i A',
+				),
 			),
 			'location' => array(
 				array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'page' ) ),

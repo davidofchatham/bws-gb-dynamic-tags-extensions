@@ -2949,6 +2949,11 @@ function bws_fixture_page_content_matrix_datetime() {
 		bws_fixture_gb_row( 'D15.12 expect "August 12, 2030 at 9:00 AM-5:00 PM" (two combined fields, unchanged)', $dt_src . 'key:event_datetime;event_end_datetime|timeSep: at }}' ),
 	) );
 
+	$sections[] = bws_fixture_gb_section( 'Datetime D16 - a Timestamp field keeps its time', array(
+		bws_fixture_gb_row( 'D16.1 expect "August 12, 2030 6:00 pm" (Timestamp field, shown in the site\'s date and time settings)', $dt_src . 'key:event_timestamp}}' ),
+		bws_fixture_gb_row( 'D16.2 expect "6:00 pm" (Timestamp field, Time Only)', $dt_src . 'key:event_timestamp|as:time}}' ),
+	) );
+
 	// The read control's notices (FW-81, matrix D6.5): each row is for opening in the editor, where
 	// the tag's settings name what its reads cannot show. The front end prints what the render
 	// takes, which is what the label states; the notice is the editor half.

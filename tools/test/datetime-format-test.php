@@ -1206,6 +1206,42 @@ assert_same( 'Q10 a stored date-time shown date-only is its whole day: the store
 	array( '2030-05-01 00:00', false, false ),
 	$stored_parse( 'May 1, 2030', 'F j, Y', array( 'value' => '2030-05-01 10:00:00', 'format' => 'Y-m-d H:i:s' ) ) );
 
+// #213: a return format that is one whole date-time code (Timestamp `U`, ISO `c`, RFC `r`)
+// carries a time. 1773079200 is 2026-03-09 18:00 UTC.
+assert_same( 'Q11 a Timestamp (U) field keeps its stored time',
+	array( '2026-03-09 18:00', true, false ),
+	$stored_parse( '1773079200', 'U', array( 'value' => '2026-03-09 18:00:00', 'format' => 'Y-m-d H:i:s' ) ) );
+assert_same( 'Q12 a Timestamp (U) row value keeps its time', array( '2026-03-09 18:00', true, false ), $row_parse( '1773079200', 'U' ) );
+assert_same( 'Q13 an ISO (c) row value keeps its time', array( '2026-03-09 18:00', true, false ), $row_parse( '2026-03-09T18:00:00+00:00', 'c' ) );
+assert_same( 'Q14 an RFC (r) row value keeps its time', array( '2026-03-09 18:00', true, false ), $row_parse( 'Mon, 09 Mar 2026 18:00:00 +0000', 'r' ) );
+$got = bws_parse_acf_date_value( '2026-03-09T18:00:00+00:00' );
+assert_same( 'Q15 an ISO value with no return format keeps its time (the common-format list)', '2026-03-09 18:00', $got ? $got->format( 'Y-m-d H:i' ) : $got );
+
+// Such a format is how the value is stored, not a display: the parse hands no format on,
+// so the display takes the WordPress settings (the shim's `F j, Y` and `g:i A`).
+$source = array( 'kind' => 'meta_row', 'row' => array( 'd' => '1773079200' ), 'formats' => array( 'd' => 'U' ) );
+$q_res  = bws_parse_combined_date_time( $source, 'd', '', 'datetime' );
+assert_same( 'Q16 a Timestamp (U) field displays in the WordPress date and time settings',
+	array( 'F j, Y g:i A', 'g:i A' ),
+	array( bws_build_single_format( array(), $q_res, true, true ), bws_resolve_time_only_format( array(), $q_res ) ) );
+assert_same( 'Q17 a Timestamp (U) range displays in the WordPress settings',
+	'F j, Y g:i A',
+	bws_build_range_format( array(), $q_res, $q_res, true ) );
+// A separate time field returning a Timestamp hands on no format either.
+$source = array( 'kind' => 'meta_row', 'row' => array( 'd' => '20300812', 't' => '1912737600' ), 'formats' => array( 'd' => 'Ymd', 't' => 'U' ) );
+$q_res  = bws_parse_combined_date_time( $source, 'd', 't', 'datetime' );
+assert_same( 'Q18 a Timestamp (U) time field displays its time in the WordPress setting',
+	array( 'Ymd, g:i A', 'g:i A' ),
+	array( bws_build_single_format( array(), $q_res, true, true ), bws_resolve_time_only_format( array(), $q_res ) ) );
+// A custom Format written in one of these codes cannot be split into a date and a time, so
+// Return As and the midnight rule leave it whole.
+assert_same( 'Q19 a custom Format c at midnight prints whole, midnight hidden',
+	'2030-08-12T00:00:00+00:00',
+	bws_format_single_date_time( dt( '2030-08-12 00:00' ), 'c', array( 'hide_midnight' => true ) ) );
+assert_same( 'Q20 a custom Format U under Date Only stays U',
+	'U',
+	bws_build_single_format( array( 'format_type' => 'custom', 'custom_format' => 'U' ), $q_res, true, false ) );
+
 // ===========================================================================
 echo "\nL — literal text in a format: a lettered Date/Time Separator, an escaped Format (FW-201)\n";
 // ===========================================================================

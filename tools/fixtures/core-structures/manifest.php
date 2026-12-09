@@ -15,7 +15,7 @@
 
 return array(
 	'blueprint' => 'core-structures',
-	'version'   => 64, // A version bump adds its entry to HISTORY.md, beside this file.
+	'version'   => 65, // A version bump adds its entry to HISTORY.md, beside this file.
 
 	// The root of the blueprint family: it composes on nothing, and says so. A family
 	// blueprint with no `composes_on` at all fails the env's manifest check.
@@ -1081,6 +1081,7 @@ return array(
 			'event_thisyear'     => '{CURRENT_YEAR}0410',      // D0.4/D0.5
 			'event_date_dmy'     => '20300815',                // D0.11 non-default return_format; D14 date-only end
 			'event_day'          => '20300812',                // D14 date-only, event_datetime's day
+			'event_timestamp'    => '2030-08-12 18:00:00',     // D16 Timestamp (U) return format, a 6 PM time
 			// FW-52 image editor rows — attachment ID target for {{image}} (as:url /
 			// as:alt / as:id / as:caption). Seed resolves the fixture slug → the
 			// seeded attachment's ID (like related_staff slug→ID resolution).

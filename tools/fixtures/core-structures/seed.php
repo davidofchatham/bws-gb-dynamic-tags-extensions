@@ -122,6 +122,7 @@ $field_keys = array(
 		'event_thisyear'     => 'field_bwsfx_event_thisyear',
 		'event_date_dmy'     => 'field_bwsfx_event_date_dmy',
 		'event_day'          => 'field_bwsfx_event_day',
+		'event_timestamp'    => 'field_bwsfx_event_timestamp',
 		'venue_city'       => 'field_bwsfx_venue_city',
 		'subtitle'         => 'field_bwsfx_subtitle',
 		'escape_probe'     => 'field_bwsfx_escape_probe',
