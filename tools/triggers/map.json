@@ -2,6 +2,7 @@
 	"triggers": [
 		{
 			"name": "Editor preview-CONTEXT change",
+			"anywhere": [ "generateblocks.editor.preview.context" ],
 			"files": [ "assets/js/editor-preview-context.js" ],
 			"harnesses": [ "editor-preview-context-test.js" ],
 			"rules": "docs/update-triggers.md#editor-preview-context-change"
@@ -26,6 +27,7 @@
 		},
 		{
 			"name": "Term-archive CRITERION change",
+			"anywhere": [ "bws_wp_is_term_archive" ],
 			"files": [
 				"includes/helpers/taxonomy-helpers.php",
 				"includes/helpers/traversal-pipeline.php"
@@ -69,6 +71,7 @@
 		},
 		{
 			"name": "Field-discovery change",
+			"anywhere": [ "bws-field-combo" ],
 			"files": [
 				"bws-gb-dynamic-tags-extensions.php",
 				"includes/rest/entity-lookup.php",
@@ -137,6 +140,7 @@
 		},
 		{
 			"name": "Text read-seam / link-wrap change",
+			"anywhere": [ "bws_base_text_resolve_value", "bws_wrap_with_link", "bws_resolve_link_url" ],
 			"files": [
 				"includes/tags/base-tags.php",
 				"includes/helpers/link-helpers.php",
@@ -264,6 +268,7 @@
 		},
 		{
 			"name": "Invisible per-tag editor control or its anchor wrapper",
+			"anywhere": [ "generateblocks.editor.tagSpecificControls" ],
 			"files": [
 				"assets/js/serialization-order-normalizer.js",
 				"assets/js/slot-fold-migrate.js",
@@ -471,6 +476,7 @@
 		},
 		{
 			"name": "L2 read-seam change",
+			"anywhere": [ "bws_read_resolved_source_value", "bws_read_resolved_source" ],
 			"files": [
 				"includes/helpers/field-helpers.php",
 				"includes/helpers/datetime-helpers.php",
@@ -555,6 +561,7 @@
 		},
 		{
 			"name": "Chain-ROOT offering change",
+			"anywhere": [ "is_selectable_root" ],
 			"files": [
 				"includes/classes/class-source-interface.php",
 				"includes/classes/class-abstract-source.php",
@@ -579,6 +586,7 @@
 		},
 		{
 			"name": "Field-option LEAF or slot-read change",
+			"anywhere": [ "bws_get_text_field_options", "bws_get_content_field_options", "bws_get_image_field_options" ],
 			"files": [
 				"includes/tags/base-shared.php",
 				"includes/tags/base-tags.php",
@@ -638,6 +646,7 @@
 		},
 		{
 			"name": "`limit` interpretation change",
+			"anywhere": [ "bws_clamp_limit" ],
 			"files": [
 				"includes/helpers/field-helpers.php",
 				"includes/helpers/try-slot-loop.php",
@@ -661,6 +670,7 @@
 		},
 		{
 			"name": "Folded-slot REGISTRATION or RESOLUTION change",
+			"anywhere": [ "bws_build_fold_slot_options", "bws_fold_slot_struct" ],
 			"files": [
 				"includes/tags/base-shared.php",
 				"includes/helpers/slot-fold.php",
@@ -743,6 +753,7 @@
 		},
 		{
 			"name": "`try_` slot LOOP change (shell and resolve_fn)",
+			"anywhere": [ "resolve_fn" ],
 			"files": [
 				"includes/classes/class-tag-template-registry.php",
 				"includes/tags/base-tags.php",
@@ -756,6 +767,7 @@
 		},
 		{
 			"name": "Base-tag REFUSAL TEST or SOURCE-READ change",
+			"anywhere": [ "bws_base_read_source" ],
 			"files": [
 				"includes/tags/base-shared.php",
 				"includes/tags/base-tags.php",
@@ -818,6 +830,7 @@
 		},
 		{
 			"name": "SLOT SOURCE HAND-OFF change",
+			"anywhere": [ "bws_fold_slot_chain_options" ],
 			"files": [
 				"includes/helpers/slot-fold.php",
 				"includes/helpers/slot-fold-compile.php",
@@ -859,6 +872,7 @@
 		},
 		{
 			"name": "`limit`-default / list-slice change",
+			"anywhere": [ "bws_clamp_limit" ],
 			"files": [
 				"includes/helpers/field-helpers.php",
 				"includes/helpers/try-slot-loop.php",
@@ -880,6 +894,7 @@
 		},
 		{
 			"name": "Source-gate change",
+			"anywhere": [ "bws_read_resolved_source_value", "bws_read_resolved_source" ],
 			"files": [
 				"includes/helpers/traversal-pipeline.php",
 				"includes/helpers/field-helpers.php",
@@ -903,6 +918,7 @@
 		},
 		{
 			"name": "Block-CONTEXT key change",
+			"anywhere": [ "->context" ],
 			"files": [
 				"includes/helpers/content-helpers.php",
 				"includes/tags/content-tags.php",
@@ -953,6 +969,7 @@
 		},
 		{
 			"name": "Collapsing-capability change",
+			"anywhere": [ "takes_first_usable", "bws_read_bounded_sources", "ignore_limits" ],
 			"files": [
 				"includes/classes/class-tag-template-registry.php",
 				"includes/tags/base-shared.php",
@@ -1114,6 +1131,7 @@
 		},
 		{
 			"name": "Base-tag name-COLLISION boundary change",
+			"anywhere": [ "GenerateBlocks_Register_Dynamic_Tag" ],
 			"files": [ "bws-gb-dynamic-tags-extensions.php", "includes/classes/admin/class-settings-page.php" ],
 			"symbols": [
 				"bws_gb_recheck_tag_ownership",
@@ -1134,6 +1152,7 @@
 		},
 		{
 			"name": "Fold MIGRATION change",
+			"anywhere": [ "flatAxes", "tag_level" ],
 			"files": [
 				"includes/classes/class-tag-template-registry.php",
 				"includes/helpers/slot-fold.php",
@@ -1395,6 +1414,7 @@
 		},
 		{
 			"name": "Core-block CLASSIFICATION change",
+			"anywhere": [ "bws_core_block_kind" ],
 			"files": [
 				"includes/helpers/link-helpers.php",
 				"includes/helpers/content-helpers.php",
@@ -1537,6 +1557,7 @@
 		},
 		{
 			"name": "GB trust-model consumption change",
+			"anywhere": [ "bws_gb_user_can_author_dynamic_data", "bws_gb_option_allowed_for_current_user" ],
 			"files": [
 				"bws-gb-dynamic-tags-extensions.php",
 				"includes/rest/entity-lookup.php",
@@ -1577,6 +1598,7 @@
 		},
 		{
 			"name": "GB output-BOUNDARY change",
+			"anywhere": [ "bws_gb_tag_output", "bws_safe_content_output" ],
 			"files": [
 				"includes/helpers/converter-ownership.php",
 				"includes/classes/class-tag-template-registry.php",

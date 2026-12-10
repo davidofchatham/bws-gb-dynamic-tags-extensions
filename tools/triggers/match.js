@@ -5,6 +5,8 @@
  * those entries by symbol (touches.js).
  *
  * An entry's `wholeFiles` fire on any edit even when it has `symbols`; the symbols narrow `files`.
+ * Its `anywhere` symbols also fire it from shipped code it does not list, when a changed line names
+ * one. That needs the change itself, so the lookup below does not show it.
  *
  * Lookup: `node tools/triggers/match.js <file>`
  */
@@ -12,7 +14,7 @@
 
 const path = require( 'path' );
 const { execFileSync } = require( 'child_process' );
-const { lines, region, touches } = require( './touches.js' );
+const { lines, region, touches, calls } = require( './touches.js' );
 
 const root = path.resolve( __dirname, '../..' );
 const WORKTREE = /^(?:\.worktrees|\.claude\/worktrees)\/[^/]+\//;
@@ -38,6 +40,29 @@ function matchFile( file ) {
 	return triggers().filter( ( entry ) => filesOf( entry ).includes( wanted ) );
 }
 
+// Where `anywhere` symbols are read: the PHP and JS a release ships.
+const SHIPPED = /^(?:(?:includes|assets)\/.*\.(?:php|js)|[^/]+\.php)$/;
+
+/** Whether a change to the file can fire anything. */
+const watches = ( file ) => SHIPPED.test( repoPath( file ) ) || matchFile( file ).length > 0;
+
+/**
+ * What the changed `regions` of one file fire: `fired` and `named` (no symbol touched) from the
+ * entries listing it, `reached` from `anywhere` entries that do not. Null `regions` fires every
+ * listed entry.
+ */
+function judge( file, regions ) {
+	const name = repoPath( file );
+	const listed = matchFile( file );
+	const hit = ( entry ) => ! regions || touches( entry, name, regions ) || calls( entry, regions );
+	const outside = regions && SHIPPED.test( name ) ? triggers().filter( ( entry ) => ! listed.includes( entry ) ) : [];
+	return {
+		fired: listed.filter( hit ),
+		named: listed.filter( ( entry ) => ! hit( entry ) ),
+		reached: outside.filter( ( entry ) => calls( entry, regions ) ),
+	};
+}
+
 /** Every file some entry names. */
 function mappedFiles() {
 	return [ ...new Set( triggers().flatMap( filesOf ) ) ];
@@ -48,6 +73,7 @@ function describe( entry ) {
 	const lines = [ entry.name ];
 	if ( entry.symbols ) { lines.push( '  symbols: ' + entry.symbols.join( ', ' ) ); }
 	if ( entry.wholeFiles ) { lines.push( '  any edit: ' + entry.wholeFiles.join( ', ' ) ); }
+	if ( entry.anywhere ) { lines.push( '  from any shipped file: ' + entry.anywhere.join( ', ' ) ); }
 	for ( const harness of entry.harnesses || [] ) {
 		lines.push( '  run: ' + ( harness.endsWith( '.js' ) ? 'node' : 'php' ) + ' tools/test/' + harness );
 	}
@@ -83,22 +109,26 @@ function regionsOf( name, before, after, cwd ) {
 /**
  * The testbed and manual steps owed for the change to these files, each entry once, or ''. An entry
  * whose symbols the change does not touch is named only. A change git cannot show fires every entry.
+ * An `anywhere` hit is printed with or without a manual step: nothing else reports it for an edit
+ * the edit-time hook did not see.
  */
 function manualSteps( files, before, after, cwd = root ) {
 	const fired = new Set();
 	const named = new Set();
+	const reached = new Set();
 	for ( const file of files ) {
-		const entries = matchFile( file ).filter( ( entry ) => entry.manual );
-		if ( ! entries.length ) { continue; }
-		const name = repoPath( file );
-		const regions = regionsOf( name, before, after, cwd );
-		for ( const entry of entries ) {
-			( ! regions || touches( entry, name, regions ) ? fired : named ).add( entry );
-		}
+		if ( ! watches( file ) ) { continue; }
+		const found = judge( file, regionsOf( repoPath( file ), before, after, cwd ) );
+		found.fired.filter( ( entry ) => entry.manual ).forEach( ( entry ) => fired.add( entry ) );
+		found.named.filter( ( entry ) => entry.manual ).forEach( ( entry ) => named.add( entry ) );
+		found.reached.forEach( ( entry ) => reached.add( entry ) );
 	}
 	// Harnesses are left out: the pre-commit hook runs them all.
-	const out = [ ...fired ].map( ( entry ) => describe( { name: entry.name, manual: entry.manual, rules: entry.rules } ) );
-	const rest = [ ...named ].filter( ( entry ) => ! fired.has( entry ) ).map( ( entry ) => entry.name );
+	const step = ( entry ) => describe( { name: entry.name, manual: entry.manual, rules: entry.rules } );
+	const out = [ ...fired ].map( step );
+	const outside = [ ...reached ].filter( ( entry ) => ! fired.has( entry ) );
+	if ( outside.length ) { out.push( 'Fired from a file the entry does not list:', ...outside.map( step ) ); }
+	const rest = [ ...named ].filter( ( entry ) => ! fired.has( entry ) && ! reached.has( entry ) ).map( ( entry ) => entry.name );
 	if ( rest.length ) { out.push( 'Candidate triggers, no listed symbol touched: ' + rest.join( '; ' ) ); }
 	return out.join( '\n\n' );
 }
@@ -133,7 +163,7 @@ function codeChanged( files, before, after, cwd = root ) {
 	} );
 }
 
-module.exports = { root, repoPath, worktreeOf, filesOf, matchFile, mappedFiles, describe, manualSteps, gitFiles, codeChanged };
+module.exports = { root, repoPath, worktreeOf, filesOf, matchFile, watches, judge, mappedFiles, describe, manualSteps, gitFiles, codeChanged };
 
 if ( require.main === module ) {
 	const file = process.argv[ 2 ];

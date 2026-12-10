@@ -5,7 +5,8 @@
  * An entry without symbols fires on any edit to its files, as do an entry's `wholeFiles`. Otherwise an
  * entry with symbols fires when the edit touches one: the changed lines name it, or they sit inside
  * its declaration. A listed file with no symbol touched gets the entry's name only. Each prints once
- * per agent per session.
+ * per agent per session. An `anywhere` symbol on a changed line fires its entry from shipped code
+ * the entry does not list, a new file included.
  *
  * PreToolUse because the file on disk is still the old one, so the edit's own input locates the
  * change. It never blocks: it always exits 0 and sets no permission decision.
@@ -19,7 +20,7 @@ const os = require( 'os' );
 const path = require( 'path' );
 const crypto = require( 'crypto' );
 
-const { escape, lines, indent, word, declares, region, touches } = require( '../../tools/triggers/touches.js' );
+const { escape, lines, indent, word, declares, region } = require( '../../tools/triggers/touches.js' );
 
 const lf = ( text ) => String( text || '' ).replace( /\r\n/g, '\n' );
 const symbolName = ( namePath ) => String( namePath || '' ).replace( /\[\d+\]$/, '' ).split( '/' ).pop();
@@ -89,7 +90,6 @@ function symbolPairs( before, tool, input ) {
 function changes( toolName, input, matcher ) {
 	const tool = toolName.replace( /^mcp__serena__/, '' );
 	const resolve = ( file ) => path.resolve( matcher.root, file );
-	const mapped = ( file ) => matcher.matchFile( file ).length > 0;
 
 	if ( tool === 'replace_in_files' || tool === 'rename_symbol' ) {
 		if ( input.dry_run ) { return []; }
@@ -115,7 +115,7 @@ function changes( toolName, input, matcher ) {
 	}
 
 	const target = input.file_path || input.relative_path;
-	if ( ! target || ! mapped( resolve( target ) ) ) { return []; }
+	if ( ! target || ! matcher.watches( resolve( target ) ) ) { return []; }
 	const file = resolve( target );
 	const before = read( file );
 	let pairs;
@@ -171,9 +171,9 @@ function context( payload ) {
 	for ( const { file, pairs } of changes( payload.tool_name, payload.tool_input, matcher ) ) {
 		const differences = pairs.map( difference );
 		const repo = matcher.repoPath( file );
-		for ( const entry of matcher.matchFile( file ) ) {
-			( touches( entry, repo, differences ) ? fired : candidates ).set( entry.name, { entry, file: repo } );
-		}
+		const found = matcher.judge( file, differences );
+		for ( const entry of found.fired.concat( found.reached ) ) { fired.set( entry.name, { entry, file: repo } ); }
+		for ( const entry of found.named ) { candidates.set( entry.name, { entry, file: repo } ); }
 	}
 	const out = [];
 	for ( const { entry, file } of fired.values() ) {

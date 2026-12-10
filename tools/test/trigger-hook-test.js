@@ -211,6 +211,12 @@ try {
 	const tools = [ 'Edit', 'Write' ].concat( [ 'replace_content', 'replace_in_files', 'replace_symbol_body', 'insert_after_symbol', 'insert_before_symbol', 'rename_symbol', 'safe_delete_symbol' ].map( ( t ) => 'mcp__serena__' + t ) );
 	ok( 'covers Edit, Write and the Serena edit tools', tools.every( matches ), tools.filter( ( t ) => ! matches( t ) ).join( ', ' ) );
 	ok( 'leaves reads alone', ! matches( 'Read' ) && ! matches( 'mcp__serena__find_symbol' ) );
+
+	console.log( 'TH — `anywhere` symbols from a file the entry does not list' );
+	const newReader = call( 'Write', { file_path: path.join( root, tree, 'includes/new-reader.php' ), content: '<?php\n$x = bws_wp_is_term_archive();\n' } );
+	ok( 'a new shipped file fires the entry', full( newReader.text, TERM, TERM_RUN ), newReader.text );
+	const devTool = call( 'Write', { file_path: path.join( root, tree, 'tools/new-tool.php' ), content: '<?php\n$x = bws_wp_is_term_archive();\n' } );
+	ok( 'an unshipped file does not', devTool.text === '', devTool.text );
 } finally {
 	fs.rmSync( path.join( root, tree ), { recursive: true, force: true } );
 	try { fs.rmdirSync( path.join( root, '.worktrees' ) ); } catch ( e ) { /* other worktrees live there */ }

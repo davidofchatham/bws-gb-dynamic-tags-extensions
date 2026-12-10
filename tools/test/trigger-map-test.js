@@ -18,7 +18,8 @@ const { execFileSync } = require( 'child_process' );
 
 const root = path.resolve( __dirname, '../..' );
 const matcher = path.join( root, 'tools/triggers/match.js' );
-const { filesOf } = require( matcher );
+const { filesOf, manualSteps } = require( matcher );
+const { word } = require( path.join( root, 'tools/triggers/touches.js' ) );
 
 let failures = 0;
 function ok( label, pass, detail ) {
@@ -60,6 +61,16 @@ function codeOf( file ) {
 		.join( '\n' );
 }
 
+let shippedText;
+function shippedCode() {
+	shippedText = shippedText || execFileSync( 'git', [ 'ls-files', '-z', 'includes', 'assets', '*.php' ], { cwd: root, encoding: 'utf8' } )
+		.split( '\0' )
+		.filter( ( file ) => /^(?:(?:includes|assets)\/.*\.(?:php|js)|[^/]+\.php)$/.test( file ) && fs.existsSync( path.join( root, file ) ) )
+		.map( codeOf )
+		.join( '\n' );
+	return shippedText;
+}
+
 function problems( entry ) {
 	const out = [];
 	if ( ! entry.name ) { out.push( 'entry with no name' ); }
@@ -76,10 +87,12 @@ function problems( entry ) {
 	// Symbols narrow `files` only, so a whole file naming one does not keep it alive.
 	const code = present.filter( ( file ) => ( entry.files || [] ).includes( file ) ).map( codeOf ).join( '\n' );
 	for ( const symbol of entry.symbols || [] ) {
-		const escaped = symbol.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
-		if ( ! new RegExp( '(?<![\\w])' + escaped + '(?![\\w])' ).test( code ) ) {
+		if ( ! word( symbol ).test( code ) ) {
 			out.push( 'missing symbol: ' + symbol );
 		}
+	}
+	for ( const symbol of entry.anywhere || [] ) {
+		if ( ! word( symbol ).test( shippedCode() ) ) { out.push( 'anywhere symbol in no shipped code: ' + symbol ); }
 	}
 	for ( const harness of entry.harnesses || [] ) {
 		if ( ! fs.existsSync( path.join( root, 'tools/test', harness ) ) ) {
@@ -212,6 +225,24 @@ const shipped = execFileSync( 'git', [ 'ls-files', '-z' ], { cwd: root, encoding
 ok( 'git lists shipped files', shipped.includes( 'autoload.php' ), shipped.length + ' files' );
 const uncovered = coverageProblems( shipped, map );
 ok( 'the shipped tree is covered', uncovered.length === 0, uncovered.join( '\n       ' ) );
+
+console.log( 'TM5 — `anywhere` symbols at commit time' );
+const os = require( 'os' );
+const repo = fs.mkdtempSync( path.join( os.tmpdir(), 'bws-trigger-map-test-' ) );
+const git = ( ...args ) => execFileSync( 'git', [ '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args ], { cwd: repo, stdio: 'ignore' } );
+try {
+	git( 'init' );
+	git( 'commit', '--allow-empty', '--no-verify', '-m', 'base' );
+	fs.mkdirSync( path.join( repo, 'includes' ) );
+	fs.writeFileSync( path.join( repo, 'includes/new-reader.php' ), '<?php\n$n = bws_clamp_limit( 2 );\n$c = $block->context;\n' );
+	git( 'add', '.' );
+	const steps = manualSteps( [ path.join( root, 'includes/new-reader.php' ) ], 'HEAD', '', repo );
+	ok( 'a new file calling a listed symbol fires the entry', steps.includes( '`limit` interpretation change' ), steps );
+	ok( 'a symbol led by punctuation matches after a variable', steps.includes( 'Block-CONTEXT key change' ), steps );
+	ok( 'an entry whose symbols are absent stays quiet', ! steps.includes( 'Term-archive' ), steps );
+} finally {
+	fs.rmSync( repo, { recursive: true, force: true } );
+}
 
 console.log( failures ? '\n' + failures + ' failure(s)' : '\nall passed' );
 process.exit( failures ? 1 : 0 );

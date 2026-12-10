@@ -7,7 +7,11 @@
 const escape = ( text ) => text.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
 const lines = ( text ) => text.split( '\n' );
 const indent = ( line ) => line.length - line.trimStart().length;
-const word = ( name, flags ) => new RegExp( '(?<!\\w)' + escape( name ) + '(?!\\w)', flags );
+// Bounded only at an end that is a word character: `->context` follows a variable name.
+const word = ( name, flags ) => new RegExp(
+	( /^\w/.test( name ) ? '(?<!\\w)' : '' ) + escape( name ) + ( /\w$/.test( name ) ? '(?!\\w)' : '' ),
+	flags
+);
 
 /** A line that declares `name`: a function, or a constant or variable holding a block. */
 function declares( line, name ) {
@@ -54,4 +58,9 @@ function touches( entry, file, regions ) {
 	) );
 }
 
-module.exports = { escape, lines, indent, word, declares, region, touches };
+/** Whether a changed line names one of `entry`'s `anywhere` symbols. */
+function calls( entry, regions ) {
+	return ( entry.anywhere || [] ).some( ( symbol ) => regions.some( ( { text } ) => word( symbol ).test( text ) ) );
+}
+
+module.exports = { escape, lines, indent, word, declares, region, touches, calls };
