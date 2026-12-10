@@ -769,6 +769,10 @@
 	 * Position 1 cannot hold a carry-over (no predecessor), so a bare `same` or `use(same)`
 	 * still there after the slide is dropped to a plain unset axis.
 	 *
+	 * One exception keeps slot A empty: in try_, an unwired slot A is still the first attempt
+	 * (render reads the current post with the default field there), so removing a later slot
+	 * leaves A unwired and renumbers the survivors from B. Nothing is written for A.
+	 *
 	 * One whole-object setState, so no intermediate gap state is ever committed. Every
 	 * legacy sibling key across the block is cleared too: a compaction rewrites all
 	 * slots densely, which also completes the touch-migration.
@@ -861,7 +865,10 @@
 
 		// A slot this control cannot read survives as its raw text, moved but untouched: the
 		// author's hand-edited value is theirs to fix, never this control's to discard.
-		var survivors = [];
+		// try_ renders an unwired slot A as its first attempt, so a later removal leaves it
+		// in place, still unwired (null holds the position and is never emitted).
+		var keepsEmptyFirstTry = 1 < n && 'try' === conf.container && ! slots[ 1 ] && ! state[ fold.slotKey( 1 ) ];
+		var survivors = keepsEmptyFirstTry ? [ null ] : [];
 		for ( var i = 1; i <= count; i++ ) {
 			if ( i === n ) {
 				continue;
@@ -874,7 +881,7 @@
 				survivors.push( String( rawValue ) );
 			}
 		}
-		if ( survivors.length && 'string' !== typeof survivors[ 0 ] ) {
+		if ( survivors[ 0 ] && 'string' !== typeof survivors[ 0 ] ) {
 			var first = survivors[ 0 ];
 			if ( 1 === first.chain.length && 'same' === first.chain[ 0 ].slug ) {
 				first.chain = [];
@@ -892,7 +899,7 @@
 			} );
 		}
 		survivors.forEach( function ( s, idx ) {
-			var v = 'string' === typeof s ? s : fold.emitSlot( s );
+			var v = ! s || 'string' === typeof s ? s : fold.emitSlot( s );
 			if ( v ) {
 				upd[ fold.slotKey( idx + 1 ) ] = v;
 			}

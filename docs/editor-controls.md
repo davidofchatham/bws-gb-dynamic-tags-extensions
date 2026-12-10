@@ -508,9 +508,7 @@ source of truth; it never patches a fragment). Three invariants govern it, each 
 point it is enforced in that file (its own top-of-file header, and the `seedSlot()` / `legacyKeys()`
 docblocks):
 
-- **Compaction is JS-only by construction.** It lives entirely in the control, and the renderer only
-  ever sees ALREADY-compacted wire — so no PHP harness can reach it; `node
-  tools/test/slot-fold-repeater-test.js` is the only coverage.
+- **Compaction is JS-only by construction.** It lives entirely in the control, and the renderer only ever sees wire that is already compacted. Two harnesses cover it: `node tools/test/slot-fold-repeater-test.js` compares the wire the control writes, and `php tools/test/slot-removal-test.php` runs the control's removal under `node` and checks what the surviving slots resolve to through the PHP slot walk.
 - **The seed and the read axis are CONTAINER-DEPENDENT.** A selecting container seeds `use(same)`
   (a fallback chain reads the same field off a different source); a combining container leaves the
   read UNSET, because choosing a field IS the configuration act there. A selecting container with no

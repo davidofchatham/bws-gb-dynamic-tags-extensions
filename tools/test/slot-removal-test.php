@@ -8,7 +8,7 @@
  * shares: bws_fold_slot_struct(), then bws_fold_slot_chain_options() against one carry.
  *
  * WHAT MUST NOT MOVE, per surviving slot, matched by its ORIGINAL ordinal (old slot K+1 is new
- * slot K once slot N is gone): whether it resolves, and if so its source (`src` chain wire),
+ * slot K once slot N is gone, one lower again where an empty slot A closes up): whether it resolves, and if so its source (`src` chain wire),
  * its read (`use`/`key`/`fixed`), and how many items it can show (sr_shown()). {{table}} leaves
  * the count out: a column takes no slot limit (bws_fold_slot_limit_default()'s docblock).
  *
@@ -64,7 +64,8 @@ function sr_says_same( string $family, array $state, int $n ): bool {
 // Every argument is slot-indexed (`r1`, `k2`, …), so a value carried from the wrong slot
 // shows as a different string rather than an equal one.
 //
-// An empty slot is left out: the editor never stores a gap, and removal drops one.
+// An empty slot is left out, except slot A: try_ renders an unwired slot A as an attempt, and
+// removal keeps it (#211). Every family gets those tags; only try_ has to keep the gap.
 //
 // shortcut: the alphabet is a hand-chosen subset of root × 0–2 steps × step limit × slot
 // limit × read, whose full product is ~10^9 tags; it leaves out step limit `0`, a second
@@ -101,10 +102,16 @@ function sr_slot_alphabet( int $i ): array {
 	return $out;
 }
 
-/** Every tag of 1–3 slots over the alphabet. */
+/** Every tag of 1–3 slots over the alphabet, and every tag of slots B–C with slot A empty. */
 function sr_tags(): array {
 	$a    = array( 1 => sr_slot_alphabet( 1 ), 2 => sr_slot_alphabet( 2 ), 3 => sr_slot_alphabet( 3 ) );
 	$tags = array();
+	foreach ( $a[2] as $w2 ) {
+		$tags[] = array( 'B' => $w2 );
+		foreach ( $a[3] as $w3 ) {
+			$tags[] = array( 'B' => $w2, 'C' => $w3 );
+		}
+	}
 	foreach ( $a[1] as $w1 ) {
 		$tags[] = array( 'A' => $w1 );
 		foreach ( $a[2] as $w2 ) {
@@ -135,6 +142,21 @@ $exclusions = array(
 		$joined = array_merge( bws_fold_chain_join( $removed['chain'], $own ), $own );
 		$last   = end( $joined );
 		return count( bws_fold_chain_fanning_steps( $joined ) ) >= 2 && is_array( $last ) && '' !== (string) ( $last['limit'] ?? '' );
+	},
+	// Open bug #215: with slot A empty, a carry-over loses what A meant. Either it lands at
+	// position 1 (A itself removed in try_, any removal in {{join}} and {{table}}), or, in try_,
+	// it reached A through slot B, which renders nothing, and A is removed.
+	'empty slot A, carry-over behind it (#215)' => static function ( string $family, array $state, int $n, array $before ): bool {
+		if ( '' !== ( $state['A'] ?? '' ) || ( 'try' === $family && 1 < $n ) ) {
+			return false;
+		}
+		$first = 2 === $n ? 3 : 2;
+		$slot  = bws_fold_slot_struct( $first, $state, $family );
+		if ( '' !== ( $state[ bws_slot_ordinal( $first ) ] ?? '' ) && null !== $slot
+			&& ( 'same' === ( $slot['chain'][0]['slug'] ?? '' ) || 'same' === ( $slot['read']['kind'] ?? '' ) ) ) {
+			return true;
+		}
+		return 'try' === $family && is_array( $before[2] ?? null ) && 'skip' === ( $before[2][0] ?? '' ) && sr_says_same( $family, $state, 3 );
 	},
 );
 
@@ -202,12 +224,14 @@ foreach ( $cases as $i => list( $family, $state ) ) {
 		$checked++;
 		$now     = sr_walk( $family, (array) $new_state );
 		$changed = array();
+		// An empty slot A closes up too, except in try_ when a later slot goes (#211).
+		$closes_a = '' === ( $state['A'] ?? '' ) && 1 < $n && 'try' !== $family;
 		for ( $old = 1; $old <= SR_WALK_MAX; $old++ ) {
 			// Only slots the tag holds: try_ resolves an implicit empty slot 1 that is no slot.
 			if ( $old === $n || '' === ( $state[ bws_slot_ordinal( $old ) ] ?? '' ) ) {
 				continue;
 			}
-			$new = $old < $n ? $old : $old - 1;
+			$new = ( $old < $n ? $old : $old - 1 ) - ( $closes_a ? 1 : 0 );
 			if ( $before[ $old ] !== $now[ $new ] && ! sr_stranded( $family, $state, $n, $before, $now, $old ) ) {
 				$changed[] = array( $old, $before[ $old ], $now[ $new ] );
 			}
