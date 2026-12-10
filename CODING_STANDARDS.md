@@ -21,19 +21,18 @@ Check each against the diff. The owner decides what the rule says.
 
 | What the reviewer checks | Owner |
 |---|---|
-| Markdown prose in a changed file is one paragraph per line. Table rows, list items, and code blocks keep their own lines. Commit messages stay wrapped. | `CLAUDE.md` §Line wrapping |
 | Code written in an unreleased cycle says `@since Unreleased`. | `CLAUDE.md` §Documentation ownership, the "Shipped versions" row |
 | Every cited id carries its marker: `FW-n`, `#n`, or `<feature-slug>/NN`. A bare integer is a defect. | `docs/agents/issue-tracker.md` §IDs never appear bare |
 | Shipped code, `docs/adr/`, `README.md`, and `CHANGELOG.md` never cite a `.scratch/` or `.claude/` path. | `CLAUDE.md` §Cross-link rules |
 | A doc and the code that disagree are surfaced for a human decision. The diff does not quietly pick a side. | `CLAUDE.md` §Documentation ownership, the drift rule |
-| A doc, PHPDoc, or comment may state a rule's consequence. Only the enforcing site names the rule's axis. | `CLAUDE.md` §Documentation ownership, the axis rule |
-| A sentence about what an instrument does rests on a run or on an assertion, not on the code's shape or its own output. | `CLAUDE.md` §Documentation ownership, the instrument-claim rule |
+| A doc, PHPDoc, or comment may state a rule's consequence. Only the enforcing site names the rule's axis. | `docs/doc-rules.md`, the axis rule |
+| A sentence about what an instrument does rests on a run or on an assertion, not on the code's shape or its own output. | `docs/doc-rules.md`, the instrument-claim rule |
 
 ## Code comments
 
 **A comment states the CURRENT rule and its reason, once, as short as it stays true.** Keep every invariant, every "never X, because Y" guard, and anything a doc points at (a "see `fn()`'s PHPDoc" citation makes that docblock load-bearing). Cut what only explains how the code got here — what it replaced, what a draft did, which release fixed what — because `git log -S` finds it; the budget test in `CLAUDE.md` §This file's own budget applies (would the sentence be true had the instance never happened?). Cite FW/ADR/`#N` ids only where they point to live work or a decision, never as provenance. An id may close a `@since` line or label a test that guards against a regression, as a lookup key after one clause of what changed; the story behind it stays in the commit and the CHANGELOG. One reason gets stated once; other sites point to it.
 
-**A comment that states a rule another site owns may MOVE to the owner** (the axis rule in `CLAUDE.md` §Documentation ownership), leaving a pointer — relocation, never duplication. Trim only a comment the diff already touches; whole-file passes only when asked, verified by an unchanged `php -w` strip plus the file's harnesses.
+**A comment that states a rule another site owns may MOVE to the owner** (the axis rule in `docs/doc-rules.md`), leaving a pointer — relocation, never duplication. Trim only a comment the diff already touches; whole-file passes only when asked, verified by an unchanged `php -w` strip plus the file's harnesses.
 
 ## Judgment checks no harness runs
 

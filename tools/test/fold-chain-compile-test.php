@@ -191,7 +191,7 @@ assert_same(
 // WHAT decides admission, and WHEN, is NOT this file's to state — the axis lives at
 // BWS_TRAVERSAL_STEP_INPUT_KINDS (traversal-pipeline.php), and nothing below this line
 // would break if that sentence went stale, so it takes a pointer rather than a restatement
-// (CLAUDE.md §Documentation ownership, the per-CLAUSE harness exemption). The step's actual
+// (docs/doc-rules.md, the per-CLAUSE harness exemption). The step's actual
 // refusal is driven in traversal-pipeline-test.php's own D3 rows.
 assert_same(
 	'D3: a `terms` hop off a pinned TERM root still COMPILES — this file owns only that half',

@@ -81,7 +81,7 @@ A paragraph wrapped at 100 columns therefore renders with a break every 100 char
 and the damage is worse on a narrow screen than on the desktop width it was wrapped for. One
 paragraph, one line; blank lines separate blocks; tables and list items keep their own lines.
 
-This is the same shape as the house Markdown convention (`CLAUDE.md` §Line wrapping) and lands here
+This is the same shape as the house Markdown convention (`CODING_STANDARDS.md` §Text style) and lands here
 because the consequence is different: elsewhere hard wrap costs readability and diff churn, and on a
 posted surface it is visible breakage in the rendered text.
 

@@ -1467,7 +1467,7 @@ function bws_collect_value_list( array $items, callable $render, array $options 
  * they render.
  *
  * @invariant SELECTION IS FIELD-INDEPENDENT BY DEFAULT — this PHPDoc is the AXIS
- * OWNER for that rule (CLAUDE.md §Documentation ownership; ADR 0007). With no
+ * OWNER for that rule (docs/doc-rules.md; ADR 0007). With no
  * $populated predicate, the bound counts SOURCES READ: the first $n sources are read
  * (0 or less = all), each source consumes its slot whatever its read returns, and
  * only EMPTY VALUES ('' / false / null) are dropped from the RETURN — never from

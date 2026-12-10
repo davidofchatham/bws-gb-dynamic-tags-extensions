@@ -1,6 +1,6 @@
 # Spec lifecycle
 
-Referenced from [`CLAUDE.md`](../CLAUDE.md) §Spec lifecycle, which keeps the one-paragraph summary
+Referenced from [`CLAUDE.md`](../CLAUDE.md) §Spec lifecycle, which keeps a short summary
 and links here for the full rules: post-ship migration, the plan-commits-when-finished /
 retirement-split mechanics, the §SETTLED index practice, and the bug-filing criteria.
 
@@ -34,7 +34,7 @@ gets corrected, present tense being a claim about now.
   - **PHPDoc on the class/method that enforces them** (primary — for any invariant a single class/method enforces), OR
   - **`CONTEXT.md`** (for cross-cutting invariants / design models spanning many callbacks — the source-analog model, dispatch rules, qualifying gate; principles, not schemas), OR
   - **`docs/tag-reference.md`** (for current-state schema detail an invariant references).
-  - A migrating invariant typically lands a one-line principle in CONTEXT.md that links its schema in tag-reference and its rationale in the plan — `.scratch/plans/<feature>.md` while that plan is live, `docs/design-history/` once it is finished, and the citation repoints in the same edit as the move. Per `CLAUDE.md` §Documentation ownership, an invariant's AXIS lands at ONE of these and the others state its consequence.
+  - A migrating invariant typically lands a one-line principle in CONTEXT.md that links its schema in tag-reference and its rationale in the plan — `.scratch/plans/<feature>.md` while that plan is live, `docs/design-history/` once it is finished, and the citation repoints in the same edit as the move. Per [`doc-rules.md`](doc-rules.md), an invariant's AXIS lands at ONE of these and the others state its consequence.
 - Closed/deferred task rows: settled by the spec's disposition at merge (`docs/agents/issue-tracker.md` §When the work merges); on GitHub, close the issue.
 - Bugs found on the way: file per the rule below, cross-referencing the invariant they produced if one was added.
 

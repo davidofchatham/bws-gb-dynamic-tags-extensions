@@ -1765,7 +1765,7 @@ function bws_fold_slot_chain_options( array $slot, array &$carry, bool $combinin
 	// rather than hopping again off the end of it, so part of the carried chain can GIVE WAY.
 	//
 	// WHAT DECIDES HOW MUCH IS OWNED BY bws_fold_chain_join() AND IS NOT RESTATED HERE; its
-	// docblock holds the derivation. CLAUDE.md §Documentation ownership is the general rule
+	// docblock holds the derivation. docs/doc-rules.md is the general rule
 	// this is an instance of.
 	//
 	// WHAT IS LOCAL HERE is that the shape is EDITOR-AUTHORABLE at all, which a pure chain

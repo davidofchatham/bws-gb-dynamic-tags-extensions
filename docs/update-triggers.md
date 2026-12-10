@@ -4,7 +4,7 @@ One section per code change that obliges a documentation update, a test run, or 
 
 Nothing here is optional reading once its trigger fires. A harness name tells you what to
 execute; the section tells you what the run does and does not prove, which is usually where
-the defect is. Per `CLAUDE.md` §Documentation ownership these sections state a rule's
+the defect is. Per [`doc-rules.md`](doc-rules.md) these sections state a rule's
 CONSEQUENCE and point at the enforcing site for its AXIS — where the two disagree, the
 enforcing site wins.
 
@@ -694,7 +694,9 @@ The hints are invisible to authors and to the editor, so no one sees one go stal
 
 ## Release finalized
 
-**Trigger:** Release finalized (the CHANGELOG `## [Unreleased]` section becomes `## [x.y.z] — <date>`)
+**Trigger:** Release finalized (the CHANGELOG `## [Unreleased]` section becomes `## [x.y.z] — <date>`). The number is chosen now, and a fresh empty `## [Unreleased]` goes above it.
+
+**Until then**, README prose for merged, untagged work carries a marker: `**[UNRELEASED]**` as a heading suffix for a new section or a paragraph prefix for a new paragraph, and inline `**[UNRELEASED: <what>]**` for a clause inside existing prose.
 
 **First:** `sh tools/release-ready.sh`, then read the released work's `.scratch/<feature-slug>/spec.md` and the notes beside it: the version, the notice text, and the release path may already be decided there.
 

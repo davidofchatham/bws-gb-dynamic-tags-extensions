@@ -34,116 +34,57 @@ A decision taken in conversation that reached a plan but no commit looks exactly
 
 **The PRESUMPTION still favors the doc** — documentation here usually precedes code, so that is the way to bet, but not a license to edit. Resolving toward the doc needs no note once decided. Resolving toward the code additionally gets a note at the site of the change explaining why it was allowed there. An exception is not precedent.
 
-**A RULE'S AXIS IS OWNED ONCE; ITS CONSEQUENCE MAY BE RESTATED ANYWHERE.** The axis is *what decides* — the predicate, the comparison, the derivation. The consequence is what an author or a reader observes. Any doc, PHPDoc or comment may state the consequence; only the enforcing site may name the axis, and a non-owner that names one is the defect, whether or not it currently agrees. That is grep-detectable, which is the point. Live instance: `docs/update-triggers.md` §SLOT SOURCE HAND-OFF change and `bws_fold_chain_join()`'s own PHPDoc — the axis lives at the PHPDoc only, derived after the `same` merge's rule changed axis three times and every site that had named one went stale while every site that had named only the consequence stayed true.
-
-**ONE NARROW EXEMPTION — A HARNESS MAY NAME AN AXIS IT MECHANICALLY PINS.** Where an assertion
-beside the comment checks the statement, drift fails the suite by name and the prose cannot rot
-unobserved; a test that cannot say what it tests is worse than one that repeats the owner. The
-exemption is per-CLAUSE, not per-file, and the test is "does something below this sentence break if
-it goes wrong" — so an UNPINNED clause in an otherwise-pinned block still takes a pointer (see
-`slot-fold-test.php` §P16.4, whose DERIVATION SOURCE clause is pinned by nothing and points at
-`bws_fold_chain_join()`'s PHPDoc instead). A stale comment never fails a suite; that is the whole
-reason the exemption is this narrow, and why it is not a general licence for test files.
-
-**A CLAIM ABOUT WHAT AN INSTRUMENT DOES IS MEASURED OR PINNED, NEVER INFERRED.** Prose describing
-how an instrument behaves rests on a run, or on an assertion that holds the behavior. The code's
-shape is not evidence for it, and neither is the code's own output: **a runtime message is an
-instruction to the operator, not a description of the script.** The two rules above govern WHO may
-state a rule and WHERE a pinned one may be repeated; this one governs what a sentence rests on, and
-it is the rule the drift rule cannot reach — drift fires once two sides disagree, and a claim
-nobody measured reads as agreement until someone checks. Where an instrument's doc and its code
-already disagree, resolve it as drift; this clause is about not writing the sentence that way.
+**Writing a doc, PHPDoc, or comment that states a rule or describes an instrument? Read [`docs/doc-rules.md`](docs/doc-rules.md) first.** Name a rule's axis (what decides) only at the enforcing site; its consequence may be restated anywhere. A claim about what an instrument does is measured or pinned, never inferred.
 
 | Content type | Owner | Notes |
 |---|---|---|
-| User-facing tag overview / quickstart | `README.md` | Repo-visitor framing; don't replicate technical schemas. Prose describing work that is merged but not yet in a tagged release carries an `**[UNRELEASED]**` marker (heading suffix for a whole new section, paragraph prefix for a new paragraph, inline `**[UNRELEASED: <what>]**` for a clause inside existing prose), stripped when the release is tagged — see [`docs/update-triggers.md`](docs/update-triggers.md#release-finalized). The table's "Description" column is also the pinned source of each base tag's registered picker `description` (a Returns edit, a description edit or a renamed tag title reruns `tools/test/tag-description-test.php`, which also ties the "Picker name" column to each registered title's short name) |
+| User-facing tag overview / quickstart | `README.md` | No technical schemas. Unreleased prose carries a marker ([format](docs/update-triggers.md#release-finalized)); the tag table's "Description" and "Picker name" columns are test-pinned ([rules](docs/update-triggers.md#base-tag-title-or-description-change)) |
 | Current architecture (templates, sources, options, GB types, render order) | `docs/tag-reference.md` | Authoritative |
-| Cross-cutting vocabulary (output-shape terms: single-result, composite string, list mode, query loop; etc.) | Owning schema doc (e.g. `docs/tag-reference.md` §Output shape) | Defined ONCE beside the schema it describes — NO standalone glossary (avoids schema/glossary drift). The one exception is the next row's model vocabulary. |
-| Cross-cutting LIVE invariants / design models (source-analog, `use`-dispatch Model B, strip-default, qualifying gate, label-scope) **and the model's own vocabulary** (read target, resolved source, L1/L2/L3, source binding, fanning) | `CONTEXT.md` | Principles that span many callbacks + bind now. Model terms are defined once in its §Language, beside the invariants written in them; the engineering skills read that section as the glossary (`docs/agents/domain.md`). Links schemas in `tag-reference.md`, rationale in `docs/design-history/` once the plan is finished (a live plan until then). NOT schemas/state-tables/narrative. Post-ship migration target — see §Spec lifecycle. |
-| Editor-time tag configuration preview text (markers, assembly, warnings, per-template + try_ shapes, examples) | `docs/editor-tag-previews.md` | Authoritative; `tag-reference.md` keeps a one-line forward-ref. Built by `bws_build_preview_label()` in `preview-helpers.php`. |
-| Plugin's response to GB constraints (default-strip strategy, etc.) | `docs/tag-reference.md` | Lives alongside the architecture it shapes; editor-JS control *mechanism* owned by `docs/editor-controls.md` |
+| Cross-cutting vocabulary (output-shape terms: single-result, list mode, etc.) | Owning schema doc (e.g. `docs/tag-reference.md` §Output shape) | Defined once beside the schema it describes; no standalone glossary. Model vocabulary is the next row |
+| Cross-cutting LIVE invariants and design models, **and the model's own vocabulary** | `CONTEXT.md` | Principles that span many callbacks and bind now. Not schemas, state tables, or narrative |
+| Editor-time tag configuration preview text | `docs/editor-tag-previews.md` | Authoritative; `tag-reference.md` keeps a one-line forward-ref |
+| Plugin's response to GB constraints (default-strip strategy, etc.) | `docs/tag-reference.md` | Editor-JS control *mechanism* is `docs/editor-controls.md` |
 | GB-imposed constraints | `docs/gb-constraints.md` | Pure GB facts; our responses go in `tag-reference.md` |
-| What a CO-RESIDENT plugin's own code does where it meets ours (hooks it registers, names it claims, what it does with a value we hand it) | `docs/coresident/<plugin>.md` | **One file per plugin** (`gb-query-enhancements.md` and `woocommerce.md` today; ACF when something is measured worth keeping). **A premium plugin's facts (GB Pro) are the exception: they live in the private shared reference library, never in this public repo, and shipped code states only the consequence.** Not GB itself — pure GB facts stay in `gb-constraints.md`, which links across. Every claim dated and version-stamped, because none of it is ours to keep true. States the foreign fact and names where OUR response is enforced; never states the response's axis |
-| External-plugin integration API | `docs/plugin-integration.md` | Code-level guide; link `tag-reference.md` for schemas |
-| Custom editor-control architecture (`bws-*` control pattern, `tagSpecificControls` seam, `setState` param authority + `delete`-omit idiom, composite "two controls one key", dynamic labels / entry filter / reconcile-on-src-change, **the option-group WRAPPER** = `_group`/`_group_lead` + `option-group.js`'s CSS-joined run, lead-boxes-alone, captions-belong-to-controls; **the `use` read wrapper** = `use-read-control.js`) | `docs/editor-controls.md` | GB facts in `gb-constraints.md`; load-bearing invariants → PHPDoc on the control classes. **The split against `tag-reference.md` is by OPTION KEY:** a row with a key is catalog (name, label, help, values, conditionals) and stays there; a row describing a control, or a POSITION INSIDE A VALUE (a chain step's slug/arg/`limit(N)`), is mechanism and lives here. **The field-discovery MECHANISM is not here** — decoupled to `field-selector.md` (own ship/lifecycle); its `bws-field-combo` control + REST endpoint own their invariants via the spec issue → PHPDoc on ship. The field configuration NOTE that mechanism emits is here, beside the chain-step control that renders it. |
-| Historical N×M tag names + **completed** rename trackers | `docs/deprecated-tags-options.md` | Migration reference only — no current-state info. In-progress / under-consideration renames stay in `tag-reference.md` until completed, then move here. |
+| What a CO-RESIDENT plugin's own code does where it meets ours | `docs/coresident/<plugin>.md` | One file per plugin, every claim dated and version-stamped. **A premium plugin's facts (GB Pro) live in the private shared reference library, never in this public repo; shipped code states only the consequence** |
+| External-plugin integration API | `docs/plugin-integration.md` | Code-level guide |
+| Custom editor-control architecture (`bws-*` controls, option-group wrapper, `use` read wrapper) | `docs/editor-controls.md` | Split against `tag-reference.md` is by option key (the doc's intro states it) |
+| Historical N×M tag names + **completed** rename trackers | `docs/deprecated-tags-options.md` | Migration reference only; a rename in progress stays in `tag-reference.md` until completed |
 | Post-content pipeline (helpers + history) | `docs/post-content-processing-reference.md` | Implementation + standalone-era history |
-| Harvest/replay verification instrument (what it is, how a run is driven, what a clean diff proves) | `tools/harvest-replay/README.md` | Read FIRST when touching any of the three scripts. `docs/update-triggers.md` states the rules a run rides on; the CHANGELOG-facing outcome is not its business. `bin/harvest-tags.sh` + the harvest fixture live in the ENV repo. |
-| Update-trigger RULES (what a harness run does and does not prove, per trigger) | `docs/update-triggers.md` | One section per trigger. **`tools/triggers/map.json` is the INDEX** — trigger + files + harnesses to run + link; a trigger is at full length in exactly one of the two, never both. `CLAUDE.md` §Update triggers holds only what no file edit fires. A trigger with nothing to say past "update that doc" has no section here. |
-| Full test-harness catalog (which is pure vs. requires-the-real-file, the three impure ones, the node-based ones) | `docs/testing.md` | `CLAUDE.md` §Development keeps the one-paragraph summary and the two-layer rule, points here for the catalog |
-| Operating the fixture testbed (entrypoints, the two staleness layers, seeding, visible-row mandate, the one-boot-per-CONTEXT sweep rule, running page snapshots) | `docs/testbed.md` | `CLAUDE.md` §Development owns the two-LAYER rule and points here; this owns the operation. `bin/*.sh` live in the ENV repo, and so does env-generic operation (page-cache bust, purge): the env `README.md` owns it, this links. Blueprint specifics stay in `tools/fixtures/core-structures/README.md`. |
-| Shipped versions | `CHANGELOG.md` | Append-only. [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/): merged-but-untagged entries go under `## [Unreleased]`, which names no version; the number is chosen at release, when the section becomes `## [x.y.z] — <date>` and a fresh empty `## [Unreleased]` goes above it. Until then, code written in the cycle says `@since Unreleased`, and a readme.txt upgrade notice sits under `= Unreleased =` |
-| Non-bug future-work TRACKER (visible index: item + blockers + interactions + pointer to detail home) | `docs/future-work.md` | Tracked/reviewable surface over hidden detail homes. Indexes, never duplicates detail. Columns: **Blocked by** (hard prereq), **Interacts with** (soft coupling), **Detail home** (design + implicit certainty). No status column — certainty is read from the detail home. **Bugs → GitHub Issues only, never here.** Avoid one GH issue per speculative enhancement. When unsure where work belongs, ASK. |
-| SPEC for one in-flight piece of work (problem, interfaces, invariants, tasks, scope) | `.scratch/<feature-slug>/spec.md` | Gitignored while in flight; at merge it lifts into `docs/design-history/` and the PR body is written too (rule: `docs/agents/issue-tracker.md` §When the work merges). Bugs are GitHub Issues and never a spec file. Split + conventions: `docs/agents/issue-tracker.md`. Lifecycle + post-ship migration: §Spec lifecycle. |
-| Spec-lifecycle RULES (post-ship migration, plan-commits-when-finished / retirement mechanics, §SETTLED index practice, bug-filing criteria) | `docs/spec-lifecycle.md` | `CLAUDE.md` §Spec lifecycle keeps the one-paragraph summary, points here for the rules |
-| Cross-link RULES (README-paraphrase limits, MEMORY.md one-liners, ADR-unverifiable-evidence rationale, detail-home exemption, bare-`#N` rule, design-history dangling-path exemption) | `docs/cross-link-rules.md` | `CLAUDE.md` §Cross-link rules keeps the summary + the hook pointer, points here for the rules |
-| Pending-plan / enhancement DETAIL (homes the tracker points at) | `.scratch/plans/*.md`, or `memory/` (cross-cutting concepts); not GitHub issues (`docs/agents/issue-tracker.md`) | Not under `docs/` (except when migrated). Every item also gets a `docs/future-work.md` tracker row — don't leave work tracked only in a hidden file. |
-| Rationale of record for a SHIPPED or RETIRED decision ("design history") | `docs/design-history/*.md` | Committed, historical, and **never corrected** — §Spec lifecycle owns that rule; the per-file banner restates it. An archived plan MOVES here the first time a committed file cites it (see §Cross-link rules); the rest stay private under `.scratch/plans/archive/`. **Cite one with a provenance verb** — "hardened against", "build record", "the decision that produced" — never "see X for how this works". That phrasing is the whole line between a record and a false current-state source, and it is the only one of these guards a diff can catch. |
-| Claude session prefs / cross-session pointers | `memory/MEMORY.md` (external — Claude Code's per-project config dir, not in this repo) | Pointer index; don't duplicate doc content |
-| Claude in-repo behavior + this policy | `CLAUDE.md` | Dependencies, dev workflow, and the §Update triggers no file edit fires (last section); all schema and all trigger RULES deferred to `docs/` |
-| Code standards (read before writing code; what the standards reviewer checks) | `CODING_STANDARDS.md` | Index of rule owners (one consequence line each, never the axis), the judgment checks no harness runs, and a do-not-flag list. Owns in full: the code-comment rule, the judgment checks and prose-style rules no other repo file states. Every other rule stays with its owner and is pointed at, not copied |
-| Agent-skill config (issue tracker, triage labels, domain doc layout) | `docs/agents/*.md` | Consumed by Pocock engineering skills; set via `/setup-matt-pocock-skills` |
+| Harvest/replay verification instrument | `tools/harvest-replay/README.md` | Read FIRST when touching any of the three scripts |
+| Update-trigger RULES | `docs/update-triggers.md` | `tools/triggers/map.json` is the INDEX; a trigger is at full length in exactly one of the two |
+| Test-harness catalog | `docs/testing.md` | |
+| Operating the fixture testbed | `docs/testbed.md` | Env-generic operation (cache bust, purge) belongs to the env repo's `README.md` |
+| Shipped versions | `CHANGELOG.md` | Append-only, [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Until release: entries under `## [Unreleased]`, code says `@since Unreleased`, a readme.txt upgrade notice sits under `= Unreleased =` |
+| Non-bug future-work TRACKER | `docs/future-work.md` | **Bugs go to GitHub Issues, never here.** When unsure where work belongs, ASK |
+| SPEC for one in-flight piece of work | `.scratch/<feature-slug>/spec.md` | Gitignored while in flight. See §Spec lifecycle |
+| Spec-lifecycle RULES | `docs/spec-lifecycle.md` | |
+| Cross-link RULES | `docs/cross-link-rules.md` | |
+| Doc-writing RULES (axis, harness exemption, instrument claims) | `docs/doc-rules.md` | |
+| Pending-plan / enhancement DETAIL | `.scratch/plans/*.md`, or `memory/` | Not GitHub issues. Every item also gets a `docs/future-work.md` row |
+| Rationale of record for a SHIPPED or RETIRED decision | `docs/design-history/*.md` | Never corrected. Cite one with a provenance verb ("build record", "hardened against"), never "see X for how this works" |
+| Claude session prefs / cross-session pointers | `memory/MEMORY.md` (external — Claude Code's per-project config dir, not in this repo) | Pointer index |
+| Claude in-repo behavior + this policy | `CLAUDE.md` | Dev workflow and the triggers no file edit fires |
+| Code standards | `CODING_STANDARDS.md` | Index of rule owners, plus the judgment checks no harness runs |
+| Agent-skill config (issue tracker, triage labels, domain doc layout) | `docs/agents/*.md` | Consumed by Pocock engineering skills |
 
 ### Code standards
 
 Before writing or reviewing code, read [`CODING_STANDARDS.md`](CODING_STANDARDS.md). It owns the code-comment rule and the review-time judgment checks, and points at every other rule.
 
-### Line wrapping
-
-**Markdown prose is NOT hard-wrapped — one paragraph, one line.** Table rows, list items and code blocks keep their own lines. No exceptions by destination: a repo doc and a GitHub issue body take the same treatment. Commit messages are the one surface that stays wrapped (not Markdown, never reflowed, `git log` does not soft-wrap). What the rule costs on a POSTED surface is in `docs/agents/issue-tracker.md`.
-
-**Going forward only.** Unwrap a file's prose when you are already editing it; a whole-repo sweep only when asked.
-
+**Its §Text style binds all prose, docs and GitHub bodies included, not only code.**
 ### This file's own budget
 
-**CLAUDE.md carries RULES; the commit body carries the INSTANCE that produced them.** Test: would the
-sentence still be true if the instance never happened? If the sentence IS the instance, it belongs in
-the commit message — permanent, dated by construction, and found by `git log -S'<phrase>' -- CLAUDE.md`
-exactly when someone asks why a rule is here. This file has been exempting itself from a rule it
-states one level up (§Spec lifecycle: the CHANGELOG carries the delta, the commit body the cause).
-An instance that IS a rule's boundary is not an example, and stays.
+**CLAUDE.md carries RULES; the commit body carries the INSTANCE that produced them.** Test: would the sentence still be true if the instance never happened? An instance that IS a rule's boundary stays. Evidence too big for a commit body goes to `docs/design-history/`.
 
-**NO SIZE CEILING, DELIBERATELY.** Most of this file is INDEX — ownership rows and trigger rows — and
-an index grows with the repo by design: new owner doc, new row. A byte target points a trimmer at that
-majority, where deleting a row removes no obligation, only its discoverability. Two clauses instead of
-a number:
-
-- **Never delete an ownership row whose doc still owns something, or a trigger row or map entry whose trigger still exists.** The safe operation is to move a row's DETAIL into the doc it links and leave the row short.
-- **Only the PROSE has a budget, because only the prose accretes.** Watch it with
-  `git log --stat -- CLAUDE.md`; nothing authorizes a cut on size alone. Evidence too big for a commit
-  body goes to `docs/design-history/`, exempt from tidying by construction.
+**There is no size limit, so never delete a rule just to save space. Moving a rule's detail into a linked doc is always allowed.** Never delete an ownership row whose doc still owns something, or a trigger row or map entry whose trigger still exists.
 
 ### Cross-link rules
 
-Reference by link + section anchor, never copy; a doc no longer authoritative for a topic gets a
-forward-reference, not stale text; moving a plan repoints every citation to it in the same edit.
-Shipped code cites IDs, not private `.scratch/`/`.claude/` paths — mechanically enforced by
-[`.claude/hooks/block-private-path-citation.sh`](.claude/hooks/block-private-path-citation.sh) for
-`includes/`, `assets/`, `docs/adr/`, `README.md` and `CHANGELOG.md`; that hook is now the axis for
-the exact scope, this section states the consequence.
-
-Full rules (README-paraphrase limits, MEMORY.md one-liners, the ADR-unverifiable-evidence rationale,
-the detail-home exemption, the bare-`#N`-means-GitHub-issue rule the hook can't check, the
-design-history dangling-path exemption): [`docs/cross-link-rules.md`](docs/cross-link-rules.md).
+Reference by link and section anchor, never copy. Moving a plan repoints every citation to it in the same edit. Shipped code cites IDs, not private `.scratch/` or `.claude/` paths. Full rules: [`docs/cross-link-rules.md`](docs/cross-link-rules.md).
 
 ## Spec lifecycle
 
-**A SPEC IS A LOCAL FILE — `.scratch/<feature-slug>/spec.md`.** It owns the problem statement, the
-interfaces, the invariants, the tasks and the scope for one in-flight piece of work. One per piece
-of work, not per release. The PR body is where the decided spec becomes public, and a finished spec
-lifts into `docs/design-history/` — `.scratch/` is gitignored and a file there reaches the repo
-only by that lift. Bugs stay GitHub Issues; `docs/agents/issue-tracker.md`
-owns the split and the ticket conventions.
-
-**The root `SPEC.md` artifact is RETIRED.** Do not create one. In-code citations of the form
-`SPEC §V<n>` (or `SPEC.md §V<n>`) predate the retirement and dangle — repoint them to a real home
-when you touch one; none is load-bearing.
-
-Post-ship migration rules (where a finished plan's load-bearing invariants land), the
-plan-commits-when-finished / retirement-split mechanics, the §SETTLED index practice for long-lived
-plans, and the bug-filing criteria (deferred fix, external waiter, unpinned regression, second
-instance of a defect class — never a same-session fix) are all in
-[`docs/spec-lifecycle.md`](docs/spec-lifecycle.md).
+**A spec is a local file, `.scratch/<feature-slug>/spec.md`.** Bugs are GitHub Issues. The root `SPEC.md` artifact is retired: do not create one. Full rules (merge disposition, post-ship migration, §SETTLED index, bug-filing criteria): [`docs/spec-lifecycle.md`](docs/spec-lifecycle.md).
 
 ## Agent skills
 
@@ -170,7 +111,7 @@ Single-context — `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents
 | Tag / source / option / default renamed | All four: `tag-reference.md` (current state), `deprecated-tags-options.md` (rename row), CHANGELOG, any code references | — |
 | New external-plugin API affordance | `plugin-integration.md`; CHANGELOG entry | — |
 | New GB constraint discovered | `gb-constraints.md`; if it forces a design change, note the response in `tag-reference.md` | — |
-| User-visible feature ships | `README.md` overview update, marked `**[UNRELEASED]**` (see §Documentation ownership, README row) + CHANGELOG | — |
+| User-visible feature ships | `README.md` overview update, marked `**[UNRELEASED]**` ([marker format](docs/update-triggers.md#release-finalized)) + CHANGELOG | — |
 | Decision recorded in a plan file that carries a §SETTLED index (closed OR reopened) | add/flip its row in that plan's §SETTLED index **in the same edit**; rows are pointers, never content. See [`docs/spec-lifecycle.md`](docs/spec-lifecycle.md) §Long-lived plan files | — |
 | Dependency version change on the fixture site — WordPress core, GenerateBlocks, GB Pro, GB Query Enhancements, ACF Pro, WooCommerce or GeneratePress AI moving version (the set `env-versions.php` records) | *see rules* | [rules](docs/update-triggers.md#dependency-version-change) |
 

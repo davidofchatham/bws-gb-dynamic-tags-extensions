@@ -1,6 +1,6 @@
 # Cross-link rules
 
-Referenced from [`CLAUDE.md`](../CLAUDE.md) §Documentation ownership §Cross-link rules, which keeps
+Referenced from [`CLAUDE.md`](../CLAUDE.md) §Cross-link rules, which keeps
 a short summary and links here for the full rules.
 
 - Reference by **link + section anchor**, never copy.

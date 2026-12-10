@@ -1777,7 +1777,7 @@ check( 'P16.4 a carried step that this slot CAN run off is kept, same slug or no
 // NON-VACUITY for the derive itself. WHAT bws_fold_chain_join() DERIVES FROM is stated at the
 // owner and not here: the four rows above pin its ANSWERS case by case, but nothing below pins
 // which maps it reads, so a third map could be added and every assertion would still pass —
-// an unpinned clause takes a pointer (CLAUDE.md §Documentation ownership, the harness
+// an unpinned clause takes a pointer (docs/doc-rules.md, the harness
 // exemption). What IS pinned: it DECLINES TO TRIM when either end is unknown vocabulary, the
 // safe direction, since an unknown answer must not rewrite a source. Asserted so a harness
 // that forgot to load the engine's list fails HERE, by name, rather than passing the rows
