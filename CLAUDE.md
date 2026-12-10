@@ -149,7 +149,7 @@ instance of a defect class — never a same-session fix) are all in
 
 ### Issue tracker
 
-Hybrid: specs + build tickets are local markdown under `.scratch/<feature-slug>/` (gitignored, never committed — the PR body publishes); bugs and any record that must outlive the change are GitHub Issues for `davidofchatham/bws-gb-dynamic-tags-extensions` (`gh` CLI). See `docs/agents/issue-tracker.md`.
+Hybrid: specs + build tickets are local markdown under `.scratch/<feature-slug>/` (gitignored, never committed — the PR body publishes); bugs and any record that must outlive the change are GitHub Issues for `davidofchatham/bws-gb-dynamic-tags-extensions` (`gh` CLI). Read `docs/agents/issue-tracker.md` before any `gh` call: it holds the read and list commands.
 
 ### Triage labels
 

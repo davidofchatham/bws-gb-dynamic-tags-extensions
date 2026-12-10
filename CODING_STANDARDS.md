@@ -49,6 +49,10 @@ Name each route an input takes to the changed code and check them all: the field
 
 Each sentence the diff adds about what the code does at runtime (in the CHANGELOG, a doc, a PHPDoc, or a test matrix) traces to a run in the change's own record or to a harness assertion. A consequence that only follows from reading the code is flagged: say it was not measured, measure it, or drop it. This widens the instrument-claim rule above to every runtime claim. (#198: a CHANGELOG line about `the_date()` and a sentence calling §CT6 a check of globals it never reads were both inferred.)
 
+### A case a test leaves out names the code that makes it unreachable
+
+A generator, alphabet, or case list that leaves a shape out says why the shape cannot occur, and names the product code that keeps it out. "The editor never does X" is a claim about the product, so check that no render path or control treats X as valid. A shape the product handles on purpose is generated, not assumed away. (#211: the removal generator left out an empty slot A because "the editor never stores a gap", while `bws_fold_slot_struct()` renders an empty `try_` slot A as an attempt.)
+
 ### A `require` or `include` of a path in `.distignore` is `file_exists`-guarded
 
 A path `.distignore` lists is present in the dev checkout and absent from the released ZIP, so an unguarded `require` of it works locally and fatals for every user. The guard carries a comment saying `.distignore` strips the path. Dev-only code reachable from a shipped hook gets the same scrutiny as the hook. To sweep: `grep -rnE "'[^']*(tools|docs|deprecated-files)/" --include=*.php includes bws-gb-dynamic-tags-extensions.php autoload.php` lists every single-quoted path under those roots in shipped PHP, comments included. It finds the path even when the `require` sits on a later line, as `$cli_cmd` does in `bws-gb-dynamic-tags-extensions.php`. Each hit that reaches a `require` or `include`, directly or through a variable, needs its guard. A double-quoted path, or any other `.distignore` root, needs its own pattern.
