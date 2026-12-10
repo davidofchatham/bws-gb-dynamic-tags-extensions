@@ -115,27 +115,44 @@ function sr_show( array $state ): string {
 	return $rows ? implode( ' | ', $rows ) : '(none)';
 }
 
-/** Whether a named predicate excludes this case; the first that applies is counted in $skipped. */
-function sr_excluded( array $exclusions, array &$skipped, ...$case ): bool {
+/** The name of the first predicate that excludes this case, counted in $skipped; null when none does. */
+function sr_excluded( array $exclusions, array &$skipped, ...$case ): ?string {
 	foreach ( $exclusions as $name => $applies ) {
 		if ( $applies( ...$case ) ) {
 			$skipped[ $name ]++;
-			return true;
+			return $name;
 		}
 	}
-	return false;
+	return null;
 }
 
 /**
  * Print the skip counts, the tally, then PASS or the first 10 failures, and exit.
  * A failure is [ case line, state-after line, list of [ slot, was, now ] ]. $total is how many
  * cases failed, where the caller kept only the ones to print.
+ *
+ * $failing counts, per predicate, the skipped cases that would have failed; null when the caller
+ * asks a predicate only about a case that already failed, so every skip counts. A predicate that
+ * skips nothing that fails FAILS the run: its bug is fixed or its limit is gone, so it goes.
  */
-function sr_report( array $skipped, string $noun, string $tally, array $failures, string $pass, string $fail, ?int $total = null ): void {
+function sr_report( array $skipped, string $noun, string $tally, array $failures, string $pass, string $fail, ?int $total = null, ?array $failing = null ): void {
+	$failing = $failing ?? $skipped;
+	$stale   = array();
 	foreach ( $skipped as $name => $count ) {
-		echo "SKIP  {$count} {$noun}: {$name}\n";
+		$would = $failing[ $name ] ?? 0;
+		echo "SKIP  {$count} {$noun}: {$name}" . ( $would !== $count ? " ({$would} would fail)" : '' ) . "\n";
+		if ( ! $would ) {
+			$stale[] = $name;
+		}
 	}
 	echo "      {$tally}\n";
+
+	foreach ( $stale as $name ) {
+		echo "FAIL  skips nothing that fails, so remove it: {$name}\n";
+	}
+	if ( $stale ) {
+		exit( 1 );
+	}
 
 	if ( ! $failures ) {
 		echo "PASS  {$pass}\n";

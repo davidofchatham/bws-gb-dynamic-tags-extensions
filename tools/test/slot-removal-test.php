@@ -128,7 +128,8 @@ function sr_tags(): array {
 //
 // The first is a known limit PR #205 lists. Its other removal limits are out of reach: the
 // generator writes only wire the editor can read, and unsaved field text is not in the state.
-// An open bug's predicate goes when its fix lands, and the run must then pass without it.
+// An open bug's predicate goes when its fix lands: a predicate that skips nothing that fails
+// fails the run (sr_report()).
 $exclusions = array(
 	// The successor takes a source with two or more list steps and the last states its own
 	// limit: a step limit is per input, so the carried bound cannot be written.
@@ -212,16 +213,18 @@ if ( ! is_array( $after ) || count( $after ) !== count( $cases ) ) {
 }
 
 $skipped  = array_fill_keys( array_keys( $exclusions ), 0 );
+$failing  = $skipped;
 $failures = array();
 $checked  = 0;
 foreach ( $cases as $i => list( $family, $state ) ) {
 	$before = sr_walk( $family, $state );
 	foreach ( $after[ $i ] as $idx => $new_state ) {
 		$n = $idx + 1;
-		if ( sr_excluded( $exclusions, $skipped, $family, $state, $n, $before ) ) {
-			continue;
+		// A skipped removal is still compared, so sr_report() can say how many would fail.
+		$skip = sr_excluded( $exclusions, $skipped, $family, $state, $n, $before );
+		if ( null === $skip ) {
+			$checked++;
 		}
-		$checked++;
 		$now     = sr_walk( $family, (array) $new_state );
 		$changed = array();
 		// An empty slot A closes up too, except in try_ when a later slot goes (#211).
@@ -236,7 +239,9 @@ foreach ( $cases as $i => list( $family, $state ) ) {
 				$changed[] = array( $old, $before[ $old ], $now[ $new ] );
 			}
 		}
-		if ( $changed ) {
+		if ( null !== $skip ) {
+			$failing[ $skip ] += $changed ? 1 : 0;
+		} elseif ( $changed ) {
 			$failures[] = array( "{$family}: " . sr_show( $state ) . "   (remove slot {$n})", sr_show( (array) $new_state ), $changed );
 		}
 	}
@@ -249,5 +254,7 @@ sr_report(
 	sprintf( '%d tags, %d removals checked (js %.1fs, php %.1fs)', count( $cases ), $checked, $t_js - $t0, $t_php - $t_js ),
 	$failures,
 	"removing a slot changes no other slot's source, read, or bound",
-	'removals changed another slot'
+	'removals changed another slot',
+	null,
+	$failing
 );
