@@ -59,8 +59,8 @@ function touches( entry, file, regions ) {
 }
 
 /** Whether a changed line names one of `entry`'s `anywhere` symbols. */
-function calls( entry, regions ) {
+function mentions( entry, regions ) {
 	return ( entry.anywhere || [] ).some( ( symbol ) => regions.some( ( { text } ) => word( symbol ).test( text ) ) );
 }
 
-module.exports = { escape, lines, indent, word, declares, region, touches, calls };
+module.exports = { escape, lines, indent, word, declares, region, touches, mentions };

@@ -14,7 +14,7 @@
 
 const path = require( 'path' );
 const { execFileSync } = require( 'child_process' );
-const { lines, region, touches, calls } = require( './touches.js' );
+const { lines, region, touches, mentions } = require( './touches.js' );
 
 const root = path.resolve( __dirname, '../..' );
 const WORKTREE = /^(?:\.worktrees|\.claude\/worktrees)\/[^/]+\//;
@@ -43,23 +43,27 @@ function matchFile( file ) {
 // Where `anywhere` symbols are read: the PHP and JS a release ships.
 const SHIPPED = /^(?:(?:includes|assets)\/.*\.(?:php|js)|[^/]+\.php)$/;
 
+/** Every tracked file `anywhere` symbols are read in, exempt ones included. Throws if git fails. */
+const shippedFiles = () => execFileSync( 'git', [ 'ls-files', '-z' ], { cwd: root, encoding: 'utf8' } )
+	.split( '\0' ).filter( ( file ) => SHIPPED.test( file ) );
+
 /** Whether a change to the file can fire anything. */
 const watches = ( file ) => SHIPPED.test( repoPath( file ) ) || matchFile( file ).length > 0;
 
 /**
  * What the changed `regions` of one file fire: `fired` and `named` (no symbol touched) from the
- * entries listing it, `reached` from `anywhere` entries that do not. Null `regions` fires every
- * listed entry.
+ * entries listing it, `reached` every entry an `anywhere` symbol fired, listed or not. Null
+ * `regions` fires every listed entry.
  */
 function judge( file, regions ) {
 	const name = repoPath( file );
 	const listed = matchFile( file );
-	const hit = ( entry ) => ! regions || touches( entry, name, regions ) || calls( entry, regions );
-	const outside = regions && SHIPPED.test( name ) ? triggers().filter( ( entry ) => ! listed.includes( entry ) ) : [];
+	const reached = regions && SHIPPED.test( name ) ? triggers().filter( ( entry ) => mentions( entry, regions ) ) : [];
+	const hit = ( entry ) => ! regions || touches( entry, name, regions ) || reached.includes( entry );
 	return {
 		fired: listed.filter( hit ),
 		named: listed.filter( ( entry ) => ! hit( entry ) ),
-		reached: outside.filter( ( entry ) => calls( entry, regions ) ),
+		reached,
 	};
 }
 
@@ -127,7 +131,7 @@ function manualSteps( files, before, after, cwd = root ) {
 	const step = ( entry ) => describe( { name: entry.name, manual: entry.manual, rules: entry.rules } );
 	const out = [ ...fired ].map( step );
 	const outside = [ ...reached ].filter( ( entry ) => ! fired.has( entry ) );
-	if ( outside.length ) { out.push( 'Fired from a file the entry does not list:', ...outside.map( step ) ); }
+	if ( outside.length ) { out.push( 'Fired by a symbol on a changed line:', ...outside.map( step ) ); }
 	const rest = [ ...named ].filter( ( entry ) => ! fired.has( entry ) && ! reached.has( entry ) ).map( ( entry ) => entry.name );
 	if ( rest.length ) { out.push( 'Candidate triggers, no listed symbol touched: ' + rest.join( '; ' ) ); }
 	return out.join( '\n\n' );
@@ -163,7 +167,7 @@ function codeChanged( files, before, after, cwd = root ) {
 	} );
 }
 
-module.exports = { root, repoPath, worktreeOf, filesOf, matchFile, watches, judge, mappedFiles, describe, manualSteps, gitFiles, codeChanged };
+module.exports = { root, repoPath, worktreeOf, filesOf, matchFile, watches, judge, mappedFiles, shippedFiles, describe, manualSteps, gitFiles, codeChanged };
 
 if ( require.main === module ) {
 	const file = process.argv[ 2 ];

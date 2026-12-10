@@ -34,18 +34,18 @@ A decision taken in conversation that reached a plan but no commit looks exactly
 
 **The PRESUMPTION still favors the doc** — documentation here usually precedes code, so that is the way to bet, but not a license to edit. Resolving toward the doc needs no note once decided. Resolving toward the code additionally gets a note at the site of the change explaining why it was allowed there. An exception is not precedent.
 
-**Writing a doc, PHPDoc, or comment that states a rule or describes an instrument? Read [`docs/doc-rules.md`](docs/doc-rules.md) first.** Name a rule's axis (what decides) only at the enforcing site; its consequence may be restated anywhere. A claim about what an instrument does is measured or pinned, never inferred.
+**Writing a doc, PHPDoc, or comment that states a rule or describes an instrument? Read [`docs/doc-rules.md`](docs/doc-rules.md) first.** Name a rule's axis (what decides) only at the enforcing site; its consequence may be restated anywhere (one narrow exemption: a harness that mechanically pins it). A claim about what an instrument does is measured or pinned, never inferred.
 
 | Content type | Owner | Notes |
 |---|---|---|
-| User-facing tag overview / quickstart | `README.md` | No technical schemas. Unreleased prose carries a marker ([format](docs/update-triggers.md#release-finalized)); the tag table's "Description" and "Picker name" columns are test-pinned ([rules](docs/update-triggers.md#base-tag-title-or-description-change)) |
+| User-facing tag overview / quickstart | `README.md` | Repo-visitor framing; no technical schemas. Unreleased prose carries a marker ([format](docs/update-triggers.md#release-finalized)); the tag table's "Description" and "Picker name" columns are test-pinned ([rules](docs/update-triggers.md#base-tag-title-or-description-change)) |
 | Current architecture (templates, sources, options, GB types, render order) | `docs/tag-reference.md` | Authoritative |
 | Cross-cutting vocabulary (output-shape terms: single-result, list mode, etc.) | Owning schema doc (e.g. `docs/tag-reference.md` §Output shape) | Defined once beside the schema it describes; no standalone glossary. Model vocabulary is the next row |
 | Cross-cutting LIVE invariants and design models, **and the model's own vocabulary** | `CONTEXT.md` | Principles that span many callbacks and bind now. Not schemas, state tables, or narrative |
 | Editor-time tag configuration preview text | `docs/editor-tag-previews.md` | Authoritative; `tag-reference.md` keeps a one-line forward-ref |
 | Plugin's response to GB constraints (default-strip strategy, etc.) | `docs/tag-reference.md` | Editor-JS control *mechanism* is `docs/editor-controls.md` |
 | GB-imposed constraints | `docs/gb-constraints.md` | Pure GB facts; our responses go in `tag-reference.md` |
-| What a CO-RESIDENT plugin's own code does where it meets ours | `docs/coresident/<plugin>.md` | One file per plugin, every claim dated and version-stamped. **A premium plugin's facts (GB Pro) live in the private shared reference library, never in this public repo; shipped code states only the consequence** |
+| What a CO-RESIDENT plugin's own code does where it meets ours | `docs/coresident/<plugin>.md` | One file per plugin (ACF when something is measured worth keeping), every claim dated and version-stamped. **A premium plugin's facts (GB Pro) live in the private shared reference library, never in this public repo; shipped code states only the consequence** |
 | External-plugin integration API | `docs/plugin-integration.md` | Code-level guide |
 | Custom editor-control architecture (`bws-*` controls, option-group wrapper, `use` read wrapper) | `docs/editor-controls.md` | Split against `tag-reference.md` is by option key (the doc's intro states it) |
 | Historical N×M tag names + **completed** rename trackers | `docs/deprecated-tags-options.md` | Migration reference only; a rename in progress stays in `tag-reference.md` until completed |
@@ -60,23 +60,24 @@ A decision taken in conversation that reached a plan but no commit looks exactly
 | Spec-lifecycle RULES | `docs/spec-lifecycle.md` | |
 | Cross-link RULES | `docs/cross-link-rules.md` | |
 | Doc-writing RULES (axis, harness exemption, instrument claims) | `docs/doc-rules.md` | |
-| Pending-plan / enhancement DETAIL | `.scratch/plans/*.md`, or `memory/` | Not GitHub issues. Every item also gets a `docs/future-work.md` row |
-| Rationale of record for a SHIPPED or RETIRED decision | `docs/design-history/*.md` | Never corrected. Cite one with a provenance verb ("build record", "hardened against"), never "see X for how this works" |
+| Pending-plan / enhancement DETAIL | `.scratch/plans/*.md`, or `memory/` | Not GitHub issues, and not under `docs/` except when migrated. Every item also gets a `docs/future-work.md` row |
+| Rationale of record for a SHIPPED or RETIRED decision | `docs/design-history/*.md` | Never corrected. An archived plan MOVES here the first time a committed file cites it; the rest stay private under `.scratch/plans/archive/`. Cite one with a provenance verb ("build record", "hardened against"), never "see X for how this works" |
 | Claude session prefs / cross-session pointers | `memory/MEMORY.md` (external — Claude Code's per-project config dir, not in this repo) | Pointer index |
-| Claude in-repo behavior + this policy | `CLAUDE.md` | Dev workflow and the triggers no file edit fires |
+| Claude in-repo behavior + this policy | `CLAUDE.md` | Dev workflow and the triggers no file edit fires; all schema and all trigger RULES are deferred to `docs/` |
 | Code standards | `CODING_STANDARDS.md` | Index of rule owners, plus the judgment checks no harness runs |
-| Agent-skill config (issue tracker, triage labels, domain doc layout) | `docs/agents/*.md` | Consumed by Pocock engineering skills |
+| Agent-skill config (issue tracker, triage labels, domain doc layout) | `docs/agents/*.md` | Consumed by Pocock engineering skills; set via `/setup-matt-pocock-skills` |
 
 ### Code standards
 
 Before writing or reviewing code, read [`CODING_STANDARDS.md`](CODING_STANDARDS.md). It owns the code-comment rule and the review-time judgment checks, and points at every other rule.
 
-**Its §Text style binds all prose, docs and GitHub bodies included, not only code.**
+**[`CODING_STANDARDS.md`](CODING_STANDARDS.md) §Text style binds all prose, docs and GitHub bodies included, not only code.**
+
 ### This file's own budget
 
 **CLAUDE.md carries RULES; the commit body carries the INSTANCE that produced them.** Test: would the sentence still be true if the instance never happened? An instance that IS a rule's boundary stays. Evidence too big for a commit body goes to `docs/design-history/`.
 
-**There is no size limit, so never delete a rule just to save space. Moving a rule's detail into a linked doc is always allowed.** Never delete an ownership row whose doc still owns something, or a trigger row or map entry whose trigger still exists.
+**There is no size limit, so never delete a rule just to save space. Moving a rule's detail into a linked doc is always allowed.** Never delete an ownership row whose doc still owns something, or a trigger row or map entry whose trigger still exists. Watch the prose, the part that accretes, with `git log --stat -- CLAUDE.md`.
 
 ### Cross-link rules
 
@@ -119,6 +120,9 @@ An entry's `anywhere` symbols also fire it from shipped code it does not list, a
 
 | Map entry | Also fires on | Rules |
 |---|---|---|
+| Folded-slot REGISTRATION or RESOLUTION change; SLOT SOURCE HAND-OFF change | a new container | [registration](docs/update-triggers.md#folded-slot-registration-or-resolution-change), [hand-off](docs/update-triggers.md#slot-source-hand-off-change) |
+| Collapsing-capability change | a new template record | [rules](docs/update-triggers.md#collapsing-capability-change) |
+| Block-CONTEXT key change | ANY new read of a key off `$instance->context` in shipped PHP, including under another variable name in a listed file | [rules](docs/update-triggers.md#block-context-key-change) |
 | Stripped-`use`-default change | a new read site recovering an absent `use`, or a new leaf | [rules](docs/update-triggers.md#stripped-use-default-change) |
 | Base-tag TITLE or DESCRIPTION change | a base tag registered in a new file | [rules](docs/update-triggers.md#base-tag-title-or-description-change) |
 | New `*-test-matrix.md` rows for a tag family; Page-snapshot instrument or baseline change | a new matrix file or snapshot file | [snapshot](docs/update-triggers.md#page-snapshot-instrument-or-baseline-change) |

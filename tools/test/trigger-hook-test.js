@@ -217,6 +217,9 @@ try {
 	ok( 'a new shipped file fires the entry', full( newReader.text, TERM, TERM_RUN ), newReader.text );
 	const devTool = call( 'Write', { file_path: path.join( root, tree, 'tools/new-tool.php' ), content: '<?php\n$x = bws_wp_is_term_archive();\n' } );
 	ok( 'an unshipped file does not', devTool.text === '', devTool.text );
+	fixture( 'includes/helpers/diagnostics.php', [ '<?php', '$x = 1;' ] );
+	const bulk = call( 'mcp__serena__replace_in_files', { relative_path: tree + '/includes/helpers/diagnostics.php', needle: '$x = 1;', repl: '$x = bws_wp_is_term_archive();', mode: 'literal' } );
+	ok( 'replace_in_files fires from a file no entry lists', full( bulk.text, TERM, TERM_RUN ), bulk.text );
 } finally {
 	fs.rmSync( path.join( root, tree ), { recursive: true, force: true } );
 	try { fs.rmdirSync( path.join( root, '.worktrees' ) ); } catch ( e ) { /* other worktrees live there */ }

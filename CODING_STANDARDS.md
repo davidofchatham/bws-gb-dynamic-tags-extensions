@@ -23,7 +23,7 @@ Check each against the diff. The owner decides what the rule says.
 |---|---|
 | Code written in an unreleased cycle says `@since Unreleased`. | `CLAUDE.md` §Documentation ownership, the "Shipped versions" row |
 | Every cited id carries its marker: `FW-n`, `#n`, or `<feature-slug>/NN`. A bare integer is a defect. | `docs/agents/issue-tracker.md` §IDs never appear bare |
-| Shipped code, `docs/adr/`, `README.md`, and `CHANGELOG.md` never cite a `.scratch/` or `.claude/` path. | `CLAUDE.md` §Cross-link rules |
+| Shipped code, `docs/adr/`, `README.md`, and `CHANGELOG.md` never cite a `.scratch/` or `.claude/` path. | `docs/cross-link-rules.md` |
 | A doc and the code that disagree are surfaced for a human decision. The diff does not quietly pick a side. | `CLAUDE.md` §Documentation ownership, the drift rule |
 | A doc, PHPDoc, or comment may state a rule's consequence. Only the enforcing site names the rule's axis. | `docs/doc-rules.md`, the axis rule |
 | A sentence about what an instrument does rests on a run or on an assertion, not on the code's shape or its own output. | `docs/doc-rules.md`, the instrument-claim rule |

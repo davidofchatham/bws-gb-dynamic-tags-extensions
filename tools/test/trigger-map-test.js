@@ -18,7 +18,7 @@ const { execFileSync } = require( 'child_process' );
 
 const root = path.resolve( __dirname, '../..' );
 const matcher = path.join( root, 'tools/triggers/match.js' );
-const { filesOf, manualSteps } = require( matcher );
+const { filesOf, manualSteps, shippedFiles } = require( matcher );
 const { word } = require( path.join( root, 'tools/triggers/touches.js' ) );
 
 let failures = 0;
@@ -63,9 +63,8 @@ function codeOf( file ) {
 
 let shippedText;
 function shippedCode() {
-	shippedText = shippedText || execFileSync( 'git', [ 'ls-files', '-z', 'includes', 'assets', '*.php' ], { cwd: root, encoding: 'utf8' } )
-		.split( '\0' )
-		.filter( ( file ) => /^(?:(?:includes|assets)\/.*\.(?:php|js)|[^/]+\.php)$/.test( file ) && fs.existsSync( path.join( root, file ) ) )
+	shippedText = shippedText || shippedFiles()
+		.filter( ( file ) => fs.existsSync( path.join( root, file ) ) )
 		.map( codeOf )
 		.join( '\n' );
 	return shippedText;
@@ -240,6 +239,12 @@ try {
 	ok( 'a new file calling a listed symbol fires the entry', steps.includes( '`limit` interpretation change' ), steps );
 	ok( 'a symbol led by punctuation matches after a variable', steps.includes( 'Block-CONTEXT key change' ), steps );
 	ok( 'an entry whose symbols are absent stays quiet', ! steps.includes( 'Term-archive' ), steps );
+	// base-shared.php is listed by the LEAF entry, which has no manual step.
+	fs.mkdirSync( path.join( repo, 'includes/tags' ) );
+	fs.writeFileSync( path.join( repo, 'includes/tags/base-shared.php' ), '<?php\n$f = bws_get_text_field_options();\n' );
+	git( 'add', '.' );
+	const listed = manualSteps( [ path.join( root, 'includes/tags/base-shared.php' ) ], 'HEAD', '', repo );
+	ok( 'a listed file prints a symbol hit with no manual step', listed.includes( 'Field-option LEAF' ), listed );
 } finally {
 	fs.rmSync( repo, { recursive: true, force: true } );
 }

@@ -101,7 +101,7 @@ function changes( toolName, input, matcher ) {
 		const scope = rename || ! given ? '' : matcher.repoPath( given );
 		const named = rename && given ? [ matcher.repoPath( given ) ] : [];
 		// shortcut: include/exclude globs and occurrence ids are ignored, so this can over-fire.
-		return [ ...new Set( matcher.mappedFiles().concat( named ) ) ]
+		return [ ...new Set( matcher.mappedFiles().concat( matcher.shippedFiles(), named ) ) ]
 			.filter( ( file ) => ! scope || file === scope || file.startsWith( scope + '/' ) )
 			.map( ( file ) => {
 				const target = resolve( tree + file );
