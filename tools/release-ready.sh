@@ -40,6 +40,7 @@ check "test suite" sh tools/test/run-all.sh
 check "PHP syntax and BOM" lint
 if [ -n "$1" ]; then
   check "release state for $1" php tools/test/release-version-test.php --tag "$1"
+  check "shared release check for $1" bash scripts/check-release.sh "$1" "$(mktemp)"
 else
   echo "SKIP  release state (pass the tag, vX.Y.Z, after the version bump)"
 fi

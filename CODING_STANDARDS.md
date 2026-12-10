@@ -22,6 +22,7 @@ Check each against the diff. The owner decides what the rule says.
 | What the reviewer checks | Owner |
 |---|---|
 | Code written in an unreleased cycle says `@since Unreleased`. | `CLAUDE.md` §Documentation ownership, the "Shipped versions" row |
+| `## [Unreleased]` in `CHANGELOG.md` is the difference from the last release, not a work log. | `CLAUDE.md` §Documentation ownership, the "Shipped versions" row |
 | Every cited id carries its marker: `FW-n`, `#n`, or `<feature-slug>/NN`. A bare integer is a defect. | `docs/agents/issue-tracker.md` §IDs never appear bare |
 | Shipped code, `docs/adr/`, `README.md`, and `CHANGELOG.md` never cite a `.scratch/` or `.claude/` path. | `docs/cross-link-rules.md` |
 | A doc and the code that disagree are surfaced for a human decision. The diff does not quietly pick a side. | `CLAUDE.md` §Documentation ownership, the drift rule |
