@@ -928,20 +928,11 @@ function bws_join_callback( $options, $block, $instance ): string {
  * rows    + use unset   → '' (analogs refuse on a row — it is not an entity)
  * rows    + use:excerpt → '' (same)
  *
- * The READ half of bws_base_content_resolve_value(), which adds the block-level wrap
- * over every arm's value.
+ * The READ half of bws_base_content_resolve_value(), which states the fallback on an
+ * empty value and adds the block-level wrap, so no arm here states one.
  *
  * Reads no `limit`: the one-result rule (`takes_first_usable`, ADR 0007) is enforced
  * above this function.
- *
- * THE PREVIEW QUESTION IS ASKED TWICE, where an arm must STOP:
- *   - REFUSAL arm: the fallback lives inside bws_post_content_core(), which a refusal
- *     must not call, so the arm emits it directly and answers '' in preview (the shell
- *     labels it). Same shape as image's.
- *   - AMBIENT arm: an empty claim emits the fallback the same way and answers '' in preview.
- * The row arm emits it too, preview included (bws_base_row_states_fallback()).
- * Neither of the first two is guarded on function_exists( 'bws_build_preview_label' ): the guard belongs
- * with the emit, in the shell.
  *
  * No list mode, no link identity (`link_id` constant 0; rich markup isn't wrapped). The
  * triple is uniform across families so the attempt walk branches on nothing.
@@ -950,13 +941,11 @@ function bws_join_callback( $options, $block, $instance ): string {
  * @since 1.21.0 The `meta_row` branch.
  * @since 1.21.0 Extracted from bws_base_content_callback().
  *
- * @param array $options  Tag options.
+ * @param array $options  Tag options, without `fallback`.
  * @param mixed $instance GB tag instance.
  * @return array{value:string, link_id:int, link_type:string}
  */
 function bws_base_content_read_value( array $options, $instance ): array {
-	$is_preview = ! empty( $instance->context['bwsEditorPreview'] );
-
 	$use  = bws_use_effective( 'content', $options );
 	$read = bws_base_read_source( $options, $instance, array( 'meta_row' ), 'content' );
 	$res  = $read['res'];
@@ -975,19 +964,15 @@ function bws_base_content_read_value( array $options, $instance ): array {
 		return $out;
 	}
 
-	// REFUSED — read nothing; fallback stated here, '' in preview (see PHPDoc).
+	// REFUSED — read nothing.
 	if ( $read['refused'] ) {
-		$out['value'] = $is_preview ? '' : bws_base_stated_fallback( $options, $instance );
 		return $out;
 	}
 
-	// Ambient dispatch. The claim is terminal: an EMPTY one states the fallback here, as the
-	// refused arm does ('' in preview — the shell states the label).
+	// Ambient dispatch. The claim is terminal, empty or not.
 	$ambient = $read['ambient'];
 	if ( null !== $ambient ) {
-		$out['value'] = '' !== $ambient['value']
-			? $ambient['value'] // content is not link-wrapped (parity with post path below).
-			: ( $is_preview ? '' : bws_base_stated_fallback( $options, $instance ) );
+		$out['value'] = $ambient['value']; // content is not link-wrapped (parity with post path below).
 		return $out;
 	}
 	if ( bws_base_reads_rows( $res, $base ) ) {
@@ -1003,10 +988,6 @@ function bws_base_content_read_value( array $options, $instance ): array {
 			1
 		);
 		$out['value'] = $found ? (string) $found[0] : '';
-		// An empty `rows` chain prints nothing (callback PHPDoc, FW-196).
-		if ( bws_base_row_states_fallback( $out['value'], $res ) ) {
-			$out['value'] = bws_base_stated_fallback( $options, $instance );
-		}
 		return $out;
 	}
 
@@ -1043,21 +1024,32 @@ function bws_base_content_read_value( array $options, $instance ): array {
  * THE FAMILY'S RESOLVE SEAM: `{{try_content}}` attempts run through it too
  * (`resolve_fn`); the shells on both sides own what the seam leaves out.
  *
- * `{{content}}` ALWAYS PRINTS BLOCK-LEVEL MARKUP. Every arm's value (site, refusal
- * fallback, ambient, rows, term, post) leaves through this one exit: a non-empty value
+ * THE STATED FALLBACK IS EMITTED HERE, for every arm's empty read. The arms get the
+ * options without `fallback`, so no core states it first. In the editor preview a tag
+ * that states a source stays empty (the shell labels it); a tag with no source shows
+ * the fallback.
+ *
+ * `{{content}}` ALWAYS PRINTS BLOCK-LEVEL MARKUP. Every arm's value (site, ambient,
+ * rows, term, post) and the fallback leave through this one exit: a non-empty value
  * carrying no block-level tag is run through wpautop, one that carries any is left as
  * the source gave it (see bws_markup_has_block_level_tag() for the rule). The wrap needs
  * no knowledge of the source, so a new source kind gets it without a change here.
  *
  * @since 1.21.0
  * @since 1.24.0 Wraps a bare value in paragraphs.
+ * @since Unreleased States the fallback on every empty read (#192).
  *
  * @param array $options  Tag options.
  * @param mixed $instance GB tag instance.
  * @return array{value:string, link_id:int, link_type:string}
  */
 function bws_base_content_resolve_value( array $options, $instance ): array {
-	$out = bws_base_content_read_value( $options, $instance );
+	$out = bws_base_content_read_value( array_diff_key( $options, array( 'fallback' => null ) ), $instance );
+	if ( '' === $out['value']
+		&& ( empty( $instance->context['bwsEditorPreview'] ) || ! bws_fold_chain_from_options( $options ) )
+	) {
+		$out['value'] = bws_base_stated_fallback( $options, $instance );
+	}
 	if ( '' !== $out['value'] && ! bws_markup_has_block_level_tag( $out['value'] ) ) {
 		$out['value'] = trim( wpautop( $out['value'] ) );
 	}
@@ -1068,11 +1060,8 @@ function bws_base_content_resolve_value( array $options, $instance ): array {
  * Callback for the `content` base tag.
  *
  * Shell over bws_base_content_resolve_value(): resolve the value, then on empty output the
- * editor preview label. No link wrap — this family registers no link options.
- *
- * NO STATED FALLBACK HERE, unlike bws_base_text_callback(): the fallback is already in
- * the seam's VALUE (cores and the arms that emit it, bws_base_content_read_value()). Hoisting it here would MOVE
- * OUTPUT for site reads, empty term fans and empty `rows` chains, which print nothing.
+ * editor preview label. No link wrap — this family registers no link options. The stated
+ * fallback is already in the seam's value.
  *
  * @since 1.6.0
  * @since 1.21.0 Value resolution extracted to bws_base_content_resolve_value().

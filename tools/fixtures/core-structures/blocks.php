@@ -1488,6 +1488,24 @@ function bws_fixture_page_content_matrix_content() {
 		) );
 	}
 
+	// CT11 — the stated fallback fires on every empty {{content}} read (#192). CT11.9 is
+	// the control: the same empty read with no fallback prints nothing.
+	$support_id = function_exists( 'bws_fixture_seeded_term_id' ) ? bws_fixture_seeded_term_id( 'support', 'department' ) : false;
+	$bare_id    = function_exists( 'bws_fixture_seeded_post_id' ) ? bws_fixture_seeded_post_id( 'matrix-parent-orphan', 'page' ) : false;
+	if ( $support_id && $bare_id ) {
+		$sections[] = bws_fixture_gb_section( 'Content CT11 - the stated fallback fires on every empty read (#192)', array(
+			bws_fixture_gb_row( 'CT11.1 site source, which has no content analog (-> None stated.)', '{{content src:site|fallback:None stated.}}' ),
+			bws_fixture_gb_row( 'CT11.2 site option that is not there (-> None stated.)', '{{content src:site|use:key|key:bws_missing_key|fallback:None stated.}}' ),
+			bws_fixture_gb_row( 'CT11.3 term with an empty description (-> None stated.)', "{{content src:term,{$support_id}|fallback:None stated.}}" ),
+			bws_fixture_gb_row( 'CT11.4 term, keyed read with no key (-> None stated.)', "{{content src:term,{$support_id}|use:key|fallback:None stated.}}" ),
+			bws_fixture_gb_row( 'CT11.5 term step on a post with no terms (-> None stated.)', "{{content src:post,{$bare_id};terms,department|fallback:None stated.}}" ),
+			bws_fixture_gb_row( 'CT11.6 keyed term step on a post with no terms (-> None stated.)', "{{content src:post,{$bare_id};terms,department|use:key|key:blurb|fallback:None stated.}}" ),
+			bws_fixture_gb_row( 'CT11.7 repeater with no rows (-> None stated.)', '{{content src:rows,bws_missing_rows|use:key|key:shift_day|fallback:None stated.}}' ),
+			bws_fixture_gb_row( 'CT11.8 empty excerpt (-> None stated.)', "{{content src:post,{$bare_id}|use:excerpt|fallback:None stated.}}" ),
+			bws_fixture_gb_empty_row( 'CT11.9 empty term description, no fallback (-> EMPTY)', "{{content src:term,{$support_id}}}" ),
+		) );
+	}
+
 	// CT6 — the ambient read is the contrast that makes CT1 non-vacuous: same tag,
 	// no hop, so it must show THIS page's own values.
 	$sections[] = bws_fixture_gb_section( 'Content CT6 - the ambient contrast', array(
@@ -2223,9 +2241,9 @@ function bws_fixture_page_content_matrix_repeaters() {
  */
 function bws_fixture_page_content_matrix_self_excerpt() {
 	return bws_fixture_gb_section( 'Self excerpt CT10 - a page reading its own generated excerpt (#180)', array(
-		bws_fixture_gb_row( 'CT10.1 bare use:excerpt (-> the heading above, as a paragraph: measured, the generated excerpt is only that)', '{{content use:excerpt}}' ),
-		bws_fixture_gb_row( 'CT10.2 use:excerpt with a fallback (-> the same heading: the outer read has a value, so the fallback does not show)', '{{content use:excerpt|fallback:No excerpt available}}' ),
-		bws_fixture_gb_row( 'CT10.3 try_content, slot A reads the excerpt (-> the same heading)', '{{try_content A:use(excerpt)}}' ),
+		bws_fixture_gb_row( 'CT10.1 bare use:excerpt (-> the generated excerpt: the heading, then the CT10.2 row with its fallback)', '{{content use:excerpt}}' ),
+		bws_fixture_gb_row( 'CT10.2 use:excerpt with a fallback (-> same as CT10.1; the blocked inner read prints the fallback)', '{{content use:excerpt|fallback:No excerpt available}}' ),
+		bws_fixture_gb_row( 'CT10.3 try_content, slot A reads the excerpt (-> same as CT10.1)', '{{try_content A:use(excerpt)}}' ),
 	) );
 }
 

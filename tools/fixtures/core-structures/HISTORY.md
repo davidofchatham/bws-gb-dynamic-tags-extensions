@@ -2,6 +2,10 @@
 
 One entry per `version` of [`manifest.php`](manifest.php), newest first. A version bump adds its entry here, not in the manifest. Entries v62 to v3 were moved verbatim from the manifest's comments, which held no v2 entry.
 
+## v66
+
+THE STATED FALLBACK ON EVERY EMPTY `{{content}}` READ (#192) - `matrix-content` gains section CT11 (nine rows). No data change. That page's snapshot moves, and so does `matrix-self-excerpt`, whose CT10 rows now print their fallback inside the generated excerpt.
+
 ## v65
 
 WHOLE DATE-TIME RETURN FORMAT (#213) AND A LEADING AM/PM (#212) - the `Event Schedule` group gains `event_timestamp` (Date Time Picker, return format `U`), seeded on page-matrix-post-meta, and `matrix-datetime` gains section D16 (three rows). Additive; the datetime page's snapshot moves, no other page's.

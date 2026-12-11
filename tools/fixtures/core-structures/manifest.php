@@ -15,7 +15,7 @@
 
 return array(
 	'blueprint' => 'core-structures',
-	'version'   => 65, // A version bump adds its entry to HISTORY.md, beside this file.
+	'version'   => 66, // A version bump adds its entry to HISTORY.md, beside this file.
 
 	// The root of the blueprint family: it composes on nothing, and says so. A family
 	// blueprint with no `composes_on` at all fails the env's manifest check.

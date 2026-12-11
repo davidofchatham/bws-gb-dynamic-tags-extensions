@@ -1308,8 +1308,8 @@ if ( ! post_type_exists( 'gp_elements' ) ) {
 			'status=' . $ex_status . ' excerpt_reads=' . $ex_calls . ( '' !== $ex_thrown ? ' thrown=' . $ex_thrown : '' )
 		);
 
-		// A BLOCKED READ IS AN EMPTY READ, and prints nothing: no fallback either, which is
-		// not this guard's doing (content-test-matrix.md CT10 has the measurement). The refusal is forced by holding the AMBIENT post's
+		// A BLOCKED READ IS AN EMPTY READ: it prints the stated fallback, and nothing without
+		// one. The refusal is forced by holding the AMBIENT post's
 		// own key on the stack, which is the state the nested read of a generated excerpt is in.
 		// The ambient post is read back with get_the_ID(), not assumed: the REST read above
 		// leaves the Element as the current post, so the page this file was run against is not it.
@@ -1327,6 +1327,8 @@ if ( ! post_type_exists( 'gp_elements' ) ) {
 		$ex_bare = $ex_read( '{{content use:excerpt}}' );
 		$check( 'control: the same excerpt read under an unrelated key prints an excerpt, not the fallback', '' !== trim( (string) $ex_free ) && false === strpos( (string) $ex_free, 'Blocked fallback' ), 'out=' . var_export( substr( (string) $ex_free, 0, 120 ), true ) );
 		$check( 'a refused bare {{content use:excerpt}} prints nothing', '' === trim( (string) $ex_bare ), 'out=' . var_export( substr( (string) $ex_bare, 0, 120 ), true ) );
+		$ex_fallback = $ex_read( '{{content use:excerpt|fallback:Blocked fallback}}' );
+		$check( 'a refused {{content use:excerpt}} with a fallback prints the fallback', '<p>Blocked fallback</p>' === trim( (string) $ex_fallback ), 'out=' . var_export( substr( (string) $ex_fallback, 0, 120 ), true ) );
 	}
 }
 

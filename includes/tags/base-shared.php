@@ -1358,7 +1358,7 @@ function bws_base_term_ids_from_source( array $base, array $options, bool $ignor
  * FIRST source only, even if empty. Does NOT search past an empty field — selection is
  * field-independent (ADR 0007). An EMPTY fan still calls the reader once, with a falsy
  * id: the post cores read nothing on one, inside a query loop too, and state the tag's
- * fallback from there ({{content}}'s shell states none of its own).
+ * fallback from there when they are handed one.
  *
  * @since 1.18.0
  * @param array    $base    Base resolved source.
