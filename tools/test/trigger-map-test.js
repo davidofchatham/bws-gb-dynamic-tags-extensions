@@ -161,6 +161,11 @@ ok( 'path relative to another directory matches', sub.includes( 'Term-archive CR
 const none = lookup( 'LICENSE-no-such-file' );
 ok( 'unmapped file says so', none.trim() === 'No trigger entries for LICENSE-no-such-file', none );
 
+const one = 'includes/tags/base-tags.php';
+const several = execFileSync( process.execPath, [ matcher, one, 'LICENSE-no-such-file', one ], { cwd: root, encoding: 'utf8' } );
+ok( 'several files print each entry once, and name the unmapped one',
+	several === lookup( one ).trimEnd() + '\n\nNo trigger entries for LICENSE-no-such-file\n', several );
+
 console.log( 'TM2 — a broken entry is reported' );
 const good = {
 	name: 'sample',

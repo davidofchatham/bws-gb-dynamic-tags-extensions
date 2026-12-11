@@ -8,7 +8,7 @@
  * Its `anywhere` symbols also fire it from shipped code it does not list, when a changed line names
  * one. That needs the change itself, so the lookup below does not show it.
  *
- * Lookup: `node tools/triggers/match.js <file>`
+ * Lookup: `node tools/triggers/match.js <file>...`
  */
 'use strict';
 
@@ -170,16 +170,18 @@ function codeChanged( files, before, after, cwd = root ) {
 module.exports = { root, repoPath, worktreeOf, filesOf, matchFile, watches, judge, mappedFiles, shippedFiles, describe, manualSteps, gitFiles, codeChanged };
 
 if ( require.main === module ) {
-	const file = process.argv[ 2 ];
-	if ( ! file ) {
-		console.error( 'Usage: node tools/triggers/match.js <file> | --staged' );
+	const files = process.argv.slice( 2 );
+	if ( ! files.length ) {
+		console.error( 'Usage: node tools/triggers/match.js <file>... | --staged' );
 		process.exit( 2 );
 	}
-	if ( file === '--staged' ) {
+	if ( files[ 0 ] === '--staged' ) {
 		const steps = manualSteps( codeChanged( gitFiles( [ 'diff', '--cached' ] ), 'HEAD', '' ), 'HEAD', '' );
 		if ( steps ) { console.log( 'Testbed and manual steps for the staged files (not blocking):\n\n' + steps ); }
 		process.exit( 0 );
 	}
-	const entries = matchFile( path.resolve( file ) );
-	console.log( entries.length ? entries.map( describe ).join( '\n\n' ) : 'No trigger entries for ' + file );
+	const found = files.map( ( file ) => ( { file, entries: matchFile( path.resolve( file ) ) } ) );
+	const entries = [ ...new Set( found.flatMap( ( one ) => one.entries ) ) ];
+	const unmapped = found.filter( ( one ) => ! one.entries.length ).map( ( one ) => 'No trigger entries for ' + one.file );
+	console.log( [ ...entries.map( describe ), ...unmapped ].join( '\n\n' ) );
 }
