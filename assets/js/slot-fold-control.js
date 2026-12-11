@@ -769,9 +769,13 @@
 	 * Position 1 cannot hold a carry-over (no predecessor), so a bare `same` or `use(same)`
 	 * still there after the slide is dropped to a plain unset axis.
 	 *
-	 * One exception keeps slot A empty: in try_, an unwired slot A is still the first attempt
-	 * (render reads the current post with the default field there), so removing a later slot
-	 * leaves A unwired and renumbers the survivors from B. Nothing is written for A.
+	 * An empty slot A keeps its place when a later slot goes, in every container, and the
+	 * survivors renumber from B. Closing it up would land a `same` or `use(same)` at position 1,
+	 * and what that names is lost: try_ renders A as the first attempt (the current post, the
+	 * default field), and in {{join}} and {{table}} a `use(same)` behind it reads the seeded
+	 * default, while in {{join}} a `same` source stays skipped until a slot feeds it. Nothing is written for A. Removing the empty A itself, in try_, is
+	 * removing that first attempt: the carry-overs behind it take the current post like any
+	 * removed slot's (#215).
 	 *
 	 * One whole-object setState, so no intermediate gap state is ever committed. Every
 	 * legacy sibling key across the block is cleared too: a compaction rewrites all
@@ -794,7 +798,16 @@
 			}
 		}
 
+		// An empty slot A is no slot on the wire, yet try_ renders it as the first attempt: the
+		// current post, the default read. Removing it hands that to the carry-overs behind it like
+		// any removed slot (#215).
+		var emptyA = ! slots[ 1 ] && ! state[ fold.slotKey( 1 ) ];
+		var removesFirstTry = 1 === n && emptyA && ! conf.combining;
 		var removed = slots[ n ];
+		if ( removesFirstTry ) {
+			removed = { chain: [], read: null };
+			rendered[ 1 ] = true;
+		}
 		// A `same` landing at position 1 has nothing left to name, so it takes the removed
 		// slot's source even where that slot did not render. A {{table}} column has its row.
 		var next = slots[ n + 1 ];
@@ -824,7 +837,9 @@
 			}
 			// A slot with no wire is no slot, so say one of its two meanings aloud: the carried
 			// read where the removed slot spelled it, else the root the empty chain means.
-			if ( ! fold.emitSlot( slot ) ) {
+			// An empty slot A removed in try_ leaves its successor at position 1, where no wire is
+			// the same first attempt.
+			if ( ! fold.emitSlot( slot ) && ! ( 2 === q && removesFirstTry ) ) {
 				if ( ! conf.combining && removed.read ) {
 					slot.read = { kind: 'same' };
 				} else {
@@ -865,10 +880,9 @@
 
 		// A slot this control cannot read survives as its raw text, moved but untouched: the
 		// author's hand-edited value is theirs to fix, never this control's to discard.
-		// try_ renders an unwired slot A as its first attempt, so a later removal leaves it
-		// in place, still unwired (null holds the position and is never emitted).
-		var keepsEmptyFirstTry = 1 < n && 'try' === conf.container && ! slots[ 1 ] && ! state[ fold.slotKey( 1 ) ];
-		var survivors = keepsEmptyFirstTry ? [ null ] : [];
+		// An unwired slot A stays in place when a later slot goes, in every container (null
+		// holds the position and is never emitted).
+		var survivors = 1 < n && emptyA ? [ null ] : [];
 		for ( var i = 1; i <= count; i++ ) {
 			if ( i === n ) {
 				continue;

@@ -85,10 +85,13 @@ function sr_walk( string $family, array $state, int $max = SR_WALK_MAX ): array 
 			$out[ $n ] = 'read' === $skip ? 'absent' : array( 'skip', $skip );
 			continue;
 		}
+		// bws_resolve_base_source() reads a `current` root as no source, so off a parent-less
+		// walk the two name the same thing. A parent walk ({{table}}) keeps the difference.
+		$src = ( ! $f['parent'] && 'current' === $opts['src'] ) ? '' : $opts['src'];
 		$out[ $n ] = array(
 			// The last step's limit is compared as part of the count shown, where there is one:
 			// removal may lower it to the number the slot already showed.
-			$f['bound'] ? preg_replace( '/,limit\(\d+\)$/', '', $opts['src'] ) : $opts['src'],
+			$f['bound'] ? preg_replace( '/,limit\(\d+\)$/', '', $src ) : $src,
 			$opts['use'],
 			$opts['key'],
 			$opts['fixed'],

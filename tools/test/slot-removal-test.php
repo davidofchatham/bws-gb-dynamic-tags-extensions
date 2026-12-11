@@ -8,7 +8,7 @@
  * shares: bws_fold_slot_struct(), then bws_fold_slot_chain_options() against one carry.
  *
  * WHAT MUST NOT MOVE, per surviving slot, matched by its ORIGINAL ordinal (old slot K+1 is new
- * slot K once slot N is gone, one lower again where an empty slot A closes up): whether it resolves, and if so its source (`src` chain wire),
+ * slot K once slot N is gone; an empty slot A keeps its place unless it is the one removed): whether it resolves, and if so its source (`src` chain wire),
  * its read (`use`/`key`/`fixed`), and how many items it can show (sr_shown()). {{table}} leaves
  * the count out: a column takes no slot limit (bws_fold_slot_limit_default()'s docblock).
  *
@@ -49,23 +49,12 @@ function sr_vocab(): array {
 	return $vocab;
 }
 
-/** Whether slot $n takes anything from the slot before it: a `same` root or read, or, in try_, no read. */
-function sr_says_same( string $family, array $state, int $n ): bool {
-	$slot = bws_fold_slot_struct( $n, $state, $family );
-	if ( null === $slot || '' === ( $state[ bws_slot_ordinal( $n ) ] ?? '' ) ) {
-		return false;
-	}
-	$root = $slot['chain'][0]['slug'] ?? '';
-	$read = $slot['read'];
-	return 'same' === $root || ( null !== $read && 'same' === $read['kind'] ) || ( 'try' === $family && null === $read );
-}
-
 // ── Generator ───────────────────────────────────────────────────────────────
 // Every argument is slot-indexed (`r1`, `k2`, …), so a value carried from the wrong slot
 // shows as a different string rather than an equal one.
 //
 // An empty slot is left out, except slot A: try_ renders an unwired slot A as an attempt, and
-// removal keeps it (#211). Every family gets those tags; only try_ has to keep the gap.
+// removal keeps it (#211). Every family gets those tags, and removal keeps the gap in all.
 //
 // shortcut: the alphabet is a hand-chosen subset of root × 0–2 steps × step limit × slot
 // limit × read, whose full product is ~10^9 tags; it leaves out step limit `0`, a second
@@ -126,42 +115,13 @@ function sr_tags(): array {
 
 // ── Exclusions: one named predicate per known limit or open bug ─────────────
 //
-// The first is a known limit PR #205 lists. Its other removal limits are out of reach: the
-// generator writes only wire the editor can read, and unsaved field text is not in the state.
-// An open bug's predicate goes when its fix lands: a predicate that skips nothing that fails
-// fails the run (sr_report()).
-$exclusions = array(
-	// The successor takes a source with two or more list steps and the last states its own
-	// limit: a step limit is per input, so the carried bound cannot be written.
-	'successor fans twice, last step limited' => static function ( string $family, array $state, int $n ): bool {
-		$removed   = bws_fold_slot_struct( $n, $state, $family );
-		$successor = bws_fold_slot_struct( $n + 1, $state, $family );
-		if ( null === $removed || null === $successor || empty( $successor['chain'] ) || 'same' !== $successor['chain'][0]['slug'] ) {
-			return false;
-		}
-		$own    = array_slice( $successor['chain'], 1 );
-		$joined = array_merge( bws_fold_chain_join( $removed['chain'], $own ), $own );
-		$last   = end( $joined );
-		return count( bws_fold_chain_fanning_steps( $joined ) ) >= 2 && is_array( $last ) && '' !== (string) ( $last['limit'] ?? '' );
-	},
-	// Open bug #215: with slot A empty, a carry-over loses what A meant. Either it lands at
-	// position 1 (A itself removed in try_, any removal in {{join}} and {{table}}), or, in try_,
-	// it reached A through slot B, which renders nothing, and A is removed.
-	'empty slot A, carry-over behind it (#215)' => static function ( string $family, array $state, int $n, array $before ): bool {
-		if ( '' !== ( $state['A'] ?? '' ) || ( 'try' === $family && 1 < $n ) ) {
-			return false;
-		}
-		$first = 2 === $n ? 3 : 2;
-		$slot  = bws_fold_slot_struct( $first, $state, $family );
-		if ( '' !== ( $state[ bws_slot_ordinal( $first ) ] ?? '' ) && null !== $slot
-			&& ( 'same' === ( $slot['chain'][0]['slug'] ?? '' ) || 'same' === ( $slot['read']['kind'] ?? '' ) ) ) {
-			return true;
-		}
-		return 'try' === $family && is_array( $before[2] ?? null ) && 'skip' === ( $before[2][0] ?? '' ) && sr_says_same( $family, $state, 3 );
-	},
-);
+// None now. The removal limits PR #205 lists are out of reach: the generator writes only
+// wire the editor can read, and unsaved field text is not in the state. A known limit or
+// open bug that the generator does reach gets a predicate here, and it goes when its fix
+// lands: a predicate that skips nothing that fails fails the run (sr_report()).
+$exclusions = array();
 
-// A skipped slot 1 is removed and a carry-over lands in its place with nothing to name: a
+// A skipped slot 1 (an empty slot A included) is removed and a carry-over lands in its place with nothing to name: a
 // `same` source takes the removed slot's, and `use(same)` becomes no read. That slot may then
 // show something else, and where it starts or stops rendering, so may a later slot that carries
 // over from it. A {{table}} column has its row for the source. Every other slot is compared.
@@ -227,14 +187,12 @@ foreach ( $cases as $i => list( $family, $state ) ) {
 		}
 		$now     = sr_walk( $family, (array) $new_state );
 		$changed = array();
-		// An empty slot A closes up too, except in try_ when a later slot goes (#211).
-		$closes_a = '' === ( $state['A'] ?? '' ) && 1 < $n && 'try' !== $family;
 		for ( $old = 1; $old <= SR_WALK_MAX; $old++ ) {
 			// Only slots the tag holds: try_ resolves an implicit empty slot 1 that is no slot.
 			if ( $old === $n || '' === ( $state[ bws_slot_ordinal( $old ) ] ?? '' ) ) {
 				continue;
 			}
-			$new = ( $old < $n ? $old : $old - 1 ) - ( $closes_a ? 1 : 0 );
+			$new = $old < $n ? $old : $old - 1;
 			if ( $before[ $old ] !== $now[ $new ] && ! sr_stranded( $family, $state, $n, $before, $now, $old ) ) {
 				$changed[] = array( $old, $before[ $old ], $now[ $new ] );
 			}
