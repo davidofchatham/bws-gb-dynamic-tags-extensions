@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Take the named lock for `$ttl` seconds.
  *
- * @since Unreleased
+ * @since 1.27.1
  * @param string   $name Option name the lock is stored under.
  * @param int      $ttl  Seconds until the lock expires on its own.
  * @param int|null $now  Current Unix time; null for time(). For tests.
@@ -44,7 +44,7 @@ function bws_lock_acquire( string $name, int $ttl, ?int $now = null ): bool {
 /**
  * Release the named lock.
  *
- * @since Unreleased
+ * @since 1.27.1
  * @param string $name Option name the lock is stored under.
  */
 function bws_lock_release( string $name ): void {

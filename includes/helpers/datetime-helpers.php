@@ -164,7 +164,7 @@ function bws_date_format_remove_codes( $format, $codes ) {
  *
  * @since 3.0.0
  * @since 1.26.0 Escape-aware: the helpers ask bws_date_format_parts().
- * @since Unreleased `U`, `c` and `r` count as date and time codes (#213).
+ * @since 1.27.1 `U`, `c` and `r` count as date and time codes (#213).
  * @return array Collection of utility functions
  */
 if ( ! function_exists( 'bws_format_utils' ) ) {
@@ -291,7 +291,7 @@ function bws_value_looks_time_only( $value ) {
  *               through the L2 seam.
  * @since 1.26.0 A repeater row's sub-field format is read too (FW-3), so a row
  *               date parses and displays in its field's return format.
- * @since Unreleased A Timestamp, ISO or RFC return format is not handed on for display (#213).
+ * @since 1.27.1 A Timestamp, ISO or RFC return format is not handed on for display (#213).
  * @param array $target Resolved source (the factory's payload shape)
  * @param string $date_field Primary date/datetime/time field key
  * @param string $time_field Optional time field key
@@ -510,7 +510,7 @@ function bws_datetime_verb_result( $verb, $source ) {
  * ahead of the month for a format with `F j`, so the value no longer matches its format
  * and the parse that follows fails; the tag shows its fallback.
  *
- * @since Unreleased
+ * @since 1.27.1
  * @param string $value Formatted date.
  * @return string The value with its words in English; unchanged when no locale is loaded.
  */
@@ -609,7 +609,7 @@ function bws_date_words_to_english( string $value ): string {
  * @since 3.1.1 - Added timezone handling to prevent date shifting
  * @since 1.26.0 A date-only value is anchored at its day's first instant (FW-195).
  * @since 1.26.0 Takes the field's return format, not a field key and object id.
- * @since Unreleased Returns site time; takes `$on`.
+ * @since 1.27.1 Returns site time; takes `$on`.
  * @param mixed $date_value Date value from ACF
  * @param string|null $return_format The field's configured return format, when known
  * @param DateTime|null $on The date a time value belongs to. It replaces the parsed date
@@ -633,7 +633,7 @@ function bws_parse_acf_date_value( $date_value, $return_format = null, $on = nul
  * bws_parse_acf_date_value()'s three attempts. A timed value comes back in the zone it
  * names, if any; a date-only one is already anchored in site time.
  *
- * @since Unreleased
+ * @since 1.27.1
  * @param mixed       $date_value    Date value.
  * @param string|null $return_format The field's return format, when known.
  * @return DateTime|false
@@ -1205,7 +1205,7 @@ function bws_format_same_day_range( $start, $end, $format, $omit_current_year, $
  * @param string $time_format Time-only PHP date format for both sides.
  * @param string $separator   Text between the two sides: the tag's Range Separator.
  * @since 1.26.0 $separator param.
- * @since Unreleased A meridiem written ahead of the hour collapses from the end side (#212).
+ * @since 1.27.1 A meridiem written ahead of the hour collapses from the end side (#212).
  * @return string Formatted time range
  */
 if ( ! function_exists( 'bws_format_time_range' ) ) {

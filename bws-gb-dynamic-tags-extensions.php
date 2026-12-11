@@ -3,7 +3,7 @@
  * Plugin Name: GenerateBlocks Dynamic Tag Extensions by BWS
  * Plugin URI: https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions
  * Description: Tags that work almost everywhere • Dynamic email and phone links, formatted date/time fields, multiple text fields together, even entire tables • Source path options such as parent items and ACF relationship field posts • Repeater field support • And more.
- * Version: 1.27.0
+ * Version: 1.27.1
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Requires Plugins: generateblocks-pro
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'BWS_DYNAMIC_TAGS_VERSION', '1.27.0' );
+define( 'BWS_DYNAMIC_TAGS_VERSION', '1.27.1' );
 define( 'BWS_DYNAMIC_TAGS_FILE', __FILE__ );
 define( 'BWS_DYNAMIC_TAGS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'BWS_DYNAMIC_TAGS_URL', plugin_dir_url( __FILE__ ) );
@@ -264,7 +264,7 @@ function bws_dynamic_tags_register_cli() {
  * @since 1.14.0
  * @since 1.17.0 Pattern-cache reconcile (#99).
  * @since 1.19.0 Deferrable via PatternCache::upgrade_reconcile_deferred() (#117).
- * @since Unreleased One run at a time, under a lock that expires (#188).
+ * @since 1.27.1 One run at a time, under a lock that expires (#188).
  */
 function bws_dynamic_tags_rebuild_allowlist_on_upgrade() {
 	$is_cli = defined( 'WP_CLI' ) && WP_CLI;

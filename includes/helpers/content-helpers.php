@@ -309,7 +309,7 @@ if ( ! defined( 'BWS_SETUP_POSTDATA_GLOBALS' ) ) {
 	 * difference in either direction, and lib-postdata-globals.php there owns what counts as
 	 * a written global. The swap harness stubs setup_postdata() from this list.
 	 *
-	 * @since Unreleased
+	 * @since 1.27.1
 	 */
 	define( 'BWS_SETUP_POSTDATA_GLOBALS', array( 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages' ) );
 }
@@ -323,7 +323,7 @@ if ( ! defined( 'BWS_THE_POST_LISTENER_GLOBALS' ) ) {
 	 *
 	 * - product: WooCommerce's wc_setup_product_data() (#214, docs/coresident/woocommerce.md).
 	 *
-	 * @since Unreleased
+	 * @since 1.27.1
 	 */
 	define( 'BWS_THE_POST_LISTENER_GLOBALS', array( 'product' ) );
 }
@@ -526,7 +526,7 @@ function bws_markup_inline_tags(): array {
  * A non-empty value carrying no block-level tag is run through wpautop, one that carries
  * any is left as the source gave it (bws_markup_has_block_level_tag() owns the rule).
  *
- * @since Unreleased
+ * @since 1.27.1
  * @param string $value The value, possibly ''.
  * @return string The value, '' kept as ''.
  */

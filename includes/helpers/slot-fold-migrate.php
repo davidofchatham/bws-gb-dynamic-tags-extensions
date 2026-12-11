@@ -180,7 +180,7 @@ function bws_fold_migration_match_keys( array $cfg ): array {
  *
  * JS twin: withEra() in assets/js/slot-fold-migrate.js.
  *
- * @since Unreleased
+ * @since 1.27.1
  * @param array  $slot Slot struct.
  * @param string $era  'flat' or 'chain'.
  * @return array
@@ -209,7 +209,7 @@ function bws_fold_with_era( array $slot, string $era ): array {
  *
  * JS twin: retireTagLimit() in assets/js/slot-fold-migrate.js.
  *
- * @since Unreleased
+ * @since 1.27.1
  * @param array  $walk      n => array{pre: array, post: ?array}, slot structs with `era`, in
  *                          slot order; `post` null where the rewrite may not write.
  * @param string $tag_limit The numeric tag-level `limit`.

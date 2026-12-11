@@ -53,7 +53,7 @@ class TagConverter {
 	 * @since 1.6.0
 	 * @since 1.20.0 Deprecated tag rows carry status / reason / count / sample (FW-39).
 	 * @since 1.24.0 Widget rows follow the post rows; post rows carry `kind` (FW-73).
-	 * @since Unreleased Reads post content in batches (#188).
+	 * @since 1.27.1 Reads post content in batches (#188).
 	 * @return array[] {
 	 *   @type string $kind                 `post` here; `widget` on the rows scan_widgets() adds.
 	 *   @type int    $post_id              Post ID.
@@ -1048,7 +1048,7 @@ class TagConverter {
 	 * otherwise it was edited in between, and the new pair replaces the entry, because a restore
 	 * to the older original would silently undo that edit.
 	 *
-	 * @since Unreleased
+	 * @since 1.27.1
 	 * @param array $instances Number => { before, after }, the backup's `instances`.
 	 * @param array $changed   Number => { before, after }, from migrate_widget_option().
 	 * @return array Number => { before, after }, keys sorted.
@@ -1082,7 +1082,7 @@ class TagConverter {
 	 * `update_option_widget_block`; `bws_dynamic_tags_content_written` stays post-only.
 	 *
 	 * @since 1.24.0
-	 * @since Unreleased Merges into the backup; takes no run id.
+	 * @since 1.27.1 Merges into the backup; takes no run id.
 	 * @param int[]|null $numbers Instances to migrate; null for all.
 	 * @return array<int, array> Number => { changed, tag_count, option_count, declined }.
 	 */
@@ -1109,7 +1109,7 @@ class TagConverter {
 	 * backup, so a failure between the two leaves an entry the next restore skips as edited.
 	 *
 	 * @since 1.24.0
-	 * @since Unreleased Keeps edited instances and returns their originals.
+	 * @since 1.27.1 Keeps edited instances and returns their originals.
 	 * @return array{restored: int[], skipped: array<int, string>, originals: array<int, string>}
 	 *         Skipped is number => `edited`|`missing`; originals is number => `before`, edited only.
 	 */
@@ -1143,7 +1143,7 @@ class TagConverter {
 	/**
 	 * The Delete confirmation sentence, or '' when no backup exists.
 	 *
-	 * @since Unreleased
+	 * @since 1.27.1
 	 */
 	public static function widget_backup_confirm(): string {
 		$backup = self::widget_backup();
@@ -1161,7 +1161,7 @@ class TagConverter {
 	/**
 	 * Delete the block widget backup outright. The widgets themselves are not touched.
 	 *
-	 * @since Unreleased
+	 * @since 1.27.1
 	 */
 	public static function delete_widget_backup(): void {
 		delete_option( self::WIDGET_BACKUP_OPTION );
@@ -1381,7 +1381,7 @@ class TagConverter {
 	 * client prints it as text). The line is '' once the backup is gone.
 	 *
 	 * @since 1.24.0
-	 * @since Unreleased Edited instances carry `original`; the reply carries the backup line.
+	 * @since 1.27.1 Edited instances carry `original`; the reply carries the backup line.
 	 */
 	public static function ajax_restore_widgets(): void {
 		check_ajax_referer( 'bws_convert_tag', 'nonce' );
@@ -1415,7 +1415,7 @@ class TagConverter {
 	 *
 	 * Returns JSON { widgetBackupLine: '', widgetBackupConfirm: '' }.
 	 *
-	 * @since Unreleased
+	 * @since 1.27.1
 	 */
 	public static function ajax_delete_widget_backup(): void {
 		check_ajax_referer( 'bws_convert_tag', 'nonce' );

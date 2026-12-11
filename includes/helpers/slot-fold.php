@@ -335,7 +335,7 @@ function bws_fold_bracket_pair( int $level ): array {
  * change. Text that balances in neither pair keeps the level's pair and does not parse back;
  * the editor holds such text as a draft rather than store it.
  *
- * @since Unreleased
+ * @since 1.27.1
  * @param string $value Raw author text (before escaping; escaping touches no bracket).
  * @param int    $level Nesting level the value sits at.
  * @return array{0:string,1:string} [open, close]
@@ -1426,7 +1426,7 @@ function bws_fold_empty_carry( string $default_read = '', bool $has_parent = fal
  *
  * JS twin: slotLimitDefault() in assets/js/slot-fold-grammar.js.
  *
- * @since Unreleased
+ * @since 1.27.1
  * @param array $slot Slot struct with its `era` (bws_fold_slot_struct).
  * @return int
  */
@@ -1478,7 +1478,7 @@ function bws_fold_slot_limit_default( array $slot ): int {
  * does. An UNINTERPRETABLE token is not a parameter and is not carried: it renders as the
  * default (bws_clamp_limit's is_numeric guard) and must do so downstream too.
  *
- * @since Unreleased
+ * @since 1.27.1
  * @param array       $slot        Slot struct with its `era`.
  * @param string|null $carry_limit The bound the previous slot handed on; null before any slot fed.
  * @param bool        $combining   True for {{join}}/{{table}}, which never carry a bound.

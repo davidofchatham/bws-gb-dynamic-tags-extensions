@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.27.1] - 2026-12-11
+
+Again, my thanks to Dietrich Gebert; most of these issues were found through a [ponytail](https://github.com/DietrichGebert/ponytail) audit.
+
 ### Fixed
 
 - **`{{content}}` prints its fallback on every empty read.** With a **Fallback** set, the tag still printed nothing for the Site source, a term with an empty description, a term or repeater step that found nothing, or an empty excerpt. It now prints the fallback. In the editor, an empty read from a chosen source shows the configuration preview with the fallback noted. Where a post with no manual excerpt shows its own excerpt, the generated excerpt now includes the fallback text. `{{try_content}}` now wraps its fallback in a paragraph, as `{{content}}` does. *(#192)*

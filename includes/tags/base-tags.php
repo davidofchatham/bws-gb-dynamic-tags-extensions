@@ -1036,7 +1036,7 @@ function bws_base_content_read_value( array $options, $instance ): array {
  *
  * @since 1.21.0
  * @since 1.24.0 Wraps a bare value in paragraphs.
- * @since Unreleased States the fallback on every empty read (#192).
+ * @since 1.27.1 States the fallback on every empty read (#192).
  *
  * @param array $options  Tag options.
  * @param mixed $instance GB tag instance.

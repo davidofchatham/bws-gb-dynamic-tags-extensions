@@ -876,7 +876,7 @@ function bws_acf_source_field_object( array $source, string $key ): ?array {
  * `{taxonomy}_{id}`, or `'option'` for the site. Null for any other kind (a repeater row
  * has no object of its own) and for an id-less post or user.
  *
- * @since Unreleased
+ * @since 1.27.1
  * @param array $source One resolved source.
  * @return int|string|null Object id, or null.
  */
@@ -922,7 +922,7 @@ function bws_acf_source_object_id( array $source ) {
  * a USER source (excluded for the reason bws_read_resolved_source_return_format() gives),
  * and an empty or non-scalar stored value.
  *
- * @since Unreleased
+ * @since 1.27.1
  * @param array  $source One resolved source.
  * @param string $key    Field key.
  * @return array{value:string, format:string}|null Stored value and its format, or null.

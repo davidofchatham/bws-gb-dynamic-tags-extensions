@@ -1,9 +1,9 @@
 === GenerateBlocks Dynamic Tag Extensions by BWS ===
 Contributors: david-mitchell
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.27.0
+Stable tag: 1.27.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
