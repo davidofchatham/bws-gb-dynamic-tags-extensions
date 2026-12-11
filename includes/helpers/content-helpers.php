@@ -521,6 +521,25 @@ function bws_markup_inline_tags(): array {
 }
 
 /**
+ * A `{{content}}` value as it prints: block-level markup.
+ *
+ * A non-empty value carrying no block-level tag is run through wpautop, one that carries
+ * any is left as the source gave it (bws_markup_has_block_level_tag() owns the rule).
+ *
+ * @since Unreleased
+ * @param string $value The value, possibly ''.
+ * @return string The value, '' kept as ''.
+ */
+if ( ! function_exists( 'bws_content_wrap_block' ) ) {
+function bws_content_wrap_block( string $value ): string {
+	if ( '' === $value || bws_markup_has_block_level_tag( $value ) ) {
+		return $value;
+	}
+	return trim( wpautop( $value ) );
+}
+}
+
+/**
  * Does a markup string carry any tag that is not inline?
  *
  * The `{{content}}` block-level wrap asks it (bws_base_content_resolve_value()); the

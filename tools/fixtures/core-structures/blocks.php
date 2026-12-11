@@ -1503,6 +1503,7 @@ function bws_fixture_page_content_matrix_content() {
 			bws_fixture_gb_row( 'CT11.7 repeater with no rows (-> None stated.)', '{{content src:rows,bws_missing_rows|use:key|key:shift_day|fallback:None stated.}}' ),
 			bws_fixture_gb_row( 'CT11.8 empty excerpt (-> None stated.)', "{{content src:post,{$bare_id}|use:excerpt|fallback:None stated.}}" ),
 			bws_fixture_gb_empty_row( 'CT11.9 empty term description, no fallback (-> EMPTY)', "{{content src:term,{$support_id}}}" ),
+			bws_fixture_gb_row( 'CT11.10 try_content, every attempt empty (-> one paragraph: None stated.)', "{{try_content A:src(site)|B:src(term,{$support_id})|fallback:None stated.}}" ),
 		) );
 	}
 

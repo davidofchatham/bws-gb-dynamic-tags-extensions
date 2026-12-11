@@ -532,7 +532,11 @@ class TagTemplateRegistry {
 						}
 					}
 				} elseif ( '' !== $fallback ) {
-					return $link( bws_gb_tag_output( $fallback, $opts, $inst ) );
+					$value = $link( bws_gb_tag_output( $fallback, $opts, $inst ) );
+					// The content fallback prints as the content value does, host reduction included.
+					return 'content' === $tpl_key
+						? bws_content_strip_for_host( bws_content_wrap_block( $value ), $b )
+						: $value;
 				}
 
 				return $is_preview && function_exists( 'bws_build_try_preview_label' )

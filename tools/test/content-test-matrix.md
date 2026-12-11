@@ -132,6 +132,7 @@ Before the fix, CT11.1–CT11.8 printed nothing (measured 2026-12-11 with `tools
 | CT11.7 | `{{content src:rows,bws_missing_rows\|use:key\|key:shift_day\|fallback:None stated.}}` | `<p>None stated.</p>` |
 | CT11.8 | `{{content src:post,<bare>\|use:excerpt\|fallback:None stated.}}` | `<p>None stated.</p>` |
 | CT11.9 | `{{content src:term,<support>}}` | Empty |
+| CT11.10 | `{{try_content A:src(site)\|B:src(term,<support>)\|fallback:None stated.}}` | `<p>None stated.</p>`: the `try_` shell wraps its own fallback; it printed the text bare before |
 
 **The editor preview** (no visible block: in-process `replace_tags()` with `bwsEditorPreview`, measured 2026-12-11): a tag that states a source (CT11.1, CT11.3, CT11.7, CT11.8, and a flat `srcTermIn:`) shows the configuration label with `(fallback: “None stated.”)`; a tag with no source shows `<p>None stated.</p>`. In query-loop repeater rows on `/matrix-loop-rows/` (blocks rendered with the preview flag, measured 2026-12-11), the bare LR1.6 row shows its fallback and the `src:ref` LR1.8 row shows the label.
 

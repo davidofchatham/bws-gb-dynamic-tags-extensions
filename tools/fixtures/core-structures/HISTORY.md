@@ -4,7 +4,7 @@ One entry per `version` of [`manifest.php`](manifest.php), newest first. A versi
 
 ## v66
 
-THE STATED FALLBACK ON EVERY EMPTY `{{content}}` READ (#192) - `matrix-content` gains section CT11 (nine rows). No data change. That page's snapshot moves, and so does `matrix-self-excerpt`, whose CT10 rows now print their fallback inside the generated excerpt.
+THE STATED FALLBACK ON EVERY EMPTY `{{content}}` READ (#192) - `matrix-content` gains section CT11 (ten rows). No data change. That page's snapshot moves, and so does `matrix-self-excerpt`, whose CT10 rows now print their fallback inside the generated excerpt.
 
 ## v65
 

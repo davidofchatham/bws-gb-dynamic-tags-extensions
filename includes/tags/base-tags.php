@@ -1030,10 +1030,9 @@ function bws_base_content_read_value( array $options, $instance ): array {
  * the fallback.
  *
  * `{{content}}` ALWAYS PRINTS BLOCK-LEVEL MARKUP. Every arm's value (site, ambient,
- * rows, term, post) and the fallback leave through this one exit: a non-empty value
- * carrying no block-level tag is run through wpautop, one that carries any is left as
- * the source gave it (see bws_markup_has_block_level_tag() for the rule). The wrap needs
- * no knowledge of the source, so a new source kind gets it without a change here.
+ * rows, term, post) and the fallback leave through this one exit, wrapped by
+ * bws_content_wrap_block(). The wrap needs no knowledge of the source, so a new source
+ * kind gets it without a change here.
  *
  * @since 1.21.0
  * @since 1.24.0 Wraps a bare value in paragraphs.
@@ -1050,9 +1049,7 @@ function bws_base_content_resolve_value( array $options, $instance ): array {
 	) {
 		$out['value'] = bws_base_stated_fallback( $options, $instance );
 	}
-	if ( '' !== $out['value'] && ! bws_markup_has_block_level_tag( $out['value'] ) ) {
-		$out['value'] = trim( wpautop( $out['value'] ) );
-	}
+	$out['value'] = bws_content_wrap_block( $out['value'] );
 	return $out;
 }
 

@@ -456,7 +456,8 @@
 			"symbols": [
 				"bws_base_content_resolve_value",
 				"bws_markup_inline_tags",
-				"bws_markup_has_block_level_tag"
+				"bws_markup_has_block_level_tag",
+				"bws_content_wrap_block"
 			],
 			"harnesses": [ "content-block-markup-test.php", "content-inline-strip-test.php" ],
 			"manual": "`tools/test/content-test-matrix.md` §CT9 and `php tools/test/page-snapshots.php` against the testbed",
