@@ -210,7 +210,7 @@ A tag in a GB Pro `post_meta` or `option` query loop cannot tell from the item w
 | LR1.3 | `{{datetime_single key:contract_start}}` (Y-m-d) | `2031-03-05`, then `2031-11-23`. Before: `March 5, 2031`, then `November 23, 2031` | **PASS** |
 | LR1.4 | `{{datetime_range startKey:contract_start\|endKey:contract_end}}` | `2031-03-05–2033-03-04`, then `2031-11-23–2033-11-22` | **PASS** |
 | LR1.5 | `{{text use:fixed\|fixed:On duty}}` | `On duty` on each row. Before: nothing (the post route bailed for want of an id) | **PASS** |
-| LR1.6 | `{{content use:key\|key:description\|fallback:(no description)}}` | `Field engineer`, then `(no description)` — a bare loop-row content read keeps its fallback (FW-196 is the `src:rows` case) | **PASS** |
+| LR1.6 | `{{content use:key\|key:description\|fallback:(no description)}}` | `Field engineer`, then `(no description)` — a bare loop-row content read keeps its fallback | **PASS** |
 | LR1.7 | `{{text src:refs,lead_ref\|use:title\|fallback:(no lead)}}` | `Jane Partner`, then `(no lead)` | **PASS** |
 | LR1.8 | `{{content src:refs,lead_ref\|use:key\|key:role\|fallback:(no lead)}}` | `(no lead)` on both rows. Before: row 2 printed its OWN role, `Training` — a chain that stepped out of the row and found nothing answered from the row ([I15]) | **PASS** |
 | LR1.9 | `{{datetime_single key:next_call}}` (a date-time sub-field, `d/m/Y g:i a`) | `05/03/2031 2:30 pm`, then `23/11/2031 9:15 am`: the date and time in the field's format | **PASS** |

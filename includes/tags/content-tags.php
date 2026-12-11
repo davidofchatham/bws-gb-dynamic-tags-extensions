@@ -29,38 +29,25 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string
  */
 function bws_post_content_core( $post_id, $options, $instance ) {
-	$type = $options['type'] ?? '';
-
-	$fallback = sanitize_text_field( $options['fallback'] ?? '' );
+	// No id, no read, inside a query loop too (bws_read_field()). No fallback is stated
+	// here: bws_base_content_resolve_value() states it.
+	if ( ! $post_id ) {
+		return '';
+	}
 
 	// --- Custom field branch ---
-	if ( 'custom_field' === $type ) {
-		// No id, no read, inside a query loop too (bws_read_field()).
-		if ( ! $post_id ) {
-			return '' !== $fallback
-				? bws_gb_tag_output( $fallback, $options, $instance )
-				: '';
-		}
-
+	if ( 'custom_field' === ( $options['type'] ?? '' ) ) {
 		$key = sanitize_text_field( $options['key'] ?? '' );
 
 		if ( empty( $key ) || ! bws_is_valid_meta_key( $key ) ) {
-			return '' !== $fallback
-				? bws_gb_tag_output( $fallback, $options, $instance )
-				: '';
+			return '';
 		}
 
 		$raw   = bws_read_field( $key, $instance, $post_id );
-		$value = ( is_scalar( $raw ) && null !== $raw && false !== $raw && '' !== $raw ) ? bws_sanitize_rich_content( (string) $raw ) : null;
+		$value = ( is_scalar( $raw ) && false !== $raw && '' !== $raw ) ? bws_sanitize_rich_content( (string) $raw ) : '';
 
-		if ( null === $value || '' === $value ) {
-			return '' !== $fallback
-				? bws_gb_tag_output(
-					$fallback,
-					array_merge( $options, array( 'id' => $post_id ) ),
-					$instance
-				)
-				: '';
+		if ( '' === $value ) {
+			return '';
 		}
 
 		return bws_gb_tag_output(
@@ -71,12 +58,6 @@ function bws_post_content_core( $post_id, $options, $instance ) {
 	}
 
 	// --- Default content branch ---
-	if ( ! $post_id ) {
-		return '' !== $fallback
-			? bws_gb_tag_output( $fallback, $options, $instance )
-			: '';
-	}
-
 	// Skip during GB query loop setup phase (no real iteration yet).
 	if ( bws_is_query_loop_setup_phase( $instance ) ) {
 		return '';
@@ -85,9 +66,7 @@ function bws_post_content_core( $post_id, $options, $instance ) {
 	$content = bws_process_post_content( $post_id );
 
 	if ( empty( $content ) ) {
-		return '' !== $fallback
-			? bws_gb_tag_output( $fallback, $options, $instance )
-			: '';
+		return '';
 	}
 
 	return bws_safe_content_output( $content, $options, $instance );

@@ -133,7 +133,7 @@ Before the fix, CT11.1–CT11.8 printed nothing (measured 2026-12-11 with `tools
 | CT11.8 | `{{content src:post,<bare>\|use:excerpt\|fallback:None stated.}}` | `<p>None stated.</p>` |
 | CT11.9 | `{{content src:term,<support>}}` | Empty |
 
-**The editor preview** (no visible block: in-process `replace_tags()` with `bwsEditorPreview`, measured 2026-12-11): a tag that states a source (CT11.1, CT11.3, CT11.7, CT11.8, and a flat `srcTermIn:`) shows the configuration label with `(fallback: “None stated.”)`; a tag with no source shows `<p>None stated.</p>`.
+**The editor preview** (no visible block: in-process `replace_tags()` with `bwsEditorPreview`, measured 2026-12-11): a tag that states a source (CT11.1, CT11.3, CT11.7, CT11.8, and a flat `srcTermIn:`) shows the configuration label with `(fallback: “None stated.”)`; a tag with no source shows `<p>None stated.</p>`. In query-loop repeater rows on `/matrix-loop-rows/` (blocks rendered with the preview flag, measured 2026-12-11), the bare LR1.6 row shows its fallback and the `src:ref` LR1.8 row shows the label.
 
 ## §CT10 — a page reading its own generated excerpt ([#180](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/180))
 
