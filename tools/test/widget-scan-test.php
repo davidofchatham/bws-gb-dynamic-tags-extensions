@@ -61,6 +61,11 @@ if ( ! is_file( $parser ) ) {
 	exit( 1 );
 }
 require $parser;
+// WP 7.2's parser is built on WP_Block_Processor, which core loads separately.
+if ( is_file( $core . '/wp-includes/class-wp-block-processor.php' ) ) {
+	require_once $core . '/wp-includes/html-api/class-wp-html-span.php';
+	require_once $core . '/wp-includes/class-wp-block-processor.php';
+}
 function parse_blocks( $content ) {
 	return ( new WP_Block_Parser() )->parse( $content );
 }
