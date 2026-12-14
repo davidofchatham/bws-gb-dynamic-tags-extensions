@@ -41,7 +41,7 @@ if ( false !== $at ) {
 
 	$quoted = preg_quote( $version, '/' );
 	$ok( 'the CHANGELOG section for this version has notes', '' !== trim( $first( "/^## \[$quoted\][^\n]*\n(.*?)(?=^## |\z)/ms", $changelog ) ) );
-	$ok( 'CHANGELOG [Unreleased] is empty', '' === trim( $first( '/^## \[Unreleased\][^\n]*\n(.*?)(?=^## |\z)/ms', $changelog ) ) );
+	$ok( 'CHANGELOG has an empty [Unreleased] heading', 1 === preg_match( '/^## \[Unreleased\][^\n]*\n\s*(?=^## |\z)/m', $changelog ) );
 	$ok( 'readme.txt has no Unreleased upgrade notice', false === strpos( $readme, '= Unreleased =' ) );
 
 	$tested   = $first( '/^Tested up to:\s*(\S+)/m', $readme );

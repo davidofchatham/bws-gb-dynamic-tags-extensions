@@ -1,6 +1,6 @@
 #!/bin/sh
-# Run every pure harness: php for *-test.php, node for *-test.js. Prints only failing
-# files and a final tally; exits non-zero on any failure. Works from any cwd.
+# Run every pure harness: php for *-test.php, node for *-test.js. Prints each failing file's
+# output, then the failing names and a final tally; exits non-zero on any failure. Works from any cwd.
 cd "$(dirname "$0")/../.." || exit 1
 
 # Harnesses that load WordPress core get the version the testbed records, downloaded once per
@@ -19,10 +19,18 @@ if [ -z "$BWS_WP_CORE_DIR" ]; then
   fi
   export BWS_WP_CORE_DIR="$cache/wordpress"
 fi
-pass=0; fail=0
+pass=0; fail=0; failed=
 for f in tools/test/*-test.php tools/test/*-test.js; do
   case $f in *.php) run=php ;; *) run=node ;; esac
-  if "$run" "$f" >/dev/null 2>&1; then pass=$((pass + 1)); else fail=$((fail + 1)); echo "FAIL $f"; fi
+  if out=$("$run" "$f" 2>&1); then
+    pass=$((pass + 1))
+  else
+    fail=$((fail + 1)); failed="$failed $f"
+    echo "--- $f"
+    printf '%s\n' "$out" | grep -vE '^ *(ok|PASS) ' | tail -n 30
+  fi
 done
+# Names last, so a caller that keeps only the tail still sees every one.
+for f in $failed; do echo "FAIL $f"; done
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
