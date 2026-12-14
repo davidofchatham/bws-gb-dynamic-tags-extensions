@@ -18,5 +18,11 @@ fi
 (unset $(git rev-parse --local-env-vars); "$root/tools/test/run-all.sh")
 status=$?
 
+# A blocked commit owes no testbed steps, and the block has to be the last line: output trimmed
+# to its tail would otherwise show only the trigger list and read as a commit that landed.
+if [ "$status" -ne 0 ]; then
+	echo 'COMMIT BLOCKED: tools/test/run-all.sh failed (its FAIL lines are above).' >&2
+	exit "$status"
+fi
+
 node "$root/tools/triggers/match.js" --staged
-exit $status

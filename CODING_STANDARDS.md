@@ -49,6 +49,10 @@ Name each route an input takes to the changed code and check them all: the field
 
 Each sentence the diff adds about what the code does at runtime (in the CHANGELOG, a doc, a PHPDoc, or a test matrix) traces to a run in the change's own record or to a harness assertion. A consequence that only follows from reading the code is flagged: say it was not measured, measure it, or drop it. This widens the instrument-claim rule above to every runtime claim. (#198: a CHANGELOG line about `the_date()` and a sentence calling §CT6 a check of globals it never reads were both inferred.)
 
+### A new pin names the revert that turns it red
+
+Each new assertion in a harness or a testbed `verify.php` arm says which revert of the change makes it fail, and the change's record shows that revert run. A pin that no revert of our code fails measures the dependency, and its comment says so rather than claiming our code. (#151: the P3b tainted-host arm passed with the fix removed, because GB blanks the `{{content}}` tag before our render runs, while its comment said it pinned our frame.)
+
 ### A case a test leaves out names the code that makes it unreachable
 
 A generator, alphabet, or case list that leaves a shape out says why the shape cannot occur, and names the product code that keeps it out. "The editor never does X" is a claim about the product, so check that no render path or control treats X as valid. A shape the product handles on purpose is generated, not assumed away. (#211: the removal generator left out an empty slot A because "the editor never stores a gap", while `bws_fold_slot_struct()` renders an empty `try_` slot A as an attempt.)
@@ -89,4 +93,5 @@ Each is one line here. The owner holds the rule.
 
 A reviewer has flagged each of these wrongly. A new entry needs the same history, one line, and its owner.
 
+- A shipped file under a `tools/triggers/map.json` entry's `files`: only a changed line naming one of the entry's `symbols` fires it there, while `wholeFiles` fire on any edit, and `trigger-map-test.js` fails when a symbol occurs in none of the `files` (#151: dropping `content-helpers.php` failed it, though a `wholeFiles` file held the symbol). Owner: `tools/triggers/match.js` header.
 - An issue id closing a `@since` line, such as `@since Unreleased Reads post content in batches (#188).` It is a lookup key after one clause of what changed. Owner: this file, §Code comments.

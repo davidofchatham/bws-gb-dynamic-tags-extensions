@@ -67,6 +67,8 @@ const entry = triggers.find( ( candidate ) => candidate.manual && ! candidate.sy
 
 const failed = commit( entry.files[ 0 ], 1 );
 ok( 'a failing suite blocks the commit', failed.status !== 0 && git( 'rev-parse', '--verify', 'HEAD' ).status !== 0, failed.text );
+// Output trimmed to its tail must still show the block, so it is the last line and no steps follow.
+ok( 'a blocked commit ends on COMMIT BLOCKED and prints no steps', /COMMIT BLOCKED[^\n]*\n?$/.test( failed.text ) && ! failed.text.includes( entry.manual ), failed.text );
 
 const passed = commit( entry.files[ 0 ], 0 );
 ok( 'a passing suite commits', passed.status === 0, passed.text );
