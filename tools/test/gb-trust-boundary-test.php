@@ -94,6 +94,14 @@ $GLOBALS['bws_filters']['generateblocks_user_can_author_dynamic_data'] = static 
 assert_same( 'GB\'s filter still governs the last-resort default', false, bws_gb_user_can_author_dynamic_data() );
 unset( $GLOBALS['bws_filters']['generateblocks_user_can_author_dynamic_data'] );
 
+// With no GB there is no taint model to declare a source to, so the render runs unframed
+// rather than not at all (#151). §T3 pins the framed path once the class exists.
+assert_same(
+	'a content-source render with no GB runs the callback and returns its value',
+	'rendered',
+	bws_gb_render_with_content_source( 42, static fn() => 'rendered' )
+);
+
 echo "\n§T2 — the option-key question with no GB Pro present (the fallback derive)\n";
 
 // Pro's rule, copied: the shared allowlist minus every registered ACF options-page key.
@@ -190,8 +198,31 @@ if ( ! class_exists( 'GenerateBlocks_Dynamic_Tag_Security' ) ) {
 		public static function user_can_author_dynamic_data() {
 			return self::$answer;
 		}
+
+		/** @var array<int,int> Post ids a source frame was declared for. */
+		public static array $frames = array();
+
+		/** @var bool Whether a frame is open while the callback runs. */
+		public static bool $in_frame = false;
+
+		public static function render_with_content_source( $post_id, $callback ) {
+			self::$frames[] = $post_id;
+			self::$in_frame = true;
+			try {
+				return call_user_func( $callback );
+			} finally {
+				self::$in_frame = false;
+			}
+		}
 	}
 }
+
+// The render runs INSIDE GB's frame for the post it was given — observed from the callback,
+// so a seam that called GB and then ran the callback afterward would fail here.
+$seen_in_frame = bws_gb_render_with_content_source( 42, static fn() => GenerateBlocks_Dynamic_Tag_Security::$in_frame );
+assert_same( 'a content-source render runs the callback inside GB\'s frame', true, $seen_in_frame );
+assert_same( 'and declares the post it was given as the source', array( 42 ), GenerateBlocks_Dynamic_Tag_Security::$frames );
+assert_same( 'and returns the callback\'s value', 'rendered', bws_gb_render_with_content_source( 7, static fn() => 'rendered' ) );
 
 GenerateBlocks_Dynamic_Tag_Security::$answer = true;
 assert_same( 'GB\'s class answer is taken over our default', true, bws_gb_user_can_author_dynamic_data() );
@@ -309,7 +340,7 @@ $exempt = array(
 );
 
 $pattern = '~generateblocks_user_can_author_dynamic_data'
-	. '|GenerateBlocks_Dynamic_Tag_Security\s*::\s*user_can_author_dynamic_data'
+	. '|GenerateBlocks_Dynamic_Tag_Security\s*::\s*(?:user_can_author_dynamic_data|render_with_content_source)'
 	. '|GenerateBlocks_Pro_Dynamic_Tags_Register\s*::\s*(?:is_option_allowed|get_allowed_options)_for_current_user~i';
 
 $scan = static function ( string $dir ) use ( $skip_dirs, $pattern ): array {
@@ -356,6 +387,15 @@ assert_same(
 	(bool) array_filter( $all_hits, static fn( $h ) => 'tools/fixtures/core-structures/verify.php' === $h[0] )
 );
 
+assert_same(
+	'the pattern still matches the content-source call (the boundary\'s frame declaration is found)',
+	true,
+	(bool) array_filter(
+		$all_hits,
+		static fn( $h ) => 'includes/helpers/gb-trust-boundary.php' === $h[0] && false !== strpos( $h[2], '::render_with_content_source(' )
+	)
+);
+
 // An exemption for a file that no longer exists is a hole nobody can see: the pattern it
 // excused is gone, but the row stays and would excuse a NEW file that took the same path.
 foreach ( $exempt as $path ) {
@@ -370,8 +410,9 @@ foreach ( $offenders as $h ) {
 	echo "       {$h[0]}:{$h[1]}  {$h[2]}\n";
 }
 if ( $offenders ) {
-	echo "       route each of these through bws_gb_user_can_author_dynamic_data() or\n";
-	echo "       bws_gb_option_allowed_for_current_user(), or add the file to \$exempt\n";
+	echo "       route each of these through bws_gb_user_can_author_dynamic_data(),\n";
+	echo "       bws_gb_option_allowed_for_current_user() or\n";
+	echo "       bws_gb_render_with_content_source(), or add the file to \$exempt\n";
 	echo "       above WITH the reason written out.\n";
 	echo "       ({$files_scanned} php files scanned.)\n";
 }

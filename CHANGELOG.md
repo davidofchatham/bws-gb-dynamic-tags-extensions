@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Security
+
+- **`{{content}}` respects GenerateBlocks' untrusted-content mark.** GenerateBlocks blanks the dynamic tags of a post last changed by a user who may not add dynamic data. Shown through `{{content}}` on another page, that post's tags resolved anyway. They now render empty there too. *(#151)*
+
 ## [1.27.1] - 2026-12-11
 
 Again, my thanks to Dietrich Gebert; most of these issues were found through a [ponytail](https://github.com/DietrichGebert/ponytail) audit.

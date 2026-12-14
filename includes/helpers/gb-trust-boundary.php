@@ -18,13 +18,16 @@
  * inline, that is one axis spelled four times, each free to drift into a slightly different
  * probe. `tools/test/gb-trust-boundary-test.php` censuses the tree so it stays one.
  *
- * THE OTHER HALF OF THE MODEL NEEDS NO SEAM, and it is worth saying so here so nobody adds
- * one. GB's render-time taint suppression and its save gate both sit ABOVE the per-tag
- * callback layer and enumerate the whole tag registry, so our tags are covered without
- * asking for anything — see docs/gb-constraints.md §Dynamic data is suppressed by POST
- * SOURCE, and `verify.php`'s GB-trust-model section, which measures that coverage rather
- * than asserting it. This file exists only for the surfaces that suppression cannot reach,
- * because they are ours and are not a rendered tag.
+ * THE OTHER HALF OF THE MODEL NEEDS ONE THING FROM US, NOT A SEAM PER TAG. GB's render-time
+ * taint suppression and its save gate both sit ABOVE the per-tag callback layer and
+ * enumerate the whole tag registry, so our tags are covered without asking for anything —
+ * see docs/gb-constraints.md §Dynamic data is suppressed by POST SOURCE, and `verify.php`'s
+ * GB-trust-model section, which measures that coverage rather than asserting it. What
+ * suppression CANNOT see is whose content is being rendered: GB pushes a source frame for
+ * `the_content` and `core/block` refs only, so a render of another post's stored blocks that
+ * we run ourselves must declare that post, or its taint is never consulted. That
+ * declaration is the third function below. The rest of this file is for the surfaces
+ * suppression cannot reach at all, because they are ours and are not a rendered tag.
  *
  * CALLERS FAIL OPEN WHEN THIS FILE IS ABSENT, AND THAT IS ONE POLICY STATED ONCE HERE.
  * Every consumer guards its call with function_exists() and, on a miss, behaves as it did
@@ -182,4 +185,30 @@ function bws_gb_option_allowed_for_current_user( string $key ): bool {
 	$parent = trim( explode( '.', $key )[0] );
 
 	return '' !== $parent && in_array( $parent, $allowed, true );
+}
+
+/**
+ * Run a render of one post's stored content with that post declared as GB's content source.
+ *
+ * GB suppresses every dynamic tag while any frame on its source stack belongs to a post a
+ * restricted user last saved. A raw do_blocks() of another post's content gets no frame of
+ * its own, so without this the embedded post's tags resolve under the HOST's frame instead.
+ * A tainted host still blanks a clean embed, because GB checks every frame, not the innermost.
+ *
+ * FAILS OPEN WHEN GB LACKS THE METHOD: there is then no source stack to declare to, so the
+ * render runs as it did before, per this file's fail-open policy above.
+ *
+ * @since Unreleased
+ * @param int      $post_id Post whose stored content $fn renders.
+ * @param callable $fn      The render.
+ * @return mixed $fn's return value.
+ */
+function bws_gb_render_with_content_source( int $post_id, callable $fn ) {
+	if ( class_exists( 'GenerateBlocks_Dynamic_Tag_Security' )
+		&& method_exists( 'GenerateBlocks_Dynamic_Tag_Security', 'render_with_content_source' )
+	) {
+		return GenerateBlocks_Dynamic_Tag_Security::render_with_content_source( $post_id, $fn );
+	}
+
+	return $fn();
 }

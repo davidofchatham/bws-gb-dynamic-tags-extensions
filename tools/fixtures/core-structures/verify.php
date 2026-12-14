@@ -1017,6 +1017,85 @@ if ( $trust_ready ) {
 		wp_delete_post( $taint_id, true );
 		wp_delete_post( $clean_id, true );
 	}
+
+	// P3b — OUR render of another post's blocks declares that post as the source (#151).
+	// {{content}} runs do_blocks() itself, which GB gives no frame, so without the
+	// declaration the embedded post's taint is never read. Unlike P3 this pin measures OUR
+	// code: GB's half is P3's. Fresh scratch posts again, for P3's per-request cache
+	// reason, and no host frame, so the embedded post's own stamp is the only taint in play.
+	//
+	// The inner tag reads the embedded post's own title, so it renders on that post alone
+	// and needs no seeded field. The clean control is what rules out an empty render for an
+	// unrelated reason (a draft {{content}} refused to read, an unregistered block); the
+	// marker around the tag is what rules out {{content}} itself having rendered nothing.
+	// PUBLISHED, unlike P3's drafts: {{content}} does not read a draft (measured, the
+	// control failed on one), and the posts are deleted a few lines below.
+	$embed_new = static function ( $title ) {
+		$id = wp_insert_post(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_title'   => $title,
+				'post_content' => "<!-- wp:generateblocks/text {\"uniqueId\":\"bwsp3b01\",\"tagName\":\"div\",\"className\":\"\"} -->\n"
+					. "<div class=\"gb-text\">P3B=[{{post_title}}]</div>\n<!-- /wp:generateblocks/text -->",
+			)
+		);
+
+		return is_wp_error( $id ) ? 0 : (int) $id;
+	};
+
+	$embed_taint_id = $embed_new( 'bws-verify embed taint scratch' );
+	$embed_clean_id = $embed_new( 'bws-verify embed clean scratch' );
+	$check( 'P3b scratch posts created (one to stamp, one to leave clean)', $embed_taint_id > 0 && $embed_clean_id > 0 );
+
+	if ( $embed_taint_id > 0 && $embed_clean_id > 0 ) {
+		update_post_meta(
+			$embed_taint_id,
+			GenerateBlocks_Dynamic_Tag_Security::UNTRUSTED_DYNAMIC_CONTENT_META_KEY,
+			array( 'user_id' => 0, 'time' => time() )
+		);
+
+		$embed_render = static function ( $post_id ) use ( $instance ) {
+			return wp_strip_all_tags( (string) GenerateBlocks_Register_Dynamic_Tag::replace_tags( "{{content id:{$post_id}}}", [], $instance ) );
+		};
+
+		$embed_clean = $embed_render( $embed_clean_id );
+		$embed_taint = $embed_render( $embed_taint_id );
+
+		$check(
+			'P3b control: {{content}} of an UNSTAMPED post renders that post\'s own tag',
+			false !== strpos( $embed_clean, 'P3B=[bws-verify embed clean scratch]' ),
+			'out=' . var_export( trim( $embed_clean ), true )
+		);
+		$check(
+			'P3b non-vacuity: {{content}} of the STAMPED post still renders its markup',
+			false !== strpos( $embed_taint, 'P3B=[' ),
+			'out=' . var_export( trim( $embed_taint ), true )
+		);
+		$check(
+			'P3b suppression: the stamped post\'s tag renders EMPTY inside {{content}}',
+			false !== strpos( $embed_taint, 'P3B=[]' ),
+			'out=' . var_export( trim( $embed_taint ), true )
+		);
+
+		// The other direction: a CLEAN embed under a TAINTED host. Our frame must add to
+		// the stack, not replace it. Both taint answers are already cached correctly by
+		// the two renders above, so reusing the ids measures nothing stale.
+		$embed_hosted = wp_strip_all_tags(
+			(string) GenerateBlocks_Dynamic_Tag_Security::render_with_content_source(
+				$embed_taint_id,
+				static fn() => $embed_render( $embed_clean_id )
+			)
+		);
+		$check(
+			'P3b host: a clean post\'s tag renders EMPTY when {{content}} runs under a tainted host',
+			'' === trim( $embed_hosted ) || false !== strpos( $embed_hosted, 'P3B=[]' ),
+			'out=' . var_export( trim( $embed_hosted ), true )
+		);
+
+		wp_delete_post( $embed_taint_id, true );
+		wp_delete_post( $embed_clean_id, true );
+	}
 }
 
 /* ---------------------------------------------------------------------------

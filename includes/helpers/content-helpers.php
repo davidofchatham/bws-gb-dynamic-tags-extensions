@@ -414,7 +414,9 @@ function bws_with_post_context( $post_id, callable $fn ) {
  *       $args
  *   )
  * run inside bws_with_post_context(), so the post's own inner tags resolve
- * against IT rather than the ambient entity when the read hopped here (#58).
+ * against IT rather than the ambient entity when the read hopped here (#58),
+ * and inside GB's content-source frame for the post, so GB's taint check sees
+ * it.
  *
  * @since 1.1.0
  * @param int   $post_id Post ID.
@@ -446,10 +448,16 @@ function bws_process_post_content( $post_id, $args = array() ) {
 
 	$raw = get_post_field( 'post_content', $post_id );
 
-	return bws_with_post_context(
+	$render = static fn() => bws_with_post_context(
 		$post_id,
 		static fn() => \BWS\DynamicTags\Content\ContentProcessor::render( (string) $raw, 'post:' . $post_id, $args )
 	);
+
+	// do_blocks() of stored content gets no GB source frame on its own, so the post's
+	// taint would go unread and its tags resolve under the host's frame.
+	return function_exists( 'bws_gb_render_with_content_source' )
+		? bws_gb_render_with_content_source( $post_id, $render )
+		: $render();
 }
 }
 

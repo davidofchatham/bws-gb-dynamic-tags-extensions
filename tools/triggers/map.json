@@ -1558,11 +1558,12 @@
 		},
 		{
 			"name": "GB trust-model consumption change",
-			"anywhere": [ "bws_gb_user_can_author_dynamic_data", "bws_gb_option_allowed_for_current_user" ],
+			"anywhere": [ "bws_gb_user_can_author_dynamic_data", "bws_gb_option_allowed_for_current_user", "bws_gb_render_with_content_source" ],
 			"files": [
 				"bws-gb-dynamic-tags-extensions.php",
 				"includes/rest/entity-lookup.php",
 				"includes/rest/field-discovery.php",
+				"includes/helpers/content-helpers.php",
 				"includes/helpers/field-helpers.php",
 				"includes/helpers/link-helpers.php",
 				"includes/tags/base-tags.php",
@@ -1571,6 +1572,7 @@
 			"symbols": [
 				"bws_gb_user_can_author_dynamic_data",
 				"bws_gb_option_allowed_for_current_user",
+				"bws_gb_render_with_content_source",
 				"permission_callback",
 				"bws_site_read_option",
 				"bws_read_field",

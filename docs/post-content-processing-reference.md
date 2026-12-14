@@ -100,7 +100,7 @@ Located in `includes/classes/content/class-content-processor.php`. Steps in orde
 
 Returns the rendered HTML, or `''` on early exit.
 
-`bws_process_post_content( $post_id )` is a thin wrapper: fetches `post_content` and calls `render()` with `'post:' . $post_id` as the cache key, inside the post-context swap below. The procedural API in `content-helpers.php` is preserved for back-compat.
+`bws_process_post_content( $post_id )` is a thin wrapper: fetches `post_content` and calls `render()` with `'post:' . $post_id` as the cache key, inside the post-context swap below, and that inside GB's content-source frame for the post (`bws_gb_render_with_content_source()`), so a post GB marked untrusted renders its tags empty here as it does when viewed directly ([#151](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/151)). The procedural API in `content-helpers.php` is preserved for back-compat.
 
 ---
 
@@ -274,7 +274,7 @@ Procedural API in `includes/helpers/content-helpers.php` (guarded with `function
 | Function | Returns | Purpose |
 |---|---|---|
 | `bws_render_block_content( $raw, $cache_key, $args = [] )` | `string` | **(new, v1.8.0)** Generic render entry. Use when content isn't a `post_content` fetch (e.g. wp_options under future `src:site`). Stack keys on `$cache_key`. |
-| `bws_process_post_content( $post_id, $args = [] )` | `string` | Primary entry for post-content. Fetches raw and calls `ContentProcessor::render( $raw, 'post:'.$post_id, $args )` inside `bws_with_post_context()`. Auto-fallback on low memory. |
+| `bws_process_post_content( $post_id, $args = [] )` | `string` | Primary entry for post-content. Fetches raw and calls `ContentProcessor::render( $raw, 'post:'.$post_id, $args )` inside `bws_with_post_context()`, inside GB's content-source frame for the post. Auto-fallback on low memory. |
 | `bws_with_post_context( $post_id, $fn )` | `mixed` | **(new, v1.17.0)** Runs `$fn` with the global `$post` swapped to `$post_id`, restored in a `finally`. Skipped when the target is already ambient. See [§Post-context swap](#post-context-swap-1170). |
 | `bws_is_query_loop_setup_phase( $instance )` | `bool` | Detect parent-page-context calls during GB query loop setup. |
 | `bws_safe_content_output( $content, $options, $instance )` | `string` | Final output stage; strips destructive GB options before `output()`. |
@@ -374,3 +374,4 @@ WP_Block {
 - **Don't skip the query-loop-setup check.** Callers that resolve `$post_id` from `$instance->context['postId']` get wrong content during setup phases without it.
 - **Don't pipe content through GB's `output()` directly.** Use `bws_safe_content_output()` — `trunc`/`case`/`wpautop`/`link` corrupt rich HTML.
 - **Cross-post `do_blocks` inlines `<style>`.** `wp_kses_post` strips the tags but leaves CSS visible. The pipeline's `ContentProcessor::extract_and_queue_inline_styles()` step handles this, so render through `bws_process_post_content()` / `bws_render_block_content()` rather than calling `do_blocks()` yourself.
+- **A raw `do_blocks()` of a post's stored content gets no GB source frame.** GB's taint check then never sees that post, and its tags resolve under the host page's frame. `bws_process_post_content()` declares the post; a new renderer of a post's content goes through it, or through `bws_gb_render_with_content_source()`.
