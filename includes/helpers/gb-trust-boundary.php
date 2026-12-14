@@ -199,7 +199,7 @@ function bws_gb_option_allowed_for_current_user( string $key ): bool {
  * FAILS OPEN WHEN GB LACKS THE METHOD: there is then no source stack to declare to, so the
  * render runs as it did before, per this file's fail-open policy above.
  *
- * @since Unreleased
+ * @since 1.27.1
  * @param int      $post_id Post whose stored content $fn renders.
  * @param callable $fn      The render.
  * @return mixed $fn's return value.

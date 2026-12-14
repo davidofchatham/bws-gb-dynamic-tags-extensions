@@ -2,17 +2,7 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Version numbers are `major.minor.patch`, loosely based on [Semantic Versioning](https://semver.org/spec/v2.0.0.html): patch releases do not intentionally break existing behavior, but minor releases may include breaking changes, which are listed under Changed or Removed.
 
-## [Unreleased]
-
-### Fixed
-
-- **A post list stored as plain meta reads every post, even with gaps in its numbering.** When a relationship step read a list of post IDs saved without a relationship field, and the list had lost entries (for example `[0 => 5, 2 => 7, 3 => 9]`), only the first post came through. Every post in the list now comes through, in stored order. *(#202)*
-
-### Security
-
-- **`{{content}}` respects GenerateBlocks' untrusted-content mark.** GenerateBlocks blanks the dynamic tags of a post last changed by a user who may not add dynamic data. Shown through `{{content}}` on another page, that post's tags resolved anyway. They now render empty there too. *(#151)*
-
-## [1.27.1] - 2026-12-11
+## [1.27.1] - 2026-12-14
 
 Again, my thanks to Dietrich Gebert; most of these issues were found through a [ponytail](https://github.com/DietrichGebert/ponytail) audit.
 
@@ -39,6 +29,11 @@ Again, my thanks to Dietrich Gebert; most of these issues were found through a [
 - **A date-time field set to return a Unix timestamp keeps its time.** The date tags read such a field as a date with no time, so a time showed as midnight or not at all, and with no **Format** set the tag printed the raw number. The time is now kept, and with no **Format** the value shows in the site's date and time settings. The same goes for a field set to return a full ISO 8601 (`c`) or RFC 2822 (`r`) date-time string. *(#213)*
 - **A shared am/pm stays where the time format puts it.** In a time range whose two times share am/pm, the am/pm was dropped from the start time, so a format that writes it first, such as `a g:i`, printed `9:00–am 11:30`. It is now dropped from the end time in that case, giving `am 9:00–11:30`. *(#212)*
 - **Migrating block widgets one at a time no longer throws away the backup of the widgets migrated before.** The backup now builds up across runs until you restore it. A widget edited since its migration stays in the backup, and the restore result shows its original content for copying. A new **Delete widget backup** button clears the backup. *(#191)*
+- **A post list stored as plain meta reads every post, even with gaps in its numbering.** When a relationship step read a list of post IDs saved without a relationship field, and the list had lost entries (for example `[0 => 5, 2 => 7, 3 => 9]`), only the first post came through. Every post in the list now comes through, in stored order. *(#202)*
+
+### Security
+
+- **`{{content}}` respects GenerateBlocks' untrusted-content mark.** GenerateBlocks blanks the dynamic tags of a post last changed by a user who may not add dynamic data. Shown through `{{content}}` on another page, that post's tags resolved anyway. They now render empty there too. *(#151)*
 
 ## [1.27.0] — 2026-12-05
 
