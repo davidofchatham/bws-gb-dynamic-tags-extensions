@@ -11,7 +11,7 @@
  * carries (FW-73): block type and position, read off the located walk.
  *
  * REQUIRES THE REAL WORDPRESS BLOCK PARSER, because scan rows now ask the located walk (see
- * located-walk-test.php for the $BWS_WP_CORE_DIR rule); it FAILS rather than skips when it is missing.
+ * wp-block-parser.php); it FAILS rather than skips when it is missing.
  *
  * The real files are loaded; only get_option / update_option / admin_url are stubbed, and the
  * migration entries are synthetic so a registration change elsewhere cannot move this file.
@@ -54,18 +54,7 @@ function bws_gb_registered_tags_now(): array { return array(); }
 function bws_gb_tags_we_registered(): array { return array(); }
 function bws_gb_tag_held_by_other( string $tag, array $registry, array $ours ): ?array { return null; }
 
-$core   = rtrim( (string) ( getenv( 'BWS_WP_CORE_DIR' ) ?: 'D:/Resources/WordPress/wordpress' ), '/\\' );
-$parser = $core . '/wp-includes/class-wp-block-parser.php';
-if ( ! is_file( $parser ) ) {
-	echo "  FAIL the real WP block parser is at {$parser} (set BWS_WP_CORE_DIR)\n";
-	exit( 1 );
-}
-require $parser;
-// WP 7.2's parser is built on WP_Block_Processor, which core loads separately.
-if ( is_file( $core . '/wp-includes/class-wp-block-processor.php' ) ) {
-	require_once $core . '/wp-includes/html-api/class-wp-html-span.php';
-	require_once $core . '/wp-includes/class-wp-block-processor.php';
-}
+require __DIR__ . '/wp-block-parser.php';
 function parse_blocks( $content ) {
 	return ( new WP_Block_Parser() )->parse( $content );
 }

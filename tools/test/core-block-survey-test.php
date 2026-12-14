@@ -6,8 +6,7 @@
  *
  * REQUIRES THE REAL WORDPRESS BLOCK PARSER. A fabricated parser would test our idea of what
  * WordPress does with nesting, self-closing blocks and malformed comments, not what it does.
- * The harness loads wp-includes/class-wp-block-parser.php from $BWS_WP_CORE_DIR, else
- * D:/Resources/WordPress/wordpress, and FAILS (never skips) when it is not there. Fabricated:
+ * wp-block-parser.php loads it and FAILS (never skips) when it is not there. Fabricated:
  * a one-line parse_blocks() over that parser, the way core defines it.
  *
  * Asserts what a scan reports: which block type owns a tag, what counts as registered, and
@@ -39,19 +38,7 @@ function assert_same( $label, $expected, $actual ): void {
 	echo "       actual:   " . var_export( $actual, true ) . "\n";
 }
 
-$core   = rtrim( (string) ( getenv( 'BWS_WP_CORE_DIR' ) ?: 'D:/Resources/WordPress/wordpress' ), '/\\' );
-$parser = $core . '/wp-includes/class-wp-block-parser.php';
-if ( ! is_file( $parser ) ) {
-	assert_same( "the real WP block parser is at {$parser} (set BWS_WP_CORE_DIR)", true, false );
-	echo "\n{$count} assertions, {$failures} failed\n";
-	exit( 1 );
-}
-require $parser;
-// WP 7.2's parser is built on WP_Block_Processor, which core loads separately.
-if ( is_file( $core . '/wp-includes/class-wp-block-processor.php' ) ) {
-	require_once $core . '/wp-includes/html-api/class-wp-html-span.php';
-	require_once $core . '/wp-includes/class-wp-block-processor.php';
-}
+require __DIR__ . '/wp-block-parser.php';
 
 function parse_blocks( $content ) {
 	return ( new WP_Block_Parser() )->parse( $content );

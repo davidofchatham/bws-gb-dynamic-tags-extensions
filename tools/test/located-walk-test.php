@@ -4,8 +4,7 @@
  * includes/helpers/core-block-survey.php: one record per tag occurrence, carrying its base
  * category, its migratable flag, its block type, its container, its ordinal and the stored string.
  *
- * REQUIRES THE REAL WORDPRESS BLOCK PARSER (see core-block-survey-test.php for why; same
- * $BWS_WP_CORE_DIR rule, and it FAILS rather than skips when the parser is missing) and loads the
+ * REQUIRES THE REAL WORDPRESS BLOCK PARSER (wp-block-parser.php, which says why) and loads the
  * REAL TagConverter, because the migratable flag is TagConverter::classify_tag()'s verdict and a
  * stand-in would test our idea of it. The migration entries are synthetic, so a registration
  * change elsewhere cannot move this file. Fabricated: parse_blocks() (a one-liner over the real
@@ -44,19 +43,7 @@ function assert_same( $label, $expected, $actual ): void {
 	echo "       actual:   " . var_export( $actual, true ) . "\n";
 }
 
-$core   = rtrim( (string) ( getenv( 'BWS_WP_CORE_DIR' ) ?: 'D:/Resources/WordPress/wordpress' ), '/\\' );
-$parser = $core . '/wp-includes/class-wp-block-parser.php';
-if ( ! is_file( $parser ) ) {
-	assert_same( "the real WP block parser is at {$parser} (set BWS_WP_CORE_DIR)", true, false );
-	echo "\n{$count} assertions, {$failures} failed\n";
-	exit( 1 );
-}
-require $parser;
-// WP 7.2's parser is built on WP_Block_Processor, which core loads separately.
-if ( is_file( $core . '/wp-includes/class-wp-block-processor.php' ) ) {
-	require_once $core . '/wp-includes/html-api/class-wp-html-span.php';
-	require_once $core . '/wp-includes/class-wp-block-processor.php';
-}
+require __DIR__ . '/wp-block-parser.php';
 
 function parse_blocks( $content ) {
 	return ( new WP_Block_Parser() )->parse( $content );
