@@ -1078,9 +1078,11 @@ if ( $trust_ready ) {
 			'out=' . var_export( trim( $embed_taint ), true )
 		);
 
-		// The other direction: a CLEAN embed under a TAINTED host. Our frame must add to
-		// the stack, not replace it. Both taint answers are already cached correctly by
-		// the two renders above, so reusing the ids measures nothing stale.
+		// The other direction: a CLEAN embed under a TAINTED host still renders empty. This
+		// is GB's behavior, not ours: the host frame blanks the {{content}} tag itself
+		// before our render runs, so this arm passes with or without our declaration. It
+		// pins the user-facing outcome only. Both taint answers are already cached
+		// correctly by the two renders above, so reusing the ids measures nothing stale.
 		$embed_hosted = wp_strip_all_tags(
 			(string) GenerateBlocks_Dynamic_Tag_Security::render_with_content_source(
 				$embed_taint_id,

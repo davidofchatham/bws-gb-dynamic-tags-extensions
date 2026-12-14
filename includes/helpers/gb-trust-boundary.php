@@ -193,7 +193,8 @@ function bws_gb_option_allowed_for_current_user( string $key ): bool {
  * GB suppresses every dynamic tag while any frame on its source stack belongs to a post a
  * restricted user last saved. A raw do_blocks() of another post's content gets no frame of
  * its own, so without this the embedded post's tags resolve under the HOST's frame instead.
- * A tainted host still blanks a clean embed, because GB checks every frame, not the innermost.
+ * A tainted host still blanks a clean embed, but that is GB's doing: it blanks the embedding
+ * tag before this runs.
  *
  * FAILS OPEN WHEN GB LACKS THE METHOD: there is then no source stack to declare to, so the
  * render runs as it did before, per this file's fail-open policy above.
