@@ -1,0 +1,15 @@
+name: Test
+
+# Catches a failure before a release tag is on it (release.yml runs the same suite on the tag).
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh tools/test/run-all.sh

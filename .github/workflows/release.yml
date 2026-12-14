@@ -34,11 +34,7 @@ jobs:
         run: php tools/test/release-version-test.php --tag "$TAG"
 
       - name: Run the test suite
-        run: |
-          # Some harnesses require WordPress core. Take the version the testbed records.
-          WP=$(php -r 'echo preg_match("/\x27wordpress\x27\s*=>\s*\x27([\d.]+)/", file_get_contents("tools/fixtures/core-structures/env-versions.php"), $m) ? $m[1] : exit(1);')
-          curl -sSfL "https://wordpress.org/wordpress-${WP}.tar.gz" | tar -xz -C "${RUNNER_TEMP}"
-          BWS_WP_CORE_DIR="${RUNNER_TEMP}/wordpress" sh tools/test/run-all.sh
+        run: sh tools/test/run-all.sh
 
       - name: Build release zip
         id: build
