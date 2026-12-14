@@ -414,6 +414,24 @@ eq(
 	bws_pipeline_ref_to_posts( array( 11, 22 ) )
 );
 
+// #202 — an int-keyed list with GAPS (plain meta after array_filter()) is still a list.
+eq(
+	'#202 gapped int keys fan out',
+	array( post_src( 5 ), post_src( 7 ), post_src( 9 ) ),
+	bws_pipeline_ref_to_posts( array( 0 => 5, 2 => 7, 3 => 9 ) )
+);
+eq(
+	'#202 out-of-order int keys keep stored order',
+	array( post_src( 7 ), post_src( 5 ) ),
+	bws_pipeline_ref_to_posts( array( 2 => 7, 0 => 5 ) )
+);
+eq(
+	'#202 one string key makes it ONE value',
+	// Green before #202 too: turns red only if the list test widens to "any int key".
+	array( post_src( 5 ) ), // single value → extract_post_id → first member 5, NOT posts 5 AND 7
+	bws_pipeline_ref_to_posts( array( 0 => 5, 'x' => 7 ) )
+);
+
 // ── srcTermIn coercion ───────────────────────────────────────────────────────
 
 eq(

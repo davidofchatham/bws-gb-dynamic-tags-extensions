@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Fixed
+
+- **A post list stored as plain meta reads every post, even with gaps in its numbering.** When a relationship step read a list of post IDs saved without a relationship field, and the list had lost entries (for example `[0 => 5, 2 => 7, 3 => 9]`), only the first post came through. Every post in the list now comes through, in stored order. *(#202)*
+
 ### Security
 
 - **`{{content}}` respects GenerateBlocks' untrusted-content mark.** GenerateBlocks blanks the dynamic tags of a post last changed by a user who may not add dynamic data. Shown through `{{content}}` on another page, that post's tags resolved anyway. They now render empty there too. *(#151)*
