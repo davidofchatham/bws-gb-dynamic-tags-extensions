@@ -52,7 +52,10 @@
  * WHEN THIS FILE MOVES. Re-record it in the SAME commit that re-captures the baseline,
  * never separately: a version bump recorded against an un-recaptured baseline silently
  * asserts that the new dependency version produces the old output, which is exactly the
- * claim nobody checked. The note on what a capture moved goes in CAPTURE-HISTORY.md, not here.
+ * claim nobody checked. The one exception is a re-record made AFTER the comparison ran and
+ * moved no page (tools/debug/dependency-bump.sh): that claim was checked, and earlier entries
+ * in CAPTURE-HISTORY.md did it on purpose. The note on what a capture or re-record moved goes
+ * in tools/fixtures/core-structures/CAPTURE-HISTORY.md, not here.
  *
  * @package BWS_Dynamic_Tags
  */
