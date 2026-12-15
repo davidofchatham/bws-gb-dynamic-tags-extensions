@@ -91,7 +91,9 @@ function bws_enclosing_loop_entry( $query_type, array $args, int $current_post_i
 /**
  * `generateblocks_looper_render_loop_items` at priority 9: record a repeater loop before
  * its items render, and look the repeater's field definition up on the loop's parent,
- * once for all its rows (`definition` on the entry, or null). Returns the output untouched.
+ * once for all its rows (`definition` on the entry, or null). A dot-path name looks its
+ * first segment up and walks the rest through the definitions
+ * (bws_pipeline_walk_definition()). Returns the output untouched.
  *
  * @since 1.26.0
  * @param string $output     The looper output so far.
@@ -107,9 +109,13 @@ function bws_enclosing_loop_enter( $output, $query_type = null, $query_data = nu
 		: array();
 	$entry = bws_enclosing_loop_entry( $query_type, $args, function_exists( 'get_the_ID' ) ? (int) get_the_ID() : 0 );
 	if ( null !== $entry ) {
-		$entry['definition'] = function_exists( 'bws_acf_source_field_object' )
-			? bws_acf_source_field_object( $entry['parent'], $entry['repeater'] )
-			: null;
+		$entry['definition'] = null;
+		if ( function_exists( 'bws_acf_source_field_object' ) ) {
+			$segments = array_map( 'trim', explode( '.', $entry['repeater'] ) );
+			$first    = bws_acf_source_field_object( $entry['parent'], array_shift( $segments ) );
+
+			$entry['definition'] = $segments ? bws_pipeline_walk_definition( $first, $segments ) : $first;
+		}
 
 		$loops   = bws_enclosing_loops();
 		$loops[] = $entry;
@@ -165,12 +171,14 @@ function bws_innermost_enclosing_loop(): ?array {
  *    type means the entry is not this row's loop: a row of another plugin's loop nested
  *    inside a repeater, or an entry left behind by a render that threw before priority 11;
  *  - the type is one of the recorded repeater types;
- *  - the repeater name is non-empty and has no `.` (a dot path names a nested repeater by
- *    a fixed row, which the definition lookup cannot walk; walking the names through the
- *    definitions needs Pro's dot-path syntax measured first, FW-207).
+ *  - the repeater name is non-empty. A dot path was walked through the definitions when the
+ *    entry was recorded (bws_pipeline_walk_definition()), and its `definition` is null
+ *    unless the walk can prove the path names the repeater (an index past the last row is
+ *    the one case it cannot rule out).
  *
  * @since 1.26.0
  * @since 1.27.0 Answers the row's `fields`.
+ * @since Unreleased A dot-path repeater name answers when it can be walked.
  * @param array|null $entry      bws_innermost_enclosing_loop().
  * @param mixed      $query_type The block's `generateblocks/queryType`.
  * @param array      $row        The row, which picks its own definitions out of the
@@ -186,7 +194,7 @@ function bws_loop_row_fields( ?array $entry, $query_type, array $row ): ?array {
 		return null;
 	}
 	$repeater = (string) ( $entry['repeater'] ?? '' );
-	if ( '' === $repeater || false !== strpos( $repeater, '.' ) ) {
+	if ( '' === $repeater ) {
 		return null;
 	}
 	$fields = bws_pipeline_row_fields( $entry['definition'] ?? null, $row );

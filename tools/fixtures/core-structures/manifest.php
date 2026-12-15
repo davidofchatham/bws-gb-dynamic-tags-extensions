@@ -15,7 +15,7 @@
 
 return array(
 	'blueprint' => 'core-structures',
-	'version'   => 66, // A version bump adds its entry to HISTORY.md, beside this file.
+	'version'   => 67, // A version bump adds its entry to HISTORY.md, beside this file.
 
 	// The root of the blueprint family: it composes on nothing, and says so. A family
 	// blueprint with no `composes_on` at all fails the env's manifest check.
@@ -1138,6 +1138,14 @@ return array(
 		// ignored the d/m/Y return format would swap day and month and still print a date.
 		// `shift_team` is the Support department, whose id a collision page shares (v61).
 		'page-matrix-repeaters' => array(
+			// A repeater inside a group (v67, §LR8): days of month 12 or under, as `shift_date`;
+			// the first row's day is ahead of the second's in the week, not in the alphabet.
+			'duty_cover'  => array(
+				'cover_shifts' => array(
+					array( 'cover_day' => 'Wednesday', 'cover_date' => '20300306', 'cover_team' => 'department-support' ),
+					array( 'cover_day' => 'Saturday',  'cover_date' => '20300309', 'cover_team' => 'department-support' ),
+				),
+			),
 			// Flexible content (v63, §F23.9): day of month 12 or under, as `shift_date`.
 			'duty_log'    => array(
 				array( 'acf_fc_layout' => 'inspection', 'log_date' => '20300304' ),

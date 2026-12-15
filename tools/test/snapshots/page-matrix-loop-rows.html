@@ -160,6 +160,55 @@
 </li>
 </ol></div>
 </div>
+<div>
+<h2 class="wp-block-heading">Loops LR7 &#8211; a repeater NESTED in a repeater, by a dot path at row 1 (duty_roster.1.shifts on matrix-repeaters, by id)</h2>
+<div><ol >
+<li class="gb-loop-item">
+<p class="gb-text">LR7.1 the control, a text sub-field of the inner rows (-> Tuesday, then Friday): Tuesday</p>
+<p class="gb-text">LR7.2 a d/m/Y date in its own format (-> 05/03/2030, then 08/03/2030; before FW-207 the format was unknown and row 1 read as May 3, 2030): 05/03/2030</p>
+<p class="gb-text">LR7.3 a refs step off a Taxonomy sub-field refuses it and prints the fallback (-> (no team), then (no team); before FW-207 the term id was read as a post): (no team)</p>
+</li>
+<li class="gb-loop-item">
+<p class="gb-text">LR7.1 the control, a text sub-field of the inner rows (-> Tuesday, then Friday): Friday</p>
+<p class="gb-text">LR7.2 a d/m/Y date in its own format (-> 05/03/2030, then 08/03/2030; before FW-207 the format was unknown and row 1 read as May 3, 2030): 08/03/2030</p>
+<p class="gb-text">LR7.3 a refs step off a Taxonomy sub-field refuses it and prints the fallback (-> (no team), then (no team); before FW-207 the term id was read as a post): (no team)</p>
+</li>
+</ol></div>
+</div>
+<div>
+<h2 class="wp-block-heading">Loops LR8 &#8211; a repeater INSIDE A GROUP, by a dot path (duty_cover.cover_shifts on matrix-repeaters, by id)</h2>
+<div><ol >
+<li class="gb-loop-item">
+<p class="gb-text">LR8.1 the control, a text sub-field (-> Wednesday, then Saturday): Wednesday</p>
+<p class="gb-text">LR8.2 a d/m/Y date in its own format (-> 06/03/2030, then 09/03/2030; before FW-207 row 1 read as June 3, 2030): 06/03/2030</p>
+<p class="gb-text">LR8.3 a refs step off a Taxonomy sub-field refuses it and prints the fallback (-> (no team), then (no team); before FW-207 the term id was read as a post): (no team)</p>
+</li>
+<li class="gb-loop-item">
+<p class="gb-text">LR8.1 the control, a text sub-field (-> Wednesday, then Saturday): Saturday</p>
+<p class="gb-text">LR8.2 a d/m/Y date in its own format (-> 06/03/2030, then 09/03/2030; before FW-207 row 1 read as June 3, 2030): 09/03/2030</p>
+<p class="gb-text">LR8.3 a refs step off a Taxonomy sub-field refuses it and prints the fallback (-> (no team), then (no team); before FW-207 the term id was read as a post): (no team)</p>
+</li>
+</ol></div>
+</div>
+<div>
+<h2 class="wp-block-heading">Loops LR9 &#8211; a dot path GB Pro does NOT read as written loops the OUTER rows (the outputs match the previous build)</h2>
+<div><ol >
+<li class="gb-loop-item">
+<p class="gb-text">LR9.1 an index of 0 makes GB Pro loop the outer repeater (-> Priya Raman, then Luis Ortega): Priya Raman</p>
+</li>
+<li class="gb-loop-item">
+<p class="gb-text">LR9.1 an index of 0 makes GB Pro loop the outer repeater (-> Priya Raman, then Luis Ortega): Luis Ortega</p>
+</li>
+</ol></div>
+<div><ol >
+<li class="gb-loop-item">
+<p class="gb-text">LR9.2 an index past the last row loops the outer repeater too (-> Priya Raman, then Luis Ortega): Priya Raman</p>
+</li>
+<li class="gb-loop-item">
+<p class="gb-text">LR9.2 an index past the last row loops the outer repeater too (-> Priya Raman, then Luis Ortega): Luis Ortega</p>
+</li>
+</ol></div>
+</div>
 		</div>
 			</div>
 </article>

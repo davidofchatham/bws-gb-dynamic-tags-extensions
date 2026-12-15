@@ -1164,6 +1164,34 @@ if ( $roster_page instanceof WP_Post && function_exists( 'bws_run_step' ) ) {
 		'repeater' === ( $first_outer['fields']['shifts']['type'] ?? '' ),
 		'fields=' . implode( ',', array_keys( $first_outer['fields'] ?? array() ) )
 	);
+
+	// FW-207 (v67): a dot path walked through the REAL definitions, the half the pure harness
+	// stubs. §LR7 and §LR8 are the visible loops that ride on it.
+	if ( function_exists( 'bws_acf_source_field_object' ) && function_exists( 'bws_pipeline_walk_definition' ) ) {
+		$page_source = array( 'kind' => 'post', 'id' => $roster_page->ID );
+		$walked      = array(
+			'duty_roster.1.shifts'    => bws_pipeline_walk_definition( bws_acf_source_field_object( $page_source, 'duty_roster' ), array( '1', 'shifts' ) ),
+			'duty_cover.cover_shifts' => bws_pipeline_walk_definition( bws_acf_source_field_object( $page_source, 'duty_cover' ), array( 'cover_shifts' ) ),
+		);
+		foreach ( $walked as $path => $definition ) {
+			$sub = array_column( (array) ( $definition['sub_fields'] ?? array() ), 'return_format', 'name' );
+			$check(
+				"dot path {$path} walks to a repeater whose date sub-field returns d/m/Y",
+				'repeater' === ( $definition['type'] ?? '' ) && in_array( 'd/m/Y', $sub, true ),
+				'type=' . var_export( $definition['type'] ?? null, true )
+			);
+		}
+		$check(
+			'a 0 index names nothing, whatever the definition (GB Pro loops the outer repeater for it)',
+			null === bws_pipeline_walk_definition( bws_acf_source_field_object( $page_source, 'duty_roster' ), array( '0', 'shifts' ) )
+		);
+		$cover = get_field( 'duty_cover', $roster_page->ID );
+		$check(
+			'duty_cover seeded: two cover_shifts rows, each with the Support department',
+			is_array( $cover['cover_shifts'] ?? null ) && 2 === count( $cover['cover_shifts'] ) && $support && (int) $support->term_id === (int) $cover['cover_shifts'][0]['cover_team'],
+			'rows=' . count( (array) ( $cover['cover_shifts'] ?? array() ) )
+		);
+	}
 }
 
 /* ---------------------------------------------------------------------------

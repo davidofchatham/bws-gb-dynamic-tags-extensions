@@ -422,6 +422,48 @@ function bws_pipeline_row_fields( ?array $definition, array $row ): array {
 }
 
 /**
+ * The definition a dot path's remaining segments name, walked down from its first field's
+ * definition, or null when the path cannot be proven to name a repeater (PURE).
+ *
+ * Answers only for a path it can prove names the repeater the loop reads: a name, an index
+ * of 1 or more after a repeater, then a name read off that row or off a group. Any other
+ * segment (a 0, a zero-padded, negative or empty one, an unindexed repeater, a missing name)
+ * and any flexible-content field answer null. An index past the last row is the one path this
+ * cannot rule out, because it takes the data. The measurements behind the grammar are in the
+ * shared reference's GenerateBlocks notes (loop-test-matrix.md §LR9 shows them rendered).
+ *
+ * @since Unreleased
+ * @param array|null $definition The first segment's field definition, or null.
+ * @param string[]   $segments   The path after its first segment, each trimmed.
+ * @return array|null The definition of the repeater the path ends on, or null.
+ */
+if ( ! function_exists( 'bws_pipeline_walk_definition' ) ) {
+function bws_pipeline_walk_definition( ?array $definition, array $segments ): ?array {
+	$indexed = false; // The previous segment was a row index, so a name is due.
+	foreach ( $segments as $segment ) {
+		$type = $definition['type'] ?? '';
+		if ( 'repeater' === $type && ! $indexed ) {
+			if ( 1 !== preg_match( '/^[1-9][0-9]*$/D', $segment ) ) {
+				return null;
+			}
+			$indexed = true;
+			continue;
+		}
+		if ( ! in_array( $type, array( 'repeater', 'group' ), true ) ) {
+			return null;
+		}
+		$next = array_column( (array) ( $definition['sub_fields'] ?? array() ), null, 'name' )[ $segment ] ?? null;
+		if ( ! is_array( $next ) ) {
+			return null;
+		}
+		$definition = $next;
+		$indexed    = false;
+	}
+	return ( ! $indexed && 'repeater' === ( $definition['type'] ?? '' ) ) ? $definition : null;
+}
+}
+
+/**
  * Coerce a raw repeater-field read into a meta_row resolved-source list.
  *
  * The `rows` step core (structural twin of bws_pipeline_terms_to_sources): a

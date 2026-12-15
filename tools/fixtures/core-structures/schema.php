@@ -735,6 +735,52 @@ function bws_fixture_core_structures_register_acf() {
 						),
 					),
 				),
+				// v67 (FW-207, §LR8): a repeater INSIDE A GROUP, the other shape a dot-path
+				// query loop reaches (`duty_cover.cover_shifts`). Its sub-fields carry names no
+				// other field here uses, so a read that took the wrong definitions would not
+				// find a same-named one.
+				array(
+					'key'        => 'field_bwsfx_duty_cover',
+					'name'       => 'duty_cover',
+					'label'      => 'Duty Cover',
+					'type'       => 'group',
+					'layout'     => 'block',
+					'sub_fields' => array(
+						array(
+							'key'        => 'field_bwsfx_cover_shifts',
+							'name'       => 'cover_shifts',
+							'label'      => 'Cover Shifts',
+							'type'       => 'repeater',
+							'sub_fields' => array(
+								array(
+									'key'   => 'field_bwsfx_cover_day',
+									'name'  => 'cover_day',
+									'label' => 'Day',
+									'type'  => 'text',
+								),
+								array(
+									'key'            => 'field_bwsfx_cover_date',
+									'name'           => 'cover_date',
+									'label'          => 'Date',
+									'type'           => 'date_picker',
+									'display_format' => 'd/m/Y',
+									'return_format'  => 'd/m/Y',
+								),
+								array(
+									'key'           => 'field_bwsfx_cover_team',
+									'name'          => 'cover_team',
+									'label'         => 'Team',
+									'type'          => 'taxonomy',
+									'taxonomy'      => 'department',
+									'field_type'    => 'select',
+									'save_terms'    => 0,
+									'load_terms'    => 0,
+									'return_format' => 'id',
+								),
+							),
+						),
+					),
+				),
 			),
 			'location' => array(
 				array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'page' ) ),

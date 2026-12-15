@@ -132,6 +132,7 @@ $field_keys = array(
 		// manifest spells, reading the inner field's key off the parent's sub_fields.
 		'duty_roster'      => 'field_bwsfx_duty_roster',
 		'duty_log'         => 'field_bwsfx_duty_log',
+		'duty_cover'       => 'field_bwsfx_duty_cover', // v67: a repeater inside a group (§LR8).
 		'feature_list'     => 'field_bwsfx_feature_list',
 		// FW-52 image editor rows.
 		'feature_image'    => 'field_bwsfx_feature_image',
@@ -821,6 +822,13 @@ foreach ( $manifest['post_fields'] as $slug => $fields ) {
 				unset( $shift_row );
 			}
 			unset( $member_row );
+		}
+		// `duty_cover` > `cover_shifts` > `cover_team` (v67): a term key inside a group.
+		if ( 'duty_cover' === $name && is_array( $value ) ) {
+			foreach ( $value['cover_shifts'] as &$cover_row ) {
+				$cover_row['cover_team'] = $term_ids[ $cover_row['cover_team'] ] ?? 0;
+			}
+			unset( $cover_row );
 		}
 		if ( 'contact_email' === $name ) {
 			$key = isset( $contact_email_keys[ $ptype ] ) ? $contact_email_keys[ $ptype ] : null;

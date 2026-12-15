@@ -2,6 +2,10 @@
 
 One entry per `version` of [`manifest.php`](manifest.php), newest first. A version bump adds its entry here, not in the manifest. Entries v62 to v3 were moved verbatim from the manifest's comments, which held no v2 entry.
 
+## v67
+
+DOT-PATH QUERY LOOPS (FW-207) - the `Duty Roster` group gains `duty_cover`, a Group field holding the repeater `cover_shifts` (a text, a d/m/Y Date Picker and a Taxonomy sub-field), seeded on page-matrix-repeaters, and `matrix-loop-rows` gains sections LR7 to LR9: GB Pro repeater loops whose `meta_key` is a dot path. Additive; the loop page's snapshot moves, no other page's.
+
 ## v66
 
 THE STATED FALLBACK ON EVERY EMPTY `{{content}}` READ (#192) - `matrix-content` gains section CT11 (ten rows). No data change. That page's snapshot moves, and so does `matrix-self-excerpt`, whose CT10 rows now print their fallback inside the generated excerpt.

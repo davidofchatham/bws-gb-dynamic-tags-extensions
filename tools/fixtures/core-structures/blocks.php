@@ -2345,7 +2345,7 @@ function bws_fixture_page_content_matrix_media_root() {
  * The page carries its own two `team_members` rows, every value distinct from
  * matrix-post-meta's, so a loop that resolved the wrong parent prints the other page's
  * dates rather than plausible ones. The options-page repeater `org_holidays` backs the
- * `option` loop.
+ * `option` loop. LR7 to LR9 loop a dot-path `meta_key` on matrix-repeaters, by id.
  *
  * Not visible here: a paged loop beyond page 1 (a page renders page 1 only; the probe in
  * the FW-194 spec measured page 2 through `do_blocks()`), and a row with no enclosing-loop
@@ -2496,6 +2496,57 @@ function bws_fixture_page_content_matrix_loop_rows() {
 				'LR6.1 each row\'s date in the return format of its OWN layout (-> 04/03/2030, then 2030.05.06; before FW-204 row 1 read as April 3, 2030 and row 2 printed nothing)' => '{{datetime key:log_date}}',
 			) ),
 			'lr6-flexible-content',
+			'post_meta'
+		),
+	) );
+
+	// A dot-path `meta_key` (FW-207). An index of 0 makes GB Pro loop the outer repeater
+	// (LR9), so row 1 is the first index that names a row.
+	$roster = static function ( $meta_key ) use ( $rep_id ) {
+		return array( 'meta_key' => $meta_key, 'meta_key_id' => (string) (int) $rep_id, 'posts_per_page' => '-1' );
+	};
+
+	$sections[] = bws_fixture_gb_section( 'Loops LR7 - a repeater NESTED in a repeater, by a dot path at row 1 (duty_roster.1.shifts on matrix-repeaters, by id)', array(
+		bws_fixture_gb_query_loop_blocks(
+			$roster( 'duty_roster.1.shifts' ),
+			$item( 'lr7', array(
+				'LR7.1 the control, a text sub-field of the inner rows (-> Tuesday, then Friday)' => '{{text key:shift_day}}',
+				'LR7.2 a d/m/Y date in its own format (-> 05/03/2030, then 08/03/2030; before FW-207 the format was unknown and row 1 read as May 3, 2030)' => '{{datetime key:shift_date}}',
+				'LR7.3 a refs step off a Taxonomy sub-field refuses it and prints the fallback (-> (no team), then (no team); before FW-207 the term id was read as a post)' => '{{text src:refs,shift_team|use:title|fallback:(no team)}}',
+			) ),
+			'lr7-nested-repeater',
+			'post_meta'
+		),
+	) );
+
+	$sections[] = bws_fixture_gb_section( 'Loops LR8 - a repeater INSIDE A GROUP, by a dot path (duty_cover.cover_shifts on matrix-repeaters, by id)', array(
+		bws_fixture_gb_query_loop_blocks(
+			$roster( 'duty_cover.cover_shifts' ),
+			$item( 'lr8', array(
+				'LR8.1 the control, a text sub-field (-> Wednesday, then Saturday)' => '{{text key:cover_day}}',
+				'LR8.2 a d/m/Y date in its own format (-> 06/03/2030, then 09/03/2030; before FW-207 row 1 read as June 3, 2030)' => '{{datetime key:cover_date}}',
+				'LR8.3 a refs step off a Taxonomy sub-field refuses it and prints the fallback (-> (no team), then (no team); before FW-207 the term id was read as a post)' => '{{text src:refs,cover_team|use:title|fallback:(no team)}}',
+			) ),
+			'lr8-group-repeater',
+			'post_meta'
+		),
+	) );
+
+	$sections[] = bws_fixture_gb_section( 'Loops LR9 - a dot path GB Pro does NOT read as written loops the OUTER rows (the outputs match the previous build)', array(
+		bws_fixture_gb_query_loop_blocks(
+			$roster( 'duty_roster.0.shifts' ),
+			$item( 'lr9', array(
+				'LR9.1 an index of 0 makes GB Pro loop the outer repeater (-> Priya Raman, then Luis Ortega)' => '{{text key:member}}',
+			) ),
+			'lr9-zero-index',
+			'post_meta'
+		),
+		bws_fixture_gb_query_loop_blocks(
+			$roster( 'duty_roster.99.shifts' ),
+			$item( 'lr9b', array(
+				'LR9.2 an index past the last row loops the outer repeater too (-> Priya Raman, then Luis Ortega)' => '{{text key:member}}',
+			) ),
+			'lr9-index-past-the-end',
 			'post_meta'
 		),
 	) );

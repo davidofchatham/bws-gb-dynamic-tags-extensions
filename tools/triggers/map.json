@@ -960,6 +960,7 @@
 				"bws_enclosing_loop_enter",
 				"bws_enclosing_loop_leave",
 				"bws_loop_row_fields",
+				"bws_pipeline_walk_definition",
 				"bws_base_reads_rows",
 				"generateblocks_looper_render_loop_items"
 			],
