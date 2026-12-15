@@ -142,7 +142,7 @@ return array(
 		),
 		'advanced-custom-fields-pro/acf.php' => array(
 			'label'    => 'ACF Pro',
-			'version'  => '6.8.12',
+			'version'  => '6.8.13.1',
 			'required' => true,
 		),
 		// Recorded for the same reason as GB Query Enhancements above: it supplies no fixture
@@ -151,7 +151,7 @@ return array(
 		// naming WooCommerce is a better failure than 19 page diffs with no stated cause.
 		'woocommerce/woocommerce.php' => array(
 			'label'    => 'WooCommerce',
-			'version'  => '11.3.1',
+			'version'  => '11.3.2',
 			'required' => true,
 		),
 		// OPTIONAL. Inert on the front end (28 of 28 pages match with it active), so no baseline
