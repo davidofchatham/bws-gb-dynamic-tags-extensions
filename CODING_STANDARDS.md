@@ -21,6 +21,7 @@ Check each against the diff. The owner decides what the rule says.
 
 | What the reviewer checks | Owner |
 |---|---|
+| A comment, PHPDoc, doc, or CHANGELOG line about a GB plugin (free or Pro) states the consequence for us, never how the plugin does it. | `CLAUDE.md` §Documentation ownership, the co-resident row |
 | Code written in an unreleased cycle says `@since Unreleased`. | `CLAUDE.md` §Documentation ownership, the "Shipped versions" row |
 | `## [Unreleased]` in `CHANGELOG.md` is the difference from the last release, not a work log. | `CLAUDE.md` §Documentation ownership, the "Shipped versions" row |
 | Every cited id carries its marker: `FW-n`, `#n`, or `<feature-slug>/NN`. A bare integer is a defect. | `docs/agents/issue-tracker.md` §IDs never appear bare |

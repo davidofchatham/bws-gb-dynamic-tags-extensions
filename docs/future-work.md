@@ -1041,6 +1041,16 @@ Progress: 2026-12-08: 150 rows and 52 blocks.
 
 Blocked by: —  •  Interacts with: FW-97 (new blocks need a page, and `/matrix-post-meta/` is already the largest)
 
+#### FW-221 — Page-level before and after, and a reusable query-loop probe
+
+`tools/debug/ab-render.sh` compares tag strings on two builds, but a query-loop row needs the whole page rendered on the previous build, which is done by hand (stash the includes, recycle lsphp, fetch the page, restore). A generic probe that renders a Query loop for a given query type, `meta_key` and `meta_key_id` and prints each item's `loopItem`, the enclosing-loop entry, and what `bws_loop_row_fields()` answers would also stop each loop question rebuilding one.
+
+Detail home: this row
+
+Progress: Not started. The FW-207 measurement's probe was a gitignored throwaway.
+
+Blocked by: —  •  Interacts with: FW-216 (closed; running the matrices)
+
 ### Docs & vocabulary
 
 Repairs to the documentation corpus itself: prose that has outgrown its reader, pointers that no longer resolve, and vocabulary the docs use inconsistently. Split out of §Testing & infrastructure 2026-08-28 — those items had nothing in common with a fixture site beyond "not a feature and not a bug".

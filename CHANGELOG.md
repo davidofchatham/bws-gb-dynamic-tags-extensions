@@ -6,7 +6,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
-- **A GenerateBlocks Pro loop over a repeater inside another repeater, or inside a Group field, reads its date and Taxonomy sub-fields by their own settings.** When the loop's repeater name is a dot path, such as `duty_roster.1.shifts` or `duty_cover.cover_shifts`, a day-first date such as `05/03/2030` printed as May 3, and a relationship step from a Taxonomy sub-field read the term id as a post id and could print the wrong post. The loop now finds the sub-field's settings: the date reads and shows in its own format, and the step finds nothing instead of a wrong post. A path GenerateBlocks does not read as written, such as an index of 0 (which loops the outer repeater), or one with a Flexible Content field in it, is read as before.
+- **A GenerateBlocks Pro loop over a repeater inside another repeater, or inside a Group field, reads its date and Taxonomy sub-fields by their own settings.** When the loop's repeater name is a dot path, such as `duty_roster.1.shifts` or `duty_cover.cover_shifts`, a day-first date such as `05/03/2030` printed as May 3, and a relationship step from a Taxonomy sub-field read the term id as a post id and could print the wrong post. The loop now finds the sub-field's settings: the date reads and shows in its own format, and the step finds nothing instead of a wrong post. A path the loop cannot be shown to name, such as one with an index of 0 or a Flexible Content field in it, is read as before.
 
 ## [1.27.1] - 2026-12-14
 

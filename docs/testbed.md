@@ -68,6 +68,8 @@ the `*-test-matrix.md` files assume — matrix pages are split by source-state (
 something else says so in its own builder docblock — `matrix-loops`, whose axis is the loop
 context a row renders inside.
 
+**A row that reads inside a GB Pro query loop belongs to `loop-test-matrix.md` §LR on `/matrix-loop-rows/`**, reading other pages' fields by id, not to the family page of the field it reads.
+
 **Before proposing a new page, list the existing ones:** `grep -n "content_builder" tools/fixtures/core-structures/manifest.php`. Several tag families already have a page of their own (`matrix-datetime`, `matrix-table`, `matrix-links` among them), and new rows for that family land there.
 
 **Group rows by tag in [`tag-reference.md`](tag-reference.md) Catalog order** (the §Base tag GB types

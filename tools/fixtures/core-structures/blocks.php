@@ -2500,8 +2500,8 @@ function bws_fixture_page_content_matrix_loop_rows() {
 		),
 	) );
 
-	// A dot-path `meta_key` (FW-207). An index of 0 makes GB Pro loop the outer repeater
-	// (LR9), so row 1 is the first index that names a row.
+	// A dot-path `meta_key` (FW-207). Row 1 is the first index the walk accepts (LR9 shows
+	// what an index of 0 does).
 	$roster = static function ( $meta_key ) use ( $rep_id ) {
 		return array( 'meta_key' => $meta_key, 'meta_key_id' => (string) (int) $rep_id, 'posts_per_page' => '-1' );
 	};

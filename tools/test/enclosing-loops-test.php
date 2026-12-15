@@ -181,9 +181,9 @@ assert_same( 'E7.5 the entry builder looks nothing up', false, array_key_exists(
 
 echo "\n=== E8 - a dot-path repeater name: walked through the definitions ===\n";
 
-// The walk answers only for a path it can prove names the field Pro's loop reads (outer.N.inner
-// with N >= 1, or a repeater inside a group); every other path is told nothing. The cases
-// below that Pro loops as a DIFFERENT field are measured on matrix-loop-rows §LR9.
+// The walk answers only for a path it can prove names the looped repeater (outer.N.inner with
+// N >= 1, or a repeater inside a group); every other path is told nothing. Two of the refused
+// paths are rendered on matrix-loop-rows §LR9.
 $inner_fields = array( 'shift_date' => $date, 'shift_team' => $team );
 $GLOBALS['stub_the_id'] = 42;
 foreach ( array(
