@@ -9,7 +9,7 @@ Owned outside this repo by the maintainer and copied here verbatim, so edit no l
 - Prose in a changed file is one paragraph per line, as are GitHub issue and PR bodies and comments. Table rows and list items keep one line each, and code blocks stay as written. Commit messages, code comments, and docblocks stay wrapped, in the file's existing style or else the language's usual one.
 - All prose (docs, comments, commit messages), and every new or renamed identifier, uses American English.
 - A list of three or more uses the Oxford comma, in "and" and "or" lists alike.
-- New or changed user-facing prose (README, docs, admin help text, and CHANGELOG copy) does not use the em dash as sentence punctuation. Code comments, commit bodies, and PR bodies are exempt.
+- New or changed user-facing prose (README, docs, admin help text, and CHANGELOG copy) does not use the em dash as sentence punctuation. "No choice" dropdown options framed like "— Select —" (WordPress style) are allowed. Code comments, commit bodies, and PR bodies are exempt.
 - "&" appears only in Title Case or ALL CAPS text; sentence case writes "and".
 - These rules apply to text being written or edited anyway; untouched lines are not rewritten for style unless asked.
 
