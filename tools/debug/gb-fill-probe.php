@@ -13,7 +13,7 @@
  * other rows matched, the obfuscated mailto href included. The reading assumes the
  * `/department/support/` context (the Support department's email is support@example.test) and the
  * core-structures fixture's core-block settings; a different page or seed changes the email and
- * Element rows only.
+ * Element rows only. 2.5.2 (2026-12-17) printed the same rows as 2.5.1.
  *
  * Nothing is saved: the one setting it flips (email obfuscation) is set in memory for the request.
  *

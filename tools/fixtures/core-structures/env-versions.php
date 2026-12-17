@@ -127,7 +127,7 @@ return array(
 	'plugins'  => array(
 		'generateblocks/plugin.php' => array(
 			'label'    => 'GenerateBlocks',
-			'version'  => '2.5.1',
+			'version'  => '2.5.2',
 			'required' => true,
 		),
 		'generateblocks-pro/plugin.php' => array(
