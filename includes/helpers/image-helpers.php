@@ -183,6 +183,22 @@ function bws_get_meta_image_data( $post_id, $meta_key, $return_type = 'url', $si
 }
 
 /**
+ * Whether an image value is a URL, non-ASCII characters included.
+ *
+ * FILTER_VALIDATE_URL accepts ASCII only, so it checks a stand-in. Callers look up and print the
+ * original value: the media library stores it unencoded.
+ *
+ * @since Unreleased Accepts non-ASCII URLs (#200).
+ * @param mixed $url Candidate value.
+ * @return bool
+ */
+if ( ! function_exists( 'bws_is_url_value' ) ) {
+function bws_is_url_value( $url ) {
+	return is_string( $url ) && (bool) filter_var( preg_replace( '/[^\x00-\x7F]+/', 'x', $url ), FILTER_VALIDATE_URL );
+}
+}
+
+/**
  * Process meta value to extract image data.
  *
  * Handles diverse ACF/meta image formats: arrays (ACF image, icon picker),
@@ -224,9 +240,11 @@ function bws_process_meta_image_value( $meta_value, $return_type = 'url', $size 
 			return bws_handle_dashicon_value( $meta_value, $return_type );
 		}
 
+		// esc_url_raw() can put http:// on plain text, so a non-ASCII value must bring its own.
+		$may_be_url = false !== strpos( $meta_value, '://' ) || ! preg_match( '/[^\x00-\x7F]/', $meta_value );
 		$meta_value = esc_url_raw( $meta_value );
 
-		if ( filter_var( $meta_value, FILTER_VALIDATE_URL ) ) {
+		if ( $may_be_url && bws_is_url_value( $meta_value ) ) {
 			$attachment_id = bws_get_attachment_id_from_url( $meta_value );
 
 			if ( ! $attachment_id && 'url' === $return_type ) {
@@ -274,7 +292,7 @@ function bws_process_acf_icon_picker( $icon_data, $return_type = 'url', $size = 
 				$url = $icon_value;
 			}
 
-			if ( $url && filter_var( $url, FILTER_VALIDATE_URL ) ) {
+			if ( bws_is_url_value( $url ) ) {
 				$attachment_id = bws_get_attachment_id_from_url( $url );
 
 				if ( $attachment_id ) {
@@ -334,7 +352,7 @@ function bws_handle_dashicon_value( $dashicon_class, $return_type = 'url' ) {
  */
 if ( ! function_exists( 'bws_get_attachment_id_from_url' ) ) {
 function bws_get_attachment_id_from_url( $url ) {
-	if ( empty( $url ) || ! filter_var( $url, FILTER_VALIDATE_URL ) ) {
+	if ( ! bws_is_url_value( $url ) ) {
 		return false;
 	}
 
