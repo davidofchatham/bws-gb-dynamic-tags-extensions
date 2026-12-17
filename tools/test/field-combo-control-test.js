@@ -1028,7 +1028,7 @@ async function main() {
 	 * draws the line.
 	 *
 	 * NARROWING IS WITHIN THE SELECTED ENTITY'S KIND (1.21.0). What an unscoped group reaches
-	 * is stated where it is derived, at `bws_field_discovery_derive_kind_scope()`; what the
+	 * is stated where it is derived, at `bws_field_discovery_derive_kind_scopes()`; what the
 	 * picker DOES about it is what this section holds, and a fixture envelope cannot fail when
 	 * that derivation moves. F13.1b is the row that holds it, and it is the row that CHANGED
 	 * here: before 1.21.0 an unscoped post group's fields were offered under a term, which no

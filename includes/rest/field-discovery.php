@@ -164,23 +164,34 @@ function bws_field_discovery_get_envelope_json() {
 }
 
 /**
- * Derive resolved-source KIND + candidate SCOPE from an ACF group location (V5, V7).
+ * Derive each resolved-source KIND an ACF group location reaches, with its candidate
+ * SCOPE (V5, V7).
  *
  * ACF `location` is an array of OR-groups; each OR-group is an array of AND-rules
- * `{ param, operator, value }`. We scan for the location-param FAMILY that names a
- * resolved-source kind:
+ * `{ param, operator, value }`. Each OR-group is read on its own, for the
+ * location-param FAMILY that names a resolved-source kind:
  *   - `post_type`     → kind `post`, scope = the post-type slugs
  *   - `taxonomy`      → kind `term`, scope = the taxonomy slugs
  *   - `options_page`  → kind `site`, scope = the options-page slugs
+ * A location whose OR-groups name different kinds returns every one of them, and the
+ * group is listed under each (#199).
  *
  * KIND is candidate-level, not an exact runtime match: ACF rules AND/OR across
  * many params (page_template, post_format, custom rules) that we do not resolve.
- * Only `!=` / `==` operators contribute scope values; other operators still fix
- * the kind but leave scope open (empty).
  *
- * A group with no kind-bearing param (e.g. located purely by page_template or a
- * custom rule) returns kind `post` with empty scope: post is the safe default
- * resolved-source kind, and an empty scope means "any post type" client-side.
+ * ONLY `==` NAMES A SLUG, and never the value `all`, which ACF matches against
+ * anything. `!=` fixes the kind but reaches every subtype except one, so it adds no
+ * slug: the scope errs open, offering a field on the one excluded subtype, rather
+ * than enumerating the complement. Inside one OR-group an ANDed `==` bounds it.
+ *
+ * ONE OPEN OR-GROUP OPENS ITS KIND. An OR-group that reaches a kind without naming a
+ * slug reaches every subtype of it, so that kind's scope is empty whatever slugs its
+ * sibling OR-groups name: `event` OR "not page" reaches `post` too.
+ *
+ * An OR-group with no kind-bearing param (e.g. a page_template or custom rule)
+ * counts as kind `post` with no slug, and so does a location with none at all:
+ * post is the safe default resolved-source kind, and an empty scope means "any post
+ * type" client-side. It never adds the term or site kind.
  *
  * SCOPE IS READ WITHIN KIND, NEVER ACROSS IT. Every group carries both, and `scope`
  * enumerates SUBTYPES OF `kind` — post-type slugs under `post`, taxonomy slugs under
@@ -191,56 +202,67 @@ function bws_field_discovery_get_envelope_json() {
  * is bare, too — a taxonomy and a post type may share a spelling — so a consumer
  * matching a slug tests the kind alongside it rather than instead of it.
  *
- * Pure — takes the location array, returns `{ kind, scope[] }`.
+ * Pure — takes the location array, returns `{ kind: scope[] }`.
  *
  * @since 1.13.0
+ * @since Unreleased Returns every kind the location reaches (#199).
  * @param array $location ACF group `location` (array of OR-groups of AND-rules).
- * @return array{kind:string,scope:array<int,string>} Kind + candidate scope slugs.
+ * @return array<string,array<int,string>> Kind => candidate scope slugs, never empty.
  */
-function bws_field_discovery_derive_kind_scope( $location ) {
+function bws_field_discovery_derive_kind_scopes( $location ) {
+	// In priority order: within ONE OR-group the first kind-bearing param present
+	// decides its kind (post-type wins ties, then term, then site — matches the src:
+	// axis priority; such a tie is an OR-group ACF matches nowhere).
 	$kind_by_param = array(
 		'post_type'    => 'post',
 		'taxonomy'     => 'term',
 		'options_page' => 'site',
 	);
-	// First kind-bearing param decides the kind (post-type wins ties, then term,
-	// then site — matches the src: axis priority; ties are rare misconfigs).
-	$priority = array( 'post_type', 'taxonomy', 'options_page' );
 
-	$kind  = '';
-	$scope = array();
+	$scopes = array(); // kind => slugs
+	$open   = array(); // kind => true once an OR-group reaches it naming no slug
 
-	if ( is_array( $location ) ) {
-		foreach ( $priority as $param ) {
-			foreach ( $location as $or_group ) {
-				if ( ! is_array( $or_group ) ) {
-					continue;
-				}
-				foreach ( $or_group as $rule ) {
-					if ( ! is_array( $rule ) || ! isset( $rule['param'] ) || $rule['param'] !== $param ) {
-						continue;
-					}
-					$kind = $kind_by_param[ $param ];
-					$op   = isset( $rule['operator'] ) ? $rule['operator'] : '==';
-					if ( ( '==' === $op || '!=' === $op ) && isset( $rule['value'] ) && '' !== $rule['value'] ) {
-						$scope[] = (string) $rule['value'];
-					}
+	foreach ( is_array( $location ) ? $location : array() as $or_group ) {
+		if ( ! is_array( $or_group ) ) {
+			continue;
+		}
+		$rules = array_filter( $or_group, function ( $rule ) {
+			return is_array( $rule ) && isset( $rule['param'] );
+		} );
+		$params = array_column( $rules, 'param' );
+
+		$kind  = 'post';
+		$slugs = array();
+		foreach ( $kind_by_param as $param => $param_kind ) {
+			if ( ! in_array( $param, $params, true ) ) {
+				continue;
+			}
+			$kind = $param_kind;
+			foreach ( $rules as $rule ) {
+				$op    = isset( $rule['operator'] ) ? $rule['operator'] : '==';
+				$value = isset( $rule['value'] ) ? (string) $rule['value'] : '';
+				// ACF matches `all` against any value, so it names no slug.
+				if ( $rule['param'] === $param && '==' === $op && '' !== $value && 'all' !== $value ) {
+					$slugs[] = $value;
 				}
 			}
-			if ( '' !== $kind ) {
-				break;
-			}
+			break;
+		}
+		$scopes[ $kind ] = array_merge( $scopes[ $kind ] ?? array(), $slugs );
+		if ( ! $slugs ) {
+			$open[ $kind ] = true;
 		}
 	}
 
-	if ( '' === $kind ) {
-		$kind = 'post';
+	if ( ! $scopes ) {
+		$scopes['post'] = array();
 	}
 
-	return array(
-		'kind'  => $kind,
-		'scope' => array_values( array_unique( $scope ) ),
-	);
+	foreach ( $scopes as $kind => $slugs ) {
+		$scopes[ $kind ] = isset( $open[ $kind ] ) ? array() : array_values( array_unique( $slugs ) );
+	}
+
+	return $scopes;
 }
 
 /**
@@ -615,22 +637,25 @@ function bws_field_discovery_flatten_fields( $fields, $parent_path = '', $group_
 /**
  * Build one group envelope entry from an ACF group + its flattened fields.
  *
- * Pure — takes the group array (for title + location) and the field list.
+ * Pure — takes the group array (for its title), the field list, and ONE kind with its
+ * scope from bws_field_discovery_derive_kind_scopes(). A group reaching two kinds
+ * becomes two entries, one per call.
  *
  * @since 1.13.0
- * @param array $group  ACF group array (`title`, `location`).
- * @param array $fields Flattened field entries (from bws_field_discovery_flatten_fields).
+ * @since Unreleased Takes the kind and scope instead of deriving them (#199).
+ * @param array  $group  ACF group array (`title`).
+ * @param array  $fields Flattened field entries (from bws_field_discovery_flatten_fields).
+ * @param string $kind   Resolved-source kind this entry sits under.
+ * @param array  $scope  Candidate scope slugs within that kind.
  * @return array{group_title:string,kind:string,scope:array,fields:array}
  */
-function bws_field_discovery_group_entry( $group, $fields ) {
-	$location    = isset( $group['location'] ) ? $group['location'] : array();
-	$kind_scope  = bws_field_discovery_derive_kind_scope( $location );
+function bws_field_discovery_group_entry( $group, $fields, $kind, $scope ) {
 	$group_title = isset( $group['title'] ) && '' !== $group['title'] ? (string) $group['title'] : '';
 
 	return array(
 		'group_title' => $group_title,
-		'kind'        => $kind_scope['kind'],
-		'scope'       => $kind_scope['scope'],
+		'kind'        => $kind,
+		'scope'       => $scope,
 		'source'      => 'acf',
 		'fields'      => array_values( $fields ),
 	);
@@ -773,26 +798,17 @@ function bws_field_discovery_collect() {
 				if ( ! is_array( $group ) || empty( $group['key'] ) ) {
 					continue;
 				}
-				// The kind is derived BEFORE the flatten, because the field-configuration
-				// note reads it (an options-page field is never bidirectional, #96).
-				// group_entry() derives it again from the same location array — one
-				// cheap array walk, against threading a second parameter through a
-				// function whose whole job is to answer that question.
+				// One entry per kind the location reaches (#199). The flatten runs per
+				// kind because the field-configuration note reads it (an options-page
+				// field is never bidirectional, #96).
 				$acf_fields = acf_get_fields( $group['key'] );
-				$kind_scope = bws_field_discovery_derive_kind_scope( $group['location'] ?? array() );
-				$flattened  = bws_field_discovery_flatten_fields(
-					is_array( $acf_fields ) ? $acf_fields : array(),
-					'',
-					'',
-					$kind_scope['kind']
-				);
-				$entry      = bws_field_discovery_group_entry( $group, $flattened );
-				if ( empty( $entry['fields'] ) ) {
-					continue;
-				}
-				$kind = $entry['kind'];
-				if ( isset( $envelope[ $kind ] ) ) {
-					$envelope[ $kind ][] = $entry;
+				$acf_fields = is_array( $acf_fields ) ? $acf_fields : array();
+				foreach ( bws_field_discovery_derive_kind_scopes( $group['location'] ?? array() ) as $kind => $scope ) {
+					$flattened = bws_field_discovery_flatten_fields( $acf_fields, '', '', $kind );
+					$entry     = bws_field_discovery_group_entry( $group, $flattened, $kind, $scope );
+					if ( ! empty( $entry['fields'] ) && isset( $envelope[ $kind ] ) ) {
+						$envelope[ $kind ][] = $entry;
+					}
 				}
 			}
 		}

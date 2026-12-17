@@ -360,7 +360,7 @@
 	 * slug and a taxonomy may share its spelling with a post type, so a slug match on its own
 	 * would offer a field the read cannot reach. What a group's `scope` reaches — and
 	 * therefore what an EMPTY one reaches — is stated where it is derived, at
-	 * `bws_field_discovery_derive_kind_scope()`; read it there. `scopeless` is that endpoint's
+	 * `bws_field_discovery_derive_kind_scopes()`; read it there. `scopeless` is that endpoint's
 	 * "any subtype of MY kind", so it passes the scope test and still faces the kind one.
 	 *
 	 * NO FALL-BACK-TO-ALL when the result comes out empty, unlike the repeater auto-scope at

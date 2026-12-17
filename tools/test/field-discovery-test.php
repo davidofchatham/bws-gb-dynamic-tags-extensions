@@ -9,7 +9,7 @@
  * it is NOT exercised here — the harness drives the pure helpers directly.
  *
  * SCOPE — pure transforms only (SPEC.md §V5/§V6/§V7/§V8):
- *   bws_field_discovery_derive_kind_scope()   location -> kind + candidate scope
+ *   bws_field_discovery_derive_kind_scopes()  location -> each kind + its candidate scope
  *   bws_field_discovery_flatten_fields()      sub-field recurse (group/repeater/flex)
  *   bws_field_discovery_group_entry()         group array -> envelope entry
  *   bws_field_discovery_registered_meta_group() register_meta map -> group entry
@@ -82,7 +82,7 @@ function assert_true( $label, $actual ) {
 }
 
 // -----------------------------------------------------------------------------
-echo "\n== derive_kind_scope ==\n";
+echo "\n== derive_kind_scopes ==\n";
 
 // post_type location -> kind post, scope = the slugs.
 $loc_post = array(
@@ -90,8 +90,7 @@ $loc_post = array(
 		array( 'param' => 'post_type', 'operator' => '==', 'value' => 'event' ),
 	),
 );
-assert_eq( 'post_type -> post kind', 'post', bws_field_discovery_derive_kind_scope( $loc_post )['kind'] );
-assert_eq( 'post_type -> scope [event]', array( 'event' ), bws_field_discovery_derive_kind_scope( $loc_post )['scope'] );
+assert_eq( 'post_type -> post kind, scope [event]', array( 'post' => array( 'event' ) ), bws_field_discovery_derive_kind_scopes( $loc_post ) );
 
 // taxonomy location -> kind term.
 $loc_term = array(
@@ -99,8 +98,7 @@ $loc_term = array(
 		array( 'param' => 'taxonomy', 'operator' => '==', 'value' => 'event_category' ),
 	),
 );
-assert_eq( 'taxonomy -> term kind', 'term', bws_field_discovery_derive_kind_scope( $loc_term )['kind'] );
-assert_eq( 'taxonomy -> scope [event_category]', array( 'event_category' ), bws_field_discovery_derive_kind_scope( $loc_term )['scope'] );
+assert_eq( 'taxonomy -> term kind, scope [event_category]', array( 'term' => array( 'event_category' ) ), bws_field_discovery_derive_kind_scopes( $loc_term ) );
 
 // options_page location -> kind site.
 $loc_site = array(
@@ -108,7 +106,7 @@ $loc_site = array(
 		array( 'param' => 'options_page', 'operator' => '==', 'value' => 'theme-settings' ),
 	),
 );
-assert_eq( 'options_page -> site kind', 'site', bws_field_discovery_derive_kind_scope( $loc_site )['kind'] );
+assert_eq( 'options_page -> site kind', array( 'site' => array( 'theme-settings' ) ), bws_field_discovery_derive_kind_scopes( $loc_site ) );
 
 // Multiple OR-groups of post_type -> scope collects both, deduped.
 $loc_multi = array(
@@ -116,31 +114,74 @@ $loc_multi = array(
 	array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'page' ) ),
 	array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'event' ) ),
 );
-assert_eq( 'multi post_type -> deduped scope', array( 'event', 'page' ), bws_field_discovery_derive_kind_scope( $loc_multi )['scope'] );
+assert_eq( 'multi post_type -> deduped scope', array( 'post' => array( 'event', 'page' ) ), bws_field_discovery_derive_kind_scopes( $loc_multi ) );
 
 // Kind-less location (page_template only) -> defaults to post, empty scope.
 $loc_none = array(
 	array( array( 'param' => 'page_template', 'operator' => '==', 'value' => 'full-width.php' ) ),
 );
-assert_eq( 'no kind param -> post default', 'post', bws_field_discovery_derive_kind_scope( $loc_none )['kind'] );
-assert_eq( 'no kind param -> empty scope', array(), bws_field_discovery_derive_kind_scope( $loc_none )['scope'] );
+assert_eq( 'no kind param -> post default, empty scope', array( 'post' => array() ), bws_field_discovery_derive_kind_scopes( $loc_none ) );
 
-// post_type + taxonomy in same location -> post wins (priority), scope from post.
+// post_type + taxonomy ANDed in ONE OR-group -> post wins (priority), scope from post.
 $loc_mixed = array(
 	array(
 		array( 'param' => 'taxonomy', 'operator' => '==', 'value' => 'cat' ),
 		array( 'param' => 'post_type', 'operator' => '==', 'value' => 'event' ),
 	),
 );
-assert_eq( 'mixed params -> post priority', 'post', bws_field_discovery_derive_kind_scope( $loc_mixed )['kind'] );
-assert_eq( 'mixed params -> post scope only', array( 'event' ), bws_field_discovery_derive_kind_scope( $loc_mixed )['scope'] );
+assert_eq( 'mixed params in one OR-group -> post priority, post scope only', array( 'post' => array( 'event' ) ), bws_field_discovery_derive_kind_scopes( $loc_mixed ) );
 
-// != operator still fixes kind + contributes scope value.
+// #199 pins below: the rules are stated at bws_field_discovery_derive_kind_scopes().
+// Each names the revert that turned it red (run 2026-12-17).
+
+// Red if `!=` names a slug again.
 $loc_neq = array(
 	array( array( 'param' => 'post_type', 'operator' => '!=', 'value' => 'page' ) ),
 );
-assert_eq( '!= operator fixes kind', 'post', bws_field_discovery_derive_kind_scope( $loc_neq )['kind'] );
-assert_eq( '!= operator collects value', array( 'page' ), bws_field_discovery_derive_kind_scope( $loc_neq )['scope'] );
+assert_eq( '!= operator -> kind, open scope', array( 'post' => array() ), bws_field_discovery_derive_kind_scopes( $loc_neq ) );
+
+// Red if `!=` names a slug again, or if an open OR-group stops opening its kind.
+$loc_or_open = array(
+	array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'event' ) ),
+	array( array( 'param' => 'post_type', 'operator' => '!=', 'value' => 'page' ) ),
+);
+assert_eq( '== OR != -> open scope', array( 'post' => array() ), bws_field_discovery_derive_kind_scopes( $loc_or_open ) );
+
+// Red if `!=` names a slug again.
+$loc_and_bound = array(
+	array(
+		array( 'param' => 'post_type', 'operator' => '==', 'value' => 'event' ),
+		array( 'param' => 'post_type', 'operator' => '!=', 'value' => 'page' ),
+	),
+);
+assert_eq( '== AND != -> scope [event]', array( 'post' => array( 'event' ) ), bws_field_discovery_derive_kind_scopes( $loc_and_bound ) );
+
+// Red if only the first kind found is kept.
+$loc_two_kinds = array(
+	array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'event' ) ),
+	array( array( 'param' => 'taxonomy', 'operator' => '==', 'value' => 'category' ) ),
+);
+assert_eq( 'post OR term -> both kinds', array( 'post' => array( 'event' ), 'term' => array( 'category' ) ), bws_field_discovery_derive_kind_scopes( $loc_two_kinds ) );
+
+// Red if the value `all` names a slug.
+$loc_all = array(
+	array( array( 'param' => 'taxonomy', 'operator' => '==', 'value' => 'all' ) ),
+);
+assert_eq( 'taxonomy == all -> open scope', array( 'term' => array() ), bws_field_discovery_derive_kind_scopes( $loc_all ) );
+
+// Red if an OR-group with no kind-bearing param is skipped, or stops opening its kind.
+$loc_kindless_or = array(
+	array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'event' ) ),
+	array( array( 'param' => 'page_template', 'operator' => '==', 'value' => 'full-width.php' ) ),
+);
+assert_eq( 'post_type OR page_template -> open post scope', array( 'post' => array() ), bws_field_discovery_derive_kind_scopes( $loc_kindless_or ) );
+
+// Red if an OR-group with no kind-bearing param is skipped, or only the first kind is kept.
+$loc_term_or_kindless = array(
+	array( array( 'param' => 'taxonomy', 'operator' => '==', 'value' => 'category' ) ),
+	array( array( 'param' => 'page_template', 'operator' => '==', 'value' => 'full-width.php' ) ),
+);
+assert_eq( 'taxonomy OR page_template -> term scope + open post', array( 'term' => array( 'category' ), 'post' => array() ), bws_field_discovery_derive_kind_scopes( $loc_term_or_kindless ) );
 
 // -----------------------------------------------------------------------------
 echo "\n== flatten_fields ==\n";
@@ -534,8 +575,10 @@ assert_eq( 'registered-meta note is null', null, $rmg_note['fields'][0]['note'] 
 echo "\n== group_entry ==\n";
 
 $entry = bws_field_discovery_group_entry(
-	array( 'title' => 'Event Details', 'location' => $loc_post ),
-	$flat_top
+	array( 'title' => 'Event Details' ),
+	$flat_top,
+	'post',
+	array( 'event' )
 );
 assert_eq( 'group_entry title', 'Event Details', $entry['title'] ?? $entry['group_title'] );
 assert_eq( 'group_entry kind', 'post', $entry['kind'] );
