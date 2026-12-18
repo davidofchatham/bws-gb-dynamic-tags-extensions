@@ -845,27 +845,27 @@ Blocked by: —  •  Interacts with: FW-55 (help-text notes on free-text option
 
 #### FW-202 — Field Type filter: selectable groups, and a post reference group
 
-The field picker's Type filter shows a type group as a selectable parent row with breadcrumb children, in place of an unselectable heading, and gains a group for the fields that point at posts, preselected on the relationship field pickers.
+The field picker's Type filter shows a type group as a selectable parent row with breadcrumb children, in place of an unselectable heading. The "Reference/Relational" group (Relationship, Post Object, Taxonomy, User), preselected on the `refs` picker, is built with FW-203.
 
 Detail home: `.scratch/plans/field-type-groups.md`; current behavior [`editor-controls.md`](editor-controls.md#field-picker-type-groups-and-shared-filters)
 
 Progress: One group (Date & time) shipped 1.26.0 as a native `<optgroup>` with its own "All" row. Measured 2026-12-03 on Chrome 158, Windows: bold on an `<option>` paints in the dropdown and in a listbox. Not built.
 
-Open: The post reference group's name (proposed: Post reference). Bold is unchecked on macOS and Safari.
+Open: Bold is unchecked on macOS and Safari. The group's name ("Reference/Relational") and members were decided in the FW-203 grilling on 2026-12-18, because `refs` now reads Taxonomy and User fields too, so the plan's "Post reference" and its "no group for term or user fields" no longer hold.
 
-Blocked by: decision:the post reference group's name  •  Interacts with: FW-13 (split from its v2 type-priority work), #184 (`refs` misreads the term and user reference fields this group leaves out), FW-203
+Blocked by: —  •  Interacts with: FW-13 (split from its v2 type-priority work), FW-203 (builds the Reference/Relational group)
 
 #### FW-203 — `refs` through Taxonomy and User fields reaches terms and users
 
 A `refs` step whose field is an ACF Taxonomy field lands on the stored terms, and one whose field is a User field lands on the stored users. Since #184 both resolve to nothing.
 
-Detail home: `.scratch/plans/refs-term-user-kinds.md`
+Detail home: `.scratch/refs-term-user-kinds/spec.md` (the older `.scratch/plans/refs-term-user-kinds.md` holds the two shapes considered)
 
-Progress: The decision point exists: #184 added the field-type-to-kind map (`bws_pipeline_refs_target_kind()`), and the `refs` case of `bws_run_step()` returns empty for a term or user answer. Not started past that.
+Progress: Design settled in a grilling session on 2026-12-18: the tag text names the kind in a qualifier on `refs` (`refs(terms),<field>`, `refs(users),<field>`), the field picker writes it, and a missing or wrong qualifier renders empty. The decision point from #184 (`bws_pipeline_refs_target_kind()`) stays and now confirms the stated kind instead of deciding it. The "Reference/Relational" Type group from FW-202 is built here. Terms ship first and users second. Not built.
 
-Open: Whether the field's config decides the kind or the tag text names it (`refs(terms),<field>`); the plan holds both and what each costs.
+Open: Build-time only: the preview wording for a terms or users hop, ACF's returned shapes and Load Terms behavior for these fields in a row, and whether the Source dropdown can show a derived label (the fallback is an explicit "Lands on" picker).
 
-Blocked by: decision:whether the field config or the tag text says the kind  •  Interacts with: #184, FW-202 (a term/user reference group beside the post one), FW-204 (closed; a repeater row's definitions)
+Blocked by: —  •  Interacts with: #184, FW-202 (the group is built here, the rest stays there), FW-204 (closed; a repeater row's definitions), FW-48 and FW-101 (label wording for users)
 
 #### FW-208 — The entity picker sends one request per keystroke
 
