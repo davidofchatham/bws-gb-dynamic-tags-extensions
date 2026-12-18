@@ -183,18 +183,50 @@ function bws_get_meta_image_data( $post_id, $meta_key, $return_type = 'url', $si
 }
 
 /**
- * Whether an image value is a URL, non-ASCII characters included.
+ * Whether an image value has the shape of a URL: it names its own scheme (`https://...`), or is a
+ * relative URL with a path (`/path`, `//host/path`). Plain text, a bare `/`, a value with no
+ * scheme (`example.com/x.jpg`), and a `mailto:` link are not.
  *
- * FILTER_VALIDATE_URL accepts ASCII only, so it checks a stand-in. Callers look up and print the
- * original value: the media library stores it unencoded.
+ * Checked BEFORE esc_url_raw(), which puts http:// on any value with no colon, so plain text such
+ * as `hello` would otherwise read as `http://hello`.
  *
- * @since Unreleased Accepts non-ASCII URLs (#200).
+ * @since Unreleased
+ * @param mixed $url Candidate value.
+ * @return bool
+ */
+if ( ! function_exists( 'bws_has_url_shape' ) ) {
+function bws_has_url_shape( $url ) {
+	return is_string( $url ) && (bool) preg_match( '#^([a-z][a-z0-9+.\-]*://|//[^/]+/.|/[^/\s?\#])#i', $url );
+}
+}
+
+/**
+ * Whether an image value is a URL: the shape of bws_has_url_shape(), and one FILTER_VALIDATE_URL
+ * accepts. Non-ASCII characters are included, and so is a space (a stored URL may hold either).
+ *
+ * FILTER_VALIDATE_URL accepts ASCII only and wants a scheme and host, so it checks a stand-in.
+ * Callers look up and print the original value: the media library stores it unencoded.
+ *
+ * @since Unreleased Accepts non-ASCII URLs (#200), relative URLs, and refuses plain text (#217).
  * @param mixed $url Candidate value.
  * @return bool
  */
 if ( ! function_exists( 'bws_is_url_value' ) ) {
 function bws_is_url_value( $url ) {
-	return is_string( $url ) && (bool) filter_var( preg_replace( '/[^\x00-\x7F]+/', 'x', $url ), FILTER_VALIDATE_URL );
+	if ( ! bws_has_url_shape( $url ) ) {
+		return false;
+	}
+
+	$stand_in = str_replace( ' ', '%20', preg_replace( '/[^\x00-\x7F]+/', 'x', $url ) );
+
+	// A relative URL has no scheme or host of its own: borrow them for the check.
+	if ( 0 === strpos( $stand_in, '//' ) ) {
+		$stand_in = 'http:' . $stand_in;
+	} elseif ( '/' === $stand_in[0] ) {
+		$stand_in = 'http://x' . $stand_in;
+	}
+
+	return (bool) filter_var( $stand_in, FILTER_VALIDATE_URL );
 }
 }
 
@@ -227,7 +259,7 @@ function bws_process_meta_image_value( $meta_value, $return_type = 'url', $size 
 		} elseif ( isset( $meta_value['url'] ) && is_string( $meta_value['url'] ) ) {
 			$attachment_id = bws_get_attachment_id_from_url( $meta_value['url'] );
 
-			if ( ! $attachment_id && 'url' === $return_type ) {
+			if ( ! $attachment_id && 'url' === $return_type && bws_is_url_value( $meta_value['url'] ) ) {
 				return esc_url( $meta_value['url'] );
 			}
 		}
@@ -240,8 +272,8 @@ function bws_process_meta_image_value( $meta_value, $return_type = 'url', $size 
 			return bws_handle_dashicon_value( $meta_value, $return_type );
 		}
 
-		// esc_url_raw() can put http:// on plain text, so a non-ASCII value must bring its own.
-		$may_be_url = false !== strpos( $meta_value, '://' ) || ! preg_match( '/[^\x00-\x7F]/', $meta_value );
+		// esc_url_raw() can put http:// on plain text, so the shape is decided before it runs.
+		$may_be_url = bws_has_url_shape( $meta_value );
 		$meta_value = esc_url_raw( $meta_value );
 
 		if ( $may_be_url && bws_is_url_value( $meta_value ) ) {
@@ -356,6 +388,14 @@ function bws_get_attachment_id_from_url( $url ) {
 		return false;
 	}
 
+	// A relative URL is looked up as the site's own (attachment_url_to_postid() needs an absolute one).
+	$home = wp_parse_url( home_url() );
+	if ( 0 === strpos( $url, '//' ) ) {
+		$url = $home['scheme'] . ':' . $url;
+	} elseif ( '/' === $url[0] ) {
+		$url = $home['scheme'] . '://' . $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' ) . $url;
+	}
+
 	// Security: same domain only.
 	$site_url       = wp_parse_url( home_url(), PHP_URL_HOST );
 	$image_url_host = wp_parse_url( $url, PHP_URL_HOST );
@@ -364,21 +404,30 @@ function bws_get_attachment_id_from_url( $url ) {
 		return false;
 	}
 
-	// Try WordPress core function.
-	$attachment_id = attachment_url_to_postid( $url );
-
-	if ( $attachment_id ) {
-		return $attachment_id;
+	// As written first. The media library stores a filename unencoded, so a percent-encoded URL
+	// is tried decoded too (only when it has a `%`, which costs a query only then).
+	$candidates = array( $url );
+	if ( false !== strpos( $url, '%' ) ) {
+		$candidates[] = rawurldecode( $url );
 	}
 
-	// Try without size suffix.
-	$url_without_size = preg_replace( '/-\d+x\d+(?=\.(jpg|jpeg|png|gif|webp|svg)$)/i', '', $url );
-
-	if ( $url_without_size !== $url ) {
-		$attachment_id = attachment_url_to_postid( $url_without_size );
+	foreach ( $candidates as $candidate ) {
+		// Try WordPress core function.
+		$attachment_id = attachment_url_to_postid( $candidate );
 
 		if ( $attachment_id ) {
 			return $attachment_id;
+		}
+
+		// Try without size suffix.
+		$url_without_size = preg_replace( '/-\d+x\d+(?=\.(jpg|jpeg|png|gif|webp|svg)$)/i', '', $candidate );
+
+		if ( $url_without_size !== $candidate ) {
+			$attachment_id = attachment_url_to_postid( $url_without_size );
+
+			if ( $attachment_id ) {
+				return $attachment_id;
+			}
 		}
 	}
 
