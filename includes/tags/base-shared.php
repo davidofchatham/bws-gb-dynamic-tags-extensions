@@ -468,9 +468,11 @@ function bws_base_traversal_options(): array {
 			'placeholder' => 'related_posts',
 			// The SOURCE-post relationship field. What the sibling KEY picker opens on is
 			// owned by `presetKind()` (assets/js/field-combo-control.js); state none of it
-			// here. FW-13 will type-filter this to relationship/post_object.
+			// here. Its own Type filter opens on the reference group (`typeDefault`), which
+			// still widens to All for a reference stored as untyped or Text meta.
 			// FLAT spelling, so `src:ref` only; a site-rooted relationship is a CHAIN
 			// (`src:site;refs,x`).
+			'typeDefault' => BWS_FIELD_TYPE_GROUP_REFERENCE,
 			'show_if'     => array( 'src' => 'ref' ),
 		),
 	);

@@ -259,7 +259,7 @@ const FOLD = {
 	offer: [ 'terms', 'refs', 'rows', 'parent' ],
 	roots: { site: 'site' },
 	defaultRoot: 'current',
-	refOption: { label: 'Relationship Field Key', placeholder: 'related_posts' },
+	refOption: { label: 'Relationship Field Key', placeholder: 'related_posts', typeDefault: 'group:reference' },
 	rowsOption: { label: 'Repeater Field Key', placeholder: 'team_members', typeDefault: 'repeater' },
 	keyOption: { label: 'Meta/Option Field', dynamicLabel: true },
 	limitOption: { label: 'Limit results', placeholder: '0 (all)', help: 'Maximum number of results.' },
@@ -543,6 +543,12 @@ async function main() {
 		'S2.5 the read picker of the same slot reads the TAIL, not the step the second picker read',
 		twoStep[ 2 ].props.context.state.src,
 		'refs,any_ref'
+	);
+
+	check(
+		'S2.6 a `refs` step\'s picker is handed the fold config\'s `typeDefault`, so it opens on that Type group',
+		[ twoStep[ 0 ].props.typeDefault, twoStep[ 1 ].props.typeDefault ],
+		[ 'group:reference', 'group:reference' ]
 	);
 
 	/* =====================================================================

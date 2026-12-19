@@ -33,6 +33,10 @@ foreach ( array( 'add_action', 'add_filter', 'do_action', 'apply_filters' ) as $
 	}
 }
 
+// The Type filter group tokens field-discovery.php owns; the option builders name them.
+if ( ! defined( 'BWS_FIELD_TYPE_GROUP_REFERENCE' ) ) {
+	define( 'BWS_FIELD_TYPE_GROUP_REFERENCE', 'group:reference' );
+}
 require __DIR__ . '/../../includes/tags/base-shared.php';
 // The fold config's `flatAxes` derives through slot-fold.php's single owner of the
 // tag-level subtraction; without it the builder's function_exists guard silently ships an
@@ -64,6 +68,11 @@ function assert_same( $label, $expected, $actual ): void {
 
 $base_src  = bws_base_source_option();
 $base_trav = bws_base_traversal_options();
+
+// The Relationship Field Key and the `refs` step's picker open on the reference type group
+// (field-discovery.php owns the token, which this harness does not load). Pinned here
+// because the picker harnesses hand-build their config and so cannot see what ships.
+assert_same( 'the Relationship Field Key option opens its Type filter on the reference group', 'group:reference', $base_trav['ref']['typeDefault'] ?? '' );
 
 echo "bws_build_slot_src_rows\n";
 
@@ -612,6 +621,7 @@ assert_same( 'slot: ...and so does the slot builder', $base_fold['rowsOption'], 
 // `key` takes. Pinned here because the rendering harness exercises the TextControl
 // fallback, which carries no type filter to observe.
 assert_same( 'the `rows` picker pre-scopes its type filter to repeaters', 'repeater', $base_fold['rowsOption']['typeDefault'] ?? '' );
+assert_same( 'the `refs` picker pre-scopes its type filter to the reference group, in both builders', array( 'group:reference', 'group:reference' ), array( $base_fold['refOption']['typeDefault'] ?? '', $fold['refOption']['typeDefault'] ?? '' ) );
 assert_same( 'the step vocabulary is container-invariant (base ≡ slot record)', $fold['steps'], $base_fold['steps'] );
 assert_same( '...and so is roots', $fold['roots'], $base_fold['roots'] );
 assert_same( '...and so is the per-step limit control (#95)', $fold['limitOption'], $base_fold['limitOption'] );

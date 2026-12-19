@@ -1877,6 +1877,100 @@ async function main() {
 	delete global.window.bwsFieldTypeGroups;
 	added.forEach( function () { global.window.bwsFieldEnvelope.post[ 0 ].fields.pop(); } );
 
+	/* =====================================================================
+	 * §F19 — the Reference/Relational group (FW-203)
+	 *
+	 * The `refs` step's picker and the Relationship Field Key option both ship
+	 * `typeDefault: 'group:reference'` (pinned on the PHP side in slot-options-build-test.php), so
+	 * this is what an author sees on them: the four reference types, Taxonomy beside Post Object
+	 * and no Select, with All one pick away and a typed custom key still committing.
+	 * ================================================================== */
+
+	const REF = 'group:reference';
+	global.window.bwsFieldTypeGroups = [ {
+		value: REF,
+		label: 'Reference/Relational',
+		allLabel: 'All reference/relational',
+		members: [
+			{ type: 'relationship', label: 'Relationship' },
+			{ type: 'post_object', label: 'Post Object' },
+			{ type: 'taxonomy', label: 'Taxonomy' },
+			{ type: 'user', label: 'User' },
+		],
+	} ];
+	const refAdded = [
+		{ name: 'person', label: 'Person', type: 'taxonomy' },
+		{ name: 'staff_role', label: 'Role', type: 'select' },
+		{ name: 'lead_user', label: 'Lead User', type: 'user' },
+		{ name: 'cover', label: 'Cover', type: 'image' },
+	];
+	refAdded.forEach( function ( f ) { global.window.bwsFieldEnvelope.post[ 0 ].fields.push( f ); } );
+
+	/** Render a picker, then run `act( tree )` once it has settled and let the state it set settle too. */
+	async function driven( props, act ) {
+		hooks.cells = [];
+		hooks.dirty = true;
+		let t = null;
+		let p = 0;
+		let acted = false;
+		while ( hooks.dirty && p++ < 12 ) {
+			hooks.dirty = false;
+			hooks.idx = 0;
+			hooks.effects = [];
+			t = FieldComboControl( props );
+			hooks.effects.forEach( function ( fn ) { fn(); } );
+			if ( ! hooks.dirty && ! acted && combo( t ) ) {
+				acted = true;
+				act( t );
+			}
+			await Promise.resolve();
+			await Promise.resolve();
+		}
+		return t;
+	}
+
+	// Both shipped groups at once: each is its own entry and neither takes the other's members.
+	const bothGroups = global.window.bwsFieldTypeGroups.concat( groupCfg );
+	global.window.bwsFieldTypeGroups = bothGroups;
+	check(
+		'F19.0 with both groups loaded, each is one nested entry and the date group is unchanged',
+		typeShape( await render( FieldComboControl, { optionKey: 'key', label: 'Field', context: ctx( {} ) } ) ).filter( function ( s ) { return 'string' !== typeof s; } ),
+		[
+			{ group: 'Date & time', rows: [ 'All date & time', 'Date' ] },
+			{ group: 'Reference/Relational', rows: [ 'All reference/relational', 'Relationship', 'Post Object', 'Taxonomy', 'User' ] },
+		]
+	);
+
+	const refProps = { optionKey: 'key', label: 'Field', typeDefault: REF, context: ctx( {} ) };
+	const onRefs = await render( FieldComboControl, refProps );
+	check( 'F19.1 a picker whose typeDefault names the group opens on it', selects( onRefs )[ 1 ].value, REF );
+	const onRefsLabels = labels( combo( onRefs ).options );
+	check( 'F19.2 ...and lists Person (Taxonomy) and a User field', [ onRefsLabels.some( function ( l ) { return /^Person \(Taxonomy/.test( l ); } ), onRefsLabels.some( function ( l ) { return /^Lead User \(User/.test( l ); } ) ], [ true, true ] );
+	check(
+		'F19.3 ...and neither Role (Select) nor an Image, which the group does not claim',
+		onRefsLabels.filter( function ( l ) { return /^Role |^Cover / .test( l ); } ),
+		[]
+	);
+
+	const widened = await driven( refProps, function ( t ) { selects( t )[ 1 ].onChange( '__all_types' ); } );
+	check(
+		'F19.4 choosing All field types lists Role (Select) and the Image again',
+		[ labels( combo( widened ).options ).some( function ( l ) { return /^Role \(Select/.test( l ); } ), labels( combo( widened ).options ).some( function ( l ) { return /^Cover \(Image/.test( l ); } ) ],
+		[ true, true ]
+	);
+	check( 'F19.5 ...which lists every field, as a picker with no typeDefault does', labels( combo( widened ).options ), labels( combo( await render( FieldComboControl, { optionKey: 'key', label: 'Field', context: ctx( {} ) } ) ).options ) );
+
+	let refWrote = [];
+	const typedOnRefs = await driven(
+		Object.assign( {}, refProps, { context: ctx( {}, function ( s ) { refWrote.push( s ); } ) } ),
+		function ( t ) { combo( t ).onFilterValueChange( 'untyped_ref_key' ); }
+	);
+	pressEnter( typedOnRefs );
+	check( 'F19.6 on the group, a typed key no field carries still commits as a custom key', refWrote, [ { key: 'untyped_ref_key' } ] );
+
+	delete global.window.bwsFieldTypeGroups;
+	refAdded.forEach( function () { global.window.bwsFieldEnvelope.post[ 0 ].fields.pop(); } );
+
 	console.log( '' );
 	if ( fail ) {
 		console.log( 'FIELD COMBO CONTROL TEST FAILED (' + fail + ' of ' + total + ')' );

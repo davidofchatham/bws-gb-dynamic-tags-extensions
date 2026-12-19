@@ -798,7 +798,7 @@ echo "\n== type groups (the Type filter's grouped entries) ==\n";
 
 $groups = bws_field_type_groups();
 $dt     = $groups[0] ?? array();
-assert_eq( 'one group today, and it is the datetime one', array( BWS_FIELD_TYPE_GROUP_DATETIME ), array_column( $groups, 'value' ) );
+assert_eq( 'two groups today: datetime, then reference', array( BWS_FIELD_TYPE_GROUP_DATETIME, BWS_FIELD_TYPE_GROUP_REFERENCE ), array_column( $groups, 'value' ) );
 assert_eq(
 	'it holds exactly the three ACF date types, Date/Time first',
 	array( 'date_time_picker', 'date_picker', 'time_picker' ),
@@ -806,6 +806,19 @@ assert_eq(
 );
 assert_eq( 'the group and every member carry a label the control prints', true, '' !== $dt['label'] && '' !== $dt['allLabel'] && ! in_array( '', array_column( $dt['members'], 'label' ), true ) );
 assert_eq( 'a group token is not a field type slug, so it cannot collide with one', false, in_array( $dt['value'], array_column( $dt['members'], 'type' ), true ) );
+
+$ref = $groups[1] ?? array();
+// The token the picker harnesses and slot-options-build-test.php spell as a literal.
+assert_eq( 'the reference group token is the one the harnesses name', 'group:reference', BWS_FIELD_TYPE_GROUP_REFERENCE );
+assert_eq(
+	'the reference group holds exactly Relationship, Post Object, Taxonomy, and User',
+	array( 'relationship', 'post_object', 'taxonomy', 'user' ),
+	array_column( $ref['members'], 'type' )
+);
+assert_eq( 'it claims none of Page Link, Image, File, or Gallery', array(), array_intersect( array( 'page_link', 'image', 'file', 'gallery' ), array_column( $ref['members'], 'type' ) ) );
+assert_eq( 'it carries the labels the control prints', array( 'Reference/Relational', 'All reference/relational' ), array( $ref['label'], $ref['allLabel'] ) );
+assert_eq( 'it carries a label on every member', true, ! in_array( '', array_column( $ref['members'], 'label' ), true ) );
+assert_eq( 'no type is a member of two groups', true, count( array_merge( array_column( $dt['members'], 'type' ), array_column( $ref['members'], 'type' ) ) ) === count( array_unique( array_merge( array_column( $dt['members'], 'type' ), array_column( $ref['members'], 'type' ) ) ) ) );
 
 // -----------------------------------------------------------------------------
 echo "\n";

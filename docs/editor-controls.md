@@ -372,6 +372,8 @@ The four composites (Sizing and Width, Typography, Stripes, Borders) and the Liv
 
 **The Type filter lists GROUPS** (`window.bwsFieldTypeGroups`, from `bws_field_type_groups()`): a group is one pickable entry holding several field types, sorted with the plain types, its discovered members nested as a native `<optgroup>` whose FIRST row is the selectable "All …" (a heading cannot be selected), and selecting it keeps a field of any member type. It is offered only when a member was discovered, and a `typeDefault` that names it falls back to All otherwise.
 
+**Two groups ship.** The date and time group holds `date_time_picker`, `date_picker`, and `time_picker`, and no untyped field. *Reference/Relational* holds `relationship`, `post_object`, `taxonomy`, and `user`, the types a `refs` step reads through; Page Link, Image, File, and Gallery are not members. The reference group is the default Type (`typeDefault`) of the `refs` step's picker and of the Relationship Field Key option, both from the one definition `bws_base_traversal_options()['ref']`, and it widens to All, which is how a reference stored as untyped or Text meta is found. A custom key typed in the combobox commits whatever the Type filter says. `bws_field_type_groups()` owns the member lists (`field-discovery-test.php` holds them), and `field-combo-control-test.js` §F18 and §F19 hold what an author sees.
+
 **A control that owns several pickers shares one filter pair** through the `sharedFilters` prop: its state is the caller's, and the one picker told to `show` draws the pair while the rest hide theirs (the `scope: 'row'` hiding is the precedent).
 
 ## Datetime read control
