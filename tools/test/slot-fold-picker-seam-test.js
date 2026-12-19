@@ -43,6 +43,7 @@
 'use strict';
 
 const fs = require( 'fs' );
+const childProcess = require( 'child_process' );
 const path = require( 'path' );
 const vm = require( 'vm' );
 
@@ -233,6 +234,11 @@ if ( ! FieldCombo ) {
 
 const SLOT_KEY = 'A';
 
+// What the registration passes REALLY ship (`bws_fold_wire_vocabulary()` and the `refs` picker
+// config), read from PHP rather than copied here: a key renamed on one side stays green in a
+// copy and breaks the editor. `steps`, `settles`, `limitOption` and `refOption` below are these.
+const SHIPPED = JSON.parse( childProcess.execFileSync( 'php', [ path.join( __dirname, 'fold-vocabulary-dump.php' ) ], { encoding: 'utf8' } ) );
+
 // KEY-ONLY selecting container (the `try_email` / `try_phone` shape): no per-slot `use`
 // enum, so the read picker is unconditional and the subject is the seam rather than a
 // read-axis enum. `{{join}}`'s combining shape reaches the same `fieldContext()`.
@@ -251,20 +257,15 @@ const FOLD = {
 		{ value: 'same', label: 'Same as Previous Source' },
 		{ value: 'current', label: 'Current' },
 	],
-	steps: {
-		refs: { label: 'Posts in Reference/Relational Field', arg: 'field', accepts: [ 'post', 'term', 'user', 'meta_row', 'site' ], produces: 'post' },
-		terms: { label: 'Terms in Taxonomy', arg: 'slug', accepts: [ 'post' ], produces: 'term' },
-		rows: { label: 'Rows in Repeater Field', arg: 'field', accepts: [ 'post', 'term', 'user', 'meta_row', 'site' ], produces: 'meta_row' },
-		parent: { label: 'Parent Post/Term', arg: '', accepts: [ 'post', 'term' ], produces: 'settles_at_render' },
-	},
-	settles: 'settles_at_render',
+	steps: SHIPPED.vocabulary.steps,
+	settles: SHIPPED.vocabulary.settles,
 	offer: [ 'terms', 'refs', 'rows', 'parent' ],
 	roots: { site: 'site' },
 	defaultRoot: 'current',
-	refOption: { label: 'Relationship Field Key', placeholder: 'related_posts', typeDefault: 'group:reference' },
+	refOption: SHIPPED.refOption,
 	rowsOption: { label: 'Repeater Field Key', placeholder: 'team_members', typeDefault: 'repeater' },
 	keyOption: { label: 'Meta/Option Field', dynamicLabel: true },
-	limitOption: { label: 'Limit results', placeholder: '0 (all)', help: 'Maximum number of results.' },
+	limitOption: SHIPPED.vocabulary.limitOption,
 	taxonomies: [ { value: 'department', label: 'Department' } ],
 };
 
@@ -565,21 +566,10 @@ async function main() {
 	 * ================================================================== */
 
 	global.window.bwsFieldEnvelope.post[ 0 ].fields.push( { name: 'person', label: 'Person', type: 'taxonomy' } );
-	const FOLD_Q = Object.assign( {}, FOLD, {
-		steps: Object.assign( {}, FOLD.steps, {
-			refs: Object.assign( {}, FOLD.steps.refs, {
-				label: 'Items in Reference/Relational Field',
-				limitLabel: 'Limit Posts Read',
-				qualifiers: { posts: 'post', terms: 'term', users: 'user' },
-				qualifierLimitLabels: { terms: 'Limit Terms Read' },
-			} ),
-		} ),
-	} );
-
 	/** Pick a field in the first step's REAL picker; answer what the slot then holds. */
 	async function pickIn( slotValue, label ) {
 		const writes = [];
-		const picker = pickersIn( mountSlot( slotValue, FOLD_Q, {}, function ( upd ) { writes.push( upd[ SLOT_KEY ] ); } ) )[ 0 ];
+		const picker = pickersIn( mountSlot( slotValue, FOLD, {}, function ( upd ) { writes.push( upd[ SLOT_KEY ] ); } ) )[ 0 ];
 		const list = walk( await render( FieldCombo, picker.props ) ).filter( function ( n ) { return n.type === 'ComboboxControl'; } )[ 0 ];
 		list.props.onChange( list.props.options.filter( function ( o ) { return 0 === o.label.indexOf( label + ' (' ); } )[ 0 ].value );
 		return writes;
@@ -592,12 +582,12 @@ async function main() {
 	// A key discovery does not know says nothing about the kind, so the qualifier stays: this is
 	// the plain-meta case, where the author states `terms` for ids stored with no field definition.
 	const keptWrites = [];
-	pickersIn( mountSlot( 'src(refs[terms],plain_ids);key(main_line)', FOLD_Q, {}, function ( upd ) { keptWrites.push( upd[ SLOT_KEY ] ); } ) )[ 0 ].props.context.setState( { key: 'other_plain_ids' } );
+	pickersIn( mountSlot( 'src(refs[terms],plain_ids);key(main_line)', FOLD, {}, function ( upd ) { keptWrites.push( upd[ SLOT_KEY ] ); } ) )[ 0 ].props.context.setState( { key: 'other_plain_ids' } );
 	// The BASE tag's source control hands the same pick through its own context bridge, at depth 0.
 	const baseWrites = [];
 	const baseEl = registeredFilters[ 'bws/src-chain-control' ](
 		{ key: 'src' },
-		{ src: { type: 'bws-src-chain', fold: Object.assign( {}, FOLD_Q, { flatAxes: [ 'ref', 'srcTermIn' ] } ) } },
+		{ src: { type: 'bws-src-chain', fold: Object.assign( {}, FOLD, { flatAxes: [ 'ref', 'srcTermIn' ] } ) } },
 		{ state: { src: 'refs,dept_lead' }, setState: function ( upd ) { baseWrites.push( upd.src ); } }
 	);
 	pickersIn( baseEl.type( baseEl.props ) )[ 0 ].props.context.setState( { key: 'person' }, { types: [ 'taxonomy' ] } );
@@ -607,17 +597,17 @@ async function main() {
 
 	// A type the picker reports that this control writes nothing for (a Select) is the same case.
 	const selectWrites = [];
-	pickersIn( mountSlot( 'src(refs[terms],person);key(main_line)', FOLD_Q, {}, function ( upd ) { selectWrites.push( upd[ SLOT_KEY ] ); } ) )[ 0 ].props.context.setState( { key: 'staff_role' }, { types: [ 'select' ] } );
+	pickersIn( mountSlot( 'src(refs[terms],person);key(main_line)', FOLD, {}, function ( upd ) { selectWrites.push( upd[ SLOT_KEY ] ); } ) )[ 0 ].props.context.setState( { key: 'staff_role' }, { types: [ 'select' ] } );
 	check( 'S2b.5 a field of a type the control writes nothing for leaves the qualifier untouched', selectWrites, [ 'src(refs[terms],staff_role);key(main_line)' ] );
 
 	const limitLabelOf = function ( slotValue ) {
-		return walk( mountSlot( slotValue, FOLD_Q ) ).filter( function ( n ) { return n.type === 'TextControl' && 'number' === n.props.type; } ).map( function ( n ) { return n.props.label; } );
+		return walk( mountSlot( slotValue, FOLD ) ).filter( function ( n ) { return n.type === 'TextControl' && 'number' === n.props.type; } ).map( function ( n ) { return n.props.label; } );
 	};
 	check( 'S2b.6 the Limit label reads "Limit Terms Read" on a terms step', limitLabelOf( 'src(refs[terms],person);key(main_line)' ), [ 'Limit Terms Read' ] );
 	check( 'S2b.7 ...and "Limit Posts Read" on a posts step, stated or not', [ limitLabelOf( 'src(refs,dept_lead);key(main_line)' ), limitLabelOf( 'src(refs[posts],dept_lead);key(main_line)' ) ], [ [ 'Limit Posts Read' ], [ 'Limit Posts Read' ] ] );
 	check(
 		'S2b.8 the Source dropdown holds ONE `refs` row, kind-neutral, and its stored value is present for a terms step',
-		walk( mountSlot( 'src(refs[terms],person);key(main_line)', FOLD_Q ) ).filter( function ( n ) { return n.type === 'SelectControl' && 'Source' === n.props.label; } ).map( function ( n ) {
+		walk( mountSlot( 'src(refs[terms],person);key(main_line)', FOLD ) ).filter( function ( n ) { return n.type === 'SelectControl' && 'Source' === n.props.label; } ).map( function ( n ) {
 			return { value: n.props.value, rows: walk( n.props.children ).filter( function ( o ) { return 'refs' === ( o.props && o.props.value ); } ).length };
 		} )[ 0 ],
 		{ value: 'refs', rows: 1 }
