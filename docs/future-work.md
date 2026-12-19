@@ -1051,6 +1051,18 @@ Progress: Not started. The FW-207 measurement's probe was a gitignored throwaway
 
 Blocked by: —  •  Interacts with: FW-216 (closed; running the matrices)
 
+#### FW-222 — A `--touched` mode for the trigger-map lookup
+
+`node tools/triggers/match.js <file>...` prints every map entry a file can reach, including "candidate" entries where no listed symbol is touched. Over four shipped files it printed about 30 entries, so a session spent roughly 10 KB of context to read the five that fired. A mode that prints only the entries whose symbols or `any edit` paths fired, and says how many candidates it hid, would cut that.
+
+Detail home: this row
+
+Progress: Not started. The candidate entries are there on purpose, because a symbol list cannot see every edit that fires a trigger (`CLAUDE.md` §Update triggers), so the filter has to say what it hides.
+
+Open: whether the hidden candidates show as a count, a flag that expands them, or nothing; and whether the edit-time hook and the commit-time printer share the filter.
+
+Blocked by: —  •  Interacts with: —
+
 ### Docs & vocabulary
 
 Repairs to the documentation corpus itself: prose that has outgrown its reader, pointers that no longer resolve, and vocabulary the docs use inconsistently. Split out of §Testing & infrastructure 2026-08-28 — those items had nothing in common with a fixture site beyond "not a feature and not a bug".
