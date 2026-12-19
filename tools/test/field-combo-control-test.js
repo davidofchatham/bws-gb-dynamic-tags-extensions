@@ -1968,6 +1968,20 @@ async function main() {
 	pressEnter( typedOnRefs );
 	check( 'F19.6 on the group, a typed key no field carries still commits as a custom key', refWrote, [ { key: 'untyped_ref_key' } ] );
 
+	// A pick reports the picked field's discovered types as setState's second argument, so a
+	// caller that owns more than the key (the `refs` step's kind qualifier) can act on it. A
+	// typed key names no field, so it reports nothing and the caller leaves the rest alone.
+	const picks = [];
+	const pickProps = Object.assign( {}, refProps, { context: ctx( {}, function ( s, picked ) { picks.push( [ s, picked ] ); } ) } );
+	const pickList = combo( await render( FieldComboControl, pickProps ) );
+	const personRow = pickList.options.filter( function ( o ) { return /^Person \(Taxonomy/.test( o.label ); } )[ 0 ];
+	pickList.onChange( personRow.value );
+	check( 'F19.7 picking a field hands its discovered types over beside the key', picks, [ [ { key: 'person' }, { types: [ 'taxonomy' ] } ] ] );
+	picks.length = 0;
+	const typedPick = await driven( pickProps, function ( t ) { combo( t ).onFilterValueChange( 'untyped_ref_key' ); } );
+	pressEnter( typedPick );
+	check( 'F19.8 a typed custom key hands over no types', picks, [ [ { key: 'untyped_ref_key' }, undefined ] ] );
+
 	delete global.window.bwsFieldTypeGroups;
 	refAdded.forEach( function () { global.window.bwsFieldEnvelope.post[ 0 ].fields.pop(); } );
 

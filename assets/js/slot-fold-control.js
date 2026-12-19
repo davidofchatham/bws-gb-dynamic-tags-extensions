@@ -211,6 +211,39 @@
 		return ( def && def.arg ) || '';
 	}
 
+	// A discovered field type → the `refs` qualifier its pick writes. `null` is "none": a
+	// Relationship or Post Object field holds posts, the default, so any qualifier goes. A
+	// type absent here (an untyped key, Select, a User field until its own ticket) says
+	// nothing, and the qualifier stays as it was. The words themselves come from the
+	// vocabulary, so a word the render does not know is never written.
+	var QUALIFIER_BY_FIELD_TYPE = { taxonomy: 'terms', relationship: null, post_object: null };
+
+	/**
+	 * The qualifier a `refs` step carries after a pick: what the picked field's types agree on,
+	 * else `current`. A field whose merged types disagree (one key, two homes, two types)
+	 * answers nothing, because writing either would assert a kind the other contradicts.
+	 *
+	 * @param {Object}      conf    Derived fold config.
+	 * @param {Object|void} picked  { types: [...] } from the picker, absent for a typed key.
+	 * @param {string|void} current The qualifier the step holds now.
+	 * @return {string|null|void} The qualifier to write (`null` removes it).
+	 */
+	function qualifierFor( conf, picked, current ) {
+		var types = ( picked && picked.types ) || [];
+		if ( ! types.length ) {
+			return current;
+		}
+		var words = ( stepDef( conf, 'refs' ) || {} ).qualifiers || {};
+		var answers = types.map( function ( t ) {
+			return Object.prototype.hasOwnProperty.call( QUALIFIER_BY_FIELD_TYPE, t ) ? QUALIFIER_BY_FIELD_TYPE[ t ] : undefined;
+		} );
+		var first = answers[ 0 ];
+		if ( undefined === first || answers.some( function ( a ) { return a !== first; } ) ) {
+			return current;
+		}
+		return ( null === first || words[ first ] ) ? first : current;
+	}
+
 	/**
 	 * Select rows for the per-container OFFER, labelled from the one vocabulary. A slug
 	 * with no record keeps its slug as its label — display-permissive, matching the
@@ -957,8 +990,8 @@
 	function stepContext( stepObj, commitArg ) {
 		return {
 			state: { key: stepObj.arg || '' },
-			setState: function ( upd ) {
-				commitArg( ( upd && 'undefined' !== typeof upd.key ) ? upd.key : '' );
+			setState: function ( upd, picked ) {
+				commitArg( ( upd && 'undefined' !== typeof upd.key ) ? upd.key : '', picked );
 			}
 		};
 	}
@@ -1419,8 +1452,12 @@
 			var known = !! stepDef( conf, stepObj.slug );
 			if ( known && ( 'refs' === stepObj.slug || 'rows' === stepObj.slug ) ) {
 				var argCfg = ( 'rows' === stepObj.slug ? conf.rowsOption : conf.refOption ) || {};
-				var commitArg = function ( v ) {
-					writeChainAt( i, step( stepObj.slug, v || null, stepObj.limit, stepObj.qualifier ) );
+				// `picked` is what the picker knew of the chosen field. A `refs` step lands on what
+				// its field holds, so the picked type writes the qualifier here, and the author never
+				// types it. Steps after this one are not touched: they stay as stored and the render
+				// refuses what no longer fits.
+				var commitArg = function ( v, picked ) {
+					writeChainAt( i, step( stepObj.slug, v || null, stepObj.limit, 'refs' === stepObj.slug ? qualifierFor( conf, picked, stepObj.qualifier ) : stepObj.qualifier ) );
 				};
 				stepKids.push( el( 'div', { key: 'arg', style: STACKED, className: 'bws-slot-fold' },
 					FieldCombo
@@ -1528,7 +1565,9 @@
 				// what the number counts is what the step PRODUCES and only the step knows
 				// that noun. Both strings arrive on the config; the generic one is the
 				// fallback for a slug shipped without a limitLabel, never a composition.
-				var limitLabel = ( stepDef( conf, stepObj.slug ) || {} ).limitLabel || limitCfg.label;
+				// A qualifier changes what the step PRODUCES, so it may carry its own noun.
+				var limitDef = stepDef( conf, stepObj.slug ) || {};
+				var limitLabel = ( stepObj.qualifier && ( limitDef.qualifierLimitLabels || {} )[ stepObj.qualifier ] ) || limitDef.limitLabel || limitCfg.label;
 				var upstreamFans = fold.chainFanningSteps( chain ).some( function ( j ) {
 					return j < i;
 				} );

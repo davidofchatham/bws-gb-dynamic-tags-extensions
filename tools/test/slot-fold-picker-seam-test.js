@@ -206,6 +206,8 @@ load( 'assets/js/slot-fold-grammar.js' );
 load( 'assets/js/slot-fold-migrate.js' );
 load( 'assets/js/option-nodes.js' );
 load( 'assets/js/slot-fold-control.js' );
+// The base tag's source control renders its steps through the fold control's chain editor.
+load( 'assets/js/src-chain-control.js' );
 // The picker last, as the enqueue does. The fold control reads
 // `window.bwsFieldComboControl` at RENDER time, so this order is the real one rather
 // than a load-order workaround — and if it ever became one, the fold would paint its
@@ -299,11 +301,11 @@ const FOLD_TABLE = Object.assign( {}, FOLD_TEXT, {
 } );
 
 /** Mount the fold control for one slot, through its own registered filter. */
-function mountSlot( slotValue, foldConf, tagState ) {
+function mountSlot( slotValue, foldConf, tagState, onSet ) {
 	const element = foldFilter(
 		{ key: SLOT_KEY },
 		{ [ SLOT_KEY ]: { type: 'bws-slot-fold', label: 'Attempt', fold: foldConf || FOLD } },
-		{ state: Object.assign( {}, tagState, { [ SLOT_KEY ]: slotValue } ), setState: function () {} }
+		{ state: Object.assign( {}, tagState, { [ SLOT_KEY ]: slotValue } ), setState: onSet || function () {} }
 	);
 	if ( ! element || 'function' !== typeof element.type ) {
 		console.error( 'the fold filter did not return a mounted control for ' + slotValue );
@@ -550,6 +552,77 @@ async function main() {
 		[ twoStep[ 0 ].props.typeDefault, twoStep[ 1 ].props.typeDefault ],
 		[ 'group:reference', 'group:reference' ]
 	);
+
+	/* =====================================================================
+	 * §S2b — picking a field WRITES the `refs` step's kind qualifier (FW-203)
+	 *
+	 * The picker hands the picked field's discovered types over beside the key, and the
+	 * step control turns them into the qualifier: Taxonomy states `terms`, Relationship and
+	 * Post Object state none, and a key discovery has no type for leaves it as it was. The
+	 * author never types it. Driven through the REAL picker, so the hand-off from option row
+	 * to qualifier is the one an author gets. `Person` is added for this section only: every
+	 * list above is asserted against the envelope without it.
+	 * ================================================================== */
+
+	global.window.bwsFieldEnvelope.post[ 0 ].fields.push( { name: 'person', label: 'Person', type: 'taxonomy' } );
+	const FOLD_Q = Object.assign( {}, FOLD, {
+		steps: Object.assign( {}, FOLD.steps, {
+			refs: Object.assign( {}, FOLD.steps.refs, {
+				label: 'Items in Reference/Relational Field',
+				limitLabel: 'Limit Posts Read',
+				qualifiers: { posts: 'post', terms: 'term', users: 'user' },
+				qualifierLimitLabels: { terms: 'Limit Terms Read' },
+			} ),
+		} ),
+	} );
+
+	/** Pick a field in the first step's REAL picker; answer what the slot then holds. */
+	async function pickIn( slotValue, label ) {
+		const writes = [];
+		const picker = pickersIn( mountSlot( slotValue, FOLD_Q, {}, function ( upd ) { writes.push( upd[ SLOT_KEY ] ); } ) )[ 0 ];
+		const list = walk( await render( FieldCombo, picker.props ) ).filter( function ( n ) { return n.type === 'ComboboxControl'; } )[ 0 ];
+		list.props.onChange( list.props.options.filter( function ( o ) { return 0 === o.label.indexOf( label + ' (' ); } )[ 0 ].value );
+		return writes;
+	}
+
+	check( 'S2b.1 picking a Taxonomy field writes `(terms)`', await pickIn( 'src(refs,dept_lead);key(main_line)', 'Person' ), [ 'src(refs[terms],person);key(main_line)' ] );
+	check( 'S2b.2 picking a Relationship or Post Object field after it removes it', await pickIn( 'src(refs[terms],person);key(main_line)', 'Dept Lead' ), [ 'src(refs,dept_lead);key(main_line)' ] );
+	check( 'S2b.3 steps after a changed kind are kept as stored, not removed or rewritten', await pickIn( 'src(refs,dept_lead;terms,department);key(blurb)', 'Person' ), [ 'src(refs[terms],person;terms,department);key(blurb)' ] );
+
+	// A key discovery does not know says nothing about the kind, so the qualifier stays: this is
+	// the plain-meta case, where the author states `terms` for ids stored with no field definition.
+	const keptWrites = [];
+	pickersIn( mountSlot( 'src(refs[terms],plain_ids);key(main_line)', FOLD_Q, {}, function ( upd ) { keptWrites.push( upd[ SLOT_KEY ] ); } ) )[ 0 ].props.context.setState( { key: 'other_plain_ids' } );
+	// The BASE tag's source control hands the same pick through its own context bridge, at depth 0.
+	const baseWrites = [];
+	const baseEl = registeredFilters[ 'bws/src-chain-control' ](
+		{ key: 'src' },
+		{ src: { type: 'bws-src-chain', fold: Object.assign( {}, FOLD_Q, { flatAxes: [ 'ref', 'srcTermIn' ] } ) } },
+		{ state: { src: 'refs,dept_lead' }, setState: function ( upd ) { baseWrites.push( upd.src ); } }
+	);
+	pickersIn( baseEl.type( baseEl.props ) )[ 0 ].props.context.setState( { key: 'person' }, { types: [ 'taxonomy' ] } );
+	check( 'S2b.3b the base tag\'s source control writes it too, in the depth-0 spelling', baseWrites, [ 'refs(terms),person' ] );
+
+	check( 'S2b.4 a typed key discovery does not know leaves the qualifier untouched', keptWrites, [ 'src(refs[terms],other_plain_ids);key(main_line)' ] );
+
+	// A type the picker reports that this control writes nothing for (a Select) is the same case.
+	const selectWrites = [];
+	pickersIn( mountSlot( 'src(refs[terms],person);key(main_line)', FOLD_Q, {}, function ( upd ) { selectWrites.push( upd[ SLOT_KEY ] ); } ) )[ 0 ].props.context.setState( { key: 'staff_role' }, { types: [ 'select' ] } );
+	check( 'S2b.5 a field of a type the control writes nothing for leaves the qualifier untouched', selectWrites, [ 'src(refs[terms],staff_role);key(main_line)' ] );
+
+	const limitLabelOf = function ( slotValue ) {
+		return walk( mountSlot( slotValue, FOLD_Q ) ).filter( function ( n ) { return n.type === 'TextControl' && 'number' === n.props.type; } ).map( function ( n ) { return n.props.label; } );
+	};
+	check( 'S2b.6 the Limit label reads "Limit Terms Read" on a terms step', limitLabelOf( 'src(refs[terms],person);key(main_line)' ), [ 'Limit Terms Read' ] );
+	check( 'S2b.7 ...and "Limit Posts Read" on a posts step, stated or not', [ limitLabelOf( 'src(refs,dept_lead);key(main_line)' ), limitLabelOf( 'src(refs[posts],dept_lead);key(main_line)' ) ], [ [ 'Limit Posts Read' ], [ 'Limit Posts Read' ] ] );
+	check(
+		'S2b.8 the Source dropdown holds ONE `refs` row, kind-neutral, and its stored value is present for a terms step',
+		walk( mountSlot( 'src(refs[terms],person);key(main_line)', FOLD_Q ) ).filter( function ( n ) { return n.type === 'SelectControl' && 'Source' === n.props.label; } ).map( function ( n ) {
+			return { value: n.props.value, rows: walk( n.props.children ).filter( function ( o ) { return 'refs' === ( o.props && o.props.value ); } ).length };
+		} )[ 0 ],
+		{ value: 'refs', rows: 1 }
+	);
+	global.window.bwsFieldEnvelope.post[ 0 ].fields.pop();
 
 	/* =====================================================================
 	 * §S3 — the FIXED read (FW-141 02) stands the text input where the read

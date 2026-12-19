@@ -308,10 +308,10 @@ assert_same(
 	array_column( $fold['srcRowsWithSame'], 'value' )
 );
 assert_same(
-	'srcRows labels (the respelled row keeps the base label)',
+	'srcRows labels (the respelled row wears the step\'s kind-neutral label, not the flat enum\'s)',
 	array(
 		'current' => 'Current Context',
-		'refs'    => 'Posts in Reference/Relational Field',
+		'refs'    => 'Items in Reference/Relational Field',
 		'site'    => 'Site',
 	),
 	array_column( $fold['srcRows'], 'label', 'value' )
@@ -643,7 +643,10 @@ assert_same( 'limitOption: labelled for what it COUNTS — items read, not resul
 // set, because the failure worth catching is one slug losing its noun and silently
 // wearing the generic label — which reads fine and is wrong.
 assert_same( 'refs: the limit names what the step PRODUCES', 'Limit Posts Read', $fold['steps']['refs']['limitLabel'] );
+assert_same( 'refs: a `terms` qualifier replaces it with the terms noun, and no other word has a label yet', array( 'terms' => 'Limit Terms Read' ), $fold['steps']['refs']['qualifierLimitLabels'] );
+assert_same( 'refs: the step row is kind-neutral, since the qualifier decides what it lands on', 'Items in Reference/Relational Field', $fold['steps']['refs']['label'] );
 assert_same( 'terms: likewise', 'Limit Terms Read', $fold['steps']['terms']['limitLabel'] );
+assert_same( 'terms: takes no qualifier, so carries no qualifier labels', false, isset( $fold['steps']['terms']['qualifierLimitLabels'] ) );
 assert_same( 'rows: likewise, in the author\'s noun and not the engine\'s meta_row', 'Limit Repeater Rows Read', $fold['steps']['rows']['limitLabel'] );
 assert_same( 'limitOption: the placeholder names the unlimited VALUE', '0 (all)', $fold['limitOption']['placeholder'] );
 assert_same(

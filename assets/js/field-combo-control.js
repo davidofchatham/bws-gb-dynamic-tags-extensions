@@ -1226,7 +1226,9 @@
 			// Custom / synthetic / persisted-passthrough options carry value === bare
 			// key, so they map to themselves.
 			var valueToKey = Object.create( null );
-			filtered.forEach( function ( rec ) { valueToKey[ rec.value ] = rec.key; } );
+			// The same rows by option value, so a pick can report what the field IS.
+			var valueToRec = Object.create( null );
+			filtered.forEach( function ( rec ) { valueToKey[ rec.value ] = rec.key; valueToRec[ rec.value ] = rec; } );
 
 			// Synthetic free-text option: typing an unmatched key offers to commit it
 			// bare. Its value IS the bare key (self-committing).
@@ -1295,6 +1297,7 @@
 					if ( ! options.some( function ( o ) { return o.value === known.value; } ) ) {
 						options = [ recordToOption( known ) ].concat( options );
 						valueToKey[ known.value ] = known.key;
+						valueToRec[ known.value ] = known;
 					}
 				} else if ( ! options.some( function ( o ) { return o.value === value; } ) ) {
 					// Ambiguous (and not settled by the source above) or unknown: show the
@@ -1304,11 +1307,12 @@
 				}
 			}
 
-			return { options: options, valueToKey: valueToKey, selectedValue: selectedValue, customOnly: customOnly, typed: typed };
+			return { options: options, valueToKey: valueToKey, valueToRec: valueToRec, selectedValue: selectedValue, customOnly: customOnly, typed: typed };
 		}, [ records, activeLoc, typeVal, filterText, value, reached, reachSig ] );
 
 		var options       = derived.options;
 		var valueToKey    = derived.valueToKey;
+		var valueToRec    = derived.valueToRec;
 		var selectedValue = derived.selectedValue;
 
 		// A stored key discovery never found: shown bare, and the one case where clicking in
@@ -1317,11 +1321,18 @@
 
 		function onChange( next ) {
 			var upd = Object.assign( {}, state );
+			// What a picked field IS, handed over beside the write for a caller that owns more
+			// than the key (the `refs` step's kind qualifier). Only a row discovery typed
+			// answers: a custom key names no field, so the caller leaves everything else alone.
+			var picked;
 			if ( next === null || next === undefined || next === '' ) {
 				delete upd[ key ];
 			} else if ( valueToKey[ next ] !== undefined ) {
 				// Strip the merge-key wrapper → commit the bare field key.
 				upd[ key ] = valueToKey[ next ];
+				if ( valueToRec[ next ] && valueToRec[ next ].types.length ) {
+					picked = { types: valueToRec[ next ].types.slice() };
+				}
 			} else if ( next.indexOf( UNIT_SEP ) !== -1 ) {
 				// A private merge key with no valueToKey entry: an option was rendered
 				// without registering its bare key (a bug in the option-build paths).
@@ -1331,7 +1342,7 @@
 				// Genuine free-text custom key (no wrapper) → commit verbatim.
 				upd[ key ] = next;
 			}
-			setState( upd );
+			setState( upd, picked );
 		}
 
 		// Dynamic label, most-specific-wins:

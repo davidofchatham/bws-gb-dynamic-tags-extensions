@@ -216,6 +216,9 @@ function bws_fold_rows_picker_def(): array {
  *                label      — the step's row label, declared HERE only.
  *                limitLabel — its Limit field's label, naming what the step PRODUCES
  *                             ("Limit Posts Read"); `limitOption.label` is the fallback.
+ *                qualifierLimitLabels — qualifier word → the Limit label that replaces `limitLabel`
+ *                             on a step stating it (`refs(terms)`: "Limit Terms Read"), where the
+ *                             qualifier changes what the step produces. @since Unreleased.
  *                arg        — the key the step's argument rides (BWS_FOLD_STEP_TYPES).
  *                             Equal `arg` across a slug switch keeps the field.
  *                accepts    — accepted resolved-source kinds, from the ENGINE's list
@@ -245,7 +248,13 @@ function bws_fold_wire_vocabulary(): array {
 	// The limit label names what the step PRODUCES (ADR 0007), authored rather than
 	// derived from `produces`: kinds like `meta_row` are internals, not author nouns.
 	$labels = array(
-		'refs'   => array( __( 'Posts in Reference/Relational Field', 'generateblocks' ), __( 'Limit Posts Read', 'generateblocks' ) ),
+		// Kind-neutral: the step lands on posts, terms, or users depending on its qualifier, and the
+		// third entry is the Limit label a qualifier replaces the default with.
+		'refs'   => array(
+			__( 'Items in Reference/Relational Field', 'generateblocks' ),
+			__( 'Limit Posts Read', 'generateblocks' ),
+			array( 'terms' => __( 'Limit Terms Read', 'generateblocks' ) ),
+		),
 		'terms'  => array( __( 'Terms in Taxonomy', 'generateblocks' ), __( 'Limit Terms Read', 'generateblocks' ) ),
 		'rows'   => array( __( 'Rows in Repeater Field', 'generateblocks' ), __( 'Limit Repeater Rows Read', 'generateblocks' ) ),
 		// Single-valued, so no Limit label (the control is hidden for it).
@@ -257,6 +266,9 @@ function bws_fold_wire_vocabulary(): array {
 		$step = array( 'label' => $authored[0] );
 		if ( isset( $authored[1] ) ) {
 			$step['limitLabel'] = $authored[1];
+		}
+		if ( isset( $authored[2] ) ) {
+			$step['qualifierLimitLabels'] = $authored[2];
 		}
 		if ( defined( 'BWS_FOLD_STEP_TYPES' ) && isset( BWS_FOLD_STEP_TYPES[ $slug ] ) ) {
 			$step['arg'] = BWS_FOLD_STEP_TYPES[ $slug ];
@@ -780,10 +792,14 @@ function bws_build_fold_slot_options( array $args ): array {
 	//
 	// `ref` is RESPELLED to the wire slug `refs` (a fanning STEP at position 0), so the
 	// picker value IS the stored slug and nothing translates.
-	$respell = static function ( array $rows ): array {
+	//
+	// The row takes the STEP's label, not the flat enum's: the flat `ref` source reads posts
+	// only, while the step lands on whatever its qualifier states.
+	$respell = static function ( array $rows ) use ( $vocab ): array {
 		foreach ( $rows as &$row ) {
 			if ( 'ref' === ( $row['value'] ?? '' ) ) {
 				$row['value'] = 'refs';
+				$row['label'] = $vocab['steps']['refs']['label'] ?? $row['label'];
 			}
 		}
 		return $rows;

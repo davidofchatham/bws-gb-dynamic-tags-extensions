@@ -294,8 +294,8 @@
 			stepContext: function ( stepObj, commitArg ) {
 				return {
 					state: { key: stepObj.arg || '' },
-					setState: function ( next ) {
-						commitArg( next && next.key ? next.key : '' );
+					setState: function ( next, picked ) {
+						commitArg( next && next.key ? next.key : '', picked );
 					}
 				};
 			}
