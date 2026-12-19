@@ -84,7 +84,8 @@ function canonChain( steps ) {
 			step.slug,
 			void 0 === step.arg ? null : step.arg,
 			void 0 === step.limit ? null : step.limit,
-			step.extra || []
+			step.extra || [],
+			void 0 === step.qualifier ? null : step.qualifier
 		];
 	} );
 }
@@ -140,6 +141,7 @@ const doc = {
 		freeform: g.freeform,
 		fanningSlugs: g.fanningSlugs,
 		stepSlugs: g.stepSlugs,
+		stepQualifiers: g.stepQualifiers,
 		brackets: [ fold.bracketPair( 1 ), fold.bracketPair( 2 ), fold.bracketPair( 3 ) ]
 	},
 	slots: corpus.slots.map( function ( c ) {

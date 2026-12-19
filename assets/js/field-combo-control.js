@@ -259,7 +259,7 @@
 		if ( ! chain.length ) { return null; }
 		var tail = chain[ chain.length - 1 ];
 		if ( ! tail || ! tail.slug ) { return null; }
-		return { slug: String( tail.slug ), arg: tail.arg ? String( tail.arg ) : '' };
+		return { slug: String( tail.slug ), arg: tail.arg ? String( tail.arg ) : '', qualifier: tail.qualifier ? String( tail.qualifier ) : '' };
 	}
 
 	/** The sibling `src` wire parsed through the shipped grammar; [] when absent or unparseable. */
@@ -290,6 +290,9 @@
 		for ( var i = chain.length - 1; i >= 0; i-- ) {
 			var slug = String( chain[ i ].slug || '' );
 			var kind = ( vocab.steps || {} )[ slug ];
+			// A kind qualifier (`refs(terms)`) overrides what the slug produces unqualified.
+			var quals = ( vocab.qualifiers || {} )[ slug ] || {};
+			if ( chain[ i ].qualifier && quals.hasOwnProperty( chain[ i ].qualifier ) ) { kind = quals[ chain[ i ].qualifier ]; }
 			if ( undefined === kind ) { kind = ( vocab.roots || {} )[ slug ]; }
 			if ( ! vocab.settles || kind !== vocab.settles ) { return kind; }
 		}
@@ -1091,7 +1094,8 @@
 		// never saw. Both answer [], and both keep every post type — loose, and honest,
 		// because the type genuinely varies per target.
 		var refTypes = useMemo( function () {
-			return ( tail && 'refs' === tail.slug ) ? refTailTypes( allRecords, tail.arg ) : [];
+			// Post types name what a POST-landing `refs` can reach; a qualified step lands on terms or users.
+			return ( tail && 'refs' === tail.slug && ! tail.qualifier ) ? refTailTypes( allRecords, tail.arg ) : [];
 		}, [ allRecords, tail ] );
 
 		// THE KIND GATE IS UNCONDITIONAL; only the TYPE narrowing is conditional. `refs`
@@ -1108,6 +1112,13 @@
 		// that is three rules in conversation rather than this one.
 		var refScoped = useMemo( function () {
 			if ( ! tail || 'refs' !== tail.slug ) { return scopedRecords; }
+			if ( tail.qualifier ) {
+				// The step lands on the kind its qualifier states. A kind with no records of its own
+				// (a user) narrows nothing rather than emptying the pool.
+				var landed = ( ( window.bwsChainKinds || {} ).qualifiers || {} )[ tail.slug ] || {};
+				var landedKind = landed[ tail.qualifier ];
+				return ( -1 !== KINDS.indexOf( landedKind ) ) ? scopedRecords.filter( function ( rec ) { return landedKind === rec.kind; } ) : scopedRecords;
+			}
 			if ( refTypes.length ) { return narrowToScope( scopedRecords, 'post', refTypes ); }
 			return scopedRecords.filter( function ( rec ) { return 'post' === rec.kind; } );
 		}, [ scopedRecords, refTypes, tail ] );

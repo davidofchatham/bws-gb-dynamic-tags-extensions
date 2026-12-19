@@ -406,6 +406,14 @@ assert_same(
 	BWS_FOLD_STEP_KINDS,
 	array_combine( array_keys( $fold['steps'] ), array_column( $fold['steps'], 'produces' ) )
 );
+// The qualifier words reach the editor with the kind each one makes the step produce, on the
+// slugs that take one and nowhere else. Reverting the vocabulary's `qualifiers` field turns
+// this red; the JS reads of it are held to PHP by slot-fold-twin-test.php's kind rows.
+assert_same(
+	'steps[*].qualifiers IS the qualifier map, on the slugs that take one only',
+	BWS_FOLD_STEP_QUALIFIERS,
+	array_filter( array_map( static function ( $step ) { return $step['qualifiers'] ?? null; }, $fold['steps'] ) )
+);
 // A root ABSENT from BWS_FOLD_PARSE_TIME_ROOT_KINDS resolves at render — the editor must
 // offer everything there rather than guess whether `current` is a post or a term, a guess
 // that would hide the taxonomy step on every ordinary tag. `roots` is its own top-level

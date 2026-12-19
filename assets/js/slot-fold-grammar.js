@@ -82,6 +82,10 @@
 	// Every chain STEP slug, i.e. the keys of BWS_FOLD_STEP_TYPES: the fanning ones plus the
 	// argless `parent`. This is what tells a step from a ROOT; FANNING_SLUGS is only which steps fan.
 	var STEP_SLUGS = [ 'refs', 'terms', 'rows', 'parent' ];
+	// Twin of BWS_FOLD_STEP_QUALIFIERS: the kind-qualifier words a step slug takes in the value
+	// brackets on its name (`refs(terms)`). `posts` is the default spelled out: it parses to no
+	// qualifier and is never emitted. The kind each word produces arrives on the vocabulary.
+	var STEP_QUALIFIERS = { refs: [ 'posts', 'terms', 'users' ] };
 
 	// Option names the emitter ranks. Membership only — the RANKS come from
 	// window.bwsReorderKeys, so this list must not grow its own ordering opinion.
@@ -262,6 +266,12 @@
 	 * so nothing downstream needs to know both. A non-numeric limit is an ERROR, not
 	 * a silent 0: under `0 = unlimited`, Number('abc')||0 would fan a whole
 	 * relationship out of a typo.
+	 *
+	 * A step may carry a kind qualifier in the value brackets on its name (`refs(terms)`), held
+	 * in its own `qualifier` key and present only when set. Twin of bws_fold_parse_chain(),
+	 * whose PHPDoc owns the rule; `posts` parses to no qualifier.
+	 *
+	 * @since Unreleased `qualifier`.
 	 */
 	function parseChain( chainStr ) {
 		var rawSteps = splitDepth( String( chainStr ), STEP_CLASS );
@@ -282,6 +292,18 @@
 				return p.trim();
 			} );
 			var step = { slug: parts[ 0 ], arg: null, limit: null, extra: [] };
+			// A kind qualifier rides the name's own brackets; only a known word on a slug that
+			// takes one is read, anything else stays the whole slug (an unknown step).
+			var head = parseToken( parts[ 0 ] );
+			if ( ! head.error && null !== head.val ) {
+				var word = head.val.trim();
+				if ( STEP_QUALIFIERS.hasOwnProperty( head.name ) && -1 !== STEP_QUALIFIERS[ head.name ].indexOf( word ) ) {
+					step.slug = head.name;
+					if ( 'posts' !== word ) {
+						step.qualifier = word;
+					}
+				}
+			}
 			var positional = 0;
 			for ( var i = 1; i < parts.length; i++ ) {
 				var part = parts[ i ];
@@ -333,6 +355,9 @@
 		var pair = bracketPair( ( void 0 === enclosingLevel ? 1 : enclosingLevel ) + 1 );
 		return ( steps || [] ).map( function ( step ) {
 			var segment = step.slug;
+			if ( step.qualifier ) {
+				segment += pair[ 0 ] + step.qualifier + pair[ 1 ];
+			}
 			if ( null !== step.arg && void 0 !== step.arg && '' !== step.arg ) {
 				segment += PART_SEP + step.arg;
 			}
@@ -826,6 +851,22 @@
 	}
 
 	/**
+	 * The kind a step produces: twin of bws_fold_step_produces(), whose PHPDoc owns the rule.
+	 * A function of the slug and its kind qualifier alone, read off the vocabulary's `produces`
+	 * and `qualifiers`.
+	 *
+	 * @since Unreleased
+	 * @param {Object} link  A parsed chain step.
+	 * @param {Object} vocab See chainKind().
+	 * @return {string} The produced kind, or '' for a slug the vocabulary does not know.
+	 */
+	function stepProduces( link, vocab ) {
+		var def = ( ( vocab && vocab.steps ) || {} )[ String( link.slug || '' ) ] || {};
+		var quals = def.qualifiers || {};
+		return ( link.qualifier && quals.hasOwnProperty( link.qualifier ) ) ? quals[ link.qualifier ] : ( def.produces || '' );
+	}
+
+	/**
 	 * What a chain RESOLVES TO at parse time: twin of bws_fold_chain_resolution()'s `kind`,
 	 * whose PHPDoc owns the kind vocabulary. Not twinned: the parent kind a {{table}} column
 	 * hangs off, which no caller here needs.
@@ -845,7 +886,7 @@
 				return;
 			}
 			var def = steps[ slug ] || {};
-			var produces = def.produces || '';
+			var produces = stepProduces( link, vocab );
 			if ( ! produces || produces !== settles ) {
 				kind = produces;
 			} else if ( -1 === ( def.accepts || [] ).indexOf( kind ) ) {
@@ -1051,7 +1092,8 @@
 			flags: FLAGS,
 			freeform: FREEFORM,
 			fanningSlugs: FANNING_SLUGS,
-			stepSlugs: STEP_SLUGS
+			stepSlugs: STEP_SLUGS,
+			stepQualifiers: STEP_QUALIFIERS
 		},
 		bracketPair: bracketPair,
 		escapeValue: escapeValue,
@@ -1075,6 +1117,7 @@
 		chainRootArg: chainRootArg,
 		chainFans: chainFans,
 		chainKind: chainKind,
+		stepProduces: stepProduces,
 		slotLimit: slotLimit,
 		slotLimitDefault: slotLimitDefault,
 		chainJoin: chainJoin,

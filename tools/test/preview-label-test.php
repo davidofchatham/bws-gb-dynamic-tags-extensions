@@ -1375,6 +1375,14 @@ check(
 	bws_build_preview_label( [ 'src' => 'refs,rel;bogus,x', 'use' => 'key', 'key' => 'name' ], 'text' ),
 	"[⚠ Unknown source step 'bogus']"
 );
+// refs-term-user-kinds/01: an unknown kind qualifier is unknown vocabulary, so it takes this same
+// warning. Reverting the whitelist read in bws_fold_parse_chain() would parse `refs(bogus)` as a
+// `refs` step and turn this red.
+check(
+	'base: an unknown refs qualifier is flagged as an unknown step',
+	bws_build_preview_label( [ 'src' => 'refs,rel;refs(bogus),x', 'use' => 'key', 'key' => 'name' ], 'text' ),
+	"[⚠ Unknown source step 'refs(bogus)']"
+);
 // The MIDDLE-step row is the one the `kind` query cannot answer: the chain's TAIL is a
 // `refs` step, so bws_fold_chain_resolution() reports kind `post` while nothing resolves.
 check(

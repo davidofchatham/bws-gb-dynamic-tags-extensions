@@ -570,18 +570,23 @@ function bws_dynamic_tags_enqueue_editor_assets() {
 	if ( function_exists( 'bws_fold_wire_vocabulary' ) ) {
 		$bws_vocab       = bws_fold_wire_vocabulary();
 		$bws_step_kinds  = array();
+		$bws_step_quals  = array();
 		foreach ( (array) ( $bws_vocab['steps'] ?? array() ) as $bws_slug => $bws_step ) {
 			if ( ! empty( $bws_step['produces'] ) ) {
 				$bws_step_kinds[ (string) $bws_slug ] = (string) $bws_step['produces'];
+			}
+			if ( ! empty( $bws_step['qualifiers'] ) ) {
+				$bws_step_quals[ (string) $bws_slug ] = (array) $bws_step['qualifiers'];
 			}
 		}
 		wp_add_inline_script(
 			'bws-dynamic-tags-field-combo-control',
 			'window.bwsChainKinds = ' . wp_json_encode(
 				array(
-					'steps'   => (object) $bws_step_kinds,
-					'settles' => (string) ( $bws_vocab['settles'] ?? '' ),
-					'roots'   => (object) ( $bws_vocab['roots'] ?? array() ),
+					'steps'      => (object) $bws_step_kinds,
+					'qualifiers' => (object) $bws_step_quals,
+					'settles'    => (string) ( $bws_vocab['settles'] ?? '' ),
+					'roots'      => (object) ( $bws_vocab['roots'] ?? array() ),
 				)
 			) . ';',
 			'before'

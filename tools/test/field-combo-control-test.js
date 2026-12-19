@@ -376,6 +376,7 @@ global.window.bwsRootArgKinds = { term: 'term', post: 'post' };
 // picker has no Location for rather than one nothing ships.
 global.window.bwsChainKinds = {
 	steps: { refs: 'post', terms: 'term', rows: 'meta_row', parent: 'settles_at_render' },
+	qualifiers: { refs: { posts: 'post', terms: 'term', users: 'user' } },
 	settles: 'settles_at_render',
 	roots: { site: 'site', term: 'term', post: 'post' },
 };
@@ -1497,6 +1498,31 @@ async function main() {
 		[ '__all_locations', 'Meta/Option Field Key' ]
 	);
 
+	// refs-term-user-kinds/01: a `refs` step's qualifier decides the kind it presets. Reverting
+	// tailKind() to the bare `steps` map turns F15.12 red (it would preset Post).
+	check(
+		'F15.12 a refs(terms) tail presets Term, not the Post an unqualified refs does',
+		await presetOf( { src: 'refs(terms),person' } ),
+		[ 'Term fields', 'Term Meta Field Key' ]
+	);
+	// F15.13 goes red if `posts` stops parsing to no qualifier (the grammar twin), F15.14 if the
+	// preset stops declining a kind outside KINDS, F15.15 if `tailKind` stops looking through `parent`.
+	check(
+		'F15.13 ...refs(posts), the default spelled out, presets Post like a bare refs',
+		await presetOf( { src: 'refs(posts),lead' } ),
+		[ 'Post fields', 'Post Meta Field Key' ]
+	);
+	check(
+		'F15.14 ...and refs(users) presets nothing: a user has no Location of its own to open on',
+		await presetOf( { src: 'refs(users),reviewer' } ),
+		[ '__all_locations', 'Meta/Option Field Key' ]
+	);
+	check(
+		'F15.15 a parent after refs(terms) reads the Term kind through the marker',
+		await presetOf( { src: 'refs(terms),person;parent' } ),
+		[ 'Term fields', 'Term Meta Field Key' ]
+	);
+
 	// The maps are PHP's. With none delivered the control presets nothing rather than
 	// falling back to a built-in table — the fallback is what would let the two drift.
 	const savedKinds = global.window.bwsChainKinds;
@@ -1594,6 +1620,21 @@ async function main() {
 			'Post fields › Feature Block',
 			'Post fields › Office Details',
 		]
+	);
+
+	// refs-term-user-kinds/01: a qualified tail lands on the kind it states, so the pool is that
+	// kind's and is not cut to post-kind records. Reverting the `tail.qualifier` branch of
+	// `refScoped` turns F16.1c red (a post-only pool); reverting the `refTypes` guard does too,
+	// because `dept_lead`'s post types would then narrow a term pool to nothing.
+	const termTailPool = labels( selects( await render( FieldComboControl, {
+		optionKey: 'key',
+		label: 'Field',
+		context: ctx( { src: 'refs(terms),dept_lead' } ),
+	} ) )[ 0 ].options );
+	check(
+		'F16.1c a refs(terms) tail narrows the pool to term-kind records: no Post root, and the term fields are there',
+		[ termTailPool.indexOf( 'Post fields' ) === -1, termTailPool.some( function ( l ) { return 0 === l.indexOf( 'Term fields' ); } ) ],
+		[ true, true ]
 	);
 
 	// `partners` allows `office` AND `product`. The union is what makes this row different

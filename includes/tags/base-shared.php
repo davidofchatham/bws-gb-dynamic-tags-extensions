@@ -221,7 +221,9 @@ function bws_fold_rows_picker_def(): array {
  *                accepts    — accepted resolved-source kinds, from the ENGINE's list
  *                             (BWS_TRAVERSAL_STEP_INPUT_KINDS). Display only: a stored step
  *                             always shows; absent list means "offer it".
- *                produces   — the kind the step outputs (BWS_FOLD_STEP_KINDS).
+ *                produces   — the kind the step outputs (BWS_FOLD_STEP_KINDS), when it states no qualifier.
+ *                qualifiers — qualifier word → the kind it makes the step output instead
+ *                             (BWS_FOLD_STEP_QUALIFIERS), present only on a slug that takes one.
  *   settles    the `produces` value that means "the kind the step was given"
  *              (`parent`), which the editor resolves off the step before it.
  *   roots      root token → parse-time kind (BWS_FOLD_PARSE_TIME_ROOT_KINDS owns the
@@ -264,6 +266,9 @@ function bws_fold_wire_vocabulary(): array {
 		}
 		if ( defined( 'BWS_FOLD_STEP_KINDS' ) && isset( BWS_FOLD_STEP_KINDS[ $slug ] ) ) {
 			$step['produces'] = BWS_FOLD_STEP_KINDS[ $slug ];
+		}
+		if ( defined( 'BWS_FOLD_STEP_QUALIFIERS' ) && isset( BWS_FOLD_STEP_QUALIFIERS[ $slug ] ) ) {
+			$step['qualifiers'] = BWS_FOLD_STEP_QUALIFIERS[ $slug ];
 		}
 		$steps[ $slug ] = $step;
 	}

@@ -259,7 +259,12 @@ function bws_run_step( array $step, array $source, $reader = null ) {
 
 			// Term and user ids must never reach the post coercer below, which would turn
 			// them into whatever posts share the numbers (bws_pipeline_refs_target_kind()
-			// says which ids those are). Landing on terms and users instead is FW-203.
+			// says which ids those are). Landing on terms and users instead is FW-203, and a step
+			// stating that kind (a `qualifier`) is refused here until its coercer ships
+			// (refs-term-user-kinds/02).
+			if ( ! empty( $step['qualifier'] ) ) {
+				return array();
+			}
 			if ( 'post' !== bws_pipeline_refs_target_kind( $source, (string) ( $step['field'] ?? '' ) ) ) {
 				return array();
 			}

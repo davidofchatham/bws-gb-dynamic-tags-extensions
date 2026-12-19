@@ -488,8 +488,12 @@
 		return { header: null, type: null, chain: [], read: null, opts: {}, extra: [] };
 	}
 
-	function step( slug, arg, limit ) {
-		return { slug: slug, arg: ( void 0 === arg ? null : arg ), limit: ( void 0 === limit ? null : limit ), extra: [] };
+	function step( slug, arg, limit, qualifier ) {
+		var out = { slug: slug, arg: ( void 0 === arg ? null : arg ), limit: ( void 0 === limit ? null : limit ), extra: [] };
+		if ( qualifier ) {
+			out.qualifier = qualifier;
+		}
+		return out;
 	}
 
 	/**
@@ -1003,7 +1007,7 @@
 				// picker read the kind through it (presetKind()).
 				synth.src = fold.emitChain( lineage, 0 );
 			} else if ( 'same' !== terminal.slug ) {
-				synth.src = terminal.slug + ( terminal.arg ? ',' + terminal.arg : '' );
+				synth.src = terminal.slug + ( terminal.qualifier ? '(' + terminal.qualifier + ')' : '' ) + ( terminal.arg ? ',' + terminal.arg : '' );
 			}
 		}
 		var read = slot.read;
@@ -1195,7 +1199,7 @@
 				return ctx;
 			}
 			return {
-				state: Object.assign( {}, ctx.state, { src: prev.slug + ',' + prev.arg } ),
+				state: Object.assign( {}, ctx.state, { src: prev.slug + ( prev.qualifier ? '(' + prev.qualifier + ')' : '' ) + ',' + prev.arg } ),
 				setState: ctx.setState
 			};
 		}
@@ -1350,7 +1354,8 @@
 					// vocabulary record's `arg`, so `refs` ↔ `rows` keep the field);
 					// keep `limit` always (it bounds the step, not the arg).
 					var keepArg = stepArg( conf, v ) && stepArg( conf, v ) === stepArg( conf, stepObj.slug );
-					writeChainAt( i, step( v, keepArg ? stepObj.arg : null, stepObj.limit ) );
+					// The qualifier names what THIS slug lands on, so it survives only a reselect of it.
+					writeChainAt( i, step( v, keepArg ? stepObj.arg : null, stepObj.limit, v === stepObj.slug ? stepObj.qualifier : null ) );
 				},
 				__nextHasNoMarginBottom: true
 			} ) );
@@ -1415,7 +1420,7 @@
 			if ( known && ( 'refs' === stepObj.slug || 'rows' === stepObj.slug ) ) {
 				var argCfg = ( 'rows' === stepObj.slug ? conf.rowsOption : conf.refOption ) || {};
 				var commitArg = function ( v ) {
-					writeChainAt( i, step( stepObj.slug, v || null, stepObj.limit ) );
+					writeChainAt( i, step( stepObj.slug, v || null, stepObj.limit, stepObj.qualifier ) );
 				};
 				stepKids.push( el( 'div', { key: 'arg', style: STACKED, className: 'bws-slot-fold' },
 					FieldCombo
@@ -1536,7 +1541,7 @@
 						help: upstreamFans ? limitCfg.helpFanning : limitCfg.help,
 						onChange: function ( v ) {
 							var n = parseInt( v, 10 );
-							writeChainAt( i, step( stepObj.slug, stepObj.arg, ( isNaN( n ) || n <= 0 ) ? null : n ) );
+							writeChainAt( i, step( stepObj.slug, stepObj.arg, ( isNaN( n ) || n <= 0 ) ? null : n, stepObj.qualifier ) );
 						},
 						__nextHasNoMarginBottom: true
 					} )
