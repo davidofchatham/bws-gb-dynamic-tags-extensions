@@ -142,7 +142,7 @@ WP-CLI is exempt (`opcache.enable_cli = Off`), so `render-tag` sweeps need none 
 
 An `editor (Claude in Chrome)` row is reachable. The testbed is an ordinary page at `https://testbed.test/wp-admin` and the browser is already signed in, or signs in with the account in `testing-against-the-env.md` in the wp-litespeed environment's docs (read it there; this repo does not repeat it). Measured 2026-12-19 on `refs-term-user-kinds/04`, in about 15 calls.
 
-The Claude in Chrome window is phone-sized (439 by 789), so every control is reached by a screenshot's coordinates, and the block toolbar scrolls sideways.
+The Claude in Chrome window size varies by session; the measured run had a phone-sized one (439 by 789), where the block toolbar scrolls sideways and the panel opens as a bottom sheet. Read `window.innerWidth` first, take a screenshot before every click and use its coordinates (never coordinates from an earlier run), and expect a different layout on a wider window.
 
 1. Open the fixture page: `https://testbed.test/wp-admin/post.php?post=<ID>&action=edit` (`Matrix: Refs` is 900024; the Pages list gives the rest).
 2. Find the block holding the tag with `javascript_tool`: `wp.data.select('core/block-editor').getBlocks()`, walk `innerBlocks`, and match the tag text in `attributes.content`. Select it with `wp.data.dispatch('core/block-editor').selectBlock(<clientId>)`.
