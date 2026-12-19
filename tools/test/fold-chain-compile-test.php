@@ -1008,9 +1008,18 @@ assert_same(
 	bws_wrapper_ref_steps( array( 'src' => 'refs,a;refs(users),x' ) )
 );
 assert_same(
-	'engine: a qualified step is refused until its coercer ships, never read as posts',
-	array(),
+	'engine: a refs(terms) step lands on terms, never read as posts (refs-term-user-kinds/02)',
+	array(
+		array( 'kind' => 'term', 'id' => 71 ),
+		array( 'kind' => 'term', 'id' => 72 ),
+		array( 'kind' => 'term', 'id' => 73 ),
+	),
 	bws_run_traversal( array( array( 'kind' => 'post', 'id' => 7 ) ), bws_field_values_assemble_steps( array( 'src' => 'refs(terms),a' ) ), $reader )
+);
+assert_same(
+	'engine: a refs(users) step is refused until its coercer ships, never read as posts (refs-term-user-kinds/06)',
+	array(),
+	bws_run_traversal( array( array( 'kind' => 'post', 'id' => 7 ) ), bws_field_values_assemble_steps( array( 'src' => 'refs(users),a' ) ), $reader )
 );
 
 echo "\n";

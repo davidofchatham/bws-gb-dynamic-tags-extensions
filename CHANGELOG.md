@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **A relationship step can land on the terms a Taxonomy field holds.** Writing `refs(terms),person` in the tag text reads the terms the field holds, so a Credits row with a Taxonomy field can print the term's name: `{{title}}` prints it, `{{text}}` with a key reads its term meta, and `{{join}}` and `{{table}}` list the terms. It works for a Taxonomy field on a post, a term, a user, an options page, or a repeater row, in ID and Object return formats, and with Save Terms off. It also reads plain meta that holds term IDs. A step with no kind through a Taxonomy field still shows nothing, as does `refs(terms)` through a Relationship field and `refs(posts)` through a Taxonomy field. Older versions of the plugin do not read `refs(terms)`: they show nothing for such a tag.
+
 ### Fixed
 
 - **Image URLs with non-ASCII characters show.** An image field or icon picker that held a URL such as `https://example.com/wp-content/uploads/2026/03/Zürich.jpg`, or one on an international domain name, printed the fallback or nothing, and so did a fallback saved as such a URL, which the tag converter can now update too. *(#200)*

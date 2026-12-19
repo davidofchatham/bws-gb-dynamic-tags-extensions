@@ -71,6 +71,8 @@ A source path is where a tag starts, plus any steps it takes from there.
 
 Steps chain in any order the "Can follow" column allows, for example a relationship field's posts, then each post's categories. `title` and `permalink` can't read a repeater row, since a row has no title or address. `call` takes post sources only.
 
+**[UNRELEASED]** A relationship step reads post fields. To hop through a Taxonomy field instead, write the kind on the step in the tag text: `refs(terms),person` lands on the terms the field holds, and every tag that reads a term reads them, so `title` prints a term's name, `text` with a key reads its term meta, and `join` and `table` list them. It works for a Taxonomy field on a post, term, user, options page, or repeater row, in either return format. A step with no kind, or the wrong kind for the field, shows nothing, or the tag's fallback if it has one.
+
 #### Limiting results
 
 Each step that can return several results carries its own optional limit, meaning at most that many *from each* incoming result. For example, limiting a taxonomy step to 1 gives you one term from the current post or each previous step's posts, not one term overall. Pick an ACF Relationship or Post Object field for a source step and you get a short note about its current configuration, including bidirectionality and entry limits, to help you decide whether and how to configure that step's limit. Leave it blank for all results.

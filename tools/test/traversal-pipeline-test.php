@@ -2082,6 +2082,92 @@ eq(
 );
 $GLOBALS['stub_field_objects'] = array();
 
+// ── FW-203 (refs-term-user-kinds/02) — a `refs(terms)` step lands on terms ─────────────
+// The stated kind picks the coercer and the field's definition only confirms it. The reader
+// is the stub above, so each row names the raw shape ACF hands back: stored ids, a bare id,
+// WP_Term objects, and the array form of one term.
+$term_step = array( 'type' => 'refs', 'qualifier' => 'terms' );
+$term_src  = static function ( $ids ) {
+	return array_map( static function ( $id ) { return array( 'kind' => 'term', 'id' => $id ); }, $ids );
+};
+$term_shapes = array(
+	'a list of ids'           => array( array( 4, 5 ), array( 4, 5 ) ),
+	'a list of string ids'    => array( array( '4', '5' ), array( 4, 5 ) ),
+	'one bare id'             => array( '4', array( 4 ) ),
+	'one int id'              => array( 4, array( 4 ) ),
+	'a list of WP_Term'       => array( array( new WP_Term( 4 ), new WP_Term( 5 ) ), array( 4, 5 ) ),
+	'one WP_Term'             => array( new WP_Term( 4 ), array( 4 ) ),
+	'the array form of terms' => array( array( array( 'term_id' => 4 ), array( 'term_id' => '5' ) ), array( 4, 5 ) ),
+	'a one-term assoc array'  => array( array( 'term_id' => 4, 'name' => 'Support' ), array( 4 ) ),
+	'stored order, not sorted' => array( array( 5, 4 ), array( 5, 4 ) ),
+	'a zero, an empty and junk entry skipped' => array( array( 0, '', 'x', '4.5', -3, 4 ), array( 4 ) ),
+	'an empty string'         => array( '', array() ),
+	'an empty list'           => array( array(), array() ),
+	'null'                    => array( null, array() ),
+);
+foreach ( $term_shapes as $what => list( $raw, $ids ) ) {
+	eq( "FW-203: the term coercer takes {$what}", $term_src( $ids ), bws_pipeline_ref_to_term_sources( $raw ) );
+}
+
+// Every source kind a `refs` step accepts, through a Taxonomy field's definition: both
+// return formats read, and the unqualified step still reads nothing.
+foreach ( $refs_sources as $kind => list( $src, $object_id ) ) {
+	$GLOBALS['stub_field_objects'] = array();
+	if ( 'meta_row' === $kind ) {
+		$src['fields'] = array( 'dept' => array( 'name' => 'dept', 'type' => 'taxonomy' ) );
+	} else {
+		$GLOBALS['stub_field_objects'][ $object_id . '|dept' ] = array( 'type' => 'taxonomy' );
+	}
+	foreach ( array( 'ID format' => array( 4, 5 ), 'Object format' => new WP_Term( 4 ) ) as $format => $raw ) {
+		$reader = function () use ( $raw ) { return $raw; };
+		eq(
+			"FW-203: refs(terms) from a {$kind} through a Taxonomy field, {$format}, reads the terms",
+			$term_src( is_array( $raw ) ? $raw : array( 4 ) ),
+			bws_run_step( $term_step + array( 'field' => 'dept' ), $src, $reader )
+		);
+	}
+	eq(
+		"FW-203: …and the same step with no qualifier from a {$kind} reads nothing",
+		array(),
+		bws_run_step( array( 'type' => 'refs', 'field' => 'dept' ), $src, function () { return array( 4, 5 ); } )
+	);
+}
+
+// The definition confirms: a field that holds another kind refuses the stated one, and the
+// refusal is the same whichever way the two disagree.
+$GLOBALS['stub_field_objects'] = array(
+	'10|rel'  => array( 'type' => 'relationship' ),
+	'10|po'   => array( 'type' => 'post_object' ),
+	'10|usr'  => array( 'type' => 'user' ),
+	'10|tax'  => array( 'type' => 'taxonomy' ),
+	'10|num'  => array( 'type' => 'number' ),
+);
+$ids_reader = function () { return array( 4, 5 ); };
+foreach ( array( 'rel' => 'a Relationship field', 'po' => 'a Post Object field', 'usr' => 'a User field' ) as $field => $what ) {
+	eq( "FW-203: refs(terms) through {$what} reads nothing", array(), bws_run_step( $term_step + array( 'field' => $field ), post_src( 10 ), $ids_reader ) );
+}
+eq( 'FW-203: no definition at all trusts the stated kind (plain meta holding term ids)', $term_src( array( 4, 5 ) ), bws_run_step( $term_step + array( 'field' => 'plain' ), post_src( 10 ), $ids_reader ) );
+eq( 'FW-203: a field type that names no kind trusts the stated kind', $term_src( array( 4, 5 ) ), bws_run_step( $term_step + array( 'field' => 'num' ), post_src( 10 ), $ids_reader ) );
+eq( 'FW-203: a row with no `fields` trusts the stated kind', $term_src( array( 4, 5 ) ), bws_run_step( $term_step + array( 'field' => 'dept' ), row_src( array() ), $ids_reader ) );
+eq( 'FW-203: refs(posts) as an engine step is the post read', array( array( 'kind' => 'post', 'id' => 4 ), array( 'kind' => 'post', 'id' => 5 ) ), bws_run_step( array( 'type' => 'refs', 'qualifier' => 'posts', 'field' => 'plain' ), post_src( 10 ), $ids_reader ) );
+eq( 'FW-203: refs(posts) through a Taxonomy field reads nothing', array(), bws_run_step( array( 'type' => 'refs', 'qualifier' => 'posts', 'field' => 'tax' ), post_src( 10 ), $ids_reader ) );
+eq( 'FW-203: refs(users) is refused until its coercer ships (refs-term-user-kinds/06)', array(), bws_run_step( array( 'type' => 'refs', 'qualifier' => 'users', 'field' => 'plain' ), post_src( 10 ), $ids_reader ) );
+
+// The fold applies the step's limit to what the term coercer returns.
+$GLOBALS['stub_field_objects'] = array();
+eq(
+	'FW-203: a limit on a refs(terms) step keeps the first terms in stored order',
+	$term_src( array( 5, 4 ) ),
+	bws_run_traversal( array( post_src( 10 ) ), array( $term_step + array( 'field' => 'plain', 'limit' => 2 ) ), function () { return array( 5, 4, 6 ); } )
+);
+// A term source off refs(terms) is read by the steps the input map admits, and refused by the rest.
+eq(
+	'FW-203: a `terms` step after refs(terms) is refused (terms takes a post)',
+	array(),
+	bws_run_traversal( array( post_src( 10 ) ), array( $term_step + array( 'field' => 'plain' ), array( 'type' => 'terms', 'slug' => 'department' ) ), function () { return array( 4 ); } )
+);
+$GLOBALS['stub_field_objects'] = array();
+
 // ── FW-204 — a repeater row carries its sub-fields' definitions ──────────────
 // The `rows` step asks for its field's definition on the PARENT source and hands the
 // sub-field definitions onto every row, name-keyed.

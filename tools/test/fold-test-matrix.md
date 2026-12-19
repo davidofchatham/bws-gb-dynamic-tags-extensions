@@ -1158,6 +1158,31 @@ Visible rows carry the same ids as this table.
 
 **Measured** (testbed, 2026-12-03, blueprint v61, `render-tag` on `/matrix-refs/`): with the #184 fix stashed, F27.2 to F27.5 each printed the `Wrong Post` title; with it, each prints nothing and F27.1 still reads `Jane Partner`. The front-end page matches, through its page snapshot. Off-page, through `wp eval-file` with values written and removed in the same run: `{{title src:term,<sales id>;refs,departments_served}}` and `{{title src:site;refs,departments_served}}` each printed the `Wrong Post` title before the fix and print nothing after. **Not measured here:** a `refs` step from a user or repeater-row source (`src:user,<id>` reads nothing even without a step, so a user source needs a query loop or an author archive; both are pinned in the pure harness only), a term in a taxonomy whose name holds an underscore, and a nested repeater row (FW-204, still reads as posts).
 
+## §F28 — a `refs` step that states the kind it lands on, `(terms)` (FW-203)
+
+**The same page as §F27** (blueprint v68): `/matrix-refs/`. The step states the kind in a qualifier on its name, and the field's definition only confirms it: a definition that agrees reads, no definition trusts the statement, and a definition that disagrees reads nothing. New fields: a `Credits` repeater on the page (two rows, a Taxonomy sub-field per return format, naming different departments in each row), a Taxonomy field on the Sales term (`dept_partners`), on the options page (`org_home_dept`) and on `fixture-author` (`author_home_dept`), and plain meta holding two term ids (`plain_dept_ids`). The users half of FW-203 adds its rows here when it ships. The pure pins are `traversal-pipeline-test.php` §FW-203 and `fold-chain-compile-test.php`.
+
+Visible rows carry the same ids as this table.
+
+| # | Tag | Context | Expected |
+|---|---|---|---|
+| F28.1 | `{{title src:refs(terms),departments_served}}` | `/matrix-refs/` | `Support` — a Taxonomy field, ID format, Save Terms off (F27.2 is the same field without the qualifier) |
+| F28.2 | `{{title src:refs(terms),home_department}}` | `/matrix-refs/` | `Support` — Object format |
+| F28.3 | `{{title src:rows,credits;refs(terms),credit_dept}}` | `/matrix-refs/` | `Support, Sales` — the reported case, a Taxonomy sub-field in each row |
+| F28.4 | `{{title src:rows,credits;refs(terms),credit_dept_obj}}` | `/matrix-refs/` | `Sales, Support` — the same, Object format |
+| F28.5 | `{{title src:term,<sales id>;refs(terms),dept_partners}}` | `/matrix-refs/` | `Support, Warehouse` — a Taxonomy field held on a term, in stored order |
+| F28.6 | `{{title src:site;refs(terms),org_home_dept}}` | `/matrix-refs/` | `Sales` — held on the options page |
+| F28.7 | `{{title src:refs(terms),plain_dept_ids}}` | `/matrix-refs/` | `Support, Sales` — plain meta, no definition, the statement is trusted |
+| F28.8 | `{{title src:rows,credits;refs,credit_dept}}` | `/matrix-refs/` | EMPTY — no qualifier on a Taxonomy sub-field; not `Wrong Post: shares the Support department id` |
+| F28.9 | `{{title src:refs(terms),related_staff}}` | `/matrix-refs/` | EMPTY — `(terms)` on a Relationship field |
+| F28.10 | `{{title src:refs(posts),departments_served}}` | `/matrix-refs/` | EMPTY — `(posts)` on a Taxonomy field |
+| F28.11 | `{{text src:rows,credits;refs(terms),credit_dept\|use:key\|key:phone}}` | `/matrix-refs/` | `(987) 111-2222, (987) 333-4444` — term meta, one per row |
+| F28.12 | `{{join A:src(rows,credits;refs[terms],credit_dept);use(title)}}` | `/matrix-refs/` | `Support, Sales` — the qualifier's brackets re-leveled inside a slot |
+| F28.13 | `{{table src:rows,credits;refs(terms),credit_dept\|A:header(Department);use(title)\|B:header(Phone);key(phone)}}` | `/matrix-refs/` | a 2-row table: `Support` / `(987) 111-2222`, `Sales` / `(987) 333-4444` |
+| F28.14 | Taxonomy field held on a user: the `refs(terms)` engine step off `{ kind: user, id: <fixture-author> }` reading `author_home_dept` | `wp eval-file` | `Support` — no visible block: a user source is reachable only from a user query loop or an author archive, so it is checked through `wp eval-file`, which runs the engine step off the user source and names the term it lands on; the unqualified step reads nothing |
+
+**Measured** (testbed, 2026-12-19, blueprint v68, ACF Pro 6.8.13.1, `render-tag` on `/matrix-refs/`, before = `dac7e284`): F28.1 to F28.7, F28.11 to F28.13 printed nothing before and print the Expected column after. F28.8 to F28.10, F27.1 to F27.5 and `refs,related_staff` render the same on both builds (a `SAME` row from `tools/debug/ab-render.sh`), and `refs,plain_dept_ids` still reads its ids as posts (`Wrong Post: shares the Support department id`), which is the default the qualifier exists to state. The build before the qualifier grammar (`dac7e284~1`, plugin 1.27.1) read `{{title src:refs(terms),departments_served}}` as an unknown step: empty output, and `--preview` showed `Unknown source 'refs(terms)'`. What ACF hands the reader for each Taxonomy shape is recorded in the shared reference, under ACF.
+
 ## Fail triage
 
 1. **A §F1/§F2/§F8 pair diverges** → the fold seam or the compiler. Run `slot-fold-test.php` +

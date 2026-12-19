@@ -204,7 +204,8 @@ const BWS_TRAVERSAL_STEP_INPUT_KINDS = array(
  * Execute one traversal step against one resolved source.
  *
  * The step types, spelled as the wire spells them (V9 alignment, 1.17.0):
- *   - refs    : step via an ACF relationship/post_object field → post[]
+ *   - refs    : step via an ACF relationship/post_object field → post[], or term[] when
+ *               the step states `(terms)` (a `qualifier`, @since Unreleased).
  *               Valid input kinds: post, term, user, meta_row, site (1.17.0).
  *               Does NOT collapse to the first target — returns EVERY
  *               extracted post id (SPEC §V6 plural fix; contrast the legacy
@@ -257,19 +258,20 @@ function bws_run_step( array $step, array $source, $reader = null ) {
 			// flat option; a chain (`src:site;refs,x`) makes it authorable, and it
 			// would have failed SILENTLY.
 
-			// Term and user ids must never reach the post coercer below, which would turn
-			// them into whatever posts share the numbers (bws_pipeline_refs_target_kind()
-			// says which ids those are). Landing on terms and users instead is FW-203, and a step
-			// stating that kind (a `qualifier`) is refused here until its coercer ships
-			// (refs-term-user-kinds/02).
-			if ( ! empty( $step['qualifier'] ) ) {
-				return array();
-			}
-			if ( 'post' !== bws_pipeline_refs_target_kind( $source, (string) ( $step['field'] ?? '' ) ) ) {
+			// A step reads the kind it STATES (its qualifier, post when it has none), and the
+			// field's definition only confirms it: bws_pipeline_refs_target_kind() answers a
+			// kind or null, and a kind that differs from the stated one reads nothing. So a
+			// Taxonomy field's term ids never reach the post coercer, and a wrong qualifier is
+			// as safe as a missing one. Null (no definition, or a type that names no kind)
+			// trusts the statement, which is how plain meta holding term ids reads. A `users`
+			// step is refused here until its coercer ships (refs-term-user-kinds/06).
+			$stated  = bws_fold_step_produces( 'refs', $step['qualifier'] ?? null );
+			$defined = bws_pipeline_refs_target_kind( $source, (string) ( $step['field'] ?? '' ) );
+			if ( ( null !== $defined && $defined !== $stated ) || ! in_array( $stated, array( 'post', 'term' ), true ) ) {
 				return array();
 			}
 			$raw = call_user_func( $reader, $step, $source );
-			return bws_pipeline_ref_to_posts( $raw );
+			return ( 'term' === $stated ) ? bws_pipeline_ref_to_term_sources( $raw ) : bws_pipeline_ref_to_posts( $raw );
 
 		case 'terms':
 			// Valid input: post only (get_the_terms needs a post id).
@@ -305,26 +307,29 @@ function bws_run_step( array $step, array $source, $reader = null ) {
 }
 
 /**
- * The resolved-source KIND a `refs` step's field holds ids of, decided by the field's
- * own type: a Taxonomy field holds terms, a User field holds users, and every other
- * case holds posts. "Every other case" includes a Relationship or Post Object field, a
- * field of another type, and no field object at all (no custom-fields plugin, plain
- * meta, a row whose sub-field definitions are unknown), so post ids stored without a relationship field keep
- * reading as posts.
+ * The resolved-source KIND a `refs` step's field definition says it holds ids of, or null
+ * when the definition says nothing: a Taxonomy field holds terms, a User field holds users,
+ * and a Relationship or Post Object field holds posts. Null covers no field object at all (no
+ * custom-fields plugin, plain meta, a row whose sub-field definitions are unknown) and a field
+ * of any other type, so post ids stored without a relationship field keep reading as posts,
+ * and term ids stored in plain meta read as terms when the step states `(terms)`.
  *
  * @since 1.27.0
+ * @since Unreleased A kind or null.
  * @param array  $source The resolved source the step reads from.
  * @param string $field  The step's field key.
- * @return string 'post', 'term' or 'user'.
+ * @return string|null 'post', 'term', 'user', or null.
  */
 if ( ! function_exists( 'bws_pipeline_refs_target_kind' ) ) {
-function bws_pipeline_refs_target_kind( array $source, string $field ): string {
+function bws_pipeline_refs_target_kind( array $source, string $field ): ?string {
 	$object = function_exists( 'bws_acf_source_field_object' ) ? bws_acf_source_field_object( $source, $field ) : null;
 	$kinds  = array(
-		'taxonomy' => 'term',
-		'user'     => 'user',
+		'taxonomy'     => 'term',
+		'user'         => 'user',
+		'relationship' => 'post',
+		'post_object'  => 'post',
 	);
-	return $kinds[ $object['type'] ?? '' ] ?? 'post';
+	return $kinds[ $object['type'] ?? '' ] ?? null;
 }
 }
 
@@ -369,6 +374,44 @@ function bws_pipeline_ref_to_posts( $raw ) {
 		$id = bws_extract_post_id( $entry );
 		if ( $id ) {
 			$out[] = array( 'kind' => 'post', 'id' => (int) $id );
+		}
+	}
+	return $out;
+}
+}
+
+/**
+ * Coerce a raw `refs(terms)` field read into a term resolved-source list.
+ *
+ * Takes what the reader hands back for a Taxonomy field, or for plain meta holding term ids,
+ * in either shape: the stored ids (a list, or one bare id) and the formatted value (WP_Term
+ * objects, or the array form of one). Stored order, no first-only collapse; an entry that
+ * names no positive term id is skipped. The step's limit is applied by the fold, as for every
+ * step.
+ *
+ * @since Unreleased
+ * @param mixed $raw Raw field value.
+ * @return array[] Zero or more { kind:'term', id } sources, order preserved.
+ */
+if ( ! function_exists( 'bws_pipeline_ref_to_term_sources' ) ) {
+function bws_pipeline_ref_to_term_sources( $raw ) {
+	if ( null === $raw || '' === $raw || array() === $raw ) {
+		return array();
+	}
+	// A list fans out; anything else (one id, one WP_Term, one term array) is a single entry.
+	$entries = ( is_array( $raw ) && ! array_filter( array_keys( $raw ), 'is_string' ) ) ? $raw : array( $raw );
+
+	$out = array();
+	foreach ( $entries as $entry ) {
+		if ( is_object( $entry ) ) {
+			$id = $entry->term_id ?? 0;
+		} elseif ( is_array( $entry ) ) {
+			$id = $entry['term_id'] ?? 0;
+		} else {
+			$id = $entry;
+		}
+		if ( ( is_int( $id ) || ( is_string( $id ) && ctype_digit( $id ) ) ) && (int) $id > 0 ) {
+			$out[] = array( 'kind' => 'term', 'id' => (int) $id );
 		}
 	}
 	return $out;
