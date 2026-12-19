@@ -993,7 +993,7 @@ Blocked by: —  •  Interacts with: FW-96 (the other replay variant that reads
 
 Detail home: this row
 
-Progress: Not started.
+Progress: Not started. The term pass has grown a branch per field (`dept_partners`, `author_home_dept`, `org_home_dept` and the `credits` rows) beside a `term:<key>` token that resolves only in plain meta, so each new term-valued field still costs a branch.
 
 Blocked by: —  •  Interacts with: FW-97 (fixture reorganization; the same fixture files)
 

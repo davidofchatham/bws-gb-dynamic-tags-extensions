@@ -152,7 +152,9 @@ check reveal rows. Do NOT leave rows as `render-tag`-only. Reseed + curl the fro
 
 A row that cannot have a visible block states `no visible block: <where it is checked>` in the row. A whole matrix states it once, on its own line near the top. The usual places are `editor (Claude in Chrome)`, `render-tag`, and `admin screen`; any place may be named. Examples of rows that cannot: a bare tag needing a term ARCHIVE as ambient context (text T4), synthetic per-field blanking with no fixture (join J23/J24), a tag string carrying literal HTML, which the fixture text block's own markup would parse before the tag ever sees it (text T12.8), and a row that exercises an admin screen only (the Migration Tool, a settings page).
 
-`tools/test/matrix-coverage-test.php` fails a row that has neither a block nor the phrase, and a block with no row. Its header states how a block id matches a row id, and holds the list of gaps tolerated when it landed.
+`tools/test/matrix-coverage-test.php` fails a row that has neither a block nor the phrase, and a block with no row. Its header states how a block id matches a row id, and holds the list of gaps tolerated when it landed. It also fails a `bws_fixture_gb_row`, `_empty_row` or `_block_host_row` label that holds `{{`: GenerateBlocks parses it as a tag and the whole row renders empty, label included.
+
+Adding rows or fields to a tab-indented fixture file (`blocks.php`, `seed.php`, `manifest.php`)? `node tools/debug/insert-after.js <file> <anchor> <offset> <textfile>` inserts after one uniquely matching line and keeps the file's line endings, so the Edit tool's exact-indent match is not needed.
 
 NB the visible rows are a bug surface `render-tag` cannot reach, and `wptexturize` is only part
 of it. A front-end request renders each tag inside a real block, on a real query, through

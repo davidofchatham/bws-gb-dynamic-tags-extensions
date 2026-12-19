@@ -507,7 +507,8 @@
 				"datetime-format-test.php",
 				"user-image-core-test.php",
 				"loop-item-classify-test.php",
-				"traversal-pipeline-test.php"
+				"traversal-pipeline-test.php",
+				"fold-chain-compile-test.php"
 			],
 			"manual": "`tools/test/fold-test-matrix.md` §F27 against the testbed",
 			"rules": "docs/update-triggers.md#l2-read-seam-change"
