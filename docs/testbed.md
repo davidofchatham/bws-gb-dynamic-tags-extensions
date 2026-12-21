@@ -33,7 +33,7 @@ done'
 
 A tag census across URLs is the env's `bin/replay-tags.sh`. A sweep that outlives a tool timeout keeps running in the background: check `docker ps` before starting another. A `request failed` or 500 during a page fetch may be the env's memory trap (README: `lsphp-memwatch`); read its log before retrying.
 
-Write a throwaway wp-cli script to the repo's `.scratch/` and run it with `bin/wp.sh testbed eval-file /plugins/bws-gb-dynamic-tags-extensions/.scratch/<file>`, not as an inline `wp eval`: shell quoting through `wsl.exe` breaks the inline form.
+Write a throwaway wp-cli script to the repo's `.scratch/` and run it with `bin/wp.sh testbed eval-file /plugins/bws-gb-dynamic-tags-extensions/.scratch/<file>`, not as an inline `wp eval`: shell quoting through `wsl.exe` breaks the inline form. A script outside the repo, or one run from Git Bash, needs the env's path handling (`MSYS_NO_PATHCONV=1`, a `/mnt/...` path, or the script piped on stdin to `eval-file -`): read the Git Bash passages of its `testing-against-the-env.md`.
 
 ## Two entrypoints
 

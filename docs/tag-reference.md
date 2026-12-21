@@ -110,6 +110,8 @@ Chain wire lives in the same `src` option, `;`-separated, each step `slug[,arg][
 
 ### Source-analog resolution
 
+**Serving a new wire kind.** List the kind in the family's `$serves` argument to `bws_base_read_source()` (eight call sites, recorded in `tools/test/served-kinds-census-test.php`, which fails until a new list is recorded), then add an arm for it in the family's resolve or read seam (`bws_base_<family>_resolve_value`, or `bws_base_content_read_value`). Which testbed rows to run is [`update-triggers.md`](update-triggers.md#base-tag-refusal-test-change)'s.
+
 **Design principle.** Each base tag at its **implicit mode** (no explicit `use`/`key` — the stripped per-template default, recovered on read through `bws_use_effective()`) resolves to the **best intrinsic analog datum for the active source — where one exists**. A tag should "just work" per context; named `use:`/`key` are **explicit-mode** overrides and escape hatches, not the primary path.
 
 *Mode terminology:* a `use`/`key` selection is **explicit** (written in the string), **implicit** (absent but recoverable — the stripped default, or a mode implied by a present `key`/`ref`; a selection IS in effect even though the selector's default isn't serialized), or **unset** (no choice and nothing to recover, e.g. no `src` → current entity). "Implicit" ≠ "unset": the panel always shows a default selection. Implicit mode resolves the analog only at **base / slot 1** — inside a try_ slot, the same wire-absence means *carry-over* (the implicit-in-slot collision), not analog.
