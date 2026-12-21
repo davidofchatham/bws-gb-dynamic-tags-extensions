@@ -643,7 +643,7 @@ assert_same( 'limitOption: labelled for what it COUNTS — items read, not resul
 // set, because the failure worth catching is one slug losing its noun and silently
 // wearing the generic label — which reads fine and is wrong.
 assert_same( 'refs: the limit names what the step PRODUCES', 'Limit Posts Read', $fold['steps']['refs']['limitLabel'] );
-assert_same( 'refs: a `terms` qualifier replaces it with the terms noun, and no other word has a label yet', array( 'terms' => 'Limit Terms Read' ), $fold['steps']['refs']['qualifierLimitLabels'] );
+assert_same( 'refs: a `terms` or `users` qualifier replaces it with that noun; `posts` is the default and has none', array( 'terms' => 'Limit Terms Read', 'users' => 'Limit Users Read' ), $fold['steps']['refs']['qualifierLimitLabels'] );
 assert_same( 'refs: the step row is kind-neutral, since the qualifier decides what it lands on', 'Items in Reference/Relational Field', $fold['steps']['refs']['label'] );
 assert_same( 'terms: likewise', 'Limit Terms Read', $fold['steps']['terms']['limitLabel'] );
 assert_same( 'terms: takes no qualifier, so carries no qualifier labels', false, isset( $fold['steps']['terms']['qualifierLimitLabels'] ) );

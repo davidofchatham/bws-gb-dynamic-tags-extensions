@@ -253,7 +253,10 @@ function bws_fold_wire_vocabulary(): array {
 		'refs'   => array(
 			__( 'Items in Reference/Relational Field', 'generateblocks' ),
 			__( 'Limit Posts Read', 'generateblocks' ),
-			array( 'terms' => __( 'Limit Terms Read', 'generateblocks' ) ),
+			array(
+				'terms' => __( 'Limit Terms Read', 'generateblocks' ),
+				'users' => __( 'Limit Users Read', 'generateblocks' ),
+			),
 		),
 		'terms'  => array( __( 'Terms in Taxonomy', 'generateblocks' ), __( 'Limit Terms Read', 'generateblocks' ) ),
 		'rows'   => array( __( 'Rows in Repeater Field', 'generateblocks' ), __( 'Limit Repeater Rows Read', 'generateblocks' ) ),

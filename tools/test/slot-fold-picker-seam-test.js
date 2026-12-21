@@ -569,7 +569,7 @@ async function main() {
 	 * list above is asserted against the envelope without it.
 	 * ================================================================== */
 
-	global.window.bwsFieldEnvelope.post[ 0 ].fields.push( { name: 'person', label: 'Person', type: 'taxonomy' } );
+	global.window.bwsFieldEnvelope.post[ 0 ].fields.push( { name: 'person', label: 'Person', type: 'taxonomy' }, { name: 'reviewer', label: 'Reviewer', type: 'user' } );
 	/** Pick a field in the first step's REAL picker; answer what the slot then holds. */
 	async function pickIn( slotValue, label ) {
 		const writes = [];
@@ -581,6 +581,11 @@ async function main() {
 
 	check( 'S2b.1 picking a Taxonomy field writes `(terms)`', await pickIn( 'src(refs,dept_lead);key(main_line)', 'Person' ), [ 'src(refs[terms],person);key(main_line)' ] );
 	check( 'S2b.2 picking a Relationship or Post Object field after it removes it', await pickIn( 'src(refs[terms],person);key(main_line)', 'Dept Lead' ), [ 'src(refs,dept_lead);key(main_line)' ] );
+	check( 'S2b.1b picking a User field writes `(users)`, and a Taxonomy or Relationship field after it rewrites it', [
+		await pickIn( 'src(refs,dept_lead);key(main_line)', 'Reviewer' ),
+		await pickIn( 'src(refs[users],reviewer);key(main_line)', 'Person' ),
+		await pickIn( 'src(refs[users],reviewer);key(main_line)', 'Dept Lead' ),
+	], [ [ 'src(refs[users],reviewer);key(main_line)' ], [ 'src(refs[terms],person);key(main_line)' ], [ 'src(refs,dept_lead);key(main_line)' ] ] );
 	check( 'S2b.3 steps after a changed kind are kept as stored, not removed or rewritten', await pickIn( 'src(refs,dept_lead;terms,department);key(blurb)', 'Person' ), [ 'src(refs[terms],person;terms,department);key(blurb)' ] );
 
 	// A key discovery does not know says nothing about the kind, so the qualifier stays: this is
@@ -608,6 +613,7 @@ async function main() {
 		return walk( mountSlot( slotValue, FOLD ) ).filter( function ( n ) { return n.type === 'TextControl' && 'number' === n.props.type; } ).map( function ( n ) { return n.props.label; } );
 	};
 	check( 'S2b.6 the Limit label reads "Limit Terms Read" on a terms step', limitLabelOf( 'src(refs[terms],person);key(main_line)' ), [ 'Limit Terms Read' ] );
+	check( 'S2b.6b ...and "Limit Users Read" on a users step', limitLabelOf( 'src(refs[users],reviewer);key(main_line)' ), [ 'Limit Users Read' ] );
 	check( 'S2b.7 ...and "Limit Posts Read" on a posts step, stated or not', [ limitLabelOf( 'src(refs,dept_lead);key(main_line)' ), limitLabelOf( 'src(refs[posts],dept_lead);key(main_line)' ) ], [ [ 'Limit Posts Read' ], [ 'Limit Posts Read' ] ] );
 	check(
 		'S2b.8 the Source dropdown holds ONE `refs` row, kind-neutral, and its stored value is present for a terms step',
@@ -747,8 +753,20 @@ async function main() {
 		kindWarningOf( 'src(refs[users],dept_lead);key(main_line)' ).text,
 		[ 'The field holds posts, but this step reads users, so nothing is returned.' ]
 	);
+	check(
+		'S2c.14 a User field with no qualifier warns, and the fix writes `(users)`; a wrong `(terms)` on it warns too',
+		[ kindWarningOf( 'src(refs,reviewer);key(main_line)' ), kindWarningOf( 'src(refs[terms],reviewer);key(main_line)' ).text ],
+		[
+			{
+				text: [ 'The field holds users, but this step reads posts, so nothing is returned.' ],
+				label: [ 'Read users instead' ],
+				wrote: [ 'src(refs[users],reviewer);key(main_line)' ],
+			},
+			[ 'The field holds users, but this step reads terms, so nothing is returned.' ],
+		]
+	);
 	global.window.bwsFieldEnvelope.post.pop();
-	global.window.bwsFieldEnvelope.post[ 0 ].fields.pop();
+	global.window.bwsFieldEnvelope.post[ 0 ].fields.splice( -2, 2 );
 
 	/* =====================================================================
 	 * §S3 — the FIXED read (FW-141 02) stands the text input where the read

@@ -213,10 +213,10 @@
 
 	// A discovered field type → the `refs` qualifier its pick writes. `null` is "none": a
 	// Relationship or Post Object field holds posts, the default, so any qualifier goes. A
-	// type absent here (an untyped key, Select, a User field until its own ticket) says
-	// nothing, and the qualifier stays as it was. The words themselves come from the
-	// vocabulary, so a word the render does not know is never written.
-	var QUALIFIER_BY_FIELD_TYPE = { taxonomy: 'terms', relationship: null, post_object: null };
+	// type absent here (an untyped key, Select) says nothing, and the qualifier stays as it was.
+	// The words themselves come from the vocabulary, so a word the render does not know is
+	// never written.
+	var QUALIFIER_BY_FIELD_TYPE = { taxonomy: 'terms', user: 'users', relationship: null, post_object: null };
 
 	/**
 	 * The qualifier a `refs` step carries after a pick: what the picked field's types agree on,
