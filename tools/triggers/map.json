@@ -729,6 +729,8 @@
 				"bws_pipeline_row_fields",
 				"bws_pipeline_ref_to_posts",
 				"bws_pipeline_ref_to_term_sources",
+				"bws_pipeline_ref_to_user_sources",
+				"bws_pipeline_ref_to_entity_sources",
 				"bws_pipeline_terms_to_sources"
 			],
 			"harnesses": [ "traversal-pipeline-test.php", "fold-chain-compile-test.php", "read-resolved-source-test.php" ],

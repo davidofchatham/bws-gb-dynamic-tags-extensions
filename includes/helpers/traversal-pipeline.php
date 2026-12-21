@@ -204,8 +204,8 @@ const BWS_TRAVERSAL_STEP_INPUT_KINDS = array(
  * Execute one traversal step against one resolved source.
  *
  * The step types, spelled as the wire spells them (V9 alignment, 1.17.0):
- *   - refs    : step via an ACF relationship/post_object field → post[], or term[] when
- *               the step states `(terms)` (a `qualifier`, @since Unreleased).
+ *   - refs    : step via an ACF relationship/post_object field → post[], or term[] / user[]
+ *               when the step states `(terms)` / `(users)` (a `qualifier`, @since Unreleased).
  *               Valid input kinds: post, term, user, meta_row, site (1.17.0).
  *               Does NOT collapse to the first target — returns EVERY
  *               extracted post id (SPEC §V6 plural fix; contrast the legacy
@@ -263,15 +263,17 @@ function bws_run_step( array $step, array $source, $reader = null ) {
 			// kind or null, and a kind that differs from the stated one reads nothing. So a
 			// Taxonomy field's term ids never reach the post coercer, and a wrong qualifier is
 			// as safe as a missing one. Null (no definition, or a type that names no kind)
-			// trusts the statement, which is how plain meta holding term ids reads. A `users`
-			// step is refused here until its coercer ships (refs-term-user-kinds/06).
+			// trusts the statement, which is how plain meta holding term or user ids reads.
 			$stated  = bws_fold_step_produces( 'refs', $step['qualifier'] ?? null );
 			$defined = bws_pipeline_refs_target_kind( $source, (string) ( $step['field'] ?? '' ) );
-			if ( ( null !== $defined && $defined !== $stated ) || ! in_array( $stated, array( 'post', 'term' ), true ) ) {
+			if ( null !== $defined && $defined !== $stated ) {
 				return array();
 			}
 			$raw = call_user_func( $reader, $step, $source );
-			return ( 'term' === $stated ) ? bws_pipeline_ref_to_term_sources( $raw ) : bws_pipeline_ref_to_posts( $raw );
+			if ( 'term' === $stated ) {
+				return bws_pipeline_ref_to_term_sources( $raw );
+			}
+			return ( 'user' === $stated ) ? bws_pipeline_ref_to_user_sources( $raw ) : bws_pipeline_ref_to_posts( $raw );
 
 		case 'terms':
 			// Valid input: post only (get_the_terms needs a post id).
@@ -395,23 +397,57 @@ function bws_pipeline_ref_to_posts( $raw ) {
  */
 if ( ! function_exists( 'bws_pipeline_ref_to_term_sources' ) ) {
 function bws_pipeline_ref_to_term_sources( $raw ) {
+	return bws_pipeline_ref_to_entity_sources( $raw, 'term', 'term_id' );
+}
+}
+
+/**
+ * Coerce a raw `refs(users)` field read into a user resolved-source list.
+ *
+ * Takes what the reader hands back for a User field, or for plain meta holding user ids, in any
+ * shape ACF returns: the stored ids (a list, or one bare id), `WP_User` objects, and the user
+ * array, which carries an `ID`. Stored order, no first-only collapse; an entry that names no
+ * positive user id is skipped. The step's limit is applied by the fold, as for every step.
+ *
+ * @since Unreleased
+ * @param mixed $raw Raw field value.
+ * @return array[] Zero or more { kind:'user', id } sources, order preserved.
+ */
+if ( ! function_exists( 'bws_pipeline_ref_to_user_sources' ) ) {
+function bws_pipeline_ref_to_user_sources( $raw ) {
+	return bws_pipeline_ref_to_entity_sources( $raw, 'user', 'ID' );
+}
+}
+
+/**
+ * The shared core of the term and user coercers: a raw field read into one resolved source per
+ * entity it names, where an entry is a bare id, an object, or an array carrying `$id_key`.
+ *
+ * @since Unreleased
+ * @param mixed  $raw    Raw field value.
+ * @param string $kind   The resolved-source kind to produce.
+ * @param string $id_key The id property or array key on an object or array entry.
+ * @return array[] Zero or more { kind, id } sources, order preserved.
+ */
+if ( ! function_exists( 'bws_pipeline_ref_to_entity_sources' ) ) {
+function bws_pipeline_ref_to_entity_sources( $raw, string $kind, string $id_key ): array {
 	if ( null === $raw || '' === $raw || array() === $raw ) {
 		return array();
 	}
-	// A list fans out; anything else (one id, one WP_Term, one term array) is a single entry.
+	// A list fans out; anything else (one id, one object, one entity array) is a single entry.
 	$entries = ( is_array( $raw ) && ! array_filter( array_keys( $raw ), 'is_string' ) ) ? $raw : array( $raw );
 
 	$out = array();
 	foreach ( $entries as $entry ) {
 		if ( is_object( $entry ) ) {
-			$id = $entry->term_id ?? 0;
+			$id = $entry->$id_key ?? 0;
 		} elseif ( is_array( $entry ) ) {
-			$id = $entry['term_id'] ?? 0;
+			$id = $entry[ $id_key ] ?? 0;
 		} else {
 			$id = $entry;
 		}
 		if ( ( is_int( $id ) || ( is_string( $id ) && ctype_digit( $id ) ) ) && (int) $id > 0 ) {
-			$out[] = array( 'kind' => 'term', 'id' => (int) $id );
+			$out[] = array( 'kind' => $kind, 'id' => (int) $id );
 		}
 	}
 	return $out;

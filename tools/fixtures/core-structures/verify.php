@@ -216,6 +216,32 @@ $check(
 	'want=' . wp_json_encode( $f28_want ) . ' stored=' . wp_json_encode( $f28_stored )
 );
 
+// A `refs(users)` step lands on users (v69, FW-203, fold matrix §F29). This pins the FIXTURE, not product
+// code: no revert of the engine fails it. The fixtures hold what the rows
+// expect: the three User return formats name Fixture Author, the multiple field and the plain meta name
+// Other Author first, and a Credits row each. Held as user ids, because that is what a User field stores.
+$other_user  = get_user_by( 'login', 'fixture-other-author' );
+$f29_credits = $refs_page ? array_values( (array) get_field( 'credits', $refs_page->ID, false ) ) : array();
+$f29_ids     = static fn( $v ) => array_map( 'intval', (array) $v );
+$f29_stored  = $refs_page ? array(
+	'single'    => array_map( static fn( $n ) => (int) get_post_meta( $refs_page->ID, $n, true ), array( 'account_manager', 'account_manager_obj', 'account_manager_arr' ) ),
+	'reviewers' => $f29_ids( get_post_meta( $refs_page->ID, 'reviewers', true ) ),
+	'credits'   => array_map( static fn( $row ) => (int) ( $row['field_bwsfx_credit_reviewer'] ?? 0 ), $f29_credits ),
+	'plain'     => $f29_ids( get_post_meta( $refs_page->ID, 'plain_user_ids', true ) ),
+	'titles'    => array( $author_user ? get_user_meta( $author_user->ID, 'author_job_title', true ) : '', $other_user ? get_user_meta( $other_user->ID, 'author_job_title', true ) : '' ),
+) : array();
+$f29_want = ( $author_user && $other_user ) ? array( (int) $author_user->ID, (int) $other_user->ID ) : array( 0, 0 );
+$check(
+	'refs(users) fixtures store Fixture Author and Other Author where the §F29 rows read them',
+	$author_user && $other_user && $refs_page
+		&& array( $f29_want[0], $f29_want[0], $f29_want[0] ) === $f29_stored['single']
+		&& array( $f29_want[1], $f29_want[0] ) === $f29_stored['reviewers']
+		&& $f29_want === $f29_stored['credits']
+		&& array( $f29_want[1], $f29_want[0] ) === $f29_stored['plain']
+		&& array( 'Staff Writer', 'Copy Editor' ) === $f29_stored['titles'],
+	'want=' . wp_json_encode( $f29_want ) . ' stored=' . wp_json_encode( $f29_stored )
+);
+
 // -----------------------------------------------------------------------------
 // External-source contract (#85): the two registered roots, the fixture source's
 // deterministic resolution, and the migration entries the FR3 corpus converts through.

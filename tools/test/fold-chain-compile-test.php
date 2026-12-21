@@ -1017,8 +1017,12 @@ assert_same(
 	bws_run_traversal( array( array( 'kind' => 'post', 'id' => 7 ) ), bws_field_values_assemble_steps( array( 'src' => 'refs(terms),a' ) ), $reader )
 );
 assert_same(
-	'engine: a refs(users) step is refused until its coercer ships, never read as posts (refs-term-user-kinds/06)',
-	array(),
+	'engine: a refs(users) step lands on users, never read as posts (refs-term-user-kinds/06)',
+	array(
+		array( 'kind' => 'user', 'id' => 71 ),
+		array( 'kind' => 'user', 'id' => 72 ),
+		array( 'kind' => 'user', 'id' => 73 ),
+	),
 	bws_run_traversal( array( array( 'kind' => 'post', 'id' => 7 ) ), bws_field_values_assemble_steps( array( 'src' => 'refs(users),a' ) ), $reader )
 );
 

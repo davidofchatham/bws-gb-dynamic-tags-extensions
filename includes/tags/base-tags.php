@@ -594,7 +594,7 @@ function bws_base_text_resolve_value( array $options, $instance ): array {
 	$options = bws_text_first_read_options( $options );
 
 	// L1 — the source read steps, once (bws_base_read_source() owns their order).
-	$read = bws_base_read_source( $options, $instance, array( 'meta_row' ), 'text' );
+	$read = bws_base_read_source( $options, $instance, array( 'meta_row', 'user' ), 'text' );
 	$res  = $read['res'];
 	$base = $read['base'];
 
@@ -642,6 +642,11 @@ function bws_base_text_resolve_value( array $options, $instance ): array {
 		);
 		$value    = $collected['value'];
 		$read_set = $collected['read_identities'];
+	} elseif ( 'user' === $res['kind'] ) {
+		// A chain that lands on users (`refs(users),…`): the user analog per user, listed.
+		$collected = bws_base_user_collect_list( 'text', $base, $options, $instance );
+		$value     = $collected['value'];
+		$read_set  = $collected['read_identities'];
 	} elseif ( 'post' === $res['kind'] ) {
 		// Post LIST mode: EVERY fanned-out target. Honors `sep` and any stored `limit`.
 		$post_ids  = bws_base_post_ids_from_source( $base, $options );
@@ -947,7 +952,7 @@ function bws_join_callback( $options, $block, $instance ): string {
  */
 function bws_base_content_read_value( array $options, $instance ): array {
 	$use  = bws_use_effective( 'content', $options );
-	$read = bws_base_read_source( $options, $instance, array( 'meta_row' ), 'content' );
+	$read = bws_base_read_source( $options, $instance, array( 'meta_row', 'user' ), 'content' );
 	$res  = $read['res'];
 	$base = $read['base'];
 	// Local copy — the use:key arm sets $opts['type'] below.
@@ -1000,6 +1005,12 @@ function bws_base_content_read_value( array $options, $instance ): array {
 				? bws_term_custom_text_core( (int) $tid, $opts, $instance )
 				: bws_term_description_core( (int) $tid, $opts, $instance )
 		);
+		return $out;
+	}
+
+	if ( 'user' === $res['kind'] ) {
+		// takes_first_usable (ADR 0007): the first user's biographical info.
+		$out['value'] = bws_base_user_first_usable( 'content', $base, $options, $instance );
 		return $out;
 	}
 
@@ -1104,7 +1115,7 @@ function bws_base_content_callback( $options, $block, $instance ): string {
  *                        every resolve seam does; {{title}} itself states no fallback.
  */
 function bws_base_title_resolve_value( array $options, $instance ): array {
-	$read = bws_base_read_source( $options, $instance, array(), 'title' );
+	$read = bws_base_read_source( $options, $instance, array( 'user' ), 'title' );
 	$res  = $read['res'];
 	$base = $read['base'];
 
@@ -1150,6 +1161,11 @@ function bws_base_title_resolve_value( array $options, $instance ): array {
 		);
 		$value    = $collected['value'];
 		$read_set = $collected['read_identities'];
+	} elseif ( 'user' === $res['kind'] ) {
+		// A chain that lands on users (`refs(users),…`): each user's display name, listed.
+		$collected = bws_base_user_collect_list( 'title', $base, $options, $instance );
+		$value     = $collected['value'];
+		$read_set  = $collected['read_identities'];
 	} elseif ( 'post' === $res['kind'] ) {
 		// Post LIST mode: EVERY fanned-out target, honoring limit/sep.
 		$post_ids  = bws_base_post_ids_from_source( $base, $options );
@@ -1334,7 +1350,7 @@ function bws_base_permalink_callback( $options, $block, $instance ): string {
  */
 function bws_base_image_resolve_value( array $options, $instance ): array {
 	$use  = bws_use_effective( 'image', $options );
-	$read = bws_base_read_source( $options, $instance, array( 'meta_row' ), 'image' );
+	$read = bws_base_read_source( $options, $instance, array( 'meta_row', 'user' ), 'image' );
 	$res  = $read['res'];
 	$base = $read['base'];
 	$out  = array(
@@ -1391,6 +1407,13 @@ function bws_base_image_resolve_value( array $options, $instance ): array {
 			$options,
 			static fn( $tid ) => bws_term_custom_image_core( (int) $tid, $options, $instance )
 		);
+		return $out;
+	}
+
+	if ( 'user' === $res['kind'] ) {
+		// takes_first_usable (ADR 0007): the first user's own image field (a key), else
+		// the stated fallback alone, as on an author archive.
+		$out['value'] = bws_base_user_first_usable( 'image', $base, $options, $instance );
 		return $out;
 	}
 

@@ -1146,6 +1146,24 @@ function bws_fixture_core_structures_register_acf() {
 					'multiple'      => 0,
 					'return_format' => 'object',
 				),
+				// v69 (FW-203, §F29): the User field in its third return format, the ACF user
+				// array, and a multiple one stored Other Author first.
+				array(
+					'key'           => 'field_bwsfx_account_manager_arr',
+					'name'          => 'account_manager_arr',
+					'label'         => 'Account Manager',
+					'type'          => 'user',
+					'multiple'      => 0,
+					'return_format' => 'array',
+				),
+				array(
+					'key'           => 'field_bwsfx_reviewers',
+					'name'          => 'reviewers',
+					'label'         => 'Reviewers',
+					'type'          => 'user',
+					'multiple'      => 1,
+					'return_format' => 'id',
+				),
 					// v68 (FW-203, fold matrix §F28): a Credits repeater whose rows each hold a
 					// Taxonomy sub-field, the reported case. One sub-field per return format,
 					// because a row reads through the formatted value (an Object field hands
@@ -1183,6 +1201,15 @@ function bws_fixture_core_structures_register_acf() {
 								'save_terms'    => 0,
 								'load_terms'    => 0,
 								'return_format' => 'object',
+							),
+							// v69 (FW-203, §F29): a User sub-field, the reviewer of each credit.
+							array(
+								'key'           => 'field_bwsfx_credit_reviewer',
+								'name'          => 'credit_reviewer',
+								'label'         => 'Reviewer',
+								'type'          => 'user',
+								'multiple'      => 0,
+								'return_format' => 'id',
 							),
 						),
 					),

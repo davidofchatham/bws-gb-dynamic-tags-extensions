@@ -1413,6 +1413,68 @@ function bws_base_term_first_usable( array $base, array $options, callable $read
 }
 
 /**
+ * The USER ids a base tag's chain resolves to — the user arm's read, the twin of
+ * bws_base_term_ids_from_source().
+ *
+ * @since Unreleased
+ * @param array $base          Base resolved source.
+ * @param array $options       Tag options.
+ * @param bool  $ignore_limits Compile the chain with every step limit stripped.
+ * @return int[] User ids in document order (may be empty).
+ */
+function bws_base_user_ids_from_source( array $base, array $options, bool $ignore_limits = false ): array {
+	return bws_base_source_ids_of_kind( $base, $options, 'user', $ignore_limits );
+}
+
+/**
+ * A list tag's USER arm: every user the chain lands on, read through the user analog and
+ * collected (limit, sep, per-item link) the way the term arm collects.
+ *
+ * A family that has no user read (`permalink` and the datetime tags) never reaches an arm for
+ * this kind: it does not list `user` in its $serves, so bws_base_read_refused() refuses first.
+ *
+ * @since Unreleased
+ * @param string $tag      `title` or `text`.
+ * @param array  $base     Base resolved source.
+ * @param array  $options  Tag options.
+ * @param object $instance GB tag instance.
+ * @return array bws_collect_value_list()'s result.
+ */
+function bws_base_user_collect_list( string $tag, array $base, array $options, $instance ): array {
+	return bws_collect_value_list(
+		bws_base_user_ids_from_source( $base, $options ),
+		static function ( $uid, array $item_opts ) use ( $tag, $instance ) {
+			return array(
+				'value' => bws_base_user_analog_read( $tag, (int) $uid, $item_opts, $instance ),
+				'link'  => array( 'kind' => 'user', 'id' => (int) $uid ),
+			);
+		},
+		$options
+	);
+}
+
+/**
+ * The FIRST usable user's read — the user-route twin of bws_base_term_first_usable(), for the
+ * collapsing tags (`content`, `image`). Reads the first gated user only; no search past an
+ * empty field.
+ *
+ * @since Unreleased
+ * @param string $tag      `content` or `image`.
+ * @param array  $base     Base resolved source.
+ * @param array  $options  Tag options.
+ * @param object $instance GB tag instance.
+ * @return string First usable read, or ''.
+ */
+function bws_base_user_first_usable( string $tag, array $base, array $options, $instance ): string {
+	$found = bws_read_bounded_sources(
+		bws_base_user_ids_from_source( $base, $options, true ),
+		static fn( $uid ) => bws_base_user_analog_read( $tag, (int) $uid, $options, $instance ),
+		1
+	);
+	return $found ? (string) $found[0] : '';
+}
+
+/**
  * Read a base tag's TERM analog on a term archive (CONTEXT.md I1).
  *
  * Each base tag at its DEFAULT `use` yields the term's intrinsic analog; `use:key` (and

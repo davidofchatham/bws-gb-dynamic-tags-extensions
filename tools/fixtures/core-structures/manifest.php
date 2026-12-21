@@ -15,7 +15,7 @@
 
 return array(
 	'blueprint' => 'core-structures',
-	'version'   => 68, // A version bump adds its entry to HISTORY.md, beside this file.
+	'version'   => 69, // A version bump adds its entry to HISTORY.md, beside this file.
 
 	// The root of the blueprint family: it composes on nothing, and says so. A family
 	// blueprint with no `composes_on` at all fails the env's manifest check.
@@ -95,6 +95,10 @@ return array(
 			'author_photo_id'    => 'fixture-photo',
 			'author_photo_plain' => 'fixture-photo',
 			'author_home_dept'   => 'department-support', // v68 (§F28): a Taxonomy field on a user.
+			'author_job_title'   => 'Staff Writer',       // v69 (§F29): plain user meta, the `text` key read over a users chain.
+		),
+		'author-other'   => array(
+			'author_job_title' => 'Copy Editor', // v69 (§F29): a second user, so a list's stored order is visible.
 		),
 	),
 
@@ -1245,9 +1249,13 @@ return array(
 			// sub-field, once per return format, and the two rows name DIFFERENT departments
 			// so a read that returned the first row's term twice cannot pass.
 			'credits'             => array(
-				array( 'credit_role' => 'Director', 'credit_dept' => 'department-support', 'credit_dept_obj' => 'department-sales' ),
-				array( 'credit_role' => 'Producer', 'credit_dept' => 'department-sales',   'credit_dept_obj' => 'department-support' ),
+				array( 'credit_role' => 'Director', 'credit_dept' => 'department-support', 'credit_dept_obj' => 'department-sales', 'credit_reviewer' => 'author-fixture' ),
+				array( 'credit_role' => 'Producer', 'credit_dept' => 'department-sales',   'credit_dept_obj' => 'department-support', 'credit_reviewer' => 'author-other' ),
 			),
+			// v69 (FW-203, §F29): the User field in its third return format (the ACF user array)
+			// and a multiple one, stored Other Author first so a read that sorted by id fails.
+			'account_manager_arr' => 'author-fixture',
+			'reviewers'           => array( 'author-other', 'author-fixture' ),
 		),
 
 		'page-matrix-gate' => array(
@@ -1306,6 +1314,9 @@ return array(
 		// `refs(terms)` has nothing to confirm it and is trusted. `term:` resolves to the term's id.
 		'page-matrix-refs' => array(
 			'plain_dept_ids' => array( 'term:department-support', 'term:department-sales' ),
+			// v69 (FW-203, §F29): PLAIN meta holding user ids, no field definition behind it, so a
+			// stated `refs(users)` is trusted. `user:` resolves to the user's id.
+			'plain_user_ids' => array( 'user:author-other', 'user:author-fixture' ),
 		),
 		'post-sample-event' => array(
 			'bws_global_note' => 'global note value',

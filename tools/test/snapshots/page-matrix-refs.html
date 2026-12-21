@@ -52,6 +52,29 @@
 <p class="gb-text">F28.13 table over a terms chain, one row per term (-> 2-row table: Support/(987) 111-2222, Sales/(987) 333-4444):</p>
 <div class="gb-text"><table><thead><tr><th>Department</th><th>Phone</th></tr></thead><tbody><tr><td>Support</td><td>(987) 111-2222</td></tr><tr><td>Sales</td><td>(987) 333-4444</td></tr></tbody></table></div>
 </div>
+<div>
+<h2 class="wp-block-heading">Fold F29 &#8211; a refs step that states (users) (FW-203)</h2>
+<p class="gb-text">F29.1 a User field, ID format, title (-> Fixture Author): Fixture Author</p>
+<p class="gb-text">F29.2 a User field, Object format (-> Fixture Author): Fixture Author</p>
+<p class="gb-text">F29.3 a User field, array format (-> Fixture Author): Fixture Author</p>
+<p class="gb-text">F29.4 a multiple User field keeps stored order (-> Other Author, Fixture Author): Other Author, Fixture Author</p>
+<p class="gb-text">F29.5 a User sub-field in each Credits row (-> Fixture Author, Other Author): Fixture Author, Other Author</p>
+<p class="gb-text">F29.6 title with a limit of 1 on the step keeps the first user (-> Other Author): Other Author</p>
+<p class="gb-text">F29.7 content prints the biographical info (-> the Fixture Author bio):</p>
+<div class="gb-text"><p>Fixture Author writes the sample posts that back the author-archive context rows. This bio is the user description meta the {{content}} author analog reads.</p></div>
+<p class="gb-text">F29.8 text with a key reads the user meta, one value per user (-> Copy Editor, Staff Writer): Copy Editor, Staff Writer</p>
+<p class="gb-text">F29.9 text with use:title prints the display names (-> Other Author, Fixture Author): Other Author, Fixture Author</p>
+<p class="gb-text">F29.10 image reads the user own image field (-> the fixture photo attachment id): 900003</p>
+<p class="gb-text">F29.11 join over a users chain, the qualifier re-leveled inside the slot (-> Other Author, Fixture Author): Other Author, Fixture Author</p>
+<p class="gb-text">F29.12 plain meta holding user ids, no field definition behind it (-> Other Author, Fixture Author): Other Author, Fixture Author</p>
+<p class="gb-text">F29.13 permalink over a users chain &#8211; EMPTY, a user has no permalink read here:</p>
+<p class="gb-text">F29.14 datetime_single over a users chain &#8211; EMPTY, a user has no datetime read here:</p>
+<p class="gb-text">F29.15 a multiple User field with no qualifier &#8211; EMPTY, not Wrong Post (it holds the id a collision page shares):</p>
+<p class="gb-text">F29.16 (users) on a Relationship field &#8211; EMPTY, the field says posts:</p>
+<p class="gb-text">F29.17 (users) on a Taxonomy field &#8211; EMPTY, the field says terms:</p>
+<p class="gb-text">F29.18 (terms) on a User field &#8211; EMPTY, the field says users:</p>
+<p class="gb-text">F29.19 (posts) on a User field &#8211; EMPTY, the field says users:</p>
+</div>
 		</div>
 			</div>
 </article>

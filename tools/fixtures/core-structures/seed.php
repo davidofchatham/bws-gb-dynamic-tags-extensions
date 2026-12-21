@@ -142,6 +142,8 @@ $field_keys = array(
 		'account_manager'     => 'field_bwsfx_account_manager',
 		'account_manager_obj' => 'field_bwsfx_account_manager_obj',
 		'credits'             => 'field_bwsfx_credits', // v68 (§F28): a repeater of Taxonomy sub-fields.
+		'account_manager_arr' => 'field_bwsfx_account_manager_arr', // v69 (§F29): a User field, ACF user array format.
+		'reviewers'           => 'field_bwsfx_reviewers',           // v69 (§F29): a multiple User field.
 	),
 	'option' => array(
 		'org_phone'                  => 'field_bwsfx_org_phone',
@@ -797,8 +799,11 @@ foreach ( $manifest['post_fields'] as $slug => $fields ) {
 				? array_map( function ( $ref ) use ( $term_ids ) { return $term_ids[ $ref ] ?? 0; }, $value )
 				: ( $term_ids[ $value ] ?? 0 );
 		}
-		if ( in_array( $name, array( 'account_manager', 'account_manager_obj' ), true ) ) {
+		if ( in_array( $name, array( 'account_manager', 'account_manager_obj', 'account_manager_arr' ), true ) ) {
 			$value = $user_ids[ $value ] ?? 0;
+		}
+		if ( 'reviewers' === $name ) { // v69 (§F29): a multiple User field, user keys in stored order.
+			$value = array_map( function ( $ref ) use ( $user_ids ) { return $user_ids[ $ref ] ?? 0; }, (array) $value );
 		}
 		// Resolve an image-field fixture slug → the seeded attachment ID.
 		if ( 'feature_image' === $name && is_string( $value ) && isset( $attachment_ids[ $value ] ) ) {
@@ -824,12 +829,14 @@ foreach ( $manifest['post_fields'] as $slug => $fields ) {
 				return $row;
 			}, $value );
 		}
-		// `credits` > `credit_dept`, `credit_dept_obj` (v68, §F28): a term key one level down.
+		// `credits` > `credit_dept`, `credit_dept_obj` (v68, §F28): a term key one level down;
+		// `credit_reviewer` (v69, §F29) is a user key.
 		if ( 'credits' === $name && is_array( $value ) ) {
 			foreach ( $value as &$credit_row ) {
 				foreach ( array( 'credit_dept', 'credit_dept_obj' ) as $credit_key ) {
 					$credit_row[ $credit_key ] = $term_ids[ $credit_row[ $credit_key ] ] ?? 0;
 				}
+				$credit_row['credit_reviewer'] = $user_ids[ $credit_row['credit_reviewer'] ] ?? 0;
 			}
 			unset( $credit_row );
 		}
@@ -895,13 +902,17 @@ foreach ( $manifest['post_meta'] as $slug => $meta ) {
 			$value = array_values(
 				array_filter(
 					array_map(
-						function ( $entry ) use ( $post_ids, $deleted_post_id, $term_ids ) {
+						function ( $entry ) use ( $post_ids, $deleted_post_id, $term_ids, $user_ids ) {
 							if ( '{DELETED_POST_ID}' === $entry ) {
 								return $deleted_post_id;
 							}
 							// `term:<fixture term key>` → that term's id (v68, §F28: plain meta holding term ids).
 							if ( is_string( $entry ) && 0 === strpos( $entry, 'term:' ) ) {
 								return $term_ids[ substr( $entry, 5 ) ] ?? 0;
+							}
+							// `user:<fixture user key>` → that user's id (v69, §F29: plain meta holding user ids).
+							if ( is_string( $entry ) && 0 === strpos( $entry, 'user:' ) ) {
+								return $user_ids[ substr( $entry, 5 ) ] ?? 0;
 							}
 							return isset( $post_ids[ $entry ] ) ? $post_ids[ $entry ] : $entry;
 						},

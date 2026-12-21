@@ -39,6 +39,9 @@ if ( ! class_exists( 'WP_Post' ) ) {
 if ( ! class_exists( 'WP_Term' ) ) {
 	class WP_Term { public $term_id; public function __construct( $id ) { $this->term_id = $id; } }
 }
+if ( ! class_exists( 'WP_User' ) ) {
+	class WP_User { public $ID; public function __construct( $id ) { $this->ID = $id; } }
+}
 
 // bws_extract_post_id lives in field-helpers.php (load-safe, but pulls the whole
 // file + its own WP deps). Reproduce the single dependency inline — the engine
@@ -2151,7 +2154,78 @@ eq( 'FW-203: a field type that names no kind trusts the stated kind', $term_src(
 eq( 'FW-203: a row with no `fields` trusts the stated kind', $term_src( array( 4, 5 ) ), bws_run_step( $term_step + array( 'field' => 'dept' ), row_src( array() ), $ids_reader ) );
 eq( 'FW-203: refs(posts) as an engine step is the post read', array( array( 'kind' => 'post', 'id' => 4 ), array( 'kind' => 'post', 'id' => 5 ) ), bws_run_step( array( 'type' => 'refs', 'qualifier' => 'posts', 'field' => 'plain' ), post_src( 10 ), $ids_reader ) );
 eq( 'FW-203: refs(posts) through a Taxonomy field reads nothing', array(), bws_run_step( array( 'type' => 'refs', 'qualifier' => 'posts', 'field' => 'tax' ), post_src( 10 ), $ids_reader ) );
-eq( 'FW-203: refs(users) is refused until its coercer ships (refs-term-user-kinds/06)', array(), bws_run_step( array( 'type' => 'refs', 'qualifier' => 'users', 'field' => 'plain' ), post_src( 10 ), $ids_reader ) );
+
+// ── FW-203 (refs-term-user-kinds/06) — a `refs(users)` step lands on users ─────────────
+// Same rule as terms: the stated kind picks the coercer, the definition only confirms. The raw
+// shapes are what ACF hands back for a User field (measured on the testbed): the stored ids
+// (bare or a list of strings), WP_User objects, and the user array, which carries an `ID`.
+$user_step = array( 'type' => 'refs', 'qualifier' => 'users' );
+$user_src  = static function ( $ids ) {
+	return array_map( static function ( $id ) { return array( 'kind' => 'user', 'id' => $id ); }, $ids );
+};
+$user_shapes = array(
+	'a list of string ids'     => array( array( '22', '21' ), array( 22, 21 ) ),
+	'one bare id'              => array( '21', array( 21 ) ),
+	'one int id'               => array( 21, array( 21 ) ),
+	'a list of WP_User'        => array( array( new WP_User( 22 ), new WP_User( 21 ) ), array( 22, 21 ) ),
+	'one WP_User'              => array( new WP_User( 21 ), array( 21 ) ),
+	'one user array'           => array( array( 'ID' => 21, 'display_name' => 'Fixture Author', 'user_avatar' => '<img>' ), array( 21 ) ),
+	'a list of user arrays'    => array( array( array( 'ID' => '22' ), array( 'ID' => 21 ) ), array( 22, 21 ) ),
+	'a term array is no user'  => array( array( 'term_id' => 4 ), array() ),
+	'a zero, an empty and junk entry skipped' => array( array( 0, '', 'x', '4.5', -3, 21 ), array( 21 ) ),
+	'an empty string'          => array( '', array() ),
+	'an empty list'            => array( array(), array() ),
+	'null'                     => array( null, array() ),
+);
+foreach ( $user_shapes as $what => list( $raw, $ids ) ) {
+	eq( "FW-203: the user coercer takes {$what}", $user_src( $ids ), bws_pipeline_ref_to_user_sources( $raw ) );
+}
+foreach ( $refs_sources as $kind => list( $src, $object_id ) ) {
+	$GLOBALS['stub_field_objects'] = array();
+	if ( 'meta_row' === $kind ) {
+		$src['fields'] = array( 'mgr' => array( 'name' => 'mgr', 'type' => 'user' ) );
+	} else {
+		$GLOBALS['stub_field_objects'][ $object_id . '|mgr' ] = array( 'type' => 'user' );
+	}
+	foreach ( array( 'ID format' => '21', 'Object format' => new WP_User( 21 ), 'Array format' => array( 'ID' => 21 ) ) as $format => $raw ) {
+		$reader = function () use ( $raw ) { return $raw; };
+		eq(
+			"FW-203: refs(users) from a {$kind} through a User field, {$format}, reads the user",
+			$user_src( array( 21 ) ),
+			bws_run_step( $user_step + array( 'field' => 'mgr' ), $src, $reader )
+		);
+	}
+	eq(
+		"FW-203: …and the same step with no qualifier from a {$kind} reads nothing",
+		array(),
+		bws_run_step( array( 'type' => 'refs', 'field' => 'mgr' ), $src, function () { return '21'; } )
+	);
+}
+$GLOBALS['stub_field_objects'] = array(
+	'10|rel' => array( 'type' => 'relationship' ),
+	'10|po'  => array( 'type' => 'post_object' ),
+	'10|tax' => array( 'type' => 'taxonomy' ),
+	'10|num' => array( 'type' => 'number' ),
+);
+foreach ( array( 'rel' => 'a Relationship field', 'po' => 'a Post Object field', 'tax' => 'a Taxonomy field' ) as $field => $what ) {
+	eq( "FW-203: refs(users) through {$what} reads nothing", array(), bws_run_step( $user_step + array( 'field' => $field ), post_src( 10 ), $ids_reader ) );
+}
+$GLOBALS['stub_field_objects']['10|mgr'] = array( 'type' => 'user' );
+eq( 'FW-203: refs(terms) through a User field reads nothing', array(), bws_run_step( $term_step + array( 'field' => 'mgr' ), post_src( 10 ), $ids_reader ) );
+eq( 'FW-203: refs(posts) through a User field reads nothing', array(), bws_run_step( array( 'type' => 'refs', 'qualifier' => 'posts', 'field' => 'mgr' ), post_src( 10 ), $ids_reader ) );
+eq( 'FW-203: no definition at all trusts a stated users kind (plain meta holding user ids)', $user_src( array( 4, 5 ) ), bws_run_step( $user_step + array( 'field' => 'plain' ), post_src( 10 ), $ids_reader ) );
+eq( 'FW-203: a field type that names no kind trusts a stated users kind', $user_src( array( 4, 5 ) ), bws_run_step( $user_step + array( 'field' => 'num' ), post_src( 10 ), $ids_reader ) );
+eq(
+	'FW-203: a limit on a refs(users) step keeps the first users in stored order',
+	$user_src( array( 5, 4 ) ),
+	bws_run_traversal( array( post_src( 10 ) ), array( $user_step + array( 'field' => 'plain', 'limit' => 2 ) ), function () { return array( 5, 4, 6 ); } )
+);
+// A user source off refs(users) is refused by a step whose input map does not admit a user.
+eq(
+	'FW-203: a `terms` step after refs(users) is refused (terms takes a post)',
+	array(),
+	bws_run_traversal( array( post_src( 10 ) ), array( $user_step + array( 'field' => 'plain' ), array( 'type' => 'terms', 'slug' => 'department' ) ), function () { return array( 4 ); } )
+);
 
 // The fold applies the step's limit to what the term coercer returns.
 $GLOBALS['stub_field_objects'] = array();
