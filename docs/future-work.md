@@ -861,7 +861,7 @@ A `refs` step whose field is an ACF Taxonomy field lands on the stored terms, an
 
 Detail home: `.scratch/refs-term-user-kinds/spec.md` (the older `.scratch/plans/refs-term-user-kinds.md` holds the two shapes considered)
 
-Progress: Design settled in a grilling session on 2026-12-18: the tag text names the kind in a qualifier on `refs` (`refs(terms),<field>`, `refs(users),<field>`), the field picker writes it, and a missing or wrong qualifier renders empty. The decision point from #184 (`bws_pipeline_refs_target_kind()`) stays and now confirms the stated kind instead of deciding it. The "Reference/Relational" Type group from FW-202 is built here. Terms ship first and users second. Terms, the Type group, and the editor writing the qualifier and labeling the step are built; the editor warning with a fix and users are not.
+Progress: Design settled in a grilling session on 2026-12-18: the tag text names the kind in a qualifier on `refs` (`refs(terms),<field>`, `refs(users),<field>`), the field picker writes it, and a missing or wrong qualifier renders empty. The decision point from #184 (`bws_pipeline_refs_target_kind()`) stays and now confirms the stated kind instead of deciding it. The "Reference/Relational" Type group from FW-202 is built here. Terms ship first and users second. Terms, the Type group, the editor writing the qualifier and labeling the step, and the editor warning with a fix are built; users are not.
 
 Open: Build-time only: the preview wording for a terms or users hop, ACF's returned shapes and Load Terms behavior for these fields in a row, and whether the Source dropdown can show a derived label (the fallback is an explicit "Lands on" picker).
 
@@ -883,11 +883,23 @@ The tag modal draws warnings and errors several different ways, in two reds and 
 
 Detail home: this row
 
-Progress: Counted 2026-12-07: seven looks (11px red text, 12px red text with a warning sign, 12px red text in the table styling controls, gray advisory text, the amber truncated-list panel, the boxed table repair notice, and WordPress's own warning notice), found by searching for colors and notice helpers. The bracket notice on free-text slot fields, built after the count, copies the red form of the repair box, without its heading or button.
+Progress: Counted 2026-12-07: seven looks (11px red text, 12px red text with a warning sign, 12px red text in the table styling controls, gray advisory text, the amber truncated-list panel, the boxed table repair notice, and WordPress's own warning notice), found by searching for colors and notice helpers. The bracket notice on free-text slot fields, built after the count, copies the red form of the repair box, without its heading or button. Checked 2026-12-21: the three red-text slot warnings (`warnNode()`) carry no live-region role (read from the code; no screen reader was run), the draft box and the table help text use `role="status"`, and the `refs` kind warning (FW-203) uses `role="alert"`, the only alert in the editor scripts. Both warnings that carry a fix button, the table repair notice and the kind warning, look different.
 
 Open: Which looks stay, which severity each one carries, and whether every one of them is announced to screen readers.
 
-Blocked by: —  •  Interacts with: FW-66, FW-91, FW-153, FW-172
+Blocked by: —  •  Interacts with: FW-66, FW-91, FW-153, FW-172, FW-223
+
+#### FW-223 — The tag configuration preview cannot say what depends on a field's type
+
+The server-built preview text is made from the tag's wire alone, with no entity to ask a field's type of, so it cannot flag a stated kind that disagrees with its field (a Taxonomy field read with no qualifier, a Relationship field read as `(terms)`). The step's control warns instead, where the discovery envelope is in reach, and the preview stays silent.
+
+Detail home: [`editor-controls.md`](editor-controls.md#the-refs-steps-kind-qualifier-is-written-by-the-picker) (what the control warns and measures); `.scratch/refs-term-user-kinds/spec.md` §Implementation Decisions: Editor
+
+Progress: Measured 2026-12-21: the envelope carries every field's type, at the top level and inside a row once a `rows` step names the repeater. The control warning shipped with FW-203. The preview's inert-chain detection (`bws_preview_source_segments()`) is a second reading bounded by design, and FW-110 excludes it by name, so this is not part of that item.
+
+Open: Whether the preview gains a client-side layer that reads the envelope, or the warning stays on the control only. Any other preview text that would depend on a field's type would use the same layer.
+
+Blocked by: —  •  Interacts with: FW-203, FW-110, FW-214
 
 ### Testing & infrastructure
 

@@ -526,6 +526,38 @@
 	}
 
 	/**
+	 * The field TYPES of the entries `fieldKey` names among those the source can reach, read by
+	 * the same reach rule as reachableLabel(). An entry with no type of its own (a
+	 * `register_meta` entry) answers '' rather than being skipped, so a caller that wants every
+	 * entry to agree sees the gap. [] when nothing discovered holds the key.
+	 *
+	 * @param {Object} envelope  The field-discovery envelope.
+	 * @param {Object} state     extraTagParams (or a synthetic context).
+	 * @param {string} optionKey The key control's own option key.
+	 * @param {string} fieldKey  The bare field key.
+	 * @return {Array} Type slugs, one per distinct type found.
+	 */
+	function reachableTypes( envelope, state, optionKey, fieldKey ) {
+		var out = [];
+		if ( ! fieldKey || ! envelope || 'object' !== typeof envelope ) { return out; }
+		var reach = reachOf( state, optionKey );
+		var anyTop = false;
+		Object.keys( envelope ).forEach( function ( envKind ) {
+			( envelope[ envKind ] || [] ).forEach( function ( group ) {
+				( ( group && group.fields ) || [] ).forEach( function ( f ) {
+					if ( ! f || f.name !== fieldKey || ( reach && ! reach.test( f, envKind ) ) ) { return; }
+					anyTop = anyTop || ! f.repeater_key;
+					var t = f.type ? String( f.type ) : '';
+					if ( -1 === out.indexOf( t ) ) { out.push( t ); }
+				} );
+			} );
+		} );
+		// No source settles the reach and the key lives only in repeaters: the chain has not reached
+		// the row yet (no `rows` step), so no type is seen.
+		return ( ! reach && ! anyTop ) ? [] : out;
+	}
+
+	/**
 	 * Dynamic control label — meta/option storage-backend subtype pair (V4).
 	 * Uses the preset kind (safe-token) when known, else the source-agnostic fallback.
 	 *
@@ -1514,6 +1546,9 @@
 	// The reach rule's label lookup, for the {{table}} field-label action
 	// (slot-fold-control.js labelAction()), which asks it rather than copying the rule.
 	FieldComboControl.reachableLabel = reachableLabel;
+
+	// The same rule's type lookup, for the `refs` step's kind warning (slot-fold-control.js).
+	FieldComboControl.reachableTypes = reachableTypes;
 
 	// The kind the sibling `src` chain resolves to, for a control that offers reads by source
 	// kind (the datetime read control's verbs). One answer, asked here rather than re-derived.

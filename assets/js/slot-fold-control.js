@@ -229,9 +229,18 @@
 	 * @return {string|null|void} The qualifier to write (`null` removes it).
 	 */
 	function qualifierFor( conf, picked, current ) {
-		var types = ( picked && picked.types ) || [];
+		var said = qualifierForTypes( conf, ( picked && picked.types ) || [] );
+		return ( undefined === said ) ? current : said;
+	}
+
+	/**
+	 * What a set of field types says the `refs` qualifier should be: `null` (none), a word, or
+	 * `undefined` when the types say nothing (no types, an unlisted type, an untyped entry among
+	 * them, or types that disagree). The one rule behind a pick's write and the kind warning.
+	 */
+	function qualifierForTypes( conf, types ) {
 		if ( ! types.length ) {
-			return current;
+			return undefined;
 		}
 		var words = ( stepDef( conf, 'refs' ) || {} ).qualifiers || {};
 		var answers = types.map( function ( t ) {
@@ -239,9 +248,9 @@
 		} );
 		var first = answers[ 0 ];
 		if ( undefined === first || answers.some( function ( a ) { return a !== first; } ) ) {
-			return current;
+			return undefined;
 		}
-		return ( null === first || words[ first ] ) ? first : current;
+		return ( null === first || words[ first ] ) ? first : undefined;
 	}
 
 	/**
@@ -345,11 +354,57 @@
 			: pattern.replace( '%s', arg );
 	}
 
-	function warnNode( keyName, text ) {
+	/** `sprintf` with two positional args (`%1$s`, `%2$s`), same fallback. */
+	function fmtN( pattern, a, b ) {
+		return ( wp.i18n && wp.i18n.sprintf )
+			? wp.i18n.sprintf( pattern, a, b )
+			: pattern.replace( '%1$s', a ).replace( '%2$s', b );
+	}
+
+	/** A qualifier word as a translated noun for the kind warning; an unlisted word shows as is. */
+	function kindNoun( word ) {
+		var nouns = {
+			posts: __( 'posts', 'generateblocks' ),
+			terms: __( 'terms', 'generateblocks' ),
+			users: __( 'users', 'generateblocks' )
+		};
+		return nouns[ word ] || word;
+	}
+
+	function warnNode( keyName, text, role ) {
 		return el( 'p', {
 			key: keyName,
+			role: role || null,
 			style: { fontSize: '11px', color: '#a00', margin: '4px 0 0' }
 		}, text );
+	}
+
+	/**
+	 * Whether a `refs` step's stated kind disagrees with its field's type, where the editor can see
+	 * that type, and what the one-click fix writes. Null when it agrees or the type cannot be seen:
+	 * no picker, no discovery envelope, nothing discovered under the key, an untyped entry, a type
+	 * the control writes nothing for, or types that disagree. Silence is the safe answer, because
+	 * the render refuses a mismatch either way and a wrong warning would send the author after a
+	 * fault that is not there. The types are the picker's own reach rule (a row after a `rows`
+	 * step reads that repeater's sub-fields), so the warning and a pick can never disagree.
+	 *
+	 * @param {Object} conf       Derived fold config.
+	 * @param {Object} stepObj    The `refs` step.
+	 * @param {Object} pickerState The state the step's own picker is handed (source token included).
+	 * @return {Object|null} `{ holds, reads, qualifier }` (nouns, and the qualifier to write), or null.
+	 */
+	function kindMismatch( conf, stepObj, pickerState ) {
+		var picker = window.bwsFieldComboControl;
+		if ( ! stepObj.arg || ! picker || ! picker.reachableTypes ) {
+			return null;
+		}
+		var want = qualifierForTypes( conf, picker.reachableTypes( window.bwsFieldEnvelope, pickerState, 'key', stepObj.arg ) );
+		var have = stepObj.qualifier || null;
+		if ( undefined === want || want === have ) {
+			return null;
+		}
+		// The qualifier word is the noun (`terms`); no word is posts, the default.
+		return { holds: want || 'posts', reads: have || 'posts', qualifier: want };
 	}
 
 	var DRAFT_BOX = {
@@ -986,7 +1041,12 @@
 	// folded value. The shipped control is unmodified — if a bridge needed it
 	// modified, the fold would have broken it, and that is a finding, not a patch.
 
-	/** Context for a step's reference/repeater field argument. */
+	/**
+	 * Context for a step's reference/repeater field argument.
+	 *
+	 * Twin: the base tag's own `stepContext` in src-chain-control.js. Both must hand the picker's
+	 * `picked` argument on to `commitArg`, or the qualifier is never written.
+	 */
 	function stepContext( stepObj, commitArg ) {
 		return {
 			state: { key: stepObj.arg || '' },
@@ -1498,6 +1558,28 @@
 					var note = noteNode( fieldNote( stepObj.arg ), !! conf.takesFirstUsable );
 					if ( note ) {
 						stepKids.push( note );
+					}
+					var kindFix = 'refs' === stepObj.slug ? kindMismatch( conf, stepObj, predecessorContext( stepContext( stepObj, commitArg ), i ).state ) : null;
+					if ( kindFix ) {
+						stepKids.push( el( 'div', { key: 'kindwarn' },
+							// role=alert on the sentence alone, so a screen reader announces it when it
+							// appears and does not read the fix button as part of the alert.
+							warnNode( 'kindwarn-text', fmtN(
+								/* translators: 1: what the field holds (terms or posts), 2: what the step reads (terms or posts). */
+								__( 'The field holds %1$s, but this step reads %2$s, so nothing is returned.', 'generateblocks' ),
+								kindNoun( kindFix.holds ),
+								kindNoun( kindFix.reads )
+							), 'alert' ),
+							el( Button, {
+								variant: 'link',
+								style: { marginTop: '4px' },
+								onClick: function () {
+									writeChainAt( i, step( stepObj.slug, stepObj.arg, stepObj.limit, kindFix.qualifier ) );
+									window.bwsFocusAfter.after( focusScope, 'add', i );
+								}
+							/* translators: %s: terms or posts. */
+							}, fmt( __( 'Read %s instead', 'generateblocks' ), kindNoun( kindFix.holds ) ) )
+						) );
 					}
 				}
 			} else if ( known && 'terms' === stepObj.slug ) {

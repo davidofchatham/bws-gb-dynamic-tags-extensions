@@ -134,7 +134,11 @@ global.wp = {
 	apiFetch: function () { return Promise.resolve( { row: null } ); },
 	i18n: {
 		__: function ( s ) { return s; },
-		sprintf: function ( f, v ) { return String( f ).replace( '%s', v ); },
+		// `%s` and the positional `%1$s` / `%2$s` forms wp.i18n.sprintf takes.
+		sprintf: function ( f ) {
+			const args = Array.prototype.slice.call( arguments, 1 );
+			return String( f ).replace( /%(?:(\d+)\$)?s/g, function ( m, n ) { return args[ n ? n - 1 : 0 ]; } );
+		},
 	},
 };
 global.window.wp = global.wp;
@@ -612,6 +616,138 @@ async function main() {
 		} )[ 0 ],
 		{ value: 'refs', rows: 1 }
 	);
+
+	/* =====================================================================
+	 * §S2c — a step whose stated kind disagrees with its field's type says so, and offers the fix
+	 *
+	 * Where the editor can see the type: top level, and a row reached through a `rows` step (the
+	 * picker's reach rule). The render refuses either mismatch whether or not this warns, so
+	 * every row below is about WHERE the warning is silent as much as where it speaks.
+	 *
+	 * Reverts that turn each row red (each run 2026-12-21, one at a time):
+	 *   kindMismatch() never answering ........... S2c.1, .2, .6, .8, .9, .10, .13
+	 *   the `want === have` agree guard removed .. S2c.3
+	 *   the types-disagree guard removed ......... S2c.7, .11
+	 *   untyped entries dropped from the types ... S2c.11
+	 *   reachableTypes() ignoring the reach rule . S2c.8
+	 *   the repeater-only guard removed .......... S2c.12
+	 *   no types answering "none" instead of "silent" ... S2c.4 (and S2b.4)
+	 *   a Text field written as "no qualifier" ... S2c.5
+	 *   `role="alert"` dropped from the sentence . S2c.1, .2, .6, .8, .10, .13
+	 * S2c.13 does not pin the noun's translation: the harness's `__` is the identity, so a missing
+	 * `users` noun reads the same. S2c.9 and S2c.7's second case were not run against a revert of their own.
+	 * ================================================================== */
+
+	global.window.bwsFocusAfter = { after: function () {}, byId: function () {} };
+	global.window.bwsFieldEnvelope.post.push( {
+		group_title: 'Credits',
+		scope: [ 'staff' ],
+		fields: [
+			{ name: 'credit_person', label: 'Credit Person', type: 'taxonomy', repeater_key: 'credits' },
+			{ name: 'credit_note', label: 'Credit Note', type: 'text', repeater_key: 'credits' },
+			// One key, two types: the editor cannot say which the step reaches.
+			{ name: 'either', label: 'Either', type: 'taxonomy' },
+			{ name: 'either', label: 'Either', type: 'relationship', repeater_key: 'credits' },
+			// An entry with no type of its own (a `register_meta` entry), alone and beside a typed one.
+			{ name: 'bare_meta', label: 'Bare Meta' },
+			{ name: 'mixed_meta', label: 'Mixed Meta', type: 'taxonomy' },
+			{ name: 'mixed_meta', label: 'Mixed Meta' },
+		],
+	} );
+	/** The warning sentence and the fix a slot shows, and the slot value the fix writes. */
+	function kindWarningOf( slotValue ) {
+		const writes = [];
+		const tree = mountSlot( slotValue, FOLD, {}, function ( upd ) { writes.push( upd[ SLOT_KEY ] ); } );
+		const text = walk( tree ).filter( function ( n ) { return 'p' === n.type && 'alert' === n.props.role; } ).map( function ( n ) { return n.children.join( '' ); } );
+		const fix = walk( tree ).filter( function ( n ) { return n.type === 'Button' && /^Read .+ instead$/.test( n.children.join( '' ) ); } );
+		const label = fix.map( function ( n ) { return n.children.join( '' ); } );
+		if ( fix.length ) { fix[ 0 ].props.onClick(); }
+		return { text: text, label: label, wrote: writes };
+	}
+
+	check(
+		'S2c.1 a Taxonomy field with no qualifier warns, and the one-click fix writes `(terms)`',
+		kindWarningOf( 'src(refs,person);key(main_line)' ),
+		{
+			text: [ 'The field holds terms, but this step reads posts, so nothing is returned.' ],
+			label: [ 'Read terms instead' ],
+			wrote: [ 'src(refs[terms],person);key(main_line)' ],
+		}
+	);
+	check(
+		'S2c.2 a Relationship field with `(terms)` warns, and the fix removes it',
+		kindWarningOf( 'src(refs[terms],dept_lead);key(main_line)' ),
+		{
+			text: [ 'The field holds posts, but this step reads terms, so nothing is returned.' ],
+			label: [ 'Read posts instead' ],
+			wrote: [ 'src(refs,dept_lead);key(main_line)' ],
+		}
+	);
+	check(
+		'S2c.3 a step whose kind agrees with its field says nothing',
+		[ 'src(refs[terms],person);key(main_line)', 'src(refs,dept_lead);key(main_line)', 'src(refs[posts],dept_lead);key(main_line)' ].map( function ( v ) { return kindWarningOf( v ).text; } ),
+		[ [], [], [] ]
+	);
+	check(
+		'S2c.4 a key discovery does not know says nothing, so plain meta holding term ids stays quiet',
+		kindWarningOf( 'src(refs[terms],plain_ids);key(main_line)' ).text,
+		[]
+	);
+	check(
+		'S2c.5 a field of a type with no kind (Text) says nothing',
+		kindWarningOf( 'src(refs[terms],main_line);key(main_line)' ).text,
+		[]
+	);
+	check(
+		'S2c.6 inside a row, after a `rows` step, the sub-field\'s type is seen',
+		kindWarningOf( 'src(rows,credits;refs,credit_person);key(credit_note)' ),
+		{
+			text: [ 'The field holds terms, but this step reads posts, so nothing is returned.' ],
+			label: [ 'Read terms instead' ],
+			wrote: [ 'src(rows,credits;refs[terms],credit_person);key(credit_note)' ],
+		}
+	);
+	check(
+		'S2c.7 a key found under two types says nothing, at the top level and in a row alike',
+		[ 'src(refs,either);key(main_line)', 'src(refs[terms],either);key(main_line)' ].map( function ( v ) { return kindWarningOf( v ).text; } ),
+		[ [], [] ]
+	);
+	check(
+		'S2c.8 the same key read through the repeater that holds it, where it has one type, speaks',
+		kindWarningOf( 'src(rows,credits;refs[terms],either);key(credit_note)' ).text,
+		[ 'The field holds posts, but this step reads terms, so nothing is returned.' ]
+	);
+	check(
+		'S2c.9 the warning leaves later steps as stored',
+		kindWarningOf( 'src(refs,person;terms,department);key(blurb)' ).wrote,
+		[ 'src(refs[terms],person;terms,department);key(blurb)' ]
+	);
+	const baseKind = registeredFilters[ 'bws/src-chain-control' ](
+		{ key: 'src' },
+		{ src: { type: 'bws-src-chain', fold: Object.assign( {}, FOLD, { flatAxes: [ 'ref', 'srcTermIn' ] } ) } },
+		{ state: { src: 'refs,person' }, setState: function () {} }
+	);
+	check(
+		'S2c.10 the base tag\'s source control warns the same way',
+		walk( baseKind.type( baseKind.props ) ).filter( function ( n ) { return 'p' === n.type && 'alert' === n.props.role; } ).length,
+		1
+	);
+	check(
+		'S2c.11 an entry with no type, alone or beside a typed one, says nothing',
+		[ 'src(refs,bare_meta);key(main_line)', 'src(refs[terms],bare_meta);key(main_line)', 'src(refs,mixed_meta);key(main_line)' ].map( function ( v ) { return kindWarningOf( v ).text; } ),
+		[ [], [], [] ]
+	);
+	check(
+		'S2c.12 a repeater sub-field named with no `rows` step before it says nothing (the chain has not reached the row)',
+		kindWarningOf( 'src(refs,credit_person);key(main_line)' ).text,
+		[]
+	);
+	check(
+		'S2c.13 a stored `users` qualifier through a Relationship field warns with a translated noun, not the raw word',
+		kindWarningOf( 'src(refs[users],dept_lead);key(main_line)' ).text,
+		[ 'The field holds posts, but this step reads users, so nothing is returned.' ]
+	);
+	global.window.bwsFieldEnvelope.post.pop();
 	global.window.bwsFieldEnvelope.post[ 0 ].fields.pop();
 
 	/* =====================================================================

@@ -273,6 +273,10 @@ check( 'a leading ref hop is NOT anchored to Current', bws_try_preview_source_pa
 // MULTI-STEP, the capability this door exists to describe: one segment per hop, in wire
 // order. Inexpressible in the retired triple, so no row could state it.
 check( 'two ref hops name both, in order', bws_try_preview_source_part( 'refs,a;refs,b', false ), "Ref 'a' Ref 'b'" );
+// Red with the segment's `ucfirst( $ref_kinds[ $at ] )` removed (run 2026-12-21). The `posts` row below
+// pins the parser's normalization of a stated `posts` (ticket 01), not this segment code.
+check( 'a ref hop that lands on terms says so', bws_try_preview_source_part( 'refs(terms),person', false ), "Ref Terms 'person'" );
+check( 'a ref hop stated as posts is named as the default', bws_try_preview_source_part( 'refs(posts),rel_post', false ), "Ref 'rel_post'" );
 check( 'a bound rides the wire and is not named', bws_try_preview_source_part( 'refs,a,limit(2);terms,event_category', false ), "Ref 'a' → Event Category Term" );
 
 // ---------------------------------------------------------------------------

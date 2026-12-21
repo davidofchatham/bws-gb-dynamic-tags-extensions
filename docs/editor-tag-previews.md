@@ -46,6 +46,7 @@ Space-joined segments. The `→` separator precedes the term-step segment only.
 |---|---|
 | `src:site` (base tags + try_ slots) | `Site` (yields `… from Site`). It COMBINES with a `refs` step since 1.17.0 — an options store holds relationship fields like any other field store, and the engine's `rows` step had always accepted a site source for exactly that reason, so the old refusal was an asymmetry in one allowlist rather than a rule. It still does not combine with `terms`, for a different and permanent reason: a `terms` step names *the terms attached to this entity*, and a site is not an object terms attach to. A taxonomy field on an options page would be a field READ that yields terms, not a `terms` step. Since 1.15.0 every try_ tag offers a site slot (FW-4), previously only try_email/try_phone. |
 | `src:ref` + `ref:X` set | `Ref 'X'` |
+| a `refs` step stating a kind (`refs(terms),X`, FW-203) | `Ref Terms 'X'`. The qualifier word, capitalized, is the noun. A step stating nothing, or `(posts)`, stays `Ref 'X'`. **Names what the step states, never whether the field agrees**: the preview has no entity to ask a field's type of (it is built from the tag's wire alone), so a stated kind that disagrees with its field is warned about on the step's control instead ([editor-controls.md §The `refs` step's kind qualifier](editor-controls.md#the-refs-steps-kind-qualifier-is-written-by-the-picker)) |
 | `src:ref` + `ref` unset | *(triggers warning — see below)* |
 | a `rows,<field>` step with its repeater field set (1.21.0, FW-74) | `Rows '<field>'` — one segment per step, exactly as a relationship step. NO hop arrow: a repeater is a field on the entity the chain is already standing on, and the arrow marks the post→term hop. Silent before 1.21.0, when the step was on no offer and there was nothing an author could have picked to read back |
 | a `rows` step with no repeater field | *(triggers warning — see below)* |
@@ -251,6 +252,7 @@ Like every label here it is built only when the tag reads empty, so a `key` whos
 | `{{text src:ref\|ref:rel_post\|srcTermIn:category\|key:body_text}}` | `['body_text' from Ref 'rel_post' → Category Term]` |
 | `{{text src:refs,rel_post;terms,category\|key:body_text}}` | `['body_text' from Ref 'rel_post' → Category Term]` *(the chain-wire twin of the row above — identical by construction)* |
 | `{{text src:refs,staff;refs,office\|key:phone}}` | `['phone' from Ref 'staff' Ref 'office']` *(one segment per step; inexpressible in the flat spelling)* |
+| `{{text src:refs(terms),person\|key:name}}` | `['name' from Ref Terms 'person']` *(a hop that lands on terms)* |
 | `{{text src:external\|key:sku}}` | `['sku' from External Post]` *(a registered source as the root, named by its own label)* |
 | `{{text src:external;refs,office\|key:phone}}` | `['phone' from External Post Ref 'office']` |
 | `{{text}}` | `[⚠ No meta key set]` |
