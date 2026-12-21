@@ -316,6 +316,11 @@ function bws_run_step( array $step, array $source, $reader = null ) {
  * of any other type, so post ids stored without a relationship field keep reading as posts,
  * and term ids stored in plain meta read as terms when the step states `(terms)`.
  *
+ * The breadth is deliberate (decided 2026-12-21): a type that names no kind (Select, Text,
+ * Number, Page Link) never disagrees with a stated kind. Refusing `(terms)` or `(users)` there
+ * while `(posts)` and a bare step keep reading would draw a line between qualifiers the
+ * unqualified step does not honor.
+ *
  * @since 1.27.0
  * @since Unreleased A kind or null.
  * @param array  $source The resolved source the step reads from.

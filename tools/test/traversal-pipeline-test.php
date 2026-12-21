@@ -2215,6 +2215,22 @@ eq( 'FW-203: refs(terms) through a User field reads nothing', array(), bws_run_s
 eq( 'FW-203: refs(posts) through a User field reads nothing', array(), bws_run_step( array( 'type' => 'refs', 'qualifier' => 'posts', 'field' => 'mgr' ), post_src( 10 ), $ids_reader ) );
 eq( 'FW-203: no definition at all trusts a stated users kind (plain meta holding user ids)', $user_src( array( 4, 5 ) ), bws_run_step( $user_step + array( 'field' => 'plain' ), post_src( 10 ), $ids_reader ) );
 eq( 'FW-203: a field type that names no kind trusts a stated users kind', $user_src( array( 4, 5 ) ), bws_run_step( $user_step + array( 'field' => 'num' ), post_src( 10 ), $ids_reader ) );
+
+// Decided 2026-12-21: a defined field of a type that names no kind (Select, Text, Number) never
+// disagrees with a stated kind, so every statement reads, and an unqualified step reads posts as
+// it did before #184. Refusing `(terms)` or `(users)` there would leave `(posts)` and no
+// qualifier as the only trusted forms over the same field, with no principled line between them.
+// Reverting `bws_pipeline_refs_target_kind()` to answer a kind (or a sentinel) for every other type
+// turns these red.
+$post_src_ids = array( array( 'kind' => 'post', 'id' => 4 ), array( 'kind' => 'post', 'id' => 5 ) );
+foreach ( array( 'select' => 'a Select field', 'text' => 'a Text field', 'num' => 'a Number field' ) as $type => $what ) {
+	$GLOBALS['stub_field_objects'][ '10|k_' . $type ] = array( 'type' => $type );
+	$field = 'k_' . $type;
+	eq( "FW-203: refs(terms) through {$what} reads the stated terms", $term_src( array( 4, 5 ) ), bws_run_step( $term_step + array( 'field' => $field ), post_src( 10 ), $ids_reader ) );
+	eq( "FW-203: refs(users) through {$what} reads the stated users", $user_src( array( 4, 5 ) ), bws_run_step( $user_step + array( 'field' => $field ), post_src( 10 ), $ids_reader ) );
+	eq( "FW-203: refs(posts) through {$what} reads posts", $post_src_ids, bws_run_step( array( 'type' => 'refs', 'qualifier' => 'posts', 'field' => $field ), post_src( 10 ), $ids_reader ) );
+	eq( "FW-203: an unqualified refs through {$what} reads posts, as before #184", $post_src_ids, bws_run_step( array( 'type' => 'refs', 'field' => $field ), post_src( 10 ), $ids_reader ) );
+}
 eq(
 	'FW-203: a limit on a refs(users) step keeps the first users in stored order',
 	$user_src( array( 5, 4 ) ),
