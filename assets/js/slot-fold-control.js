@@ -1565,7 +1565,7 @@
 							// role=alert on the sentence alone, so a screen reader announces it when it
 							// appears and does not read the fix button as part of the alert.
 							warnNode( 'kindwarn-text', fmtN(
-								/* translators: 1: what the field holds (terms or posts), 2: what the step reads (terms or posts). */
+								/* translators: 1: what the field holds (terms, users, or posts), 2: what the step reads (terms, users, or posts). */
 								__( 'The field holds %1$s, but this step reads %2$s, so nothing is returned.', 'generateblocks' ),
 								kindNoun( kindFix.holds ),
 								kindNoun( kindFix.reads )
@@ -1577,7 +1577,7 @@
 									writeChainAt( i, step( stepObj.slug, stepObj.arg, stepObj.limit, kindFix.qualifier ) );
 									window.bwsFocusAfter.after( focusScope, 'add', i );
 								}
-							/* translators: %s: terms or posts. */
+							/* translators: %s: terms, users, or posts. */
 							}, fmt( __( 'Read %s instead', 'generateblocks' ), kindNoun( kindFix.holds ) ) )
 						) );
 					}
