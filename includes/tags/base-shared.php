@@ -218,7 +218,7 @@ function bws_fold_rows_picker_def(): array {
  *                             ("Limit Posts Read"); `limitOption.label` is the fallback.
  *                qualifierLimitLabels — qualifier word → the Limit label that replaces `limitLabel`
  *                             on a step stating it (`refs(terms)`: "Limit Terms Read"), where the
- *                             qualifier changes what the step produces. @since Unreleased.
+ *                             qualifier changes what the step produces. @since 1.28.0.
  *                arg        — the key the step's argument rides (BWS_FOLD_STEP_TYPES).
  *                             Equal `arg` across a slug switch keeps the field.
  *                accepts    — accepted resolved-source kinds, from the ENGINE's list
@@ -1419,7 +1419,7 @@ function bws_base_term_first_usable( array $base, array $options, callable $read
  * The USER ids a base tag's chain resolves to — the user arm's read, the twin of
  * bws_base_term_ids_from_source().
  *
- * @since Unreleased
+ * @since 1.28.0
  * @param array $base          Base resolved source.
  * @param array $options       Tag options.
  * @param bool  $ignore_limits Compile the chain with every step limit stripped.
@@ -1436,7 +1436,7 @@ function bws_base_user_ids_from_source( array $base, array $options, bool $ignor
  * A family that has no user read (`permalink` and the datetime tags) never reaches an arm for
  * this kind: it does not list `user` in its $serves, so bws_base_read_refused() refuses first.
  *
- * @since Unreleased
+ * @since 1.28.0
  * @param string $tag      `title` or `text`.
  * @param array  $base     Base resolved source.
  * @param array  $options  Tag options.
@@ -1461,7 +1461,7 @@ function bws_base_user_collect_list( string $tag, array $base, array $options, $
  * collapsing tags (`content`, `image`). Reads the first gated user only; no search past an
  * empty field.
  *
- * @since Unreleased
+ * @since 1.28.0
  * @param string $tag      `content` or `image`.
  * @param array  $base     Base resolved source.
  * @param array  $options  Tag options.

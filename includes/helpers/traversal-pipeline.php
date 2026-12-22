@@ -205,7 +205,7 @@ const BWS_TRAVERSAL_STEP_INPUT_KINDS = array(
  *
  * The step types, spelled as the wire spells them (V9 alignment, 1.17.0):
  *   - refs    : step via an ACF relationship/post_object field → post[], or term[] / user[]
- *               when the step states `(terms)` / `(users)` (a `qualifier`, @since Unreleased).
+ *               when the step states `(terms)` / `(users)` (a `qualifier`, @since 1.28.0).
  *               Valid input kinds: post, term, user, meta_row, site (1.17.0).
  *               Does NOT collapse to the first target — returns EVERY
  *               extracted post id (SPEC §V6 plural fix; contrast the legacy
@@ -322,7 +322,7 @@ function bws_run_step( array $step, array $source, $reader = null ) {
  * unqualified step does not honor.
  *
  * @since 1.27.0
- * @since Unreleased A kind or null.
+ * @since 1.28.0 A kind or null.
  * @param array  $source The resolved source the step reads from.
  * @param string $field  The step's field key.
  * @return string|null 'post', 'term', 'user', or null.
@@ -396,7 +396,7 @@ function bws_pipeline_ref_to_posts( $raw ) {
  * names no positive term id is skipped. The step's limit is applied by the fold, as for every
  * step.
  *
- * @since Unreleased
+ * @since 1.28.0
  * @param mixed $raw Raw field value.
  * @return array[] Zero or more { kind:'term', id } sources, order preserved.
  */
@@ -414,7 +414,7 @@ function bws_pipeline_ref_to_term_sources( $raw ) {
  * array, which carries an `ID`. Stored order, no first-only collapse; an entry that names no
  * positive user id is skipped. The step's limit is applied by the fold, as for every step.
  *
- * @since Unreleased
+ * @since 1.28.0
  * @param mixed $raw Raw field value.
  * @return array[] Zero or more { kind:'user', id } sources, order preserved.
  */
@@ -428,7 +428,7 @@ function bws_pipeline_ref_to_user_sources( $raw ) {
  * The shared core of the term and user coercers: a raw field read into one resolved source per
  * entity it names, where an entry is a bare id, an object, or an array carrying `$id_key`.
  *
- * @since Unreleased
+ * @since 1.28.0
  * @param mixed  $raw    Raw field value.
  * @param string $kind   The resolved-source kind to produce.
  * @param string $id_key The id property or array key on an object or array entry.
@@ -521,7 +521,7 @@ function bws_pipeline_row_fields( ?array $definition, array $row ): array {
  * cannot rule out, because it takes the data. The measurements behind the grammar are in the
  * shared reference's GenerateBlocks notes (loop-test-matrix.md §LR9 shows them rendered).
  *
- * @since Unreleased
+ * @since 1.28.0
  * @param array|null $definition The first segment's field definition, or null.
  * @param string[]   $segments   The path after its first segment, each trimmed.
  * @return array|null The definition of the repeater the path ends on, or null.
@@ -858,7 +858,7 @@ function bws_first_post_id_from_sources( array $sources ) {
  * assigned to the archive, reported as queried_kind 'post'). The factory answers empty.
  *
  * @since 1.14.0
- * @since Unreleased A post type archive whose queried object is a page reads that page
+ * @since 1.28.0 A post type archive whose queried object is a page reads that page
  *                   (queried_kind 'post'); any other queried object sets
  *                   `post_type_archive_unresolved` (#219).
  * @param object $instance GB tag instance (loop context).

@@ -41,7 +41,7 @@ Rather than being prefixed and locked to particular contexts, our tags work acro
 | `datetime` with *Current Date/Time* | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | `current_year` (year only) |
 | `permalink` | Post URL | Term URL | — | — | — | Site URL | `post_permalink`, `site_url` |
 
-**Post** is a single post or page, a post query loop item, a post you pick, or an *Items in Reference/Relational Field* step through a Relationship or Post Object field. **Term** is a term archive, a term query loop item, a term you pick, a *Terms in Taxonomy* step, or **[UNRELEASED]** an *Items in Reference/Relational Field* step through a Taxonomy field. **User** is the user an author archive or a user query loop item is about, or **[UNRELEASED]** the user an *Items in Reference/Relational Field* step through a User field holds, never the logged-in visitor. **Repeater row** is a repeater query loop item or a *Rows in Repeater Field* step. The last page column is a date or post type archive, search results, a 404, or a blog homepage with no page assigned. **Site** is the *Site* source. The GP/GB alternatives each cover only some of a row's cells; `archive_title` and `archive_description` work only on the archive page itself.
+**Post** is a single post or page, a post query loop item, a post you pick, or an *Items in Reference/Relational Field* step through a Relationship or Post Object field. **Term** is a term archive, a term query loop item, a term you pick, a *Terms in Taxonomy* step, or an *Items in Reference/Relational Field* step through a Taxonomy field. **User** is the user an author archive or a user query loop item is about, or the user an *Items in Reference/Relational Field* step through a User field holds, never the logged-in visitor. **Repeater row** is a repeater query loop item or a *Rows in Repeater Field* step. The last page column is a date or post type archive, search results, a 404, or a blog homepage with no page assigned. **Site** is the *Site* source. The GP/GB alternatives each cover only some of a row's cells; `archive_title` and `archive_description` work only on the archive page itself.
 
 `try_` variants, `join` slots and `table` columns follow the same rows. Measurement details are in [the tag reference](docs/tag-reference.md#coverage-by-ambient-context).
 
@@ -64,14 +64,14 @@ A source path is where a tag starts, plus any steps it takes from there.
 
 | Step | Can follow | Gives you |
 |---|---|---|
-| Items in Reference/Relational Field | A post, term, user, repeater row, or site options | The posts stored in that field, or **[UNRELEASED]** the terms of a Taxonomy field or the users of a User field |
+| Items in Reference/Relational Field | A post, term, user, repeater row, or site options | The posts stored in that field, or the terms of a Taxonomy field or the users of a User field |
 | Terms in Taxonomy | A post | That post's terms in the taxonomy |
 | Rows in Repeater Field | A post, term, user, repeater row, or site options | The field's rows |
 | Parent Post/Term | A post or term | Its parent post, or its parent term in the same taxonomy. A top-level post or term has none, so the tag shows its fallback |
 
 Steps chain in any order the "Can follow" column allows, for example a relationship field's posts, then each post's categories. `title` and `permalink` can't read a repeater row, since a row has no title or address. `call` takes post sources only.
 
-**[UNRELEASED]** A relationship step reads post fields. To hop through a Taxonomy or User field instead, pick it in the step's field picker: the editor records `refs(terms),person` or `refs(users),reviewer` in the tag text, and the step lands on the terms or users the field holds. Every tag then reads them as in the table above, and `join` and `table` list them. `permalink` and the date and time tags show nothing over users. A step with no kind, or the wrong kind for its field, shows nothing, or the tag's fallback if it has one. You type the kind yourself only when you write tag text by hand.
+A relationship step reads post fields. To hop through a Taxonomy or User field instead, pick it in the step's field picker: the editor records `refs(terms),person` or `refs(users),reviewer` in the tag text, and the step lands on the terms or users the field holds. Every tag then reads them as in the table above, and `join` and `table` list them. `permalink` and the date and time tags show nothing over users. A step with no kind, or the wrong kind for its field, shows nothing, or the tag's fallback if it has one. You type the kind yourself only when you write tag text by hand.
 
 #### Limiting results
 

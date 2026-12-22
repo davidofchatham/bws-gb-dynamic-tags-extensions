@@ -271,7 +271,7 @@
 	 * in its own `qualifier` key and present only when set. Twin of bws_fold_parse_chain(),
 	 * whose PHPDoc owns the rule; `posts` parses to no qualifier.
 	 *
-	 * @since Unreleased `qualifier`.
+	 * @since 1.28.0 `qualifier`.
 	 */
 	function parseChain( chainStr ) {
 		var rawSteps = splitDepth( String( chainStr ), STEP_CLASS );
@@ -855,7 +855,7 @@
 	 * A function of the slug and its kind qualifier alone, read off the vocabulary's `produces`
 	 * and `qualifiers`.
 	 *
-	 * @since Unreleased
+	 * @since 1.28.0
 	 * @param {Object} link  A parsed chain step.
 	 * @param {Object} vocab See chainKind().
 	 * @return {string} The produced kind, or '' for a slug the vocabulary does not know.

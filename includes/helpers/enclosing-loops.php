@@ -178,7 +178,7 @@ function bws_innermost_enclosing_loop(): ?array {
  *
  * @since 1.26.0
  * @since 1.27.0 Answers the row's `fields`.
- * @since Unreleased A dot-path repeater name answers when it can be walked.
+ * @since 1.28.0 A dot-path repeater name answers when it can be walked.
  * @param array|null $entry      bws_innermost_enclosing_loop().
  * @param mixed      $query_type The block's `generateblocks/queryType`.
  * @param array      $row        The row, which picks its own definitions out of the

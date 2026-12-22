@@ -190,7 +190,7 @@ function bws_get_meta_image_data( $post_id, $meta_key, $return_type = 'url', $si
  * Checked BEFORE esc_url_raw(), which puts http:// on any value with no colon, so plain text such
  * as `hello` would otherwise read as `http://hello`.
  *
- * @since Unreleased
+ * @since 1.28.0
  * @param mixed $url Candidate value.
  * @return bool
  */
@@ -207,7 +207,7 @@ function bws_has_url_shape( $url ) {
  * FILTER_VALIDATE_URL accepts ASCII only and wants a scheme and host, so it checks a stand-in.
  * Callers look up and print the original value: the media library stores it unencoded.
  *
- * @since Unreleased Accepts non-ASCII URLs (#200), relative URLs, and refuses plain text (#217).
+ * @since 1.28.0 Accepts non-ASCII URLs (#200), relative URLs, and refuses plain text (#217).
  * @param mixed $url Candidate value.
  * @return bool
  */

@@ -129,7 +129,7 @@ const BWS_FOLD_STEP_KINDS = array(
  * its twin, stepProduces(), applies the same rule. A qualifier that the slug does not take
  * (which parse never produces) is ignored here, so the answer is the slug's own.
  *
- * @since Unreleased
+ * @since 1.28.0
  * @param string      $slug      Step slug (or engine step type, which is the same word).
  * @param string|null $qualifier The step's qualifier word, or null/'' for none.
  * @return string The produced kind, or '' for a slug that is not a step.

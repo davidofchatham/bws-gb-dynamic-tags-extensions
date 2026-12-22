@@ -130,7 +130,7 @@ const BWS_FOLD_FANNING_SLUGS = array( 'refs', 'terms', 'rows' );
  * whole `slug(value)` token stays the slug, which is the existing unknown-step path. The
  * step-to-kind map reads this through bws_fold_step_produces().
  *
- * @since Unreleased
+ * @since 1.28.0
  */
 const BWS_FOLD_STEP_QUALIFIERS = array(
 	'refs' => array(
@@ -589,7 +589,7 @@ function bws_fold_parse_token( string $tok ) {
  * in its own `qualifier` key beside `limit` and present only when set. See
  * BWS_FOLD_STEP_QUALIFIERS for which words a slug takes; `posts` parses to no qualifier.
  *
- * @since Unreleased `qualifier`.
+ * @since 1.28.0 `qualifier`.
  * @param string $chain_str Chain value (inside `src(...)` or after `src:`).
  * @return array<int,array{slug:string,arg:?string,limit:?string,extra:array,qualifier?:string}>|array{error:string}
  */

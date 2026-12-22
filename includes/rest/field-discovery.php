@@ -55,7 +55,7 @@ const BWS_FIELD_TYPE_GROUP_DATETIME = 'group:datetime';
  * The Type filter group that holds the four types a reference reads through
  * (bws_field_type_groups()).
  *
- * @since Unreleased
+ * @since 1.28.0
  */
 const BWS_FIELD_TYPE_GROUP_REFERENCE = 'group:reference';
 
@@ -213,7 +213,7 @@ function bws_field_discovery_get_envelope_json() {
  * Pure — takes the location array, returns `{ kind: scope[] }`.
  *
  * @since 1.13.0
- * @since Unreleased Returns every kind the location reaches (#199).
+ * @since 1.28.0 Returns every kind the location reaches (#199).
  * @param array $location ACF group `location` (array of OR-groups of AND-rules).
  * @return array<string,array<int,string>> Kind => candidate scope slugs, never empty.
  */
@@ -650,7 +650,7 @@ function bws_field_discovery_flatten_fields( $fields, $parent_path = '', $group_
  * becomes two entries, one per call.
  *
  * @since 1.13.0
- * @since Unreleased Takes the kind and scope instead of deriving them (#199).
+ * @since 1.28.0 Takes the kind and scope instead of deriving them (#199).
  * @param array  $group  ACF group array (`title`).
  * @param array  $fields Flattened field entries (from bws_field_discovery_flatten_fields).
  * @param string $kind   Resolved-source kind this entry sits under.
