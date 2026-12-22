@@ -970,7 +970,7 @@
 			],
 			"wholeFiles": [ "includes/helpers/enclosing-loops.php" ],
 			"harnesses": [ "enclosing-loops-test.php", "loop-item-classify-test.php", "traversal-pipeline-test.php" ],
-			"manual": "`tools/test/loop-test-matrix.md` §QL7 + §QLP + `context-test-matrix.md` §C-PROD rows against the testbed",
+			"manual": "`tools/test/loop-test-matrix.md` §QL7 + §QLP + `context-test-matrix.md` §C-PROD rows against the testbed, plus `verify-shop-context.php --url=https://testbed.test/shop/`",
 			"rules": "docs/update-triggers.md#query-loop-item-recognition-change"
 		},
 		{
