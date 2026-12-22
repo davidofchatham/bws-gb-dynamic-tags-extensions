@@ -79,16 +79,6 @@ Open: image — no clean intrinsic analog (parity with the FW-34 term-image gap)
 
 Blocked by: `decision:image-avatar-analog`  •  Interacts with: FW-9, FW-48, FW-39 (closed), FW-101, FW-113 (closed; the `user` carve-out it tracked in `bws_base_ambient_analog()` dissolves when this widens the user arm)
 
-#### FW-98 — The stated-fallback emit is written out ten times
-
-`'' !== $fallback ? bws_gb_tag_output( $fallback, $options, $instance ) : ''` recurs verbatim at ten sites, though an owner for exactly that shape already exists (`bws_base_stated_fallback()`, extracted 1.17.0 for the same reason).
-
-Detail home: `.scratch/plans/fw98-fallback-emit-consolidation.md` (new — site list + per-site read notes)
-
-Progress: Not started.
-
-Blocked by: —  •  Interacts with: —
-
 #### FW-102 — Report the fallback re-application upstream to GB Query Enhancements and GB Pro
 
 An extension re-applying a tag's `fallback` when its output looks empty re-applies one the owning tag already consumed, and tests `empty()` rather than `'' ===` so a bare `0` is replaced too — a defect not unique to this plugin. GB Pro's `loop_item` carries the identical exposure.
@@ -97,7 +87,7 @@ Detail home: `docs/design-history/query-extension-interop.md` §Owed by you
 
 Progress: This plugin's own output boundary (1.19.0) strips the consumed options before they leave, so nothing here blocks or is blocked on the report going out. The user chose to send the report after the 1.19.0 release rather than before.
 
-Blocked by: —  •  Interacts with: FW-98
+Blocked by: —  •  Interacts with: —
 
 #### FW-110 — The base-tag preview re-derives what the render seam decides
 
@@ -191,7 +181,7 @@ Progress: Read from the code 2026-10-09. Base order since #139 (`ba4f580`): `bws
 
 Open: Which order is right, and whether it is decided per family or once for both containers. Preview-first shows the author the configuration; fallback-first shows what a visitor will get. Measure the editor output for each `as` mode on both families before choosing.
 
-Blocked by: —  •  Interacts with: FW-98 (the fallback emit sites this would reorder), FW-110 (base-tag preview derivation)
+Blocked by: —  •  Interacts with: FW-98 (closed; the text-shaped fallback emit now has one owner, `bws_base_stated_fallback()`, so this reorders that function and the `try_` fallback branch), FW-110 (base-tag preview derivation)
 
 #### FW-150 — Retire the `term_*` migrator entries
 
@@ -1563,6 +1553,7 @@ Append-only ledger of closed, shipped, or cut work — both `FW-N` items deleted
 | FW-87 | Limits bound usable results — the remaining slices | Shipped 1.18.0, reshaped in the build: the 2026-08-21 determinism reversal redefined "usable" as a source property (resolvable × exists × visible, field population removed), retiring slice C outright and folding slice B in. Open residue went to FW-88/FW-89 | CHANGELOG 1.18.0; ADR 0007; [I19]; `docs/design-history/deterministic-source-selection.md` |
 | FW-89 | The source-visibility filter hook | Shipped in 1.23.0, when the one known consumer (an integrating plugin's post-visibility predicate) asked: `bws_dynamic_tags_source_visible`, `( bool $ok, array $source )`, per source, restrict-only (it runs only after the default gate passed). The gate was renamed `bws_is_source_usable()` and moved to its own unguarded file in the same change, while its public status was still unreleased, so no plugin can redefine it to loosen it. The loosening hook and the custom-status admin option stay unshipped (S27). Interacted with FW-88, ADR 0007, [I19] | CHANGELOG (1.23.0); `bws_is_source_usable()` PHPDoc (`source-usable.php`, the enforcing site); `docs/plugin-integration.md` §3; `verify.php` FW-89.1–.5; `docs/design-history/deterministic-source-selection.md` §S22 loosened + §O8 (the decision that produced the contract) |
 | FW-94 | Loop-context identifiers follow the vocabulary | Shipped 1.19.0: `bws_get_loop_row_context()`→`bws_get_loop_item_context()`, `row_post_id`→`item_post_id`, across 64 sites in one change. Acknowledged break, no shim. Old names deliberately survive in CHANGELOG, design-history, debug-probe transcripts, and this ledger's own record | CHANGELOG 1.19.0; `bws_get_loop_item_context()` PHPDoc |
+| FW-98 | The stated-fallback emit is written out ten times | Closed 2026-12-22, unreleased, no CHANGELOG entry (internal, output unchanged). Seven inline copies were left by then; six now route through `bws_base_stated_fallback()` with the options array each already handed to `bws_gb_tag_output()` (id merged where it was), and the owner's PHPDoc no longer says the cores are not its callers. The seventh, the `try_` fallback branch, stays inline: it also reads the live `fallback_text` alias and wraps the result in `$link`. `bws_handle_date_time_fallback()` stays apart: it tests the fallback with `empty()` where the others compare against `''`, so routing it through the owner could move a `0` fallback (not measured) | `bws_base_stated_fallback()` PHPDoc; page snapshots unchanged (33 pages) |
 | FW-100 | Product-shaped loop items are unrecognized, and WooCommerce loops render empty | Fixed in 1.20.0 (2026-09-15). The recognizer learned a FIFTH accepting shape: an object-shaped item that NAMES A POST, established by evidence the DATABASE agrees with rather than by any vendor vocabulary — an `id` plus a `slug` the post's `post_name` equals, with a `permalink` (when the item carries one) that must not contradict the post's own. A WooCommerce product item is one instance of that shape and the code never says so. The arm runs LAST, after term and user, because `id` is the weakest of the three keys; a recognized item answers the existing `post` kind, so the gate, the field reads and the traversal pipeline are untouched. Measured by the flip: `loop-test-matrix.md` §QLP1.1/1.2 went from empty to the product's name and permalink against the v21 snapshot baseline, with the two non-vacuity rows and both other loop kinds unmoved. Ambient product surfaces were MEASURED rather than assumed (§C-PROD, a new snapshot page) and needed no code, as expected but not as evidence. Two capabilities deliberately not built, each with a home: record-side reads at FW-132, pickable protected meta at FW-13 | CHANGELOG 1.20.0; `bws_classify_loop_item()` + `bws_loop_item_post_id()` PHPDoc (the axis); `tools/test/loop-item-classify-test.php` §C9; `docs/coresident/woocommerce.md`; `docs/coresident/gb-query-enhancements.md`; `tools/test/loop-test-matrix.md` §QLP; `tools/test/context-test-matrix.md` §C-PROD |
 | FW-103 | Page snapshots shift when a co-resident plugin toggles | Fixed, closed 2026-08-28: the normalizer stopped capturing the document head; `env-versions.php` now records the active plugin set so a toggle is reported as a warning instead of silently absorbed | `tools/test/page-snapshots.php` rule 8; `docs/update-triggers.md` §Page-snapshot instrument |
 | FW-104 | The deprecation-mode radio is dead UI | Cut 2026-11-19, 1.26.0: the Keep / Suppress / Disable radio, its stored value, seed, sanitizer and four accessors are deleted, reversing the 2026-10-12 decision to keep them. Keep is the `hidden` registration, Suppress is FW-38's `stub` form, Disable is FW-192's unregister, which must not be a per-site switch (the seeded `disable` would have unregistered the old datetime tags on most sites at upgrade). A deprecation window's state is the registered state, set per entry by `lifecycle`; the settings page keeps the with/without-migration-path split as plain headings | CHANGELOG (1.26.0); `docs/design-history/deprecation-mode-radio.md` (the decision that produced the radio's reuse plan, and the trap that argues against a site-wide mode) |

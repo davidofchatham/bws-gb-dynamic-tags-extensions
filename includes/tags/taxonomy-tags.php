@@ -104,18 +104,12 @@ function bws_term_description_core( $term_id, $options, $instance ) {
  * @return string
  */
 function bws_term_custom_text_core( $term_id, $options, $instance ) {
-	$fallback = sanitize_text_field( $options['fallback'] ?? '' );
-
 	if ( ! $term_id ) {
-		return '' !== $fallback
-			? bws_gb_tag_output( $fallback, $options, $instance )
-			: '';
+		return bws_base_stated_fallback( $options, $instance );
 	}
 	$term = bws_get_validated_term( $term_id );
 	if ( ! $term ) {
-		return '' !== $fallback
-			? bws_gb_tag_output( $fallback, $options, $instance )
-			: '';
+		return bws_base_stated_fallback( $options, $instance );
 	}
 	$key = sanitize_text_field( $options['key'] ?? '' );
 	if ( empty( $key ) ) {
@@ -124,13 +118,7 @@ function bws_term_custom_text_core( $term_id, $options, $instance ) {
 	$raw   = bws_read_term_field( $key, (int) $term->term_id );
 	$value = ( is_scalar( $raw ) && null !== $raw && false !== $raw && '' !== $raw ) ? bws_sanitize_rich_content( (string) $raw ) : '';
 	if ( '' === $value ) {
-		return '' !== $fallback
-			? bws_gb_tag_output(
-				$fallback,
-				array_merge( $options, array( 'id' => $term_id ) ),
-				$instance
-			)
-			: '';
+		return bws_base_stated_fallback( array_merge( $options, array( 'id' => $term_id ) ), $instance );
 	}
 	return bws_gb_tag_output(
 		$value,

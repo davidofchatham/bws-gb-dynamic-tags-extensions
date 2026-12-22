@@ -164,13 +164,9 @@ function bws_post_permalink_core( $post_id, $options, $instance ) {
  * @return string
  */
 function bws_post_custom_text_core( $post_id, $options, $instance ) {
-	$fallback = sanitize_text_field( $options['fallback'] ?? '' );
-
 	// No id, no read, inside a query loop too (bws_read_field()).
 	if ( ! $post_id ) {
-		return '' !== $fallback
-			? bws_gb_tag_output( $fallback, $options, $instance )
-			: '';
+		return bws_base_stated_fallback( $options, $instance );
 	}
 
 	$key = sanitize_text_field( $options['key'] ?? '' );
@@ -183,13 +179,7 @@ function bws_post_custom_text_core( $post_id, $options, $instance ) {
 	$value = ( is_scalar( $raw ) && null !== $raw && false !== $raw && '' !== $raw ) ? bws_sanitize_rich_content( (string) $raw ) : null;
 
 	if ( null === $value || '' === $value ) {
-		return '' !== $fallback
-			? bws_gb_tag_output(
-				$fallback,
-				array_merge( $options, array( 'id' => $post_id ) ),
-				$instance
-			)
-			: '';
+		return bws_base_stated_fallback( array_merge( $options, array( 'id' => $post_id ) ), $instance );
 	}
 
 	return bws_gb_tag_output(

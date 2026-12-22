@@ -532,6 +532,7 @@ class TagTemplateRegistry {
 						}
 					}
 				} elseif ( '' !== $fallback ) {
+					// Not bws_base_stated_fallback(): it reads `fallback` only, and $fallback above also takes the `fallback_text` alias.
 					$value = $link( bws_gb_tag_output( $fallback, $opts, $inst ) );
 					// The content fallback prints as the content value does, host reduction included.
 					return 'content' === $tpl_key

@@ -1224,10 +1224,9 @@ function bws_base_settle_kind( array $res, array $base ): array {
 /**
  * The tag's STATED fallback, rendered — or '' when the author stated none.
  *
- * One owner for the text-shaped fallback emit; never re-inline at a call site.
- *
- * NOT the cores' own empty-read fallback (those merge the resolved id first, which a
- * refused source lacks). {{image}}: bws_image_stated_fallback; {{datetime_*}}:
+ * One owner for the text-shaped fallback emit; never re-inline at a call site. A caller that
+ * holds a resolved id (a core's empty-read fallback) merges it into $options first, exactly as
+ * it would for bws_gb_tag_output(). {{image}}: bws_image_stated_fallback; {{datetime_*}}:
  * bws_handle_date_time_fallback().
  *
  * @since 1.17.0
@@ -1588,17 +1587,14 @@ function bws_base_user_analog_read( string $tag, int $user_id, array $options, $
 			if ( 'fixed' === $use ) {
 				return bws_fixed_text_read( $options, $instance );
 			}
-			$fallback = sanitize_text_field( $options['fallback'] ?? '' );
-			$key      = sanitize_text_field( $options['key'] ?? '' );
+			$key = sanitize_text_field( $options['key'] ?? '' );
 			if ( '' === $key || ( function_exists( 'bws_field_key_disallowed' ) && bws_field_key_disallowed( $key ) ) ) {
 				return '';
 			}
 			$raw   = get_user_meta( $user_id, $key, true );
 			$value = ( is_scalar( $raw ) && '' !== (string) $raw ) ? bws_sanitize_rich_content( (string) $raw ) : '';
 			if ( '' === $value ) {
-				return '' !== $fallback
-					? bws_gb_tag_output( $fallback, $options, $instance )
-					: '';
+				return bws_base_stated_fallback( $options, $instance );
 			}
 			return bws_gb_tag_output( $value, $options, $instance );
 
