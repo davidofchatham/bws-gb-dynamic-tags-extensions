@@ -16,7 +16,8 @@
  * tag that reaches a kind WITHOUT naming it in `$serves` is invisible here: `{{email}}`
  * and `{{phone}}` read user meta over a users chain through the shared field read, which
  * has no user refusal, and have no call site of their own (decided 2026-12-21,
- * .scratch/refs-term-user-kinds/spec.md). Those are measured on the testbed, not here.
+ * docs/design-history/fw203-refs-term-user-kinds.md). Those are measured on the testbed,
+ * not here.
  *
  * Run:  php tools/test/served-kinds-census-test.php   (exit 0 = pass, 1 = fail)
  *
