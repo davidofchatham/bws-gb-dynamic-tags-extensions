@@ -119,6 +119,29 @@ const BWS_FOLD_STEP_KINDS = array(
 );
 
 /**
+ * The kind a step produces: a function of its slug and its kind qualifier, and of nothing else.
+ *
+ * THE ONE READ of what a PARSED step produces. BWS_FOLD_STEP_KINDS holds the kind a slug produces
+ * with no qualifier, BWS_FOLD_STEP_QUALIFIERS the kind each qualifier word overrides it with
+ * (`refs(terms)` produces `term`), and every consumer holding a step asks here rather than
+ * indexing the first map: the chain's resolved kind, the carry-over trim and the leading run of
+ * post-producing steps. The editor's vocabulary ships both maps (`produces`, `qualifiers`) and
+ * its twin, stepProduces(), applies the same rule. A qualifier that the slug does not take
+ * (which parse never produces) is ignored here, so the answer is the slug's own.
+ *
+ * @since Unreleased
+ * @param string      $slug      Step slug (or engine step type, which is the same word).
+ * @param string|null $qualifier The step's qualifier word, or null/'' for none.
+ * @return string The produced kind, or '' for a slug that is not a step.
+ */
+function bws_fold_step_produces( string $slug, ?string $qualifier = null ): string {
+	if ( null !== $qualifier && '' !== $qualifier && isset( BWS_FOLD_STEP_QUALIFIERS[ $slug ][ $qualifier ] ) ) {
+		return BWS_FOLD_STEP_QUALIFIERS[ $slug ][ $qualifier ];
+	}
+	return BWS_FOLD_STEP_KINDS[ $slug ] ?? '';
+}
+
+/**
  * Root token → the resolved-source KIND it carries, for the roots that answer at PARSE TIME.
  *
  * `site` names one store. A DECLARING root (FW-39) names one entity of a known kind — the
@@ -371,7 +394,7 @@ function bws_fold_chain_resolution( array $chain, ?string $parent_kind = null ):
 			continue;
 		}
 		$fans     = true;
-		$produces = BWS_FOLD_STEP_KINDS[ $slug ] ?? '';
+		$produces = bws_fold_step_produces( $slug, $step['qualifier'] ?? null );
 		if ( BWS_FOLD_KIND_SETTLES_AT_RENDER !== $produces ) {
 			$kind = $produces;
 		} elseif ( ! in_array( $kind, BWS_TRAVERSAL_STEP_INPUT_KINDS[ $slug ] ?? array(), true ) ) {
@@ -536,10 +559,16 @@ function bws_fold_chain_to_steps( array $chain, bool $ignore_limits = false ): a
 				: array( 'type' => $slug, $known => $arg );
 		}
 
+		// The kind qualifier rides the engine step, so a consumer of compiled steps reads
+		// the same kind the chain resolved to (bws_fold_step_produces()).
+		if ( null !== $known && ! empty( $step['qualifier'] ) ) {
+			$engine_step['qualifier'] = $step['qualifier'];
+		}
+
 		// Only a REAL bound rides the step: 0/-1 are unlimited and the engine spells that
 		// as an absent key, which also keeps an unlimited step byte-identical to the flat
 		// assemblers' output. A collapsing tag rides no bound at all (see the docblock).
-		$limit = $ignore_limits ? null : ( $step['limit'] ?? null );
+		$limit =$ignore_limits ? null : ( $step['limit'] ?? null );
 		if ( null !== $limit && '' !== $limit && is_numeric( $limit ) && (int) $limit > 0 ) {
 			$engine_step['limit'] = (int) $limit;
 		}
@@ -751,7 +780,7 @@ function bws_wrapper_ref_steps( array $options, bool $ignore_limits = false ): a
 			$leading[] = $step;
 			break;
 		}
-		$produces = BWS_FOLD_STEP_KINDS[ $step['type'] ?? '' ] ?? '';
+		$produces = bws_fold_step_produces( (string) ( $step['type'] ?? '' ), $step['qualifier'] ?? null );
 		if ( 'post' !== $produces && BWS_FOLD_KIND_SETTLES_AT_RENDER !== $produces ) {
 			break;
 		}

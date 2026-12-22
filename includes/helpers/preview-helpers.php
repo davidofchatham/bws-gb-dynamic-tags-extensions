@@ -1095,6 +1095,7 @@ function bws_preview_source_segments( array $chain, array $params = array(), arr
 	// Each fanning step's argument, keyed by its position in `$steps`, and whether any of
 	// them is MISSING one.
 	$ref_args  = array();
+	$ref_kinds = array();
 	$term_args = array();
 	$row_args  = array();
 	// `parent` is positional where the three kinds below are grouped: it names the hop OFF
@@ -1126,6 +1127,10 @@ function bws_preview_source_segments( array $chain, array $params = array(), arr
 				$missing['refs'] = true;
 			} else {
 				$ref_args[ $i ] = $arg;
+				// The kind the step states (`refs(terms),x`), so its segment can say what it lands on.
+				if ( ! empty( $step['qualifier'] ) ) {
+					$ref_kinds[ $i ] = (string) $step['qualifier'];
+				}
 			}
 		} elseif ( 'terms' === $slug ) {
 			if ( '' === $arg ) {
@@ -1227,7 +1232,8 @@ function bws_preview_source_segments( array $chain, array $params = array(), arr
 
 	// One segment per relationship step, in wire order — a chain may hop more than once.
 	foreach ( $ref_args as $at => $ref_arg ) {
-		$segments[] = "Ref '" . $ref_arg . "'";
+		// A step that lands on terms says so (`Ref Terms 'person'`); the qualifier word is the noun.
+		$segments[] = 'Ref ' . ( isset( $ref_kinds[ $at ] ) ? ucfirst( $ref_kinds[ $at ] ) . ' ' : '' ) . "'" . $ref_arg . "'";
 		$segments   = array_merge( $segments, $parent_segments( $at ) );
 	}
 

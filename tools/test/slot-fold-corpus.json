@@ -17,6 +17,26 @@
 		},
 		{
 			"container": "try",
+			"wire": "src(refs[terms],person);use(title)"
+		},
+		{
+			"container": "try",
+			"wire": "src(refs[users],reviewer,limit[2]);use(title)"
+		},
+		{
+			"container": "join",
+			"wire": "src(refs(posts),x;terms,department);key(y)"
+		},
+		{
+			"container": "try",
+			"wire": "src(refs[bogus],x);use(title)"
+		},
+		{
+			"container": "table",
+			"wire": "src(rows,credits;refs[terms],person);use(title)"
+		},
+		{
+			"container": "try",
 			"wire": "src(terms,category);use(title)"
 		},
 		{
@@ -440,6 +460,62 @@
 		},
 		{
 			"chain": "term,34;refs,office",
+			"enclosingLevel": 0
+		},
+		{
+			"chain": "refs(terms),person",
+			"enclosingLevel": 0
+		},
+		{
+			"chain": "refs[terms],person",
+			"enclosingLevel": 1
+		},
+		{
+			"chain": "refs(users),reviewer,limit(3)",
+			"enclosingLevel": 0
+		},
+		{
+			"chain": "refs(posts),x",
+			"enclosingLevel": 0
+		},
+		{
+			"chain": "refs[posts],x,limit[4]",
+			"enclosingLevel": 1
+		},
+		{
+			"chain": "refs(bogus),x",
+			"enclosingLevel": 0
+		},
+		{
+			"chain": "terms(terms),x",
+			"enclosingLevel": 0
+		},
+		{
+			"chain": "rows(users),x",
+			"enclosingLevel": 1
+		},
+		{
+			"chain": "refs[terms],f,limit[2]",
+			"enclosingLevel": 1
+		},
+		{
+			"chain": "refs(terms)",
+			"enclosingLevel": 0
+		},
+		{
+			"chain": "refs( terms ),f",
+			"enclosingLevel": 0
+		},
+		{
+			"chain": "refs(terms;x),f",
+			"enclosingLevel": 0
+		},
+		{
+			"chain": "refs(terms",
+			"enclosingLevel": 0
+		},
+		{
+			"chain": "refs(terms),f;refs,g",
 			"enclosingLevel": 0
 		},
 		{
@@ -1078,6 +1154,26 @@
 		},
 		{
 			"options": {
+				"src": "refs(terms),person"
+			}
+		},
+		{
+			"options": {
+				"src": "refs(users),reviewer;refs,x"
+			}
+		},
+		{
+			"options": {
+				"src": "refs(bogus),x"
+			}
+		},
+		{
+			"options": {
+				"src": "refs(posts),x"
+			}
+		},
+		{
+			"options": {
 				"src": "post,1692;terms,department"
 			}
 		}
@@ -1105,6 +1201,11 @@
 		{ "carried": "refs,office;terms,region", "own": "bogus,x" },
 		{ "carried": "", "own": "terms,department" },
 		{ "carried": "current", "own": "terms,department" },
+		{ "carried": "refs(terms),person", "own": "terms,department" },
+		{ "carried": "refs,office;refs(terms),person", "own": "refs,head" },
+		{ "carried": "refs(users),reviewer", "own": "terms,department" },
+		{ "carried": "refs,office;terms,region", "own": "refs(terms),person" },
+		{ "carried": "site;rows,staff;refs(users),reviewer", "own": "refs,x" },
 		{ "carried": "refs,office;terms,region", "own": "" }
 	]
 }

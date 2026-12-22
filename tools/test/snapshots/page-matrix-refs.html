@@ -35,6 +35,46 @@
 <p class="gb-text">F27.6 the post that shares the Support department id exists (-> Wrong Post: shares the Support department id): Wrong Post: shares the Support department id</p>
 <p class="gb-text">F27.7 the post that shares the Fixture Author user id exists (-> Wrong Post: shares the Fixture Author user id): Wrong Post: shares the Fixture Author user id</p>
 </div>
+<div>
+<h2 class="wp-block-heading">Fold F28 &#8211; a refs step that states the kind it lands on, (terms) (FW-203)</h2>
+<p class="gb-text">F28.1 a Taxonomy field, ID format (-> Support): Support</p>
+<p class="gb-text">F28.2 a Taxonomy field, Object format (-> Support): Support</p>
+<p class="gb-text">F28.3 a Taxonomy sub-field in each Credits row, ID format (-> Support, Sales): Support, Sales</p>
+<p class="gb-text">F28.4 the same sub-field in Object format (-> Sales, Support): Sales, Support</p>
+<p class="gb-text">F28.5 a Taxonomy field held on a term, read off a pinned term root (-> Support, Warehouse): Support, Warehouse</p>
+<p class="gb-text">F28.6 a Taxonomy field held on the options page (-> Sales): Sales</p>
+<p class="gb-text">F28.7 plain meta holding term ids, no field definition behind it (-> Support, Sales): Support, Sales</p>
+<p class="gb-text">F28.8 the same Credits sub-field with no qualifier &#8211; EMPTY, not Wrong Post:</p>
+<p class="gb-text">F28.9 (terms) on a Relationship field &#8211; EMPTY, the field says posts:</p>
+<p class="gb-text">F28.10 (posts) on a Taxonomy field &#8211; EMPTY, the field says terms:</p>
+<p class="gb-text">F28.11 text with a key reads the term meta, one value per Credits row (-> (987) 111-2222, (987) 333-4444): (987) 111-2222, (987) 333-4444</p>
+<p class="gb-text">F28.12 join over a terms chain, the qualifier re-leveled inside the slot (-> Support, Sales): Support, Sales</p>
+<p class="gb-text">F28.13 table over a terms chain, one row per term (-> 2-row table: Support/(987) 111-2222, Sales/(987) 333-4444):</p>
+<div class="gb-text"><table><thead><tr><th>Department</th><th>Phone</th></tr></thead><tbody><tr><td>Support</td><td>(987) 111-2222</td></tr><tr><td>Sales</td><td>(987) 333-4444</td></tr></tbody></table></div>
+</div>
+<div>
+<h2 class="wp-block-heading">Fold F29 &#8211; a refs step that states (users) (FW-203)</h2>
+<p class="gb-text">F29.1 a User field, ID format, title (-> Fixture Author): Fixture Author</p>
+<p class="gb-text">F29.2 a User field, Object format (-> Fixture Author): Fixture Author</p>
+<p class="gb-text">F29.3 a User field, array format (-> Fixture Author): Fixture Author</p>
+<p class="gb-text">F29.4 a multiple User field keeps stored order (-> Other Author, Fixture Author): Other Author, Fixture Author</p>
+<p class="gb-text">F29.5 a User sub-field in each Credits row (-> Fixture Author, Other Author): Fixture Author, Other Author</p>
+<p class="gb-text">F29.6 title with a limit of 1 on the step keeps the first user (-> Other Author): Other Author</p>
+<p class="gb-text">F29.7 content prints the biographical info (-> the Fixture Author bio):</p>
+<div class="gb-text"><p>Fixture Author writes the sample posts that back the author-archive context rows. This bio is the user description meta the {{content}} author analog reads.</p></div>
+<p class="gb-text">F29.8 text with a key reads the user meta, one value per user (-> Copy Editor, Staff Writer): Copy Editor, Staff Writer</p>
+<p class="gb-text">F29.9 text with use:title prints the display names (-> Other Author, Fixture Author): Other Author, Fixture Author</p>
+<p class="gb-text">F29.10 image reads the user own image field (-> the fixture photo attachment id): 900003</p>
+<p class="gb-text">F29.11 join over a users chain, the qualifier re-leveled inside the slot (-> Other Author, Fixture Author): Other Author, Fixture Author</p>
+<p class="gb-text">F29.12 plain meta holding user ids, no field definition behind it (-> Other Author, Fixture Author): Other Author, Fixture Author</p>
+<p class="gb-text">F29.13 permalink over a users chain &#8211; EMPTY, a user has no permalink read here:</p>
+<p class="gb-text">F29.14 datetime_single over a users chain &#8211; EMPTY, a user has no datetime read here:</p>
+<p class="gb-text">F29.15 a multiple User field with no qualifier &#8211; EMPTY, not Wrong Post (it holds the id a collision page shares):</p>
+<p class="gb-text">F29.16 (users) on a Relationship field &#8211; EMPTY, the field says posts:</p>
+<p class="gb-text">F29.17 (users) on a Taxonomy field &#8211; EMPTY, the field says terms:</p>
+<p class="gb-text">F29.18 (terms) on a User field &#8211; EMPTY, the field says users:</p>
+<p class="gb-text">F29.19 (posts) on a User field &#8211; EMPTY, the field says users:</p>
+</div>
 		</div>
 			</div>
 </article>

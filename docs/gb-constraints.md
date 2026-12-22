@@ -306,6 +306,8 @@ Image tags are **not** evidence of this affordance: they return URLs/IDs/alt str
 
 **Consequence:** a tag returning structured markup (`<ul>…</ul>`, `<table>…</table>`) reaches the page live, with no GB-side change required. The corollary responsibility is ours — a tag that interpolates stored field values into markup must escape them itself.
 
+**Where the tag sits decides what survives** (measured 2026-10-29, GB 2.5.0, on the testbed). Markup in a tag's output survives in body text only. In an attribute value GB prints it as escaped text, and it leaves `class` with junk tokens. An `href` or `src` that holds only the tag comes out empty, and an `on*` attribute is stripped to empty. Nothing injected anywhere. Not measured: the editor preview, a restricted user, the Button block and Pro blocks, and a cached front end. Not re-measured on 2.5.1 or later.
+
 ## An UNREGISTERED tag renders LITERALLY — braces and all
 
 If no callback is registered under a tag's name, GB does not strip it, blank it, or comment it out. The raw tag string reaches the page as text: a visitor sees `{{view_title src:current}}`.

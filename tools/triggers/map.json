@@ -507,7 +507,8 @@
 				"datetime-format-test.php",
 				"user-image-core-test.php",
 				"loop-item-classify-test.php",
-				"traversal-pipeline-test.php"
+				"traversal-pipeline-test.php",
+				"fold-chain-compile-test.php"
 			],
 			"manual": "`tools/test/fold-test-matrix.md` §F27 against the testbed",
 			"rules": "docs/update-triggers.md#l2-read-seam-change"
@@ -727,6 +728,9 @@
 				"bws_pipeline_rows_to_sources",
 				"bws_pipeline_row_fields",
 				"bws_pipeline_ref_to_posts",
+				"bws_pipeline_ref_to_term_sources",
+				"bws_pipeline_ref_to_user_sources",
+				"bws_pipeline_ref_to_entity_sources",
 				"bws_pipeline_terms_to_sources"
 			],
 			"harnesses": [ "traversal-pipeline-test.php", "fold-chain-compile-test.php", "read-resolved-source-test.php" ],
@@ -781,7 +785,7 @@
 				"BWS_BASE_WIRE_KINDS_ALWAYS_SERVED",
 				"bws_table_serves"
 			],
-			"harnesses": [ "traversal-pipeline-test.php" ],
+			"harnesses": [ "served-kinds-census-test.php", "traversal-pipeline-test.php" ],
 			"manual": "`tools/test/fold-test-matrix.md` §F9.5j–n and `php tools/test/page-snapshots.php` against the testbed",
 			"rules": "docs/update-triggers.md#base-tag-refusal-test-change"
 		},

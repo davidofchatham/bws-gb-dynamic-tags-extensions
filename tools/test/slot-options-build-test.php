@@ -33,6 +33,10 @@ foreach ( array( 'add_action', 'add_filter', 'do_action', 'apply_filters' ) as $
 	}
 }
 
+// The Type filter group tokens field-discovery.php owns; the option builders name them.
+if ( ! defined( 'BWS_FIELD_TYPE_GROUP_REFERENCE' ) ) {
+	define( 'BWS_FIELD_TYPE_GROUP_REFERENCE', 'group:reference' );
+}
 require __DIR__ . '/../../includes/tags/base-shared.php';
 // The fold config's `flatAxes` derives through slot-fold.php's single owner of the
 // tag-level subtraction; without it the builder's function_exists guard silently ships an
@@ -64,6 +68,11 @@ function assert_same( $label, $expected, $actual ): void {
 
 $base_src  = bws_base_source_option();
 $base_trav = bws_base_traversal_options();
+
+// The Relationship Field Key and the `refs` step's picker open on the reference type group
+// (field-discovery.php owns the token, which this harness does not load). Pinned here
+// because the picker harnesses hand-build their config and so cannot see what ships.
+assert_same( 'the Relationship Field Key option opens its Type filter on the reference group', 'group:reference', $base_trav['ref']['typeDefault'] ?? '' );
 
 echo "bws_build_slot_src_rows\n";
 
@@ -299,10 +308,10 @@ assert_same(
 	array_column( $fold['srcRowsWithSame'], 'value' )
 );
 assert_same(
-	'srcRows labels (the respelled row keeps the base label)',
+	'srcRows labels (the respelled row wears the step\'s kind-neutral label, not the flat enum\'s)',
 	array(
 		'current' => 'Current Context',
-		'refs'    => 'Posts in Reference/Relational Field',
+		'refs'    => 'Items in Reference/Relational Field',
 		'site'    => 'Site',
 	),
 	array_column( $fold['srcRows'], 'label', 'value' )
@@ -405,6 +414,14 @@ assert_same(
 	'steps[*].produces IS the produced-kind map',
 	BWS_FOLD_STEP_KINDS,
 	array_combine( array_keys( $fold['steps'] ), array_column( $fold['steps'], 'produces' ) )
+);
+// The qualifier words reach the editor with the kind each one makes the step produce, on the
+// slugs that take one and nowhere else. Reverting the vocabulary's `qualifiers` field turns
+// this red; the JS reads of it are held to PHP by slot-fold-twin-test.php's kind rows.
+assert_same(
+	'steps[*].qualifiers IS the qualifier map, on the slugs that take one only',
+	BWS_FOLD_STEP_QUALIFIERS,
+	array_filter( array_map( static function ( $step ) { return $step['qualifiers'] ?? null; }, $fold['steps'] ) )
 );
 // A root ABSENT from BWS_FOLD_PARSE_TIME_ROOT_KINDS resolves at render — the editor must
 // offer everything there rather than guess whether `current` is a post or a term, a guess
@@ -604,6 +621,7 @@ assert_same( 'slot: ...and so does the slot builder', $base_fold['rowsOption'], 
 // `key` takes. Pinned here because the rendering harness exercises the TextControl
 // fallback, which carries no type filter to observe.
 assert_same( 'the `rows` picker pre-scopes its type filter to repeaters', 'repeater', $base_fold['rowsOption']['typeDefault'] ?? '' );
+assert_same( 'the `refs` picker pre-scopes its type filter to the reference group, in both builders', array( 'group:reference', 'group:reference' ), array( $base_fold['refOption']['typeDefault'] ?? '', $fold['refOption']['typeDefault'] ?? '' ) );
 assert_same( 'the step vocabulary is container-invariant (base ≡ slot record)', $fold['steps'], $base_fold['steps'] );
 assert_same( '...and so is roots', $fold['roots'], $base_fold['roots'] );
 assert_same( '...and so is the per-step limit control (#95)', $fold['limitOption'], $base_fold['limitOption'] );
@@ -625,7 +643,10 @@ assert_same( 'limitOption: labelled for what it COUNTS — items read, not resul
 // set, because the failure worth catching is one slug losing its noun and silently
 // wearing the generic label — which reads fine and is wrong.
 assert_same( 'refs: the limit names what the step PRODUCES', 'Limit Posts Read', $fold['steps']['refs']['limitLabel'] );
+assert_same( 'refs: a `terms` or `users` qualifier replaces it with that noun; `posts` is the default and has none', array( 'terms' => 'Limit Terms Read', 'users' => 'Limit Users Read' ), $fold['steps']['refs']['qualifierLimitLabels'] );
+assert_same( 'refs: the step row is kind-neutral, since the qualifier decides what it lands on', 'Items in Reference/Relational Field', $fold['steps']['refs']['label'] );
 assert_same( 'terms: likewise', 'Limit Terms Read', $fold['steps']['terms']['limitLabel'] );
+assert_same( 'terms: takes no qualifier, so carries no qualifier labels', false, isset( $fold['steps']['terms']['qualifierLimitLabels'] ) );
 assert_same( 'rows: likewise, in the author\'s noun and not the engine\'s meta_row', 'Limit Repeater Rows Read', $fold['steps']['rows']['limitLabel'] );
 assert_same( 'limitOption: the placeholder names the unlimited VALUE', '0 (all)', $fold['limitOption']['placeholder'] );
 assert_same(

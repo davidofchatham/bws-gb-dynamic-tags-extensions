@@ -376,6 +376,7 @@ global.window.bwsRootArgKinds = { term: 'term', post: 'post' };
 // picker has no Location for rather than one nothing ships.
 global.window.bwsChainKinds = {
 	steps: { refs: 'post', terms: 'term', rows: 'meta_row', parent: 'settles_at_render' },
+	qualifiers: { refs: { posts: 'post', terms: 'term', users: 'user' } },
 	settles: 'settles_at_render',
 	roots: { site: 'site', term: 'term', post: 'post' },
 };
@@ -1497,6 +1498,31 @@ async function main() {
 		[ '__all_locations', 'Meta/Option Field Key' ]
 	);
 
+	// refs-term-user-kinds/01: a `refs` step's qualifier decides the kind it presets. Reverting
+	// tailKind() to the bare `steps` map turns F15.12 red (it would preset Post).
+	check(
+		'F15.12 a refs(terms) tail presets Term, not the Post an unqualified refs does',
+		await presetOf( { src: 'refs(terms),person' } ),
+		[ 'Term fields', 'Term Meta Field Key' ]
+	);
+	// F15.13 goes red if `posts` stops parsing to no qualifier (the grammar twin), F15.14 if the
+	// preset stops declining a kind outside KINDS, F15.15 if `tailKind` stops looking through `parent`.
+	check(
+		'F15.13 ...refs(posts), the default spelled out, presets Post like a bare refs',
+		await presetOf( { src: 'refs(posts),lead' } ),
+		[ 'Post fields', 'Post Meta Field Key' ]
+	);
+	check(
+		'F15.14 ...and refs(users) presets nothing: a user has no Location of its own to open on',
+		await presetOf( { src: 'refs(users),reviewer' } ),
+		[ '__all_locations', 'Meta/Option Field Key' ]
+	);
+	check(
+		'F15.15 a parent after refs(terms) reads the Term kind through the marker',
+		await presetOf( { src: 'refs(terms),person;parent' } ),
+		[ 'Term fields', 'Term Meta Field Key' ]
+	);
+
 	// The maps are PHP's. With none delivered the control presets nothing rather than
 	// falling back to a built-in table — the fallback is what would let the two drift.
 	const savedKinds = global.window.bwsChainKinds;
@@ -1594,6 +1620,21 @@ async function main() {
 			'Post fields › Feature Block',
 			'Post fields › Office Details',
 		]
+	);
+
+	// refs-term-user-kinds/01: a qualified tail lands on the kind it states, so the pool is that
+	// kind's and is not cut to post-kind records. Reverting the `tail.qualifier` branch of
+	// `refScoped` turns F16.1c red (a post-only pool); reverting the `refTypes` guard does too,
+	// because `dept_lead`'s post types would then narrow a term pool to nothing.
+	const termTailPool = labels( selects( await render( FieldComboControl, {
+		optionKey: 'key',
+		label: 'Field',
+		context: ctx( { src: 'refs(terms),dept_lead' } ),
+	} ) )[ 0 ].options );
+	check(
+		'F16.1c a refs(terms) tail narrows the pool to term-kind records: no Post root, and the term fields are there',
+		[ termTailPool.indexOf( 'Post fields' ) === -1, termTailPool.some( function ( l ) { return 0 === l.indexOf( 'Term fields' ); } ) ],
+		[ true, true ]
 	);
 
 	// `partners` allows `office` AND `product`. The union is what makes this row different
@@ -1835,6 +1876,114 @@ async function main() {
 	// Leave the fixture as the earlier sections expect it.
 	delete global.window.bwsFieldTypeGroups;
 	added.forEach( function () { global.window.bwsFieldEnvelope.post[ 0 ].fields.pop(); } );
+
+	/* =====================================================================
+	 * §F19 — the Reference/Relational group (FW-203)
+	 *
+	 * The `refs` step's picker and the Relationship Field Key option both ship
+	 * `typeDefault: 'group:reference'` (pinned on the PHP side in slot-options-build-test.php), so
+	 * this is what an author sees on them: the four reference types, Taxonomy beside Post Object
+	 * and no Select, with All one pick away and a typed custom key still committing.
+	 * ================================================================== */
+
+	const REF = 'group:reference';
+	global.window.bwsFieldTypeGroups = [ {
+		value: REF,
+		label: 'Reference/Relational',
+		allLabel: 'All reference/relational',
+		members: [
+			{ type: 'relationship', label: 'Relationship' },
+			{ type: 'post_object', label: 'Post Object' },
+			{ type: 'taxonomy', label: 'Taxonomy' },
+			{ type: 'user', label: 'User' },
+		],
+	} ];
+	const refAdded = [
+		{ name: 'person', label: 'Person', type: 'taxonomy' },
+		{ name: 'staff_role', label: 'Role', type: 'select' },
+		{ name: 'lead_user', label: 'Lead User', type: 'user' },
+		{ name: 'cover', label: 'Cover', type: 'image' },
+	];
+	refAdded.forEach( function ( f ) { global.window.bwsFieldEnvelope.post[ 0 ].fields.push( f ); } );
+
+	/** Render a picker, then run `act( tree )` once it has settled and let the state it set settle too. */
+	async function driven( props, act ) {
+		hooks.cells = [];
+		hooks.dirty = true;
+		let t = null;
+		let p = 0;
+		let acted = false;
+		while ( hooks.dirty && p++ < 12 ) {
+			hooks.dirty = false;
+			hooks.idx = 0;
+			hooks.effects = [];
+			t = FieldComboControl( props );
+			hooks.effects.forEach( function ( fn ) { fn(); } );
+			if ( ! hooks.dirty && ! acted && combo( t ) ) {
+				acted = true;
+				act( t );
+			}
+			await Promise.resolve();
+			await Promise.resolve();
+		}
+		return t;
+	}
+
+	// Both shipped groups at once: each is its own entry and neither takes the other's members.
+	const bothGroups = global.window.bwsFieldTypeGroups.concat( groupCfg );
+	global.window.bwsFieldTypeGroups = bothGroups;
+	check(
+		'F19.0 with both groups loaded, each is one nested entry and the date group is unchanged',
+		typeShape( await render( FieldComboControl, { optionKey: 'key', label: 'Field', context: ctx( {} ) } ) ).filter( function ( s ) { return 'string' !== typeof s; } ),
+		[
+			{ group: 'Date & time', rows: [ 'All date & time', 'Date' ] },
+			{ group: 'Reference/Relational', rows: [ 'All reference/relational', 'Relationship', 'Post Object', 'Taxonomy', 'User' ] },
+		]
+	);
+
+	const refProps = { optionKey: 'key', label: 'Field', typeDefault: REF, context: ctx( {} ) };
+	const onRefs = await render( FieldComboControl, refProps );
+	check( 'F19.1 a picker whose typeDefault names the group opens on it', selects( onRefs )[ 1 ].value, REF );
+	const onRefsLabels = labels( combo( onRefs ).options );
+	check( 'F19.2 ...and lists Person (Taxonomy) and a User field', [ onRefsLabels.some( function ( l ) { return /^Person \(Taxonomy/.test( l ); } ), onRefsLabels.some( function ( l ) { return /^Lead User \(User/.test( l ); } ) ], [ true, true ] );
+	check(
+		'F19.3 ...and neither Role (Select) nor an Image, which the group does not claim',
+		onRefsLabels.filter( function ( l ) { return /^Role |^Cover / .test( l ); } ),
+		[]
+	);
+
+	const widened = await driven( refProps, function ( t ) { selects( t )[ 1 ].onChange( '__all_types' ); } );
+	check(
+		'F19.4 choosing All field types lists Role (Select) and the Image again',
+		[ labels( combo( widened ).options ).some( function ( l ) { return /^Role \(Select/.test( l ); } ), labels( combo( widened ).options ).some( function ( l ) { return /^Cover \(Image/.test( l ); } ) ],
+		[ true, true ]
+	);
+	check( 'F19.5 ...which lists every field, as a picker with no typeDefault does', labels( combo( widened ).options ), labels( combo( await render( FieldComboControl, { optionKey: 'key', label: 'Field', context: ctx( {} ) } ) ).options ) );
+
+	let refWrote = [];
+	const typedOnRefs = await driven(
+		Object.assign( {}, refProps, { context: ctx( {}, function ( s ) { refWrote.push( s ); } ) } ),
+		function ( t ) { combo( t ).onFilterValueChange( 'untyped_ref_key' ); }
+	);
+	pressEnter( typedOnRefs );
+	check( 'F19.6 on the group, a typed key no field carries still commits as a custom key', refWrote, [ { key: 'untyped_ref_key' } ] );
+
+	// A pick reports the picked field's discovered types as setState's second argument, so a
+	// caller that owns more than the key (the `refs` step's kind qualifier) can act on it. A
+	// typed key names no field, so it reports nothing and the caller leaves the rest alone.
+	const picks = [];
+	const pickProps = Object.assign( {}, refProps, { context: ctx( {}, function ( s, picked ) { picks.push( [ s, picked ] ); } ) } );
+	const pickList = combo( await render( FieldComboControl, pickProps ) );
+	const personRow = pickList.options.filter( function ( o ) { return /^Person \(Taxonomy/.test( o.label ); } )[ 0 ];
+	pickList.onChange( personRow.value );
+	check( 'F19.7 picking a field hands its discovered types over beside the key', picks, [ [ { key: 'person' }, { types: [ 'taxonomy' ] } ] ] );
+	picks.length = 0;
+	const typedPick = await driven( pickProps, function ( t ) { combo( t ).onFilterValueChange( 'untyped_ref_key' ); } );
+	pressEnter( typedPick );
+	check( 'F19.8 a typed custom key hands over no types', picks, [ [ { key: 'untyped_ref_key' }, undefined ] ] );
+
+	delete global.window.bwsFieldTypeGroups;
+	refAdded.forEach( function () { global.window.bwsFieldEnvelope.post[ 0 ].fields.pop(); } );
 
 	console.log( '' );
 	if ( fail ) {

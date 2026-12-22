@@ -48,7 +48,7 @@ Name each route an input takes to the changed code and check them all: the field
 
 ### A claim about runtime behavior rests on a measurement or an assertion
 
-Each sentence the diff adds about what the code does at runtime (in the CHANGELOG, a doc, a PHPDoc, or a test matrix) traces to a run in the change's own record or to a harness assertion. A consequence that only follows from reading the code is flagged: say it was not measured, measure it, or drop it. This widens the instrument-claim rule above to every runtime claim. (#198: a CHANGELOG line about `the_date()` and a sentence calling §CT6 a check of globals it never reads were both inferred.)
+Each sentence the diff adds about what the code does at runtime (in the CHANGELOG, a doc, a PHPDoc, or a test matrix) traces to a run in the change's own record or to a harness assertion. A consequence that only follows from reading the code is flagged: say it was not measured, measure it, or drop it. This widens the instrument-claim rule above to every runtime claim. (#198: a CHANGELOG line about `the_date()` and a sentence calling §CT6 a check of globals it never reads were both inferred.) The same holds in a conversation: a fact a question or a scope decision rests on, when it describes what the code does at runtime, is measured before the question is asked, and is marked "measured" or "not yet measured". (#213: an ISO value reaching the fallback list was said to lose its time, which widened the issue's scope; one harness case disproved it after the decision was taken.)
 
 ### A new pin names the revert that turns it red
 
@@ -57,6 +57,18 @@ Each new assertion in a harness or a testbed `verify.php` arm says which revert 
 ### A case a test leaves out names the code that makes it unreachable
 
 A generator, alphabet, or case list that leaves a shape out says why the shape cannot occur, and names the product code that keeps it out. "The editor never does X" is a claim about the product, so check that no render path or control treats X as valid. A shape the product handles on purpose is generated, not assumed away. (#211: the removal generator left out an empty slot A because "the editor never stores a gap", while `bws_fold_slot_struct()` renders an empty `try_` slot A as an attempt.)
+
+### An acceptance criterion is a behavior measured against the previous build
+
+A criterion that names rendered output or preserved behavior is met by running concrete wire through the previous build and this one, not by confirming the mechanism the criterion describes. Check the criterion this way:
+
+- Assert the structure, never a scalar reduced from it. A test that reads one field of a chain or list cannot see a change to its shape.
+- Write out what the old wire could spell before treating a green legacy corpus as coverage. Flat tag wire could hold two source steps, and the second could only be a taxonomy, so the shape space is small enough to list.
+- Build a harness's input through the real normalizer, never as a literal. A key a rebuilding normalizer drops is absent everywhere, and only a test that goes through it can see that.
+- Pair every "this is not shown" check with a positive control that fails when the sentinel string moves, and run the pair against the unfixed code first.
+- Output that moved is a defect when the equivalent, already-correct construct, such as a slot against the same wire on a base tag, gives a different answer.
+
+To measure: `git checkout <base> -- includes/`, render both sides, and compare. (#104: four defects shipped on wire the editor authored directly while the suite stayed green, including a `{{join}}` slot that vanished behind a term hop. 1.18.0: `foldConfig()` in `slot-fold-control.js` dropped `takesFirstUsable`, so two CHANGELOG claims were false while a harness that built its config as a literal passed. The record of the first is `docs/design-history/multi-step-slot-sources.md`.)
 
 ### A `require` or `include` of a path in `.distignore` is `file_exists`-guarded
 

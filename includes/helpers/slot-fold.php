@@ -121,6 +121,26 @@ const BWS_FOLD_FREEFORM = array( 'format', 'fallback', 'sep', 'valueSep', 'range
 const BWS_FOLD_FANNING_SLUGS = array( 'refs', 'terms', 'rows' );
 
 /**
+ * The kind QUALIFIER a chain step may carry in the value brackets on its name
+ * (`refs(terms),person`), and the kind each word makes the step produce.
+ *
+ * Slug → qualifier word → produced kind. `posts` is the default spelled out: parse reads it
+ * and holds no qualifier, so emit never writes it. A qualifier absent here, on a slug that is
+ * not a key, or with a value that is not a word of that slug, is unknown vocabulary, and the
+ * whole `slug(value)` token stays the slug, which is the existing unknown-step path. The
+ * step-to-kind map reads this through bws_fold_step_produces().
+ *
+ * @since Unreleased
+ */
+const BWS_FOLD_STEP_QUALIFIERS = array(
+	'refs' => array(
+		'posts' => 'post',
+		'terms' => 'term',
+		'users' => 'user',
+	),
+);
+
+/**
  * The largest magnitude a `limit` can hold IDENTICALLY in both languages — JS's
  * Number.MAX_SAFE_INTEGER, named here so the twin anchor is symmetric rather than a bare
  * literal on one side. Beyond it PHP's `(int)` saturates at PHP_INT_MAX where JS reaches
@@ -565,8 +585,13 @@ function bws_fold_parse_token( string $tok ) {
  * grammar error here, NOT a silent 0: under `0 = unlimited`, `(int)'abc' === 0`
  * would fan out an entire relationship from a typo.
  *
+ * A step may carry a KIND QUALIFIER in the value brackets on its name (`refs(terms)`), held
+ * in its own `qualifier` key beside `limit` and present only when set. See
+ * BWS_FOLD_STEP_QUALIFIERS for which words a slug takes; `posts` parses to no qualifier.
+ *
+ * @since Unreleased `qualifier`.
  * @param string $chain_str Chain value (inside `src(...)` or after `src:`).
- * @return array<int,array{slug:string,arg:?string,limit:?string,extra:array}>|array{error:string}
+ * @return array<int,array{slug:string,arg:?string,limit:?string,extra:array,qualifier?:string}>|array{error:string}
  */
 function bws_fold_parse_chain( string $chain_str ) {
 	$step_parts = bws_fold_split_depth( $chain_str, BWS_FOLD_STEP_CLASS );
@@ -592,6 +617,19 @@ function bws_fold_parse_chain( string $chain_str ) {
 			'limit' => null,
 			'extra' => array(),
 		);
+		// A kind qualifier rides the name's own brackets. Only a known word on a slug
+		// that takes one is read; anything else leaves the whole token as the slug, so
+		// it is refused as an unknown step like any other.
+		$head = bws_fold_parse_token( $parts[0] );
+		if ( ! isset( $head['error'] ) && null !== $head['val'] ) {
+			$word = trim( $head['val'] );
+			if ( isset( BWS_FOLD_STEP_QUALIFIERS[ $head['name'] ][ $word ] ) ) {
+				$step['slug'] = $head['name'];
+				if ( 'posts' !== $word ) {
+					$step['qualifier'] = $word;
+				}
+			}
+		}
 		$positional = 0;
 		foreach ( array_slice( $parts, 1 ) as $part ) {
 			if ( '' === $part ) {
@@ -646,7 +684,10 @@ function bws_fold_emit_chain( array $steps, int $enclosing_level = 1 ): string {
 	$segments = array();
 	foreach ( $steps as $step ) {
 		$segment = $step['slug'];
-		$arg     = $step['arg'] ?? null;
+		if ( ! empty( $step['qualifier'] ) ) {
+			$segment .= $open . $step['qualifier'] . $close;
+		}
+		$arg = $step['arg'] ?? null;
 		if ( null !== $arg && '' !== $arg ) {
 			$segment .= BWS_FOLD_PART_SEP . $arg;
 		}

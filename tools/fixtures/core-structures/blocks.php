@@ -3675,7 +3675,9 @@ function bws_fixture_page_content_matrix_parent_mid() {
  * the page's Taxonomy and User fields must print nothing: a post shares each stored id (the two
  * collision pages), so a step that read them as post ids prints that post's title. The two
  * pinned-root rows at the end are the non-vacuity controls: they read the collision pages
- * directly.
+ * directly. Fold matrix §F28 (FW-203) is the same page's other half: a step that states
+ * `(terms)` lands on the terms those fields, a Credits repeater, a term, the options page and
+ * plain meta hold, and §F29 the same for `(users)`.
  *
  * @return string
  */
@@ -3685,7 +3687,47 @@ function bws_fixture_page_content_matrix_refs() {
 	if ( ! $term_hit || ! $user_hit ) {
 		return bws_fixture_gb_text_block( 'Fold F27 needs the two collision pages; reseed core-structures.', 'refs-missing' );
 	}
-	return bws_fixture_gb_section( 'Fold F27 - a refs step through a field that holds term or user ids (#184)', array(
+	$sales_id = function_exists( 'bws_fixture_seeded_term_id' ) ? bws_fixture_seeded_term_id( 'sales', 'department' ) : false;
+	if ( ! $sales_id ) {
+		return bws_fixture_gb_text_block( 'Fold F28 needs the Sales department term; reseed core-structures.', 'refs-missing-term' );
+	}
+	$f28 = bws_fixture_gb_section( 'Fold F28 - a refs step that states the kind it lands on, (terms) (FW-203)', array(
+		bws_fixture_gb_row( 'F28.1 a Taxonomy field, ID format (-> Support)', '{{title src:refs(terms),departments_served}}' ),
+		bws_fixture_gb_row( 'F28.2 a Taxonomy field, Object format (-> Support)', '{{title src:refs(terms),home_department}}' ),
+		bws_fixture_gb_row( 'F28.3 a Taxonomy sub-field in each Credits row, ID format (-> Support, Sales)', '{{title src:rows,credits;refs(terms),credit_dept}}' ),
+		bws_fixture_gb_row( 'F28.4 the same sub-field in Object format (-> Sales, Support)', '{{title src:rows,credits;refs(terms),credit_dept_obj}}' ),
+		bws_fixture_gb_row( 'F28.5 a Taxonomy field held on a term, read off a pinned term root (-> Support, Warehouse)', "{{title src:term,{$sales_id};refs(terms),dept_partners}}" ),
+		bws_fixture_gb_row( 'F28.6 a Taxonomy field held on the options page (-> Sales)', '{{title src:site;refs(terms),org_home_dept}}' ),
+		bws_fixture_gb_row( 'F28.7 plain meta holding term ids, no field definition behind it (-> Support, Sales)', '{{title src:refs(terms),plain_dept_ids}}' ),
+		bws_fixture_gb_empty_row( 'F28.8 the same Credits sub-field with no qualifier - EMPTY, not Wrong Post', '{{title src:rows,credits;refs,credit_dept}}' ),
+		bws_fixture_gb_empty_row( 'F28.9 (terms) on a Relationship field - EMPTY, the field says posts', '{{title src:refs(terms),related_staff}}' ),
+		bws_fixture_gb_empty_row( 'F28.10 (posts) on a Taxonomy field - EMPTY, the field says terms', '{{title src:refs(posts),departments_served}}' ),
+		bws_fixture_gb_row( 'F28.11 text with a key reads the term meta, one value per Credits row (-> (987) 111-2222, (987) 333-4444)', '{{text src:rows,credits;refs(terms),credit_dept|use:key|key:phone}}' ),
+		bws_fixture_gb_row( 'F28.12 join over a terms chain, the qualifier re-leveled inside the slot (-> Support, Sales)', '{{join A:src(rows,credits;refs[terms],credit_dept);use(title)}}' ),
+		bws_fixture_gb_block_host_row( 'F28.13 table over a terms chain, one row per term (-> 2-row table: Support/(987) 111-2222, Sales/(987) 333-4444)', '{{table src:rows,credits;refs(terms),credit_dept|A:header(Department);use(title)|B:header(Phone);key(phone)}}' ),
+	) );
+	$f29 = bws_fixture_gb_section( 'Fold F29 - a refs step that states (users) (FW-203)', array(
+		bws_fixture_gb_row( 'F29.1 a User field, ID format, title (-> Fixture Author)', '{{title src:refs(users),account_manager}}' ),
+		bws_fixture_gb_row( 'F29.2 a User field, Object format (-> Fixture Author)', '{{title src:refs(users),account_manager_obj}}' ),
+		bws_fixture_gb_row( 'F29.3 a User field, array format (-> Fixture Author)', '{{title src:refs(users),account_manager_arr}}' ),
+		bws_fixture_gb_row( 'F29.4 a multiple User field keeps stored order (-> Other Author, Fixture Author)', '{{title src:refs(users),reviewers}}' ),
+		bws_fixture_gb_row( 'F29.5 a User sub-field in each Credits row (-> Fixture Author, Other Author)', '{{title src:rows,credits;refs(users),credit_reviewer}}' ),
+		bws_fixture_gb_row( 'F29.6 title with a limit of 1 on the step keeps the first user (-> Other Author)', '{{title src:refs(users),reviewers,limit(1)}}' ),
+		bws_fixture_gb_block_host_row( 'F29.7 content prints the biographical info (-> the Fixture Author bio)', '{{content src:refs(users),account_manager}}' ),
+		bws_fixture_gb_row( 'F29.8 text with a key reads the user meta, one value per user (-> Copy Editor, Staff Writer)', '{{text src:refs(users),reviewers|use:key|key:author_job_title}}' ),
+		bws_fixture_gb_row( 'F29.9 text with use:title prints the display names (-> Other Author, Fixture Author)', '{{text src:refs(users),reviewers|use:title}}' ),
+		bws_fixture_gb_row( 'F29.10 image reads the user own image field (-> the fixture photo attachment id)', '{{image src:refs(users),account_manager|key:author_photo_id|as:id}}' ),
+		bws_fixture_gb_row( 'F29.11 join over a users chain, the qualifier re-leveled inside the slot (-> Other Author, Fixture Author)', '{{join A:src(refs[users],reviewers);use(title)}}' ),
+		bws_fixture_gb_row( 'F29.12 plain meta holding user ids, no field definition behind it (-> Other Author, Fixture Author)', '{{title src:refs(users),plain_user_ids}}' ),
+		bws_fixture_gb_empty_row( 'F29.13 permalink over a users chain - EMPTY, a user has no permalink read here', '{{permalink src:refs(users),account_manager}}' ),
+		bws_fixture_gb_empty_row( 'F29.14 datetime_single over a users chain - EMPTY, a user has no datetime read here', '{{datetime_single src:refs(users),account_manager|key:event_datetime}}' ),
+		bws_fixture_gb_empty_row( 'F29.15 a multiple User field with no qualifier - EMPTY, not Wrong Post (it holds the id a collision page shares)', '{{title src:refs,reviewers}}' ),
+		bws_fixture_gb_empty_row( 'F29.16 (users) on a Relationship field - EMPTY, the field says posts', '{{title src:refs(users),related_staff}}' ),
+		bws_fixture_gb_empty_row( 'F29.17 (users) on a Taxonomy field - EMPTY, the field says terms', '{{title src:refs(users),departments_served}}' ),
+		bws_fixture_gb_empty_row( 'F29.18 (terms) on a User field - EMPTY, the field says users', '{{title src:refs(terms),account_manager}}' ),
+		bws_fixture_gb_empty_row( 'F29.19 (posts) on a User field - EMPTY, the field says users', '{{title src:refs(posts),account_manager}}' ),
+	) );
+	$f27 = bws_fixture_gb_section( 'Fold F27 - a refs step through a field that holds term or user ids (#184)', array(
 		bws_fixture_gb_row( 'F27.1 a Relationship field, the control (-> Jane Partner)', '{{title src:refs,related_staff}}' ),
 		bws_fixture_gb_empty_row( 'F27.2 a Taxonomy field, ID format - EMPTY, not Wrong Post', '{{title src:refs,departments_served}}' ),
 		bws_fixture_gb_empty_row( 'F27.3 a Taxonomy field, Object format - EMPTY, not Wrong Post', '{{title src:refs,home_department}}' ),
@@ -3694,6 +3736,7 @@ function bws_fixture_page_content_matrix_refs() {
 		bws_fixture_gb_row( 'F27.6 the post that shares the Support department id exists (-> Wrong Post: shares the Support department id)', "{{title src:post,{$term_hit}}}" ),
 		bws_fixture_gb_row( 'F27.7 the post that shares the Fixture Author user id exists (-> Wrong Post: shares the Fixture Author user id)', "{{title src:post,{$user_hit}}}" ),
 	) );
+	return $f27 . "\n\n" . $f28 . "\n\n" . $f29;
 }
 
 function bws_fixture_build_page_content( $builder ) {

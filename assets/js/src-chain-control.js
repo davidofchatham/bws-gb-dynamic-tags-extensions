@@ -291,11 +291,12 @@
 			// legitimately means the ambient entity rather than a carry-over.
 			sameOnEmpty: false,
 			slotNoun: __( 'tag', 'generateblocks' ),
+			// Twin of `stepContext` in slot-fold-control.js: both must pass `picked` to `commitArg`.
 			stepContext: function ( stepObj, commitArg ) {
 				return {
 					state: { key: stepObj.arg || '' },
-					setState: function ( next ) {
-						commitArg( next && next.key ? next.key : '' );
+					setState: function ( next, picked ) {
+						commitArg( next && next.key ? next.key : '', picked );
 					}
 				};
 			}

@@ -211,6 +211,48 @@
 		return ( def && def.arg ) || '';
 	}
 
+	// A discovered field type → the `refs` qualifier its pick writes. `null` is "none": a
+	// Relationship or Post Object field holds posts, the default, so any qualifier goes. A
+	// type absent here (an untyped key, Select) says nothing, and the qualifier stays as it was.
+	// The words themselves come from the vocabulary, so a word the render does not know is
+	// never written.
+	var QUALIFIER_BY_FIELD_TYPE = { taxonomy: 'terms', user: 'users', relationship: null, post_object: null };
+
+	/**
+	 * The qualifier a `refs` step carries after a pick: what the picked field's types agree on,
+	 * else `current`. A field whose merged types disagree (one key, two homes, two types)
+	 * answers nothing, because writing either would assert a kind the other contradicts.
+	 *
+	 * @param {Object}      conf    Derived fold config.
+	 * @param {Object|void} picked  { types: [...] } from the picker, absent for a typed key.
+	 * @param {string|void} current The qualifier the step holds now.
+	 * @return {string|null|void} The qualifier to write (`null` removes it).
+	 */
+	function qualifierFor( conf, picked, current ) {
+		var said = qualifierForTypes( conf, ( picked && picked.types ) || [] );
+		return ( undefined === said ) ? current : said;
+	}
+
+	/**
+	 * What a set of field types says the `refs` qualifier should be: `null` (none), a word, or
+	 * `undefined` when the types say nothing (no types, an unlisted type, an untyped entry among
+	 * them, or types that disagree). The one rule behind a pick's write and the kind warning.
+	 */
+	function qualifierForTypes( conf, types ) {
+		if ( ! types.length ) {
+			return undefined;
+		}
+		var words = ( stepDef( conf, 'refs' ) || {} ).qualifiers || {};
+		var answers = types.map( function ( t ) {
+			return Object.prototype.hasOwnProperty.call( QUALIFIER_BY_FIELD_TYPE, t ) ? QUALIFIER_BY_FIELD_TYPE[ t ] : undefined;
+		} );
+		var first = answers[ 0 ];
+		if ( undefined === first || answers.some( function ( a ) { return a !== first; } ) ) {
+			return undefined;
+		}
+		return ( null === first || words[ first ] ) ? first : undefined;
+	}
+
 	/**
 	 * Select rows for the per-container OFFER, labelled from the one vocabulary. A slug
 	 * with no record keeps its slug as its label — display-permissive, matching the
@@ -312,11 +354,57 @@
 			: pattern.replace( '%s', arg );
 	}
 
-	function warnNode( keyName, text ) {
+	/** `sprintf` with two positional args (`%1$s`, `%2$s`), same fallback. */
+	function fmtN( pattern, a, b ) {
+		return ( wp.i18n && wp.i18n.sprintf )
+			? wp.i18n.sprintf( pattern, a, b )
+			: pattern.replace( '%1$s', a ).replace( '%2$s', b );
+	}
+
+	/** A qualifier word as a translated noun for the kind warning; an unlisted word shows as is. */
+	function kindNoun( word ) {
+		var nouns = {
+			posts: __( 'posts', 'generateblocks' ),
+			terms: __( 'terms', 'generateblocks' ),
+			users: __( 'users', 'generateblocks' )
+		};
+		return nouns[ word ] || word;
+	}
+
+	function warnNode( keyName, text, role ) {
 		return el( 'p', {
 			key: keyName,
+			role: role || null,
 			style: { fontSize: '11px', color: '#a00', margin: '4px 0 0' }
 		}, text );
+	}
+
+	/**
+	 * Whether a `refs` step's stated kind disagrees with its field's type, where the editor can see
+	 * that type, and what the one-click fix writes. Null when it agrees or the type cannot be seen:
+	 * no picker, no discovery envelope, nothing discovered under the key, an untyped entry, a type
+	 * the control writes nothing for, or types that disagree. Silence is the safe answer, because
+	 * the render refuses a mismatch either way and a wrong warning would send the author after a
+	 * fault that is not there. The types are the picker's own reach rule (a row after a `rows`
+	 * step reads that repeater's sub-fields), so the warning and a pick can never disagree.
+	 *
+	 * @param {Object} conf       Derived fold config.
+	 * @param {Object} stepObj    The `refs` step.
+	 * @param {Object} pickerState The state the step's own picker is handed (source token included).
+	 * @return {Object|null} `{ holds, reads, qualifier }` (nouns, and the qualifier to write), or null.
+	 */
+	function kindMismatch( conf, stepObj, pickerState ) {
+		var picker = window.bwsFieldComboControl;
+		if ( ! stepObj.arg || ! picker || ! picker.reachableTypes ) {
+			return null;
+		}
+		var want = qualifierForTypes( conf, picker.reachableTypes( window.bwsFieldEnvelope, pickerState, 'key', stepObj.arg ) );
+		var have = stepObj.qualifier || null;
+		if ( undefined === want || want === have ) {
+			return null;
+		}
+		// The qualifier word is the noun (`terms`); no word is posts, the default.
+		return { holds: want || 'posts', reads: have || 'posts', qualifier: want };
 	}
 
 	var DRAFT_BOX = {
@@ -488,8 +576,12 @@
 		return { header: null, type: null, chain: [], read: null, opts: {}, extra: [] };
 	}
 
-	function step( slug, arg, limit ) {
-		return { slug: slug, arg: ( void 0 === arg ? null : arg ), limit: ( void 0 === limit ? null : limit ), extra: [] };
+	function step( slug, arg, limit, qualifier ) {
+		var out = { slug: slug, arg: ( void 0 === arg ? null : arg ), limit: ( void 0 === limit ? null : limit ), extra: [] };
+		if ( qualifier ) {
+			out.qualifier = qualifier;
+		}
+		return out;
 	}
 
 	/**
@@ -949,12 +1041,17 @@
 	// folded value. The shipped control is unmodified — if a bridge needed it
 	// modified, the fold would have broken it, and that is a finding, not a patch.
 
-	/** Context for a step's reference/repeater field argument. */
+	/**
+	 * Context for a step's reference/repeater field argument.
+	 *
+	 * Twin: the base tag's own `stepContext` in src-chain-control.js. Both must hand the picker's
+	 * `picked` argument on to `commitArg`, or the qualifier is never written.
+	 */
 	function stepContext( stepObj, commitArg ) {
 		return {
 			state: { key: stepObj.arg || '' },
-			setState: function ( upd ) {
-				commitArg( ( upd && 'undefined' !== typeof upd.key ) ? upd.key : '' );
+			setState: function ( upd, picked ) {
+				commitArg( ( upd && 'undefined' !== typeof upd.key ) ? upd.key : '', picked );
 			}
 		};
 	}
@@ -1003,7 +1100,7 @@
 				// picker read the kind through it (presetKind()).
 				synth.src = fold.emitChain( lineage, 0 );
 			} else if ( 'same' !== terminal.slug ) {
-				synth.src = terminal.slug + ( terminal.arg ? ',' + terminal.arg : '' );
+				synth.src = terminal.slug + ( terminal.qualifier ? '(' + terminal.qualifier + ')' : '' ) + ( terminal.arg ? ',' + terminal.arg : '' );
 			}
 		}
 		var read = slot.read;
@@ -1195,7 +1292,7 @@
 				return ctx;
 			}
 			return {
-				state: Object.assign( {}, ctx.state, { src: prev.slug + ',' + prev.arg } ),
+				state: Object.assign( {}, ctx.state, { src: prev.slug + ( prev.qualifier ? '(' + prev.qualifier + ')' : '' ) + ',' + prev.arg } ),
 				setState: ctx.setState
 			};
 		}
@@ -1350,7 +1447,8 @@
 					// vocabulary record's `arg`, so `refs` ↔ `rows` keep the field);
 					// keep `limit` always (it bounds the step, not the arg).
 					var keepArg = stepArg( conf, v ) && stepArg( conf, v ) === stepArg( conf, stepObj.slug );
-					writeChainAt( i, step( v, keepArg ? stepObj.arg : null, stepObj.limit ) );
+					// The qualifier names what THIS slug lands on, so it survives only a reselect of it.
+					writeChainAt( i, step( v, keepArg ? stepObj.arg : null, stepObj.limit, v === stepObj.slug ? stepObj.qualifier : null ) );
 				},
 				__nextHasNoMarginBottom: true
 			} ) );
@@ -1414,8 +1512,12 @@
 			var known = !! stepDef( conf, stepObj.slug );
 			if ( known && ( 'refs' === stepObj.slug || 'rows' === stepObj.slug ) ) {
 				var argCfg = ( 'rows' === stepObj.slug ? conf.rowsOption : conf.refOption ) || {};
-				var commitArg = function ( v ) {
-					writeChainAt( i, step( stepObj.slug, v || null, stepObj.limit ) );
+				// `picked` is what the picker knew of the chosen field. A `refs` step lands on what
+				// its field holds, so the picked type writes the qualifier here, and the author never
+				// types it. Steps after this one are not touched: they stay as stored and the render
+				// refuses what no longer fits.
+				var commitArg = function ( v, picked ) {
+					writeChainAt( i, step( stepObj.slug, v || null, stepObj.limit, 'refs' === stepObj.slug ? qualifierFor( conf, picked, stepObj.qualifier ) : stepObj.qualifier ) );
 				};
 				stepKids.push( el( 'div', { key: 'arg', style: STACKED, className: 'bws-slot-fold' },
 					FieldCombo
@@ -1456,6 +1558,28 @@
 					var note = noteNode( fieldNote( stepObj.arg ), !! conf.takesFirstUsable );
 					if ( note ) {
 						stepKids.push( note );
+					}
+					var kindFix = 'refs' === stepObj.slug ? kindMismatch( conf, stepObj, predecessorContext( stepContext( stepObj, commitArg ), i ).state ) : null;
+					if ( kindFix ) {
+						stepKids.push( el( 'div', { key: 'kindwarn' },
+							// role=alert on the sentence alone, so a screen reader announces it when it
+							// appears and does not read the fix button as part of the alert.
+							warnNode( 'kindwarn-text', fmtN(
+								/* translators: 1: what the field holds (terms, users, or posts), 2: what the step reads (terms, users, or posts). */
+								__( 'The field holds %1$s, but this step reads %2$s, so nothing is returned.', 'generateblocks' ),
+								kindNoun( kindFix.holds ),
+								kindNoun( kindFix.reads )
+							), 'alert' ),
+							el( Button, {
+								variant: 'link',
+								style: { marginTop: '4px' },
+								onClick: function () {
+									writeChainAt( i, step( stepObj.slug, stepObj.arg, stepObj.limit, kindFix.qualifier ) );
+									window.bwsFocusAfter.after( focusScope, 'add', i );
+								}
+							/* translators: %s: terms, users, or posts. */
+							}, fmt( __( 'Read %s instead', 'generateblocks' ), kindNoun( kindFix.holds ) ) )
+						) );
 					}
 				}
 			} else if ( known && 'terms' === stepObj.slug ) {
@@ -1523,7 +1647,9 @@
 				// what the number counts is what the step PRODUCES and only the step knows
 				// that noun. Both strings arrive on the config; the generic one is the
 				// fallback for a slug shipped without a limitLabel, never a composition.
-				var limitLabel = ( stepDef( conf, stepObj.slug ) || {} ).limitLabel || limitCfg.label;
+				// A qualifier changes what the step PRODUCES, so it may carry its own noun.
+				var limitDef = stepDef( conf, stepObj.slug ) || {};
+				var limitLabel = ( stepObj.qualifier && ( limitDef.qualifierLimitLabels || {} )[ stepObj.qualifier ] ) || limitDef.limitLabel || limitCfg.label;
 				var upstreamFans = fold.chainFanningSteps( chain ).some( function ( j ) {
 					return j < i;
 				} );
@@ -1536,7 +1662,7 @@
 						help: upstreamFans ? limitCfg.helpFanning : limitCfg.help,
 						onChange: function ( v ) {
 							var n = parseInt( v, 10 );
-							writeChainAt( i, step( stepObj.slug, stepObj.arg, ( isNaN( n ) || n <= 0 ) ? null : n ) );
+							writeChainAt( i, step( stepObj.slug, stepObj.arg, ( isNaN( n ) || n <= 0 ) ? null : n, stepObj.qualifier ) );
 						},
 						__nextHasNoMarginBottom: true
 					} )

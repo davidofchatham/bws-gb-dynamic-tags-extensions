@@ -49,6 +49,7 @@ function twin_canon_chain( $steps ) {
 			$step['arg'] ?? null,
 			$step['limit'] ?? null,
 			array_values( $step['extra'] ?? array() ),
+			$step['qualifier'] ?? null,
 		);
 	}
 	return $out;
@@ -101,7 +102,7 @@ $doc = array(
 		'freeform'     => BWS_FOLD_FREEFORM,
 		'fanningSlugs' => BWS_FOLD_FANNING_SLUGS,
 		'stepSlugs'    => array_keys( BWS_FOLD_STEP_TYPES ),
-		'brackets'     => array( bws_fold_bracket_pair( 1 ), bws_fold_bracket_pair( 2 ), bws_fold_bracket_pair( 3 ) ),
+		'stepQualifiers' => array_map( 'array_keys', BWS_FOLD_STEP_QUALIFIERS ),		'brackets'     => array( bws_fold_bracket_pair( 1 ), bws_fold_bracket_pair( 2 ), bws_fold_bracket_pair( 3 ) ),
 	),
 	'slots'   => array(),
 	'chains'  => array(),
@@ -188,6 +189,9 @@ foreach ( array_keys( BWS_FOLD_STEP_TYPES ) as $slug ) {
 		'accepts'  => BWS_TRAVERSAL_STEP_INPUT_KINDS[ $slug ] ?? array(),
 		'produces' => BWS_FOLD_STEP_KINDS[ $slug ] ?? '',
 	);
+	if ( isset( BWS_FOLD_STEP_QUALIFIERS[ $slug ] ) ) {
+		$doc['vocab']['steps'][ $slug ]['qualifiers'] = BWS_FOLD_STEP_QUALIFIERS[ $slug ];
+	}
 }
 
 // Chain JOIN: what the editor writes when it materializes a `same` that steps on.

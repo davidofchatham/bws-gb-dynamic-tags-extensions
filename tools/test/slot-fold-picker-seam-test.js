@@ -43,6 +43,7 @@
 'use strict';
 
 const fs = require( 'fs' );
+const childProcess = require( 'child_process' );
 const path = require( 'path' );
 const vm = require( 'vm' );
 
@@ -133,7 +134,11 @@ global.wp = {
 	apiFetch: function () { return Promise.resolve( { row: null } ); },
 	i18n: {
 		__: function ( s ) { return s; },
-		sprintf: function ( f, v ) { return String( f ).replace( '%s', v ); },
+		// `%s` and the positional `%1$s` / `%2$s` forms wp.i18n.sprintf takes.
+		sprintf: function ( f ) {
+			const args = Array.prototype.slice.call( arguments, 1 );
+			return String( f ).replace( /%(?:(\d+)\$)?s/g, function ( m, n ) { return args[ n ? n - 1 : 0 ]; } );
+		},
 	},
 };
 global.window.wp = global.wp;
@@ -206,6 +211,8 @@ load( 'assets/js/slot-fold-grammar.js' );
 load( 'assets/js/slot-fold-migrate.js' );
 load( 'assets/js/option-nodes.js' );
 load( 'assets/js/slot-fold-control.js' );
+// The base tag's source control renders its steps through the fold control's chain editor.
+load( 'assets/js/src-chain-control.js' );
 // The picker last, as the enqueue does. The fold control reads
 // `window.bwsFieldComboControl` at RENDER time, so this order is the real one rather
 // than a load-order workaround — and if it ever became one, the fold would paint its
@@ -231,6 +238,11 @@ if ( ! FieldCombo ) {
 
 const SLOT_KEY = 'A';
 
+// What the registration passes REALLY ship (`bws_fold_wire_vocabulary()` and the `refs` picker
+// config), read from PHP rather than copied here: a key renamed on one side stays green in a
+// copy and breaks the editor. `steps`, `settles`, `limitOption` and `refOption` below are these.
+const SHIPPED = JSON.parse( childProcess.execFileSync( 'php', [ path.join( __dirname, 'fold-vocabulary-dump.php' ) ], { encoding: 'utf8' } ) );
+
 // KEY-ONLY selecting container (the `try_email` / `try_phone` shape): no per-slot `use`
 // enum, so the read picker is unconditional and the subject is the seam rather than a
 // read-axis enum. `{{join}}`'s combining shape reaches the same `fieldContext()`.
@@ -249,20 +261,15 @@ const FOLD = {
 		{ value: 'same', label: 'Same as Previous Source' },
 		{ value: 'current', label: 'Current' },
 	],
-	steps: {
-		refs: { label: 'Posts in Reference/Relational Field', arg: 'field', accepts: [ 'post', 'term', 'user', 'meta_row', 'site' ], produces: 'post' },
-		terms: { label: 'Terms in Taxonomy', arg: 'slug', accepts: [ 'post' ], produces: 'term' },
-		rows: { label: 'Rows in Repeater Field', arg: 'field', accepts: [ 'post', 'term', 'user', 'meta_row', 'site' ], produces: 'meta_row' },
-		parent: { label: 'Parent Post/Term', arg: '', accepts: [ 'post', 'term' ], produces: 'settles_at_render' },
-	},
-	settles: 'settles_at_render',
+	steps: SHIPPED.vocabulary.steps,
+	settles: SHIPPED.vocabulary.settles,
 	offer: [ 'terms', 'refs', 'rows', 'parent' ],
 	roots: { site: 'site' },
 	defaultRoot: 'current',
-	refOption: { label: 'Relationship Field Key', placeholder: 'related_posts' },
+	refOption: SHIPPED.refOption,
 	rowsOption: { label: 'Repeater Field Key', placeholder: 'team_members', typeDefault: 'repeater' },
 	keyOption: { label: 'Meta/Option Field', dynamicLabel: true },
-	limitOption: { label: 'Limit results', placeholder: '0 (all)', help: 'Maximum number of results.' },
+	limitOption: SHIPPED.vocabulary.limitOption,
 	taxonomies: [ { value: 'department', label: 'Department' } ],
 };
 
@@ -299,11 +306,11 @@ const FOLD_TABLE = Object.assign( {}, FOLD_TEXT, {
 } );
 
 /** Mount the fold control for one slot, through its own registered filter. */
-function mountSlot( slotValue, foldConf, tagState ) {
+function mountSlot( slotValue, foldConf, tagState, onSet ) {
 	const element = foldFilter(
 		{ key: SLOT_KEY },
 		{ [ SLOT_KEY ]: { type: 'bws-slot-fold', label: 'Attempt', fold: foldConf || FOLD } },
-		{ state: Object.assign( {}, tagState, { [ SLOT_KEY ]: slotValue } ), setState: function () {} }
+		{ state: Object.assign( {}, tagState, { [ SLOT_KEY ]: slotValue } ), setState: onSet || function () {} }
 	);
 	if ( ! element || 'function' !== typeof element.type ) {
 		console.error( 'the fold filter did not return a mounted control for ' + slotValue );
@@ -544,6 +551,222 @@ async function main() {
 		twoStep[ 2 ].props.context.state.src,
 		'refs,any_ref'
 	);
+
+	check(
+		'S2.6 a `refs` step\'s picker is handed the fold config\'s `typeDefault`, so it opens on that Type group',
+		[ twoStep[ 0 ].props.typeDefault, twoStep[ 1 ].props.typeDefault ],
+		[ 'group:reference', 'group:reference' ]
+	);
+
+	/* =====================================================================
+	 * §S2b — picking a field WRITES the `refs` step's kind qualifier (FW-203)
+	 *
+	 * The picker hands the picked field's discovered types over beside the key, and the
+	 * step control turns them into the qualifier: Taxonomy states `terms`, Relationship and
+	 * Post Object state none, and a key discovery has no type for leaves it as it was. The
+	 * author never types it. Driven through the REAL picker, so the hand-off from option row
+	 * to qualifier is the one an author gets. `Person` is added for this section only: every
+	 * list above is asserted against the envelope without it.
+	 * ================================================================== */
+
+	global.window.bwsFieldEnvelope.post[ 0 ].fields.push( { name: 'person', label: 'Person', type: 'taxonomy' }, { name: 'reviewer', label: 'Reviewer', type: 'user' } );
+	/** Pick a field in the first step's REAL picker; answer what the slot then holds. */
+	async function pickIn( slotValue, label ) {
+		const writes = [];
+		const picker = pickersIn( mountSlot( slotValue, FOLD, {}, function ( upd ) { writes.push( upd[ SLOT_KEY ] ); } ) )[ 0 ];
+		const list = walk( await render( FieldCombo, picker.props ) ).filter( function ( n ) { return n.type === 'ComboboxControl'; } )[ 0 ];
+		list.props.onChange( list.props.options.filter( function ( o ) { return 0 === o.label.indexOf( label + ' (' ); } )[ 0 ].value );
+		return writes;
+	}
+
+	check( 'S2b.1 picking a Taxonomy field writes `(terms)`', await pickIn( 'src(refs,dept_lead);key(main_line)', 'Person' ), [ 'src(refs[terms],person);key(main_line)' ] );
+	check( 'S2b.2 picking a Relationship or Post Object field after it removes it', await pickIn( 'src(refs[terms],person);key(main_line)', 'Dept Lead' ), [ 'src(refs,dept_lead);key(main_line)' ] );
+	check( 'S2b.1b picking a User field writes `(users)`, and a Taxonomy or Relationship field after it rewrites it', [
+		await pickIn( 'src(refs,dept_lead);key(main_line)', 'Reviewer' ),
+		await pickIn( 'src(refs[users],reviewer);key(main_line)', 'Person' ),
+		await pickIn( 'src(refs[users],reviewer);key(main_line)', 'Dept Lead' ),
+	], [ [ 'src(refs[users],reviewer);key(main_line)' ], [ 'src(refs[terms],person);key(main_line)' ], [ 'src(refs,dept_lead);key(main_line)' ] ] );
+	check( 'S2b.3 steps after a changed kind are kept as stored, not removed or rewritten', await pickIn( 'src(refs,dept_lead;terms,department);key(blurb)', 'Person' ), [ 'src(refs[terms],person;terms,department);key(blurb)' ] );
+
+	// A key discovery does not know says nothing about the kind, so the qualifier stays: this is
+	// the plain-meta case, where the author states `terms` for ids stored with no field definition.
+	const keptWrites = [];
+	pickersIn( mountSlot( 'src(refs[terms],plain_ids);key(main_line)', FOLD, {}, function ( upd ) { keptWrites.push( upd[ SLOT_KEY ] ); } ) )[ 0 ].props.context.setState( { key: 'other_plain_ids' } );
+	// The BASE tag's source control hands the same pick through its own context bridge, at depth 0.
+	const baseWrites = [];
+	const baseEl = registeredFilters[ 'bws/src-chain-control' ](
+		{ key: 'src' },
+		{ src: { type: 'bws-src-chain', fold: Object.assign( {}, FOLD, { flatAxes: [ 'ref', 'srcTermIn' ] } ) } },
+		{ state: { src: 'refs,dept_lead' }, setState: function ( upd ) { baseWrites.push( upd.src ); } }
+	);
+	pickersIn( baseEl.type( baseEl.props ) )[ 0 ].props.context.setState( { key: 'person' }, { types: [ 'taxonomy' ] } );
+	check( 'S2b.3b the base tag\'s source control writes it too, in the depth-0 spelling', baseWrites, [ 'refs(terms),person' ] );
+
+	check( 'S2b.4 a typed key discovery does not know leaves the qualifier untouched', keptWrites, [ 'src(refs[terms],other_plain_ids);key(main_line)' ] );
+
+	// A type the picker reports that this control writes nothing for (a Select) is the same case.
+	const selectWrites = [];
+	pickersIn( mountSlot( 'src(refs[terms],person);key(main_line)', FOLD, {}, function ( upd ) { selectWrites.push( upd[ SLOT_KEY ] ); } ) )[ 0 ].props.context.setState( { key: 'staff_role' }, { types: [ 'select' ] } );
+	check( 'S2b.5 a field of a type the control writes nothing for leaves the qualifier untouched', selectWrites, [ 'src(refs[terms],staff_role);key(main_line)' ] );
+
+	const limitLabelOf = function ( slotValue ) {
+		return walk( mountSlot( slotValue, FOLD ) ).filter( function ( n ) { return n.type === 'TextControl' && 'number' === n.props.type; } ).map( function ( n ) { return n.props.label; } );
+	};
+	check( 'S2b.6 the Limit label reads "Limit Terms Read" on a terms step', limitLabelOf( 'src(refs[terms],person);key(main_line)' ), [ 'Limit Terms Read' ] );
+	check( 'S2b.6b ...and "Limit Users Read" on a users step', limitLabelOf( 'src(refs[users],reviewer);key(main_line)' ), [ 'Limit Users Read' ] );
+	check( 'S2b.7 ...and "Limit Posts Read" on a posts step, stated or not', [ limitLabelOf( 'src(refs,dept_lead);key(main_line)' ), limitLabelOf( 'src(refs[posts],dept_lead);key(main_line)' ) ], [ [ 'Limit Posts Read' ], [ 'Limit Posts Read' ] ] );
+	check(
+		'S2b.8 the Source dropdown holds ONE `refs` row, kind-neutral, and its stored value is present for a terms step',
+		walk( mountSlot( 'src(refs[terms],person);key(main_line)', FOLD ) ).filter( function ( n ) { return n.type === 'SelectControl' && 'Source' === n.props.label; } ).map( function ( n ) {
+			return { value: n.props.value, rows: walk( n.props.children ).filter( function ( o ) { return 'refs' === ( o.props && o.props.value ); } ).length };
+		} )[ 0 ],
+		{ value: 'refs', rows: 1 }
+	);
+
+	/* =====================================================================
+	 * §S2c — a step whose stated kind disagrees with its field's type says so, and offers the fix
+	 *
+	 * Where the editor can see the type: top level, and a row reached through a `rows` step (the
+	 * picker's reach rule). The render refuses either mismatch whether or not this warns, so
+	 * every row below is about WHERE the warning is silent as much as where it speaks.
+	 *
+	 * Reverts that turn each row red (each run 2026-12-21, one at a time):
+	 *   kindMismatch() never answering ........... S2c.1, .2, .6, .8, .9, .10, .13
+	 *   the `want === have` agree guard removed .. S2c.3
+	 *   the types-disagree guard removed ......... S2c.7, .11
+	 *   untyped entries dropped from the types ... S2c.11
+	 *   reachableTypes() ignoring the reach rule . S2c.8
+	 *   the repeater-only guard removed .......... S2c.12
+	 *   no types answering "none" instead of "silent" ... S2c.4 (and S2b.4)
+	 *   a Text field written as "no qualifier" ... S2c.5
+	 *   `role="alert"` dropped from the sentence . S2c.1, .2, .6, .8, .10, .13
+	 * S2c.13 does not pin the noun's translation: the harness's `__` is the identity, so a missing
+	 * `users` noun reads the same. S2c.9 and S2c.7's second case were not run against a revert of their own.
+	 * ================================================================== */
+
+	global.window.bwsFocusAfter = { after: function () {}, byId: function () {} };
+	global.window.bwsFieldEnvelope.post.push( {
+		group_title: 'Credits',
+		scope: [ 'staff' ],
+		fields: [
+			{ name: 'credit_person', label: 'Credit Person', type: 'taxonomy', repeater_key: 'credits' },
+			{ name: 'credit_note', label: 'Credit Note', type: 'text', repeater_key: 'credits' },
+			// One key, two types: the editor cannot say which the step reaches.
+			{ name: 'either', label: 'Either', type: 'taxonomy' },
+			{ name: 'either', label: 'Either', type: 'relationship', repeater_key: 'credits' },
+			// An entry with no type of its own (a `register_meta` entry), alone and beside a typed one.
+			{ name: 'bare_meta', label: 'Bare Meta' },
+			{ name: 'mixed_meta', label: 'Mixed Meta', type: 'taxonomy' },
+			{ name: 'mixed_meta', label: 'Mixed Meta' },
+		],
+	} );
+	/** The warning sentence and the fix a slot shows, and the slot value the fix writes. */
+	function kindWarningOf( slotValue ) {
+		const writes = [];
+		const tree = mountSlot( slotValue, FOLD, {}, function ( upd ) { writes.push( upd[ SLOT_KEY ] ); } );
+		const text = walk( tree ).filter( function ( n ) { return 'p' === n.type && 'alert' === n.props.role; } ).map( function ( n ) { return n.children.join( '' ); } );
+		const fix = walk( tree ).filter( function ( n ) { return n.type === 'Button' && /^Read .+ instead$/.test( n.children.join( '' ) ); } );
+		const label = fix.map( function ( n ) { return n.children.join( '' ); } );
+		if ( fix.length ) { fix[ 0 ].props.onClick(); }
+		return { text: text, label: label, wrote: writes };
+	}
+
+	check(
+		'S2c.1 a Taxonomy field with no qualifier warns, and the one-click fix writes `(terms)`',
+		kindWarningOf( 'src(refs,person);key(main_line)' ),
+		{
+			text: [ 'The field holds terms, but this step reads posts, so nothing is returned.' ],
+			label: [ 'Read terms instead' ],
+			wrote: [ 'src(refs[terms],person);key(main_line)' ],
+		}
+	);
+	check(
+		'S2c.2 a Relationship field with `(terms)` warns, and the fix removes it',
+		kindWarningOf( 'src(refs[terms],dept_lead);key(main_line)' ),
+		{
+			text: [ 'The field holds posts, but this step reads terms, so nothing is returned.' ],
+			label: [ 'Read posts instead' ],
+			wrote: [ 'src(refs,dept_lead);key(main_line)' ],
+		}
+	);
+	check(
+		'S2c.3 a step whose kind agrees with its field says nothing',
+		[ 'src(refs[terms],person);key(main_line)', 'src(refs,dept_lead);key(main_line)', 'src(refs[posts],dept_lead);key(main_line)' ].map( function ( v ) { return kindWarningOf( v ).text; } ),
+		[ [], [], [] ]
+	);
+	check(
+		'S2c.4 a key discovery does not know says nothing, so plain meta holding term ids stays quiet',
+		kindWarningOf( 'src(refs[terms],plain_ids);key(main_line)' ).text,
+		[]
+	);
+	check(
+		'S2c.5 a field of a type with no kind (Text) says nothing',
+		kindWarningOf( 'src(refs[terms],main_line);key(main_line)' ).text,
+		[]
+	);
+	check(
+		'S2c.6 inside a row, after a `rows` step, the sub-field\'s type is seen',
+		kindWarningOf( 'src(rows,credits;refs,credit_person);key(credit_note)' ),
+		{
+			text: [ 'The field holds terms, but this step reads posts, so nothing is returned.' ],
+			label: [ 'Read terms instead' ],
+			wrote: [ 'src(rows,credits;refs[terms],credit_person);key(credit_note)' ],
+		}
+	);
+	check(
+		'S2c.7 a key found under two types says nothing, at the top level and in a row alike',
+		[ 'src(refs,either);key(main_line)', 'src(refs[terms],either);key(main_line)' ].map( function ( v ) { return kindWarningOf( v ).text; } ),
+		[ [], [] ]
+	);
+	check(
+		'S2c.8 the same key read through the repeater that holds it, where it has one type, speaks',
+		kindWarningOf( 'src(rows,credits;refs[terms],either);key(credit_note)' ).text,
+		[ 'The field holds posts, but this step reads terms, so nothing is returned.' ]
+	);
+	check(
+		'S2c.9 the warning leaves later steps as stored',
+		kindWarningOf( 'src(refs,person;terms,department);key(blurb)' ).wrote,
+		[ 'src(refs[terms],person;terms,department);key(blurb)' ]
+	);
+	const baseKind = registeredFilters[ 'bws/src-chain-control' ](
+		{ key: 'src' },
+		{ src: { type: 'bws-src-chain', fold: Object.assign( {}, FOLD, { flatAxes: [ 'ref', 'srcTermIn' ] } ) } },
+		{ state: { src: 'refs,person' }, setState: function () {} }
+	);
+	check(
+		'S2c.10 the base tag\'s source control warns the same way',
+		walk( baseKind.type( baseKind.props ) ).filter( function ( n ) { return 'p' === n.type && 'alert' === n.props.role; } ).length,
+		1
+	);
+	check(
+		'S2c.11 an entry with no type, alone or beside a typed one, says nothing',
+		[ 'src(refs,bare_meta);key(main_line)', 'src(refs[terms],bare_meta);key(main_line)', 'src(refs,mixed_meta);key(main_line)' ].map( function ( v ) { return kindWarningOf( v ).text; } ),
+		[ [], [], [] ]
+	);
+	check(
+		'S2c.12 a repeater sub-field named with no `rows` step before it says nothing (the chain has not reached the row)',
+		kindWarningOf( 'src(refs,credit_person);key(main_line)' ).text,
+		[]
+	);
+	check(
+		'S2c.13 a stored `users` qualifier through a Relationship field warns with a translated noun, not the raw word',
+		kindWarningOf( 'src(refs[users],dept_lead);key(main_line)' ).text,
+		[ 'The field holds posts, but this step reads users, so nothing is returned.' ]
+	);
+	check(
+		'S2c.14 a User field with no qualifier warns, and the fix writes `(users)`; a wrong `(terms)` on it warns too',
+		[ kindWarningOf( 'src(refs,reviewer);key(main_line)' ), kindWarningOf( 'src(refs[terms],reviewer);key(main_line)' ).text ],
+		[
+			{
+				text: [ 'The field holds users, but this step reads posts, so nothing is returned.' ],
+				label: [ 'Read users instead' ],
+				wrote: [ 'src(refs[users],reviewer);key(main_line)' ],
+			},
+			[ 'The field holds users, but this step reads terms, so nothing is returned.' ],
+		]
+	);
+	global.window.bwsFieldEnvelope.post.pop();
+	global.window.bwsFieldEnvelope.post[ 0 ].fields.splice( -2, 2 );
 
 	/* =====================================================================
 	 * §S3 — the FIXED read (FW-141 02) stands the text input where the read

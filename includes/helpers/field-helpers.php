@@ -788,8 +788,8 @@ function bws_read_resolved_source_value( array $source, string $key, $instance )
 			// User-meta read, NOT the analog reader (bws_base_user_analog_read lives in
 			// base-shared, loaded AFTER this file — and it reads analogs, not meta;
 			// different concern). Through GB's Meta_Handler, never raw get_user_meta():
-			// that is where GB's REST user-meta restriction lives. No caller passes a
-			// user-kind source today; the post→author step (FW-48) is the first that will.
+			// that is where GB's REST user-meta restriction lives. A
+			// `refs(users)` chain (FW-203) hands it a user-kind source.
 			$user_id = (int) ( $source['id'] ?? 0 );
 			if ( $user_id <= 0 || bws_field_key_disallowed( $key ) ) {
 				return '';

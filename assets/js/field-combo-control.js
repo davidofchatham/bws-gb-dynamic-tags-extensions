@@ -259,7 +259,7 @@
 		if ( ! chain.length ) { return null; }
 		var tail = chain[ chain.length - 1 ];
 		if ( ! tail || ! tail.slug ) { return null; }
-		return { slug: String( tail.slug ), arg: tail.arg ? String( tail.arg ) : '' };
+		return { slug: String( tail.slug ), arg: tail.arg ? String( tail.arg ) : '', qualifier: tail.qualifier ? String( tail.qualifier ) : '' };
 	}
 
 	/** The sibling `src` wire parsed through the shipped grammar; [] when absent or unparseable. */
@@ -290,6 +290,9 @@
 		for ( var i = chain.length - 1; i >= 0; i-- ) {
 			var slug = String( chain[ i ].slug || '' );
 			var kind = ( vocab.steps || {} )[ slug ];
+			// A kind qualifier (`refs(terms)`) overrides what the slug produces unqualified.
+			var quals = ( vocab.qualifiers || {} )[ slug ] || {};
+			if ( chain[ i ].qualifier && quals.hasOwnProperty( chain[ i ].qualifier ) ) { kind = quals[ chain[ i ].qualifier ]; }
 			if ( undefined === kind ) { kind = ( vocab.roots || {} )[ slug ]; }
 			if ( ! vocab.settles || kind !== vocab.settles ) { return kind; }
 		}
@@ -520,6 +523,38 @@
 			} );
 		} );
 		return ( 1 === seen.length && seen[ 0 ] ) ? seen[ 0 ] : null;
+	}
+
+	/**
+	 * The field TYPES of the entries `fieldKey` names among those the source can reach, read by
+	 * the same reach rule as reachableLabel(). An entry with no type of its own (a
+	 * `register_meta` entry) answers '' rather than being skipped, so a caller that wants every
+	 * entry to agree sees the gap. [] when nothing discovered holds the key.
+	 *
+	 * @param {Object} envelope  The field-discovery envelope.
+	 * @param {Object} state     extraTagParams (or a synthetic context).
+	 * @param {string} optionKey The key control's own option key.
+	 * @param {string} fieldKey  The bare field key.
+	 * @return {Array} Type slugs, one per distinct type found.
+	 */
+	function reachableTypes( envelope, state, optionKey, fieldKey ) {
+		var out = [];
+		if ( ! fieldKey || ! envelope || 'object' !== typeof envelope ) { return out; }
+		var reach = reachOf( state, optionKey );
+		var anyTop = false;
+		Object.keys( envelope ).forEach( function ( envKind ) {
+			( envelope[ envKind ] || [] ).forEach( function ( group ) {
+				( ( group && group.fields ) || [] ).forEach( function ( f ) {
+					if ( ! f || f.name !== fieldKey || ( reach && ! reach.test( f, envKind ) ) ) { return; }
+					anyTop = anyTop || ! f.repeater_key;
+					var t = f.type ? String( f.type ) : '';
+					if ( -1 === out.indexOf( t ) ) { out.push( t ); }
+				} );
+			} );
+		} );
+		// No source settles the reach and the key lives only in repeaters: the chain has not reached
+		// the row yet (no `rows` step), so no type is seen.
+		return ( ! reach && ! anyTop ) ? [] : out;
 	}
 
 	/**
@@ -1091,7 +1126,8 @@
 		// never saw. Both answer [], and both keep every post type — loose, and honest,
 		// because the type genuinely varies per target.
 		var refTypes = useMemo( function () {
-			return ( tail && 'refs' === tail.slug ) ? refTailTypes( allRecords, tail.arg ) : [];
+			// Post types name what a POST-landing `refs` can reach; a qualified step lands on terms or users.
+			return ( tail && 'refs' === tail.slug && ! tail.qualifier ) ? refTailTypes( allRecords, tail.arg ) : [];
 		}, [ allRecords, tail ] );
 
 		// THE KIND GATE IS UNCONDITIONAL; only the TYPE narrowing is conditional. `refs`
@@ -1108,6 +1144,13 @@
 		// that is three rules in conversation rather than this one.
 		var refScoped = useMemo( function () {
 			if ( ! tail || 'refs' !== tail.slug ) { return scopedRecords; }
+			if ( tail.qualifier ) {
+				// The step lands on the kind its qualifier states. A kind with no records of its own
+				// (a user) narrows nothing rather than emptying the pool.
+				var landed = ( ( window.bwsChainKinds || {} ).qualifiers || {} )[ tail.slug ] || {};
+				var landedKind = landed[ tail.qualifier ];
+				return ( -1 !== KINDS.indexOf( landedKind ) ) ? scopedRecords.filter( function ( rec ) { return landedKind === rec.kind; } ) : scopedRecords;
+			}
 			if ( refTypes.length ) { return narrowToScope( scopedRecords, 'post', refTypes ); }
 			return scopedRecords.filter( function ( rec ) { return 'post' === rec.kind; } );
 		}, [ scopedRecords, refTypes, tail ] );
@@ -1215,7 +1258,9 @@
 			// Custom / synthetic / persisted-passthrough options carry value === bare
 			// key, so they map to themselves.
 			var valueToKey = Object.create( null );
-			filtered.forEach( function ( rec ) { valueToKey[ rec.value ] = rec.key; } );
+			// The same rows by option value, so a pick can report what the field IS.
+			var valueToRec = Object.create( null );
+			filtered.forEach( function ( rec ) { valueToKey[ rec.value ] = rec.key; valueToRec[ rec.value ] = rec; } );
 
 			// Synthetic free-text option: typing an unmatched key offers to commit it
 			// bare. Its value IS the bare key (self-committing).
@@ -1284,6 +1329,7 @@
 					if ( ! options.some( function ( o ) { return o.value === known.value; } ) ) {
 						options = [ recordToOption( known ) ].concat( options );
 						valueToKey[ known.value ] = known.key;
+						valueToRec[ known.value ] = known;
 					}
 				} else if ( ! options.some( function ( o ) { return o.value === value; } ) ) {
 					// Ambiguous (and not settled by the source above) or unknown: show the
@@ -1293,11 +1339,12 @@
 				}
 			}
 
-			return { options: options, valueToKey: valueToKey, selectedValue: selectedValue, customOnly: customOnly, typed: typed };
+			return { options: options, valueToKey: valueToKey, valueToRec: valueToRec, selectedValue: selectedValue, customOnly: customOnly, typed: typed };
 		}, [ records, activeLoc, typeVal, filterText, value, reached, reachSig ] );
 
 		var options       = derived.options;
 		var valueToKey    = derived.valueToKey;
+		var valueToRec    = derived.valueToRec;
 		var selectedValue = derived.selectedValue;
 
 		// A stored key discovery never found: shown bare, and the one case where clicking in
@@ -1306,11 +1353,18 @@
 
 		function onChange( next ) {
 			var upd = Object.assign( {}, state );
+			// What a picked field IS, handed over beside the write for a caller that owns more
+			// than the key (the `refs` step's kind qualifier). Only a row discovery typed
+			// answers: a custom key names no field, so the caller leaves everything else alone.
+			var picked;
 			if ( next === null || next === undefined || next === '' ) {
 				delete upd[ key ];
 			} else if ( valueToKey[ next ] !== undefined ) {
 				// Strip the merge-key wrapper → commit the bare field key.
 				upd[ key ] = valueToKey[ next ];
+				if ( valueToRec[ next ] && valueToRec[ next ].types.length ) {
+					picked = { types: valueToRec[ next ].types.slice() };
+				}
 			} else if ( next.indexOf( UNIT_SEP ) !== -1 ) {
 				// A private merge key with no valueToKey entry: an option was rendered
 				// without registering its bare key (a bug in the option-build paths).
@@ -1320,7 +1374,7 @@
 				// Genuine free-text custom key (no wrapper) → commit verbatim.
 				upd[ key ] = next;
 			}
-			setState( upd );
+			setState( upd, picked );
 		}
 
 		// Dynamic label, most-specific-wins:
@@ -1492,6 +1546,9 @@
 	// The reach rule's label lookup, for the {{table}} field-label action
 	// (slot-fold-control.js labelAction()), which asks it rather than copying the rule.
 	FieldComboControl.reachableLabel = reachableLabel;
+
+	// The same rule's type lookup, for the `refs` step's kind warning (slot-fold-control.js).
+	FieldComboControl.reachableTypes = reachableTypes;
 
 	// The kind the sibling `src` chain resolves to, for a control that offers reads by source
 	// kind (the datetime read control's verbs). One answer, asked here rather than re-derived.

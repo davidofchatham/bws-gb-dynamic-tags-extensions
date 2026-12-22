@@ -216,12 +216,17 @@ function bws_fold_rows_picker_def(): array {
  *                label      — the step's row label, declared HERE only.
  *                limitLabel — its Limit field's label, naming what the step PRODUCES
  *                             ("Limit Posts Read"); `limitOption.label` is the fallback.
+ *                qualifierLimitLabels — qualifier word → the Limit label that replaces `limitLabel`
+ *                             on a step stating it (`refs(terms)`: "Limit Terms Read"), where the
+ *                             qualifier changes what the step produces. @since Unreleased.
  *                arg        — the key the step's argument rides (BWS_FOLD_STEP_TYPES).
  *                             Equal `arg` across a slug switch keeps the field.
  *                accepts    — accepted resolved-source kinds, from the ENGINE's list
  *                             (BWS_TRAVERSAL_STEP_INPUT_KINDS). Display only: a stored step
  *                             always shows; absent list means "offer it".
- *                produces   — the kind the step outputs (BWS_FOLD_STEP_KINDS).
+ *                produces   — the kind the step outputs (BWS_FOLD_STEP_KINDS), when it states no qualifier.
+ *                qualifiers — qualifier word → the kind it makes the step output instead
+ *                             (BWS_FOLD_STEP_QUALIFIERS), present only on a slug that takes one.
  *   settles    the `produces` value that means "the kind the step was given"
  *              (`parent`), which the editor resolves off the step before it.
  *   roots      root token → parse-time kind (BWS_FOLD_PARSE_TIME_ROOT_KINDS owns the
@@ -243,7 +248,16 @@ function bws_fold_wire_vocabulary(): array {
 	// The limit label names what the step PRODUCES (ADR 0007), authored rather than
 	// derived from `produces`: kinds like `meta_row` are internals, not author nouns.
 	$labels = array(
-		'refs'   => array( __( 'Posts in Reference/Relational Field', 'generateblocks' ), __( 'Limit Posts Read', 'generateblocks' ) ),
+		// Kind-neutral: the step lands on posts, terms, or users depending on its qualifier, and the
+		// third entry is the Limit label a qualifier replaces the default with.
+		'refs'   => array(
+			__( 'Items in Reference/Relational Field', 'generateblocks' ),
+			__( 'Limit Posts Read', 'generateblocks' ),
+			array(
+				'terms' => __( 'Limit Terms Read', 'generateblocks' ),
+				'users' => __( 'Limit Users Read', 'generateblocks' ),
+			),
+		),
 		'terms'  => array( __( 'Terms in Taxonomy', 'generateblocks' ), __( 'Limit Terms Read', 'generateblocks' ) ),
 		'rows'   => array( __( 'Rows in Repeater Field', 'generateblocks' ), __( 'Limit Repeater Rows Read', 'generateblocks' ) ),
 		// Single-valued, so no Limit label (the control is hidden for it).
@@ -256,6 +270,9 @@ function bws_fold_wire_vocabulary(): array {
 		if ( isset( $authored[1] ) ) {
 			$step['limitLabel'] = $authored[1];
 		}
+		if ( isset( $authored[2] ) ) {
+			$step['qualifierLimitLabels'] = $authored[2];
+		}
 		if ( defined( 'BWS_FOLD_STEP_TYPES' ) && isset( BWS_FOLD_STEP_TYPES[ $slug ] ) ) {
 			$step['arg'] = BWS_FOLD_STEP_TYPES[ $slug ];
 		}
@@ -264,6 +281,9 @@ function bws_fold_wire_vocabulary(): array {
 		}
 		if ( defined( 'BWS_FOLD_STEP_KINDS' ) && isset( BWS_FOLD_STEP_KINDS[ $slug ] ) ) {
 			$step['produces'] = BWS_FOLD_STEP_KINDS[ $slug ];
+		}
+		if ( defined( 'BWS_FOLD_STEP_QUALIFIERS' ) && isset( BWS_FOLD_STEP_QUALIFIERS[ $slug ] ) ) {
+			$step['qualifiers'] = BWS_FOLD_STEP_QUALIFIERS[ $slug ];
 		}
 		$steps[ $slug ] = $step;
 	}
@@ -463,9 +483,11 @@ function bws_base_traversal_options(): array {
 			'placeholder' => 'related_posts',
 			// The SOURCE-post relationship field. What the sibling KEY picker opens on is
 			// owned by `presetKind()` (assets/js/field-combo-control.js); state none of it
-			// here. FW-13 will type-filter this to relationship/post_object.
+			// here. Its own Type filter opens on the reference group (`typeDefault`), which
+			// still widens to All for a reference stored as untyped or Text meta.
 			// FLAT spelling, so `src:ref` only; a site-rooted relationship is a CHAIN
 			// (`src:site;refs,x`).
+			'typeDefault' => BWS_FIELD_TYPE_GROUP_REFERENCE,
 			'show_if'     => array( 'src' => 'ref' ),
 		),
 	);
@@ -773,10 +795,14 @@ function bws_build_fold_slot_options( array $args ): array {
 	//
 	// `ref` is RESPELLED to the wire slug `refs` (a fanning STEP at position 0), so the
 	// picker value IS the stored slug and nothing translates.
-	$respell = static function ( array $rows ): array {
+	//
+	// The row takes the STEP's label, not the flat enum's: the flat `ref` source reads posts
+	// only, while the step lands on whatever its qualifier states.
+	$respell = static function ( array $rows ) use ( $vocab ): array {
 		foreach ( $rows as &$row ) {
 			if ( 'ref' === ( $row['value'] ?? '' ) ) {
 				$row['value'] = 'refs';
+				$row['label'] = $vocab['steps']['refs']['label'] ?? $row['label'];
 			}
 		}
 		return $rows;
@@ -1386,6 +1412,68 @@ function bws_base_post_first_usable( array $base, array $options, callable $read
  */
 function bws_base_term_first_usable( array $base, array $options, callable $read ): string {
 	$found = bws_read_bounded_sources( bws_base_term_ids_from_source( $base, $options, true ), $read, 1 );
+	return $found ? (string) $found[0] : '';
+}
+
+/**
+ * The USER ids a base tag's chain resolves to — the user arm's read, the twin of
+ * bws_base_term_ids_from_source().
+ *
+ * @since Unreleased
+ * @param array $base          Base resolved source.
+ * @param array $options       Tag options.
+ * @param bool  $ignore_limits Compile the chain with every step limit stripped.
+ * @return int[] User ids in document order (may be empty).
+ */
+function bws_base_user_ids_from_source( array $base, array $options, bool $ignore_limits = false ): array {
+	return bws_base_source_ids_of_kind( $base, $options, 'user', $ignore_limits );
+}
+
+/**
+ * A list tag's USER arm: every user the chain lands on, read through the user analog and
+ * collected (limit, sep, per-item link) the way the term arm collects.
+ *
+ * A family that has no user read (`permalink` and the datetime tags) never reaches an arm for
+ * this kind: it does not list `user` in its $serves, so bws_base_read_refused() refuses first.
+ *
+ * @since Unreleased
+ * @param string $tag      `title` or `text`.
+ * @param array  $base     Base resolved source.
+ * @param array  $options  Tag options.
+ * @param object $instance GB tag instance.
+ * @return array bws_collect_value_list()'s result.
+ */
+function bws_base_user_collect_list( string $tag, array $base, array $options, $instance ): array {
+	return bws_collect_value_list(
+		bws_base_user_ids_from_source( $base, $options ),
+		static function ( $uid, array $item_opts ) use ( $tag, $instance ) {
+			return array(
+				'value' => bws_base_user_analog_read( $tag, (int) $uid, $item_opts, $instance ),
+				'link'  => array( 'kind' => 'user', 'id' => (int) $uid ),
+			);
+		},
+		$options
+	);
+}
+
+/**
+ * The FIRST usable user's read — the user-route twin of bws_base_term_first_usable(), for the
+ * collapsing tags (`content`, `image`). Reads the first gated user only; no search past an
+ * empty field.
+ *
+ * @since Unreleased
+ * @param string $tag      `content` or `image`.
+ * @param array  $base     Base resolved source.
+ * @param array  $options  Tag options.
+ * @param object $instance GB tag instance.
+ * @return string First usable read, or ''.
+ */
+function bws_base_user_first_usable( string $tag, array $base, array $options, $instance ): string {
+	$found = bws_read_bounded_sources(
+		bws_base_user_ids_from_source( $base, $options, true ),
+		static fn( $uid ) => bws_base_user_analog_read( $tag, (int) $uid, $options, $instance ),
+		1
+	);
 	return $found ? (string) $found[0] : '';
 }
 

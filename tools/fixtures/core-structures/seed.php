@@ -141,6 +141,9 @@ $field_keys = array(
 		'home_department'     => 'field_bwsfx_home_department',
 		'account_manager'     => 'field_bwsfx_account_manager',
 		'account_manager_obj' => 'field_bwsfx_account_manager_obj',
+		'credits'             => 'field_bwsfx_credits', // v68 (§F28): a repeater of Taxonomy sub-fields.
+		'account_manager_arr' => 'field_bwsfx_account_manager_arr', // v69 (§F29): a User field, ACF user array format.
+		'reviewers'           => 'field_bwsfx_reviewers',           // v69 (§F29): a multiple User field.
 	),
 	'option' => array(
 		'org_phone'                  => 'field_bwsfx_org_phone',
@@ -151,6 +154,7 @@ $field_keys = array(
 		'organization_social'        => 'field_bwsfx_organization_social',
 		'org_party_datetime'         => 'field_bwsfx_org_party_datetime',
 		'org_holidays'               => 'field_bwsfx_org_holidays', // v56 option repeater (§LR).
+		'org_home_dept'              => 'field_bwsfx_org_home_dept', // v68 Taxonomy field on the options page (§F28).
 	),
 	'term'   => array(
 		'phone'      => 'field_bwsfx_phone',
@@ -162,11 +166,13 @@ $field_keys = array(
 		'dept_logo_array' => 'field_bwsfx_dept_logo_array', // v30 term image corpus (#143).
 		'dept_logo_url'   => 'field_bwsfx_dept_logo_url',
 		'dept_logo_id'    => 'field_bwsfx_dept_logo_id',
+		'dept_partners'   => 'field_bwsfx_dept_partners',    // v68 Taxonomy field on a term (§F28).
 	),
 	'user'   => array(
 		'author_photo_array' => 'field_bwsfx_author_photo_array', // v29 author image corpus (#144).
 		'author_photo_url'   => 'field_bwsfx_author_photo_url',
 		'author_photo_id'    => 'field_bwsfx_author_photo_id',
+		'author_home_dept'   => 'field_bwsfx_author_home_dept', // v68 Taxonomy field on a user (§F28).
 	),
 );
 
@@ -268,6 +274,10 @@ foreach ( $manifest['term_fields'] as $slug => $fields ) {
 	$tid = $term_ids[ $slug ];
 	foreach ( $fields as $name => $value ) {
 		$value = $resolve_tokens( $value );
+		// A Taxonomy field's fixture term keys → their seeded term ids (v68, §F28).
+		if ( 'dept_partners' === $name ) {
+			$value = array_map( function ( $ref ) use ( $term_ids ) { return $term_ids[ $ref ] ?? 0; }, (array) $value );
+		}
 		if ( $have_acf && isset( $field_keys['term'][ $name ] ) ) {
 			update_field( $field_keys['term'][ $name ], $value, 'term_' . $tid );
 		} else {
@@ -413,6 +423,9 @@ foreach ( ( $manifest['user_fields'] ?? array() ) as $user_slug => $fields ) {
 	$uid = $user_ids[ $user_slug ];
 	foreach ( $fields as $name => $value ) {
 		$value = $attachment_ids[ $value ] ?? $value;
+		if ( 'author_home_dept' === $name ) { // v68 (§F28): a Taxonomy field, so a term key.
+			$value = $term_ids[ $value ] ?? 0;
+		}
 		if ( $have_acf && isset( $field_keys['user'][ $name ] ) ) {
 			update_field( $field_keys['user'][ $name ], $value, 'user_' . $uid );
 		} else {
@@ -786,8 +799,11 @@ foreach ( $manifest['post_fields'] as $slug => $fields ) {
 				? array_map( function ( $ref ) use ( $term_ids ) { return $term_ids[ $ref ] ?? 0; }, $value )
 				: ( $term_ids[ $value ] ?? 0 );
 		}
-		if ( in_array( $name, array( 'account_manager', 'account_manager_obj' ), true ) ) {
+		if ( in_array( $name, array( 'account_manager', 'account_manager_obj', 'account_manager_arr' ), true ) ) {
 			$value = $user_ids[ $value ] ?? 0;
+		}
+		if ( 'reviewers' === $name ) { // v69 (§F29): a multiple User field, user keys in stored order.
+			$value = array_map( function ( $ref ) use ( $user_ids ) { return $user_ids[ $ref ] ?? 0; }, (array) $value );
 		}
 		// Resolve an image-field fixture slug → the seeded attachment ID.
 		if ( 'feature_image' === $name && is_string( $value ) && isset( $attachment_ids[ $value ] ) ) {
@@ -812,6 +828,17 @@ foreach ( $manifest['post_fields'] as $slug => $fields ) {
 				}
 				return $row;
 			}, $value );
+		}
+		// `credits` > `credit_dept`, `credit_dept_obj` (v68, §F28): a term key one level down;
+		// `credit_reviewer` (v69, §F29) is a user key.
+		if ( 'credits' === $name && is_array( $value ) ) {
+			foreach ( $value as &$credit_row ) {
+				foreach ( array( 'credit_dept', 'credit_dept_obj' ) as $credit_key ) {
+					$credit_row[ $credit_key ] = $term_ids[ $credit_row[ $credit_key ] ] ?? 0;
+				}
+				$credit_row['credit_reviewer'] = $user_ids[ $credit_row['credit_reviewer'] ] ?? 0;
+			}
+			unset( $credit_row );
 		}
 		// `duty_roster` > `shifts` > `shift_team` (v62): a term key two levels down.
 		if ( 'duty_roster' === $name && is_array( $value ) ) {
@@ -875,9 +902,17 @@ foreach ( $manifest['post_meta'] as $slug => $meta ) {
 			$value = array_values(
 				array_filter(
 					array_map(
-						function ( $entry ) use ( $post_ids, $deleted_post_id ) {
+						function ( $entry ) use ( $post_ids, $deleted_post_id, $term_ids, $user_ids ) {
 							if ( '{DELETED_POST_ID}' === $entry ) {
 								return $deleted_post_id;
+							}
+							// `term:<fixture term key>` → that term's id (v68, §F28: plain meta holding term ids).
+							if ( is_string( $entry ) && 0 === strpos( $entry, 'term:' ) ) {
+								return $term_ids[ substr( $entry, 5 ) ] ?? 0;
+							}
+							// `user:<fixture user key>` → that user's id (v69, §F29: plain meta holding user ids).
+							if ( is_string( $entry ) && 0 === strpos( $entry, 'user:' ) ) {
+								return $user_ids[ substr( $entry, 5 ) ] ?? 0;
 							}
 							return isset( $post_ids[ $entry ] ) ? $post_ids[ $entry ] : $entry;
 						},
@@ -967,6 +1002,9 @@ if ( ! empty( $manifest['wp_options'] ) ) {
 // ---------------------------------------------------------------------------
 foreach ( $manifest['option_fields'] as $name => $value ) {
 	$value = $resolve_tokens( $value );
+	if ( 'org_home_dept' === $name ) { // v68 (§F28): a Taxonomy field, so a term key.
+		$value = $term_ids[ $value ] ?? 0;
+	}
 	if ( $have_acf && isset( $field_keys['option'][ $name ] ) ) {
 		update_field( $field_keys['option'][ $name ], $value, 'option' );
 	} elseif ( ! is_array( $value ) ) {

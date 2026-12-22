@@ -92,8 +92,13 @@ function mc_parse_matrix( $text ) {
 	return array( 'rows' => $rows, 'errors' => $errors );
 }
 
-/** Block ids in a PHP source, as [ id => true ]. */
-function mc_block_ids( $source ) {
+/**
+ * Block ids in a PHP source, as [ id => true ].
+ *
+ * @param string $source PHP source text.
+ * @param array  $braced Filled with each `bws_fixture_gb_row`-style label that holds `{{`: GenerateBlocks parses it as a tag and the whole row renders empty.
+ */
+function mc_block_ids( $source, &$braced = array() ) {
 	$tokens = array_values(
 		array_filter(
 			token_get_all( $source ),
@@ -132,7 +137,11 @@ function mc_block_ids( $source ) {
 		if ( ! $is_key && ! $heads && ! in_array( $callee, $helpers, true ) ) {
 			continue;
 		}
-		while ( null !== ( $id = mc_leading_id( $s ) ) ) {
+		// Only these helpers take the label apart from the tag. In a loop helper the one string is both, so its `{{` is meant.
+			if ( in_array( $callee, array( 'bws_fixture_gb_row', 'bws_fixture_gb_empty_row', 'bws_fixture_gb_block_host_row' ), true ) && null !== mc_leading_id( $s ) && false !== strpos( $s, '{{' ) ) {
+				$braced[] = $s;
+			}
+			while ( null !== ( $id = mc_leading_id( $s ) ) ) {
 			$ids[ $id ] = true;
 			$s          = substr( $s, strlen( $id ) );
 			if ( '' === $s || '/' !== $s[0] ) {
@@ -176,6 +185,10 @@ $self = array(
 	'bare phrase is an error'    => 1 === count( mc_parse_matrix( "| # | x |\n|---|---|\n| A1 | no visible block: |" )['errors'] ),
 	'row with no id is an error' => 1 === count( mc_parse_matrix( "| # | x |\n|---|---|\n| — | y |" )['errors'] ),
 	'range is an error'          => 1 === count( mc_parse_matrix( "| K | x |\n|---|---|\n| A1–A2 | y |" )['errors'] ),
+		'braced label is found'      => ( function () {
+			mc_block_ids( "<?php bws_fixture_gb_row( 'A1 shows {{text}}', '{{text}}' ); bws_fixture_gb_row( 'A2 plain', '{{text}}' );", $found );
+			return array( 'A1 shows {{text}}' ) === $found;
+		} )(),
 );
 
 $failures = array_keys( array_diff_key( $self, array_filter( $self ) ) );
@@ -197,8 +210,12 @@ foreach ( $files as $file ) {
 	}
 }
 
-$blocks = mc_block_ids( file_get_contents( __DIR__ . '/../fixtures/core-structures/blocks.php' ) );
-$used   = array();
+$braced = array();
+$blocks = mc_block_ids( file_get_contents( __DIR__ . '/../fixtures/core-structures/blocks.php' ), $braced );
+foreach ( $braced as $label ) {
+	$failures[] = "blocks.php: label `$label` holds `{{`, so GenerateBlocks parses it as a tag and the row renders empty";
+}
+$used = array();
 $bare   = array();
 foreach ( $rows as $id => list( $where, $exempt ) ) {
 	$covered = false;

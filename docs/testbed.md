@@ -33,7 +33,7 @@ done'
 
 A tag census across URLs is the env's `bin/replay-tags.sh`. A sweep that outlives a tool timeout keeps running in the background: check `docker ps` before starting another. A `request failed` or 500 during a page fetch may be the env's memory trap (README: `lsphp-memwatch`); read its log before retrying.
 
-Write a throwaway wp-cli script to the repo's `.scratch/` and run it with `bin/wp.sh testbed eval-file /plugins/bws-gb-dynamic-tags-extensions/.scratch/<file>`, not as an inline `wp eval`: shell quoting through `wsl.exe` breaks the inline form.
+Write a throwaway wp-cli script to the repo's `.scratch/` and run it with `bin/wp.sh testbed eval-file /plugins/bws-gb-dynamic-tags-extensions/.scratch/<file>`, not as an inline `wp eval`: shell quoting through `wsl.exe` breaks the inline form. A script outside the repo, or one run from Git Bash, needs the env's path handling (`MSYS_NO_PATHCONV=1`, a `/mnt/...` path, or the script piped on stdin to `eval-file -`): read the Git Bash passages of its `testing-against-the-env.md`.
 
 ## Two entrypoints
 
@@ -138,6 +138,20 @@ WP-CLI is exempt (`opcache.enable_cli = Off`), so `render-tag` sweeps need none 
 
 `antispambot()` decides per CHARACTER, via `mt_rand()`, whether to emit a numeric entity, so with obfuscation ON every `{{email}}` output differs from ITSELF between two renders of the same build. A before/after comparison then reports diffs that are one address under two coin-flips, and reports them as confidently as a real regression. **The fixture seeds it OFF for that reason** — `tools/fixtures/core-structures/manifest.php`'s `bws_dynamic_tags_settings` entry owns the decision and the measurement; the plugin itself still ships obfuscation ON, so this is a fixture default and not the product's. If a sweep starts showing entity-encoded addresses, someone turned it on and did not turn it back. Page snapshots are immune either way (the normalizer decodes ASCII numeric references once), so this bites `render-tag` work only.
 
+## Checking the editor: open a stored tag's panel with Claude in Chrome
+
+An `editor (Claude in Chrome)` row is reachable. The testbed is an ordinary page at `https://testbed.test/wp-admin` and the browser is already signed in, or signs in with the account in `testing-against-the-env.md` in the wp-litespeed environment's docs (read it there; this repo does not repeat it). Measured 2026-12-19 on `refs-term-user-kinds/04`, in about 15 calls.
+
+The Claude in Chrome window size varies by session; the measured run had a phone-sized one (439 by 789), where the block toolbar scrolls sideways and the panel opens as a bottom sheet. Read `window.innerWidth` first, take a screenshot before every click and use its coordinates (never coordinates from an earlier run), and expect a different layout on a wider window.
+
+1. Open the fixture page: `https://testbed.test/wp-admin/post.php?post=<ID>&action=edit` (`Matrix: Refs` is 900024; the Pages list gives the rest).
+2. Find the block holding the tag with `javascript_tool`: `wp.data.select('core/block-editor').getBlocks()`, walk `innerBlocks`, and match the tag text in `attributes.content`. Select it with `wp.data.dispatch('core/block-editor').selectBlock(<clientId>)`.
+3. In the block toolbar press **Edit** (not Preview), put the caret inside the tag text, and press the database icon. The Dynamic Tags panel lists the block's stored tags; click one to open its controls.
+4. Pick a value in a control, then read the tag it would write from the panel's "Dynamic tag to insert" textarea (`javascript_tool`, `aria-label` match). Control labels read the same way, from `label` elements. This is how a control's write is checked without inserting anything.
+5. Close the panel with the X, never **Insert dynamic tag** or **Save**, and confirm `wp.data.select('core/editor').isEditedPostDirty()` is `false`. Close the tab.
+
+`javascript_tool` refuses a result that contains a URL with a query string (`[BLOCKED: Cookie/query string data]`), so return ids and text, not `href`s.
+
 ## MANDATORY when adding matrix rows — also make them VISIBLE
 
 Every new `*-test-matrix.md` row group MUST additionally be generated as browsable/editable GB blocks
@@ -152,7 +166,9 @@ check reveal rows. Do NOT leave rows as `render-tag`-only. Reseed + curl the fro
 
 A row that cannot have a visible block states `no visible block: <where it is checked>` in the row. A whole matrix states it once, on its own line near the top. The usual places are `editor (Claude in Chrome)`, `render-tag`, and `admin screen`; any place may be named. Examples of rows that cannot: a bare tag needing a term ARCHIVE as ambient context (text T4), synthetic per-field blanking with no fixture (join J23/J24), a tag string carrying literal HTML, which the fixture text block's own markup would parse before the tag ever sees it (text T12.8), and a row that exercises an admin screen only (the Migration Tool, a settings page).
 
-`tools/test/matrix-coverage-test.php` fails a row that has neither a block nor the phrase, and a block with no row. Its header states how a block id matches a row id, and holds the list of gaps tolerated when it landed.
+`tools/test/matrix-coverage-test.php` fails a row that has neither a block nor the phrase, and a block with no row. Its header states how a block id matches a row id, and holds the list of gaps tolerated when it landed. It also fails a `bws_fixture_gb_row`, `_empty_row` or `_block_host_row` label that holds `{{`: GenerateBlocks parses it as a tag and the whole row renders empty, label included.
+
+Adding rows or fields to a tab-indented fixture file (`blocks.php`, `seed.php`, `manifest.php`)? `node tools/debug/insert-after.js <file> <anchor> <offset> <textfile>` inserts after one uniquely matching line and keeps the file's line endings, so the Edit tool's exact-indent match is not needed.
 
 NB the visible rows are a bug surface `render-tag` cannot reach, and `wptexturize` is only part
 of it. A front-end request renders each tag inside a real block, on a real query, through

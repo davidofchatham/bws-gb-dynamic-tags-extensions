@@ -99,7 +99,7 @@ strikethrough in the catalog rather than a quiet deletion, and hence the table b
 | Same as Previous Source | lead | `same` | — | slot 2+ | — (copy-on-select instead) |
 | Tag Source | lead | nothing alone (stripped); `inherit;…` when steps follow | — | — | every column |
 | Current Context | lead; in the roots run on a table | nothing at slot 1 (stripped); `current` where it is not the default | ✓ | ✓ | ✓, written `current` |
-| Posts in Reference/Relational Field | Starting from <lead> | `refs,<field>` | ✓ | ✓ | ✓, written `inherit;refs,<field>` |
+| Items in Reference/Relational Field | Starting from <lead> | `refs,<field>`, or `refs(terms),<field>` once a Taxonomy field is picked | ✓ | ✓ | ✓, written `inherit;refs,<field>` |
 | Terms in Taxonomy | Starting from <lead> | `terms,<taxonomy>` | ✓ | ✓ | ✓, written `inherit;terms,<taxonomy>` |
 | Rows in Repeater Field | Starting from <lead> | `rows,<field>` | ✓ | ✓ | ✓, written `inherit;rows,<field>` |
 | Copy Previous Column's Source | action | a copy of the previous column's chain; never `same` | — | — | column 2+, while the previous chain is non-empty |
@@ -135,10 +135,10 @@ control and a multislot container's `bws-slot-fold` slot — so a step reads ide
 | Control label | Position in the chain value | Help text | Shown when |
 |---|---|---|---|
 | Source | the step's own **slug** — `refs` / `terms` / `rows`, or at step 1 the chain ROOT (`current`, `site`, a registered root, or `same` in a slot ≥2) | — | Every step. The visible label is suppressed on a single-step chain (the group caption already says "Source"); the label still exists for screen readers |
-| Relationship Field Key | the **arg** of a `refs` step — `refs,<field>` | ACF relationship or post object field key. | Step slug is `refs`. Same definition the flat `ref` option ships, so the picker reads alike either side of the fold |
+| Relationship Field Key | the **arg** of a `refs` step — `refs,<field>` | ACF relationship or post object field key. | Step slug is `refs`. Same definition the flat `ref` option ships, so the picker reads alike either side of the fold. Picking a field also writes the step's kind qualifier from the field's type ([below](#the-refs-steps-kind-qualifier-is-written-by-the-picker)) |
 | Repeater Field Key | the **arg** of a `rows` step — `rows,<field>` | ACF repeater (or meta) field key. The tag reads each row of this repeater. | Step slug is `rows`. Its OWN definition since 1.21.0 (`bws_fold_rows_picker_def()`), not the `refs` one it borrowed while the step was hand-edited wire: a repeater name has only ever lived inside the chain value, so there is no flat option to derive it from. Opens PRE-SCOPED to repeater fields with the filter controls left visible, so a plain-meta repeater (which discovery cannot type) stays reachable |
 | Taxonomy | the **arg** of a `terms` step — `terms,<taxonomy>` | — | Step slug is `terms`. Enum = public taxonomies, shipped with the definition |
-| Limit Posts Read / Limit Terms Read / Limit Repeater Rows Read (per step; *Limit items read* is the fallback) | the step's **`limit(N)` token** — `refs,office,limit(3)` | *How many items this step reads, in stored order. An item with an empty field keeps its place. Leave blank for all.* — or, where an earlier step fans, *How many items this step reads for each previous-step item, in stored order. An item with an empty field keeps its place. Leave blank for all.* | Every step (never a bare root: a source resolving one entity has nothing to bound). Blank = unlimited; `0` is normalized to blank and never serialized, `-1` parses the same way for hand-edited wire |
+| Limit Posts Read / Limit Terms Read / Limit Users Read / Limit Repeater Rows Read (per step, and *Limit Terms Read* on a `refs(terms)` step, *Limit Users Read* on a `refs(users)` step; *Limit items read* is the fallback) | the step's **`limit(N)` token** — `refs,office,limit(3)` | *How many items this step reads, in stored order. An item with an empty field keeps its place. Leave blank for all.* — or, where an earlier step fans, *How many items this step reads for each previous-step item, in stored order. An item with an empty field keeps its place. Leave blank for all.* | Every step (never a bare root: a source resolving one entity has nothing to bound). Blank = unlimited; `0` is normalized to blank and never serialized, `-1` parses the same way for hand-edited wire |
 
 **The limit control carries two help forms, chosen by whether an earlier step actually FANS — not by
 step position.** Per-step limits are per-input and multiply (`∏ limitₙ`), but where nothing
@@ -180,6 +180,30 @@ step record's answer; the generic string is a fallback, never a composition — 
 or the other exactly as it picks between the two help forms. Pinned by
 `slot-options-build-test.php` (registration ships the three nouns) and
 `slot-fold-repeater-test.js` (the control reads the record, and falls back when it is absent).
+
+### The `refs` step's kind qualifier is written by the picker
+
+An author never types the qualifier. The Source dropdown holds ONE `refs` row, labeled *Items in Reference/Relational Field*, because the step lands on posts, terms, or users depending on the qualifier and a noun in the row would be wrong for two of the three. The row's stored value is always the slug `refs`, so it is always among the dropdown's options and the select never paints a different row for a stored `refs(terms)` step. That is why no separate "Lands on" picker exists.
+
+Picking a field in the step's picker writes the qualifier from the field's discovered type (`qualifierFor()` in `slot-fold-control.js`; the picker hands its types over as `setState`'s second argument, `field-combo-control.js`):
+
+| Picked | Qualifier after |
+|---|---|
+| Taxonomy | `(terms)` |
+| User | `(users)` |
+| Relationship, Post Object | none (a stored one is removed) |
+| A key discovery does not know (typed by hand), or a type this control writes nothing for | as it was, so plain meta holding term IDs keeps `refs(terms)` |
+| A field whose merged types disagree | as it was |
+
+Only the picked step changes: steps after it stay as stored, and the render refuses what no longer fits, under the control's rule that stored wire shows as stored and only what the author adds is filtered. The qualifier word is written only if the step's vocabulary record lists it (`steps.refs.qualifiers`), so the control never writes a word the render does not know. The base tag's source control and a slot's chain editor share this code, through the one chain editor.
+
+The Limit label follows the qualifier: a step's record may carry `qualifierLimitLabels` (qualifier word to label), and `refs` ships `terms` as *Limit Terms Read* and `users` as *Limit Users Read*. A step stating no qualifier, or `(posts)`, wears its own *Limit Posts Read*.
+
+**A stated kind that disagrees with the field's type says so, with the fix beside it.** A `refs` step whose field the editor can see the type of, and whose qualifier does not match it, shows a sentence under the field picker: *The field holds terms, but this step reads posts, so nothing is returned.* (a Taxonomy field with no qualifier), or *The field holds posts, but this step reads terms, so nothing is returned.* (a Relationship or Post Object field with `(terms)`). A User field takes the same two sentences with *users* for the noun, and its fix reads *Read users instead*. The sentence carries `role="alert"` (on the sentence alone, not the button), so assistive technology is meant to announce it as it appears; the role is pinned, and no screen reader has been run against it. Beside it a link-style button, *Read terms instead* or *Read posts instead*, writes the qualifier the field's type calls for (`kindMismatch()` in `slot-fold-control.js`), leaves later steps as stored, and returns focus to the step. The warning only tells: it changes nothing in the render.
+
+What the editor can see, measured: the discovery envelope (`window.bwsFieldEnvelope`) carries every field's type, and the warning reads it through the picker's own reach rule (`reachableTypes()` in `field-combo-control.js`, beside `reachableLabel()`). So the type is seen at the top level, and inside a row once a `rows` step names the repeater (only that repeater's sub-fields answer). The warning stays silent wherever the type is not settled, which is how plain meta holding term IDs stays quiet, and so does a repeater sub-field named before any `rows` step (the chain has not reached the row). The rules live in `reachableTypes()` and `qualifierForTypes()`, and a pick writes through the same `qualifierForTypes()`, so a warning and a pick never disagree; each silence is pinned by §S2c. The server-built preview text cannot carry this check: it is built from the tag's wire alone, with no entity to ask a field's type of, and its inert-chain reasons stay the wire-decidable ones ([editor-tag-previews.md](editor-tag-previews.md)).
+
+Pinned by `slot-fold-picker-seam-test.js` §S2c (the warning, the fix, and each silence) and §S2b (the real fold control against the real picker: the writes, the kept steps, the label, the one row), `field-combo-control-test.js` F19.7 and F19.8 (the picker's hand-off), and `slot-options-build-test.php` (the vocabulary ships the labels).
 
 Before either shipped label, the control carried a draft label of **Limit per source** for most of
 1.17.0's development and was corrected before release
@@ -371,6 +395,8 @@ The four composites (Sizing and Width, Typography, Stripes, Borders) and the Liv
 ## Field picker: type groups and shared filters
 
 **The Type filter lists GROUPS** (`window.bwsFieldTypeGroups`, from `bws_field_type_groups()`): a group is one pickable entry holding several field types, sorted with the plain types, its discovered members nested as a native `<optgroup>` whose FIRST row is the selectable "All …" (a heading cannot be selected), and selecting it keeps a field of any member type. It is offered only when a member was discovered, and a `typeDefault` that names it falls back to All otherwise.
+
+**Two groups ship.** The date and time group holds `date_time_picker`, `date_picker`, and `time_picker`, and no untyped field. *Reference/Relational* holds `relationship`, `post_object`, `taxonomy`, and `user`, the types a `refs` step reads through; Page Link, Image, File, and Gallery are not members. The reference group is the default Type (`typeDefault`) of the `refs` step's picker and of the Relationship Field Key option, both from the one definition `bws_base_traversal_options()['ref']`, and it widens to All, which is how a reference stored as untyped or Text meta is found. A custom key typed in the combobox commits whatever the Type filter says. `bws_field_type_groups()` owns the member lists (`field-discovery-test.php` holds them), and `field-combo-control-test.js` §F18 and §F19 hold what an author sees.
 
 **A control that owns several pickers shares one filter pair** through the `sharedFilters` prop: its state is the caller's, and the one picker told to `show` draws the pair while the rest hide theirs (the `scope: 'row'` hiding is the precedent).
 

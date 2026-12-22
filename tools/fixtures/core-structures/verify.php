@@ -191,6 +191,57 @@ $check(
 		. ' stored=' . wp_json_encode( $refs_stored )
 );
 
+// A `refs(terms)` step lands on terms (v68, FW-203, fold matrix §F28). The fixtures hold what the rows
+// expect: a Credits row per department, a Taxonomy field on a term, a user and the options page, and
+// plain meta with two term ids. Held as term ids, because that is what each Taxonomy field stores.
+$support_term = get_term_by( 'slug', 'support', 'department' );
+$sales_term   = get_term_by( 'slug', 'sales', 'department' );
+$f28_term_ids = static fn( $terms ) => array_map( static fn( $t ) => $t ? (int) $t->term_id : 0, $terms );
+$f28_credits  = $refs_page ? (array) get_field( 'credits', $refs_page->ID, false ) : array();
+$f28_stored   = array(
+	'credits'          => array_map( static fn( $row ) => array_map( 'intval', array( $row['field_bwsfx_credit_dept'] ?? 0, $row['field_bwsfx_credit_dept_obj'] ?? 0 ) ), array_values( $f28_credits ) ),
+	'dept_partners'    => $sales_term ? array_map( 'intval', (array) get_term_meta( $sales_term->term_id, 'dept_partners', true ) ) : array(),
+	'author_home_dept' => $author_user ? (int) get_user_meta( $author_user->ID, 'author_home_dept', true ) : 0,
+	'org_home_dept'    => (int) get_option( 'options_org_home_dept' ),
+	'plain_dept_ids'   => $refs_page ? array_map( 'intval', (array) get_post_meta( $refs_page->ID, 'plain_dept_ids', true ) ) : array(),
+);
+$f28_want = $f28_term_ids( array( $support_term, $sales_term ) );
+$check(
+	'refs(terms) fixtures store the Support and Sales term ids where the §F28 rows read them',
+	$support_term && $sales_term
+		&& array( array( $f28_want[0], $f28_want[1] ), array( $f28_want[1], $f28_want[0] ) ) === $f28_stored['credits']
+		&& 2 === count( $f28_stored['dept_partners'] ) && $f28_want[0] === $f28_stored['dept_partners'][0]
+		&& $f28_want[0] === $f28_stored['author_home_dept'] && $f28_want[1] === $f28_stored['org_home_dept']
+		&& $f28_want === $f28_stored['plain_dept_ids'],
+	'want=' . wp_json_encode( $f28_want ) . ' stored=' . wp_json_encode( $f28_stored )
+);
+
+// A `refs(users)` step lands on users (v69, FW-203, fold matrix §F29). This pins the FIXTURE, not product
+// code: no revert of the engine fails it. The fixtures hold what the rows
+// expect: the three User return formats name Fixture Author, the multiple field and the plain meta name
+// Other Author first, and a Credits row each. Held as user ids, because that is what a User field stores.
+$other_user  = get_user_by( 'login', 'fixture-other-author' );
+$f29_credits = $refs_page ? array_values( (array) get_field( 'credits', $refs_page->ID, false ) ) : array();
+$f29_ids     = static fn( $v ) => array_map( 'intval', (array) $v );
+$f29_stored  = $refs_page ? array(
+	'single'    => array_map( static fn( $n ) => (int) get_post_meta( $refs_page->ID, $n, true ), array( 'account_manager', 'account_manager_obj', 'account_manager_arr' ) ),
+	'reviewers' => $f29_ids( get_post_meta( $refs_page->ID, 'reviewers', true ) ),
+	'credits'   => array_map( static fn( $row ) => (int) ( $row['field_bwsfx_credit_reviewer'] ?? 0 ), $f29_credits ),
+	'plain'     => $f29_ids( get_post_meta( $refs_page->ID, 'plain_user_ids', true ) ),
+	'titles'    => array( $author_user ? get_user_meta( $author_user->ID, 'author_job_title', true ) : '', $other_user ? get_user_meta( $other_user->ID, 'author_job_title', true ) : '' ),
+) : array();
+$f29_want = ( $author_user && $other_user ) ? array( (int) $author_user->ID, (int) $other_user->ID ) : array( 0, 0 );
+$check(
+	'refs(users) fixtures store Fixture Author and Other Author where the §F29 rows read them',
+	$author_user && $other_user && $refs_page
+		&& array( $f29_want[0], $f29_want[0], $f29_want[0] ) === $f29_stored['single']
+		&& array( $f29_want[1], $f29_want[0] ) === $f29_stored['reviewers']
+		&& $f29_want === $f29_stored['credits']
+		&& array( $f29_want[1], $f29_want[0] ) === $f29_stored['plain']
+		&& array( 'Staff Writer', 'Copy Editor' ) === $f29_stored['titles'],
+	'want=' . wp_json_encode( $f29_want ) . ' stored=' . wp_json_encode( $f29_stored )
+);
+
 // -----------------------------------------------------------------------------
 // External-source contract (#85): the two registered roots, the fixture source's
 // deterministic resolution, and the migration entries the FR3 corpus converts through.

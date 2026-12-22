@@ -2,6 +2,14 @@
 
 One entry per `version` of [`manifest.php`](manifest.php), newest first. A version bump adds its entry here, not in the manifest. Entries v62 to v3 were moved verbatim from the manifest's comments, which held no v2 entry.
 
+## v69
+
+A `refs` STEP THAT LANDS ON USERS (FW-203) - `matrix-refs` gains the User field in its array format (`account_manager_arr`), a multiple User field stored Other Author first (`reviewers`), a User sub-field in each Credits row (`credit_reviewer`), and plain meta holding two user ids (`plain_user_ids`), with section F29 (nineteen rows). Both fixture users gain plain user meta `author_job_title`. The seed gains a `user:<key>` token for plain meta. Additive; that page's snapshot moves, no other page's.
+
+## v68
+
+A `refs` STEP THAT LANDS ON TERMS (FW-203) - `matrix-refs` gains a `Credits` repeater (a Taxonomy sub-field per return format, two rows naming different departments), a Taxonomy field on the Sales term (`dept_partners`), on the options page (`org_home_dept`) and on `fixture-author` (`author_home_dept`), and plain meta holding two term ids (`plain_dept_ids`), with section F28 (thirteen rows). The seed gains a `term:<key>` token for plain meta. Additive; that page's snapshot moves, no other page's.
+
 ## v67
 
 DOT-PATH QUERY LOOPS (FW-207) - the `Duty Roster` group gains `duty_cover`, a Group field holding the repeater `cover_shifts` (a text, a d/m/Y Date Picker and a Taxonomy sub-field), seeded on page-matrix-repeaters, and `matrix-loop-rows` gains sections LR7 to LR9: GB Pro repeater loops whose `meta_key` is a dot path. Additive; the loop page's snapshot moves, no other page's.

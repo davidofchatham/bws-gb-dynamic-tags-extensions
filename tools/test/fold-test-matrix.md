@@ -1158,6 +1158,61 @@ Visible rows carry the same ids as this table.
 
 **Measured** (testbed, 2026-12-03, blueprint v61, `render-tag` on `/matrix-refs/`): with the #184 fix stashed, F27.2 to F27.5 each printed the `Wrong Post` title; with it, each prints nothing and F27.1 still reads `Jane Partner`. The front-end page matches, through its page snapshot. Off-page, through `wp eval-file` with values written and removed in the same run: `{{title src:term,<sales id>;refs,departments_served}}` and `{{title src:site;refs,departments_served}}` each printed the `Wrong Post` title before the fix and print nothing after. **Not measured here:** a `refs` step from a user or repeater-row source (`src:user,<id>` reads nothing even without a step, so a user source needs a query loop or an author archive; both are pinned in the pure harness only), a term in a taxonomy whose name holds an underscore, and a nested repeater row (FW-204, still reads as posts).
 
+## §F28 — a `refs` step that states the kind it lands on, `(terms)` (FW-203)
+
+**The same page as §F27** (blueprint v68): `/matrix-refs/`. The step states the kind in a qualifier on its name, and the field's definition only confirms it: a definition that agrees reads, no definition trusts the statement, and a definition that disagrees reads nothing. New fields: a `Credits` repeater on the page (two rows, a Taxonomy sub-field per return format, naming different departments in each row), a Taxonomy field on the Sales term (`dept_partners`), on the options page (`org_home_dept`) and on `fixture-author` (`author_home_dept`), and plain meta holding two term ids (`plain_dept_ids`). The users half of FW-203 is §F29. The pure pins are `traversal-pipeline-test.php` §FW-203 and `fold-chain-compile-test.php`.
+
+Visible rows carry the same ids as this table.
+
+| # | Tag | Context | Expected |
+|---|---|---|---|
+| F28.1 | `{{title src:refs(terms),departments_served}}` | `/matrix-refs/` | `Support` — a Taxonomy field, ID format, Save Terms off (F27.2 is the same field without the qualifier) |
+| F28.2 | `{{title src:refs(terms),home_department}}` | `/matrix-refs/` | `Support` — Object format |
+| F28.3 | `{{title src:rows,credits;refs(terms),credit_dept}}` | `/matrix-refs/` | `Support, Sales` — the reported case, a Taxonomy sub-field in each row |
+| F28.4 | `{{title src:rows,credits;refs(terms),credit_dept_obj}}` | `/matrix-refs/` | `Sales, Support` — the same, Object format |
+| F28.5 | `{{title src:term,<sales id>;refs(terms),dept_partners}}` | `/matrix-refs/` | `Support, Warehouse` — a Taxonomy field held on a term, in stored order |
+| F28.6 | `{{title src:site;refs(terms),org_home_dept}}` | `/matrix-refs/` | `Sales` — held on the options page |
+| F28.7 | `{{title src:refs(terms),plain_dept_ids}}` | `/matrix-refs/` | `Support, Sales` — plain meta, no definition, the statement is trusted |
+| F28.8 | `{{title src:rows,credits;refs,credit_dept}}` | `/matrix-refs/` | EMPTY — no qualifier on a Taxonomy sub-field; not `Wrong Post: shares the Support department id` |
+| F28.9 | `{{title src:refs(terms),related_staff}}` | `/matrix-refs/` | EMPTY — `(terms)` on a Relationship field |
+| F28.10 | `{{title src:refs(posts),departments_served}}` | `/matrix-refs/` | EMPTY — `(posts)` on a Taxonomy field |
+| F28.11 | `{{text src:rows,credits;refs(terms),credit_dept\|use:key\|key:phone}}` | `/matrix-refs/` | `(987) 111-2222, (987) 333-4444` — term meta, one per row |
+| F28.12 | `{{join A:src(rows,credits;refs[terms],credit_dept);use(title)}}` | `/matrix-refs/` | `Support, Sales` — the qualifier's brackets re-leveled inside a slot |
+| F28.13 | `{{table src:rows,credits;refs(terms),credit_dept\|A:header(Department);use(title)\|B:header(Phone);key(phone)}}` | `/matrix-refs/` | a 2-row table: `Support` / `(987) 111-2222`, `Sales` / `(987) 333-4444` |
+| F28.14 | Taxonomy field held on a user: the `refs(terms)` engine step off `{ kind: user, id: <fixture-author> }` reading `author_home_dept` | `wp eval-file` | `Support` — no visible block: a user source is reachable only from a user query loop or an author archive, so it is checked through `wp eval-file`, which runs the engine step off the user source and names the term it lands on; the unqualified step reads nothing |
+
+**Measured** (testbed, 2026-12-19, blueprint v68, ACF Pro 6.8.13.1, `render-tag` on `/matrix-refs/`, before = `dac7e284`): F28.1 to F28.7, F28.11 to F28.13 printed nothing before and print the Expected column after. F28.8 to F28.10, F27.1 to F27.5 and `refs,related_staff` render the same on both builds (a `SAME` row from `tools/debug/ab-render.sh`), and `refs,plain_dept_ids` still reads its ids as posts (`Wrong Post: shares the Support department id`), which is the default the qualifier exists to state. The build before the qualifier grammar (`dac7e284~1`, plugin 1.27.1) read `{{title src:refs(terms),departments_served}}` as an unknown step: empty output, and `--preview` showed `Unknown source 'refs(terms)'`. What ACF hands the reader for each Taxonomy shape is recorded in the shared reference, under ACF.
+
+## §F29 — a `refs` step that states the kind it lands on, `(users)` (FW-203)
+
+**The same page as §F27 and §F28** (blueprint v69): `/matrix-refs/`. Same rule as §F28 with the users coercer: the step states `(users)`, and the field's definition only confirms it. New fields on the page: `account_manager_arr` (a User field in the ACF array format; `account_manager` and `account_manager_obj` are the ID and Object formats from §F27), `reviewers` (a multiple User field stored Other Author first), a `credit_reviewer` User sub-field in each Credits row, and plain meta `plain_user_ids`. Both fixture users carry plain user meta `author_job_title`. The families served are `{{title}}`, `{{content}}`, `{{text}}`, and `{{image}}`; `{{permalink}}` and `{{datetime_single}}` refuse the user kind. The pure pins are `traversal-pipeline-test.php` §FW-203 (the user coercer and the engine arm) and `fold-chain-compile-test.php`.
+
+Visible rows carry the same ids as this table.
+
+| # | Tag | Context | Expected |
+|---|---|---|---|
+| F29.1 | `{{title src:refs(users),account_manager}}` | `/matrix-refs/` | `Fixture Author` — a User field, ID format (F27.4 is the same field without the qualifier) |
+| F29.2 | `{{title src:refs(users),account_manager_obj}}` | `/matrix-refs/` | `Fixture Author` — Object format |
+| F29.3 | `{{title src:refs(users),account_manager_arr}}` | `/matrix-refs/` | `Fixture Author` — array format |
+| F29.4 | `{{title src:refs(users),reviewers}}` | `/matrix-refs/` | `Other Author, Fixture Author` — a multiple field, in stored order |
+| F29.5 | `{{title src:rows,credits;refs(users),credit_reviewer}}` | `/matrix-refs/` | `Fixture Author, Other Author` — a User sub-field in each Credits row |
+| F29.6 | `{{title src:refs(users),reviewers,limit(1)}}` | `/matrix-refs/` | `Other Author` — the step's limit keeps the first stored user |
+| F29.7 | `{{content src:refs(users),account_manager}}` | `/matrix-refs/` | the biographical info of Fixture Author, in a paragraph |
+| F29.8 | `{{text src:refs(users),reviewers\|use:key\|key:author_job_title}}` | `/matrix-refs/` | `Copy Editor, Staff Writer` — user meta, one per user |
+| F29.9 | `{{text src:refs(users),reviewers\|use:title}}` | `/matrix-refs/` | `Other Author, Fixture Author` |
+| F29.10 | `{{image src:refs(users),account_manager\|key:author_photo_id\|as:id}}` | `/matrix-refs/` | the `fixture-photo` attachment id — the user's own image field |
+| F29.11 | `{{join A:src(refs[users],reviewers);use(title)}}` | `/matrix-refs/` | `Other Author, Fixture Author` — the qualifier's brackets re-leveled inside a slot |
+| F29.12 | `{{title src:refs(users),plain_user_ids}}` | `/matrix-refs/` | `Other Author, Fixture Author` — plain meta, no definition, the statement is trusted |
+| F29.13 | `{{permalink src:refs(users),account_manager}}` | `/matrix-refs/` | EMPTY — `{{permalink}}` has no user read; not this page's permalink |
+| F29.14 | `{{datetime_single src:refs(users),account_manager\|key:event_datetime}}` | `/matrix-refs/` | EMPTY — the datetime tags have no user read |
+| F29.15 | `{{title src:refs,reviewers}}` | `/matrix-refs/` | EMPTY — no qualifier on a User field; not `Wrong Post: shares the Fixture Author user id` (the field holds that id) |
+| F29.16 | `{{title src:refs(users),related_staff}}` | `/matrix-refs/` | EMPTY — `(users)` on a Relationship field |
+| F29.17 | `{{title src:refs(users),departments_served}}` | `/matrix-refs/` | EMPTY — `(users)` on a Taxonomy field |
+| F29.18 | `{{title src:refs(terms),account_manager}}` | `/matrix-refs/` | EMPTY — `(terms)` on a User field |
+| F29.19 | `{{title src:refs(posts),account_manager}}` | `/matrix-refs/` | EMPTY — `(posts)` on a User field |
+
+**Measured** (testbed, 2026-12-21, blueprint v69, ACF Pro 6.8.13.1, `render-tag` on `/matrix-refs/`, before = the build with `refs(terms)` and no `refs(users)` coercer, `98d76810`, through `tools/debug/ab-render.sh`): F29.1 to F29.12 printed nothing before and print the Expected column after, and so do `{{try_text}}` and `{{try_title}}` slots over a users chain. F29.13 to F29.19, F27.1 to F27.5, `refs,related_staff` and `refs(terms),departments_served` render the same on both builds. F29.13 is non-vacuous: with `user` added to `{{permalink}}`'s served kinds the tag printed `https://testbed.test/matrix-refs/` (this page's own permalink), and the shipped code prints nothing. `{{datetime_range src:refs(users),account_manager|key:event_datetime}}` and `{{table src:rows,credits;refs(users),credit_reviewer|…}}` also rendered nothing on both builds (no visible rows: they assert only that nothing changed). **Measured, and not part of the served list:** `{{email src:refs(users),account_manager|key:user_email}}` printed the user's address, because `{{email}}` and `{{phone}}` read through the shared field read, which has no user refusal. Decided 2026-12-21: they are named exceptions to the unserved list, in the spec and in `tag-reference.md`. What ACF hands the reader for each User shape is recorded in the shared reference, under ACF.
+
 ## Fail triage
 
 1. **A §F1/§F2/§F8 pair diverges** → the fold seam or the compiler. Run `slot-fold-test.php` +

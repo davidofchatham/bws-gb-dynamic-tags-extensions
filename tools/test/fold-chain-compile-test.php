@@ -947,6 +947,85 @@ assert_same(
 	bws_wrapper_ref_steps( array( 'src' => 'refs,x;parent;terms,t' ) )
 );
 
+echo "\n§C11 refs-term-user-kinds/01 — the kind qualifier on a `refs` step\n";
+
+// Reverts that turn this section red: dropping the qualifier read in bws_fold_parse_chain()
+// fails the parse and kind rows; reverting bws_fold_step_produces() to a bare
+// BWS_FOLD_STEP_KINDS read fails the kind, join and wrapper rows; removing the qualifier
+// from the compiled step, or the refusal in bws_run_step(), fails the compile and engine rows.
+$q = static function ( string $wire ): array {
+	$p = bws_fold_parse_chain( $wire );
+	return $p[0];
+};
+assert_same( 'parse: refs(terms),f holds the qualifier beside the arg', array( 'refs', 'f', 'terms' ), array( $q( 'refs(terms),f' )['slug'], $q( 'refs(terms),f' )['arg'], $q( 'refs(terms),f' )['qualifier'] ) );
+assert_same( 'parse: refs(users),f holds users', 'users', $q( 'refs(users),f' )['qualifier'] );
+assert_same( 'parse: refs(posts),f is the default spelled out, so it holds none', false, array_key_exists( 'qualifier', $q( 'refs(posts),f' ) ) );
+assert_same( 'parse: the brackets alternate by depth, so refs[terms] reads the same', 'terms', $q( 'refs[terms],f' )['qualifier'] );
+assert_same( 'parse: an unqualified step holds no qualifier key', false, array_key_exists( 'qualifier', $q( 'refs,f' ) ) );
+assert_same( 'parse: an unknown word is unknown vocabulary, the whole token stays the slug', 'refs(bogus)', $q( 'refs(bogus),f' )['slug'] );
+assert_same( 'parse: a qualifier on any slug but refs is unknown vocabulary', 'terms(terms)', $q( 'terms(terms),f' )['slug'] );
+
+assert_same( 'emit: depth 0 spells refs(terms),f', 'refs(terms),f', bws_fold_emit_chain( bws_fold_parse_chain( 'refs(terms),f' ), 0 ) );
+assert_same( 'emit: inside a slot spells refs[terms],f', 'refs[terms],f', bws_fold_emit_chain( bws_fold_parse_chain( 'refs(terms),f' ), 1 ) );
+assert_same( 'emit: refs(posts) is read and never written', 'refs,f', bws_fold_emit_chain( bws_fold_parse_chain( 'refs(posts),f' ), 0 ) );
+assert_same( 'emit: the qualifier precedes limit', 'refs(users),f,limit(3)', bws_fold_emit_chain( bws_fold_parse_chain( 'refs(users),f,limit(3)' ), 0 ) );
+assert_same( 'emit: an unqualified step is byte-identical to before', 'refs,f,limit(3)', bws_fold_emit_chain( bws_fold_parse_chain( 'refs,f,limit(3)' ), 0 ) );
+
+assert_same( 'produces: refs with no qualifier is post', 'post', bws_fold_step_produces( 'refs' ) );
+assert_same( 'produces: refs(terms) is term', 'term', bws_fold_step_produces( 'refs', 'terms' ) );
+assert_same( 'produces: refs(users) is user', 'user', bws_fold_step_produces( 'refs', 'users' ) );
+assert_same( 'accepts: no terms step may follow a refs(terms) step, because `terms` accepts a post only', false, in_array( bws_fold_step_produces( 'refs', 'terms' ), BWS_TRAVERSAL_STEP_INPUT_KINDS['terms'], true ) );
+assert_same( 'produces: a qualifier the slug does not take falls back to the slug\'s own kind', 'term', bws_fold_step_produces( 'terms', 'users' ) );
+
+$kind_q = static function ( string $wire ): string {
+	return bws_fold_chain_resolution( bws_fold_parse_chain( $wire ) )['kind'];
+};
+assert_same( 'kind: refs(terms) ends on term', 'term', $kind_q( 'refs(terms),person' ) );
+assert_same( 'kind: refs(users) ends on user', 'user', $kind_q( 'refs(users),reviewer' ) );
+assert_same( 'kind: refs(posts) ends on post', 'post', $kind_q( 'refs(posts),x' ) );
+assert_same( 'kind: after rows the last step decides', 'term', $kind_q( 'rows,credits;refs(terms),person' ) );
+assert_same( 'kind: a later unqualified refs lands on post again', 'post', $kind_q( 'refs(terms),p;refs,x' ) );
+assert_same( 'kind: parent keeps the term kind', 'term', $kind_q( 'refs(terms),p;parent' ) );
+assert_same( 'kind: parent refuses a user input', '', $kind_q( 'refs(users),r;parent' ) );
+assert_same( 'kind: an unknown qualifier is unrecognized vocabulary, as a bogus step is', '', $kind_q( 'refs,a;refs(bogus),x' ) );
+assert_same( 'kind: ...and a leading one is an unknown root token, exactly as `bogus,x` is', 'refs(bogus)', bws_fold_chain_root( chain_of( 'refs(bogus),x' ) ) );
+assert_same( 'kind: a stored refs,x is unchanged', 'post', $kind_q( 'refs,x' ) );
+
+assert_same( 'join: a carried term tail gives way to an own terms step', '', $join( 'refs(terms),p', 'terms,d' ) );
+assert_same( 'join: a carried term tail is kept for an own refs step', 'refs,o;refs(terms),p', $join( 'refs,o;refs(terms),p', 'refs,h' ) );
+assert_same( 'join: the carried qualifier is trimmed away with its step', 'refs,o', $join( 'refs,o;refs(users),r', 'terms,d' ) );
+
+assert_same(
+	'compile: the qualifier rides the engine step',
+	array( array( 'type' => 'refs', 'field' => 'p', 'qualifier' => 'terms', 'limit' => 2 ) ),
+	bws_fold_chain_to_steps( chain_of( 'refs(terms),p,limit(2)' ) )
+);
+assert_same( 'compile: an unqualified step is byte-identical to before', array( array( 'type' => 'refs', 'field' => 'p' ) ), bws_fold_chain_to_steps( chain_of( 'refs,p' ) ) );
+assert_same( 'wrapper: a refs(terms) step does not lead a run of post-producing steps', array(), bws_wrapper_ref_steps( array( 'src' => 'refs(terms),x' ) ) );
+assert_same(
+	'wrapper: the run stops at a refs(users) step',
+	array( array( 'type' => 'refs', 'field' => 'a' ) ),
+	bws_wrapper_ref_steps( array( 'src' => 'refs,a;refs(users),x' ) )
+);
+assert_same(
+	'engine: a refs(terms) step lands on terms, never read as posts (refs-term-user-kinds/02)',
+	array(
+		array( 'kind' => 'term', 'id' => 71 ),
+		array( 'kind' => 'term', 'id' => 72 ),
+		array( 'kind' => 'term', 'id' => 73 ),
+	),
+	bws_run_traversal( array( array( 'kind' => 'post', 'id' => 7 ) ), bws_field_values_assemble_steps( array( 'src' => 'refs(terms),a' ) ), $reader )
+);
+assert_same(
+	'engine: a refs(users) step lands on users, never read as posts (refs-term-user-kinds/06)',
+	array(
+		array( 'kind' => 'user', 'id' => 71 ),
+		array( 'kind' => 'user', 'id' => 72 ),
+		array( 'kind' => 'user', 'id' => 73 ),
+	),
+	bws_run_traversal( array( array( 'kind' => 'post', 'id' => 7 ) ), bws_field_values_assemble_steps( array( 'src' => 'refs(users),a' ) ), $reader )
+);
+
 echo "\n";
 if ( $failures ) {
 	echo "FAILED: {$failures}/{$count}\n";

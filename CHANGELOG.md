@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **A relationship step can land on the terms a Taxonomy field holds, or the users a User field holds.** Picking the field in the step's field picker writes the kind in the tag text, as `refs(terms),person` or `refs(users),reviewer`, and picking a Relationship or Post Object field removes it. You type the kind yourself only when you write tag text by hand.
+  - **Terms.** `{{title}}` prints a term's name, `{{text}}` with a key reads its term meta, and `{{join}}` and `{{table}}` list the terms. It works for a Taxonomy field on a post, a term, a user, an options page, or a repeater row, in ID and Object return formats, and with Save Terms off. It also reads plain meta that holds term IDs.
+  - **Users.** `{{title}}` prints their display names, `{{content}}` their biographical info, `{{text}}` their display names or a user meta key, `{{image}}` the user's own image field, and `{{join}}` lists them. It reads ID, Object, and Array return formats in stored order, and plain meta that holds user IDs. `{{permalink}}` and the date and time tags show nothing over users.
+  - **A wrong kind shows nothing.** So does a step with no kind through a Taxonomy or User field, `refs(terms)` through a Relationship or User field, `refs(users)` through a Relationship or Taxonomy field, and `refs(posts)` through a Taxonomy or User field. Older versions of the plugin show nothing for `refs(terms)` and `refs(users)`. Where the editor can see the field's type, a mismatched step says so and offers a one-click fix, for example *Read terms instead*.
+  - **Picker and labels.** The field picker's Type filter gains a *Reference/Relational* group holding Relationship, Post Object, Taxonomy, and User fields, and a relationship step's picker and the Relationship Field Key option open on it. "All field types" still lists every field, which is where a reference stored as text or plain meta is found. The step's source row reads *Items in Reference/Relational Field* rather than *Posts in Reference/Relational Field*, its limit reads *Limit Terms Read* or *Limit Users Read* on a terms or users step, and the tag configuration preview names the step `Ref Terms 'person'` or `Ref Users 'reviewer'`.
+
 ### Fixed
 
 - **Image URLs with non-ASCII characters show.** An image field or icon picker that held a URL such as `https://example.com/wp-content/uploads/2026/03/Zürich.jpg`, or one on an international domain name, printed the fallback or nothing, and so did a fallback saved as such a URL, which the tag converter can now update too. *(#200)*

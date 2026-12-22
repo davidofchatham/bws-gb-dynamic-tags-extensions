@@ -376,6 +376,18 @@ function bws_fixture_core_structures_register_acf() {
 					'return_format'  => 'F j, Y g:i A',
 					'display_format' => 'F j, Y g:i A',
 				),
+				// v68 (FW-203, §F28) — a Taxonomy field HELD ON THE OPTIONS PAGE, in Object format.
+				array(
+					'key'           => 'field_bwsfx_org_home_dept',
+					'name'          => 'org_home_dept',
+					'label'         => 'Home Department',
+					'type'          => 'taxonomy',
+					'taxonomy'      => 'department',
+					'field_type'    => 'select',
+					'save_terms'    => 0,
+					'load_terms'    => 0,
+					'return_format' => 'object',
+				),
 				array(
 					// FW-194: an OPTIONS-PAGE repeater, the one GB Pro `option` query loop
 					// type reads (loop-test-matrix.md §LR). d/m/Y so a row parsed without
@@ -1065,6 +1077,18 @@ function bws_fixture_core_structures_register_acf() {
 					'type'          => 'image',
 					'return_format' => 'id',
 				),
+				// v68 (FW-203, §F28) — a Taxonomy field HELD ON A USER, in Object format.
+				array(
+					'key'           => 'field_bwsfx_author_home_dept',
+					'name'          => 'author_home_dept',
+					'label'         => 'Home Department',
+					'type'          => 'taxonomy',
+					'taxonomy'      => 'department',
+					'field_type'    => 'select',
+					'save_terms'    => 0,
+					'load_terms'    => 0,
+					'return_format' => 'object',
+				),
 			),
 			'location' => array(
 				array( array( 'param' => 'user_form', 'operator' => '==', 'value' => 'all' ) ),
@@ -1122,6 +1146,73 @@ function bws_fixture_core_structures_register_acf() {
 					'multiple'      => 0,
 					'return_format' => 'object',
 				),
+				// v69 (FW-203, §F29): the User field in its third return format, the ACF user
+				// array, and a multiple one stored Other Author first.
+				array(
+					'key'           => 'field_bwsfx_account_manager_arr',
+					'name'          => 'account_manager_arr',
+					'label'         => 'Account Manager',
+					'type'          => 'user',
+					'multiple'      => 0,
+					'return_format' => 'array',
+				),
+				array(
+					'key'           => 'field_bwsfx_reviewers',
+					'name'          => 'reviewers',
+					'label'         => 'Reviewers',
+					'type'          => 'user',
+					'multiple'      => 1,
+					'return_format' => 'id',
+				),
+					// v68 (FW-203, fold matrix §F28): a Credits repeater whose rows each hold a
+					// Taxonomy sub-field, the reported case. One sub-field per return format,
+					// because a row reads through the formatted value (an Object field hands
+					// back a WP_Term where an ID field hands back the id).
+					array(
+						'key'        => 'field_bwsfx_credits',
+						'name'       => 'credits',
+						'label'      => 'Credits',
+						'type'       => 'repeater',
+						'sub_fields' => array(
+							array(
+								'key'   => 'field_bwsfx_credit_role',
+								'name'  => 'credit_role',
+								'label' => 'Role',
+								'type'  => 'text',
+							),
+							array(
+								'key'           => 'field_bwsfx_credit_dept',
+								'name'          => 'credit_dept',
+								'label'         => 'Department',
+								'type'          => 'taxonomy',
+								'taxonomy'      => 'department',
+								'field_type'    => 'select',
+								'save_terms'    => 0,
+								'load_terms'    => 0,
+								'return_format' => 'id',
+							),
+							array(
+								'key'           => 'field_bwsfx_credit_dept_obj',
+								'name'          => 'credit_dept_obj',
+								'label'         => 'Department',
+								'type'          => 'taxonomy',
+								'taxonomy'      => 'department',
+								'field_type'    => 'select',
+								'save_terms'    => 0,
+								'load_terms'    => 0,
+								'return_format' => 'object',
+							),
+							// v69 (FW-203, §F29): a User sub-field, the reviewer of each credit.
+							array(
+								'key'           => 'field_bwsfx_credit_reviewer',
+								'name'          => 'credit_reviewer',
+								'label'         => 'Reviewer',
+								'type'          => 'user',
+								'multiple'      => 0,
+								'return_format' => 'id',
+							),
+						),
+					),
 			),
 			'location' => array(
 				array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'page' ) ),
@@ -1211,6 +1302,20 @@ function bws_fixture_core_structures_register_acf() {
 					'name'          => 'dept_logo_id',
 					'label'         => 'Department Logo (ID)',
 					'type'          => 'image',
+					'return_format' => 'id',
+				),
+				// v68 (FW-203, §F28) — a Taxonomy field HELD ON A TERM: the departments a
+				// department partners with, so `term,<sales-id>;refs(terms),dept_partners`
+				// lands on terms off a term root.
+				array(
+					'key'           => 'field_bwsfx_dept_partners',
+					'name'          => 'dept_partners',
+					'label'         => 'Partner Departments',
+					'type'          => 'taxonomy',
+					'taxonomy'      => 'department',
+					'field_type'    => 'multi_select',
+					'save_terms'    => 0,
+					'load_terms'    => 0,
 					'return_format' => 'id',
 				),
 			),
