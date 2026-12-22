@@ -44,15 +44,15 @@ require_once BWS_DYNAMIC_TAGS_PATH . 'includes/tags/fn-tags.php';
 /**
  * Wire the GitHub-based plugin update checker.
  *
- * Vendored library (Plugin Update Checker 5.7); tracks tagged GitHub releases.
+ * Vendored library (Plugin Update Checker 6.0); tracks tagged GitHub releases.
  * `enableReleaseAssets()` makes PUC download the .zip attached to each release
  * rather than the source zipball, so dev files (docs/, tools/, etc.) stay out
  * of installed copies. Runs unconditionally — independent of GB dependency check.
  */
 function bws_dynamic_tags_init_update_checker() {
-	require_once BWS_DYNAMIC_TAGS_PATH . 'libs/plugin-update-checker/load-v5p7.php';
+	require_once BWS_DYNAMIC_TAGS_PATH . 'libs/plugin-update-checker/plugin-update-checker.php';
 
-	$update_checker = \YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker(
+	$update_checker = \YahnisElsts\PluginUpdateChecker\v6\PucFactory::buildUpdateChecker(
 		'https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/',
 		BWS_DYNAMIC_TAGS_FILE,
 		'bws-gb-dynamic-tags-extensions'
@@ -62,7 +62,7 @@ function bws_dynamic_tags_init_update_checker() {
 	// attached release asset rather than the auto-generated source zip.
 	$api = $update_checker->getVcsApi();
 	if ( $api ) {
-		$api->enableReleaseAssets( '/bws-gb-dynamic-tags-extensions-[\d.]+\.zip/', \YahnisElsts\PluginUpdateChecker\v5p7\Vcs\Api::REQUIRE_RELEASE_ASSETS );
+		$api->enableReleaseAssets( '/bws-gb-dynamic-tags-extensions-[\d.]+\.zip/', $api::REQUIRE_RELEASE_ASSETS );
 	}
 }
 bws_dynamic_tags_init_update_checker();
