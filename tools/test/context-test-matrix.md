@@ -92,7 +92,13 @@ Baselines captured 2026-07-18, **re-measured on the front end 2026-08-29** when 
 | C-PROD.2 | `{{permalink}}` | `https://testbed.test/product/adjustable-desk-riser/` | **PASS (measured 2026-09-14)** |
 | C-PROD.3 | `{{text key:product_note}}` | `Ships flat-packed in two cartons.` — a product custom field is ordinary postmeta, read by the ordinary route | **PASS (measured 2026-09-14)** |
 
-**Two ambient surfaces are NOT measured, and the reason is not that they were forgotten.** The shop archive and the product-category archive ride the existing post-type-archive and term-archive rows above (C2/C12, C7/C17), which already cover those contexts for a custom post type, and no post-type gate exists for a product to trip. The residual risk there is WooCommerce's archive TEMPLATING — whether a block renders on a Woo-templated archive at all is a theme question, not a question about our resolution — and genuinely measuring it is a fixture-theme task with its own item rather than a row hidden in this table.
+**The shop archive has rows of its own, because it is not an entity-less post type archive (#219).** A shop page assigned in WooCommerce settings is a page that WordPress treats as a post type archive, so its queried object is the page, not the post type, and a bare tag reads that page. The rows below measure it on the testbed's Shop page, which is that shape. The product-category archive rides the term-archive rows above (C7/C17) and is not measured separately. The residual risk is WooCommerce's archive templating, whether a block renders on a Woo-templated archive at all, which is a theme question and not a question about our resolution.
+
+| # | Tag (on `/shop/`) | Expected | Status |
+|---|---|---|---|
+| C-PROD.4 | `{{title}}` | `Shop`, the assigned page. Leaked before the fix: `Adjustable Desk Riser`, the first product | **PASS (measured 2026-12-22)**; **no visible block: render-tag**, because a bare tag needing an archive as ambient context has no block host |
+| C-PROD.5 | `{{permalink}}` | `https://testbed.test/shop/`. Leaked before the fix: the first product's URL | **PASS (measured 2026-12-22)**; **no visible block: render-tag**, as C-PROD.4 |
+| C-PROD.6 | `{{text use:title}}` | `Shop`. Leaked before the fix: `Adjustable Desk Riser` | **PASS (measured 2026-12-22)**; **no visible block: render-tag**, as C-PROD.4 |
 
 **One piece of fixture state is load-bearing for this group and invisible from it:** WooCommerce's coming-soon mode is off in the blueprint's `wp_options`. It defaults ON for a store whose setup wizard never ran, and it serves every store URL as a launch placeholder to logged-out visitors — which `/matrix-products/` cannot see, because that is an ordinary page. A product loop can therefore pass while the product's own page shows no product at all, which is exactly what happened here before the option was written down.
 

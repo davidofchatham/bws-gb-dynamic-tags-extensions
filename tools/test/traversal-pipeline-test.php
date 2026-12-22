@@ -810,6 +810,35 @@ eq(
 	bws_resolve_base_source( array(), null, sig( array( 'queried_kind' => 'term', 'queried_id' => 34, 'is_tax' => true ) ) )
 );
 
+// ── #219 — post type archive whose queried object is a PAGE ─────────────────
+//
+// A page assigned to a post type archive (the WooCommerce shop page) leaves the page as
+// the queried object. The capture reports it as queried_kind 'post'; the factory must
+// answer with THAT page, not fall through to step 4's current-post read, which on an
+// archive is the main query's first row. Recognition (is_post_type_archive() plus the
+// queried object's class) is live WP, measured on the testbed's Shop page.
+//
+// REVERT THAT TURNS THIS ROW RED: delete step 3c2 in bws_resolve_base_source(); the row
+// then reads post/0 (the current-post step), as it did before the fix.
+
+eq(
+	'#219 page queried on a post type archive -> that page, not the first row',
+	array( 'kind' => 'post', 'id' => 5 ),
+	bws_resolve_base_source( array(), null, sig( array( 'queried_kind' => 'post', 'queried_id' => 5 ) ) )
+);
+
+// A post type archive whose queried object is neither a post type nor a post claims an
+// archive and names no entity, the same degenerate shape as an unresolved term context:
+// empty, never the first row. REVERT THAT TURNS IT RED: delete step 3b2 in
+// bws_resolve_base_source(); the row then reads post/0. Only this step is asserted here;
+// the capture side that sets the flag is not run live, since no real archive is known
+// whose queried object is neither a post type nor a post.
+eq(
+	'#219 unresolved post type archive -> empty',
+	array(),
+	bws_resolve_base_source( array(), null, sig( array( 'post_type_archive_unresolved' => true ) ) )
+);
+
 // ── T4 seam step assembly (pure options → steps) ─────────────────────────────
 
 // srcTermIn → single term-hop step, terminal (no ref appended).

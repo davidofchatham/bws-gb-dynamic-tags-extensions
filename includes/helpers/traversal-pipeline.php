@@ -618,7 +618,12 @@ function bws_pipeline_rows_to_sources( $raw, ?array $definition = null ) {
  *      those → REFUSES (BWS_SOURCE_KIND_UNRESOLVED). What each item IS is decided by
  *      bws_classify_loop_item(); this step only maps its answer onto a source kind.
  *   3. ambient queried-object is a TERM (is_tax/category/tag) → { kind:'term' }
- *      (SPEC §V7 term ambient — the first #19 kind).
+ *      (SPEC §V7 term ambient — the first #19 kind); a USER (author archive) →
+ *      { kind:'user' }; a PAGE on a post type archive (a WooCommerce shop page) →
+ *      { kind:'post' } with that page's id (#219).
+ *   3d. an entity-less query context (date, post type archive, search, 404,
+ *      latest-posts home) → { kind:'query_context' }; a degenerate term or post type
+ *      archive context → empty.
  *   4. else current post via SourceRegistry 'post' → { kind:'post', id } (or a
  *      registry-delegated external source, SPEC §V5).
  *
@@ -760,6 +765,13 @@ function bws_resolve_base_source( array $options, $instance, $signals = null, ?s
 		return array( 'kind' => 'user', 'id' => (int) $signals['queried_id'] );
 	}
 
+	// 3c2. Ambient PAGE on a post type archive (a page assigned to the archive, such as a
+	//      WooCommerce shop page). The queried object is a real post, so it is the
+	//      entity; $post on that archive is the main query's first row.
+	if ( 'post' === ( $signals['queried_kind'] ?? '' ) && ! empty( $signals['queried_id'] ) ) {
+		return array( 'kind' => 'post', 'id' => (int) $signals['queried_id'] );
+	}
+
 	// 3d. Ambient QUERY CONTEXT (#19 / FW-9, 1.19.0): date archive, post-type
 	//     archive, search results, 404, latest-posts home. An entity-LESS resolved
 	//     source (ADR 0002 variable payload): it carries the sub-kind + query
@@ -785,6 +797,12 @@ function bws_resolve_base_source( array $options, $instance, $signals = null, ?s
 	//     AFTER explicit src / query-loop items (they returned above), so only the bare
 	//     ambient read on a broken term context reaches this.
 	if ( ! empty( $signals['term_context_unresolved'] ) ) {
+		return array();
+	}
+
+	// 3b2. The same for a post type archive that names no entity (see
+	//      bws_capture_ambient_signals()): empty, never the main query's first row.
+	if ( ! empty( $signals['post_type_archive_unresolved'] ) ) {
 		return array();
 	}
 
@@ -835,21 +853,30 @@ function bws_first_post_id_from_sources( array $sources ) {
  * pre_get_posts manipulation). The factory uses this to short-circuit a bare tag to
  * EMPTY rather than leak the main query's first post.
  *
+ * post_type_archive_unresolved (#219): `is_post_type_archive()` is true but the queried
+ * object is neither a WP_Post_Type (the entity-less archive) nor a WP_Post (a page
+ * assigned to the archive, reported as queried_kind 'post'). The factory answers empty.
+ *
  * @since 1.14.0
+ * @since Unreleased A post type archive whose queried object is a page reads that page
+ *                   (queried_kind 'post'); any other queried object sets
+ *                   `post_type_archive_unresolved` (#219).
  * @param object $instance GB tag instance (loop context).
  * @return array { queried_kind:'term'|'post'|'user'|null, queried_id:int,
  *                 is_tax:bool, term_context_unresolved:bool,
+ *                 post_type_archive_unresolved:bool,
  *                 query_context:''|'404'|'search'|'date'|'post_type_archive'|'latest_home',
  *                 query_payload:array, loop:array } `loop` is bws_get_loop_item_context()'s
  *                 answer, plus `row_fields` (array|null) when the item is a repeater row.
  */
 if ( ! function_exists( 'bws_capture_ambient_signals' ) ) {
 function bws_capture_ambient_signals( $instance ) {
-	$queried_kind            = null;
-	$queried_id              = 0;
-	$term_context_unresolved = false;
-	$query_context           = '';
-	$query_payload           = array();
+	$queried_kind                 = null;
+	$queried_id                   = 0;
+	$term_context_unresolved      = false;
+	$post_type_archive_unresolved = false;
+	$query_context                = '';
+	$query_payload                = array();
 
 	// Term archive detection — bws_wp_is_term_archive() owns the criterion; see its
 	// PHPDoc for why a bare queried-object check is not it.
@@ -905,6 +932,15 @@ function bws_capture_ambient_signals( $instance ) {
 					'post_type' => (string) $qo->name,
 					'label'     => (string) $qo->label,
 				);
+			} elseif ( $qo instanceof WP_Post ) {
+				// A page assigned to the archive (a WooCommerce shop page): the page is
+				// the entity.
+				$queried_kind = 'post';
+				$queried_id   = (int) $qo->ID;
+			} else {
+				// Claims an archive, names no entity: flagged so the factory answers
+				// empty and not with $post, the main query's first row.
+				$post_type_archive_unresolved = true;
 			}
 		} elseif ( is_home() && is_front_page() && null === get_queried_object() ) {
 			$query_context = 'latest_home';
@@ -926,13 +962,14 @@ function bws_capture_ambient_signals( $instance ) {
 	}
 
 	return array(
-		'queried_kind'            => $queried_kind,
-		'queried_id'              => $queried_id,
-		'is_tax'                  => (bool) $queried_kind,
-		'term_context_unresolved' => $term_context_unresolved,
-		'query_context'           => $query_context,
-		'query_payload'           => $query_payload,
-		'loop'                    => $loop,
+		'queried_kind'                 => $queried_kind,
+		'queried_id'                   => $queried_id,
+		'is_tax'                       => in_array( $queried_kind, array( 'term', 'user' ), true ),
+		'term_context_unresolved'      => $term_context_unresolved,
+		'post_type_archive_unresolved' => $post_type_archive_unresolved,
+		'query_context'                => $query_context,
+		'query_payload'                => $query_payload,
+		'loop'                         => $loop,
 	);
 }
 }
