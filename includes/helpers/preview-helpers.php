@@ -1328,8 +1328,10 @@ function bws_preview_inert_warning( array $inert, bool $slot = false ): string {
  * Build a multislot preview slot's source-part, from the slot's own CHAIN WIRE.
  *
  * The SLOT door onto bws_preview_source_segments(). Both multislot walks reach the shared
- * namer through it, so the two per-container switches it sets are stated once; the segments
- * themselves, and every noun in them, belong to the namer (#102).
+ * namer through it, so the per-container switch it sets (`roots`) is stated once; the segments
+ * themselves, and every noun in them, belong to the namer (#102). The site store is NAMED
+ * (`Site`) like any other source: it is a source, and a slot that printed nothing for it read
+ * as an unconfigured one (#79).
  *
  * It takes DEPTH-0 CHAIN WIRE since #104 — exactly what bws_fold_slot_chain_options() emits
  * into `src` — and reads it the one way every other consumer reads a source
@@ -1344,13 +1346,14 @@ function bws_preview_inert_warning( array $inert, bool $slot = false ): string {
  * either: `src` was `ref` there, not `current`).
  *
  * ONE shape reads differently since #102, deliberately: `src:site` WITH a `srcTermIn` used
- * to preview `→ <Tax> Term` and now previews nothing. Reading through the shared chain means
- * the preview inherits what the ARMS do with that pair — the site read wins and the term
- * step is dropped — so the old text described a hop that has never happened. The pair is
- * hand-edit-only (`srcTermIn` registers `show_if src: not:site`), and a preview that
- * disagrees with what renders is worth less than no segment at all.
+ * to preview `→ <Tax> Term` and now previews only `Site`. Reading through the shared chain
+ * means the preview inherits what the ARMS do with that pair — the site read wins and the
+ * term step is dropped — so the old text described a hop that has never happened. The pair
+ * is hand-edit-only (`srcTermIn` registers `show_if src: not:site`), and a preview that
+ * disagrees with what renders is worth less than the segment that does not.
  *
  * @since 1.6.0
+ * @since Unreleased Names a site source (`Site`); it previewed nothing before (#79).
  * @since 1.17.0 Names through bws_preview_source_segments() instead of its own copy.
  * @since 1.17.0 #104: takes the slot's depth-0 chain wire; the flat triple is gone.
  * @param string $src_wire  The slot's resolved source as depth-0 chain wire ('' = ambient).
@@ -1395,7 +1398,6 @@ function bws_try_preview_source_part( string $src_wire, bool $named_current = fa
 			array(
 				'named_current' => $named_current,
 				'roots'         => false,
-				'site'          => false,
 			),
 			$missing,
 			$inert

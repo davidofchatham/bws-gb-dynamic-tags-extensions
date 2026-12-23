@@ -302,7 +302,7 @@ check(
 	implode( ' ', bws_preview_source_segments( $chain_term ) ),
 	'Event Category Term'
 );
-// `site` off: the slot door names no site segment.
+// The namer's `site` switch: on names the root, off names nothing (the table's unavailable-root text turns it off; the slot door does not, #79).
 check( 'site root named',        implode( ' ', bws_preview_source_segments( $chain_site ) ),                    'Site' );
 check( 'site off → no segment',  implode( ' ', bws_preview_source_segments( $chain_site, [ 'site' => false ] ) ), '' );
 // (`roots` is exercised against the real registry in the #83 section below, where one is
@@ -331,7 +331,7 @@ check(
 // TWO slot shapes read differently for the convergence, in OPPOSITE directions, and both
 // are the preview following what renders rather than describing it independently:
 //
-//   - a FLAT `src:site` + `srcTermIn` previews no source (#102).
+//   - a FLAT `src:site` + `srcTermIn` previews only `Site` (no term step; #102, #79).
 //     bws_fold_chain_from_options() refuses to append the legacy term step to a site root,
 //     every arm has always let the site read win, and §F9b.5 closed the last container
 //     where it did not.
@@ -345,8 +345,10 @@ check(
 check(
 	'slot chain site;terms names the term step, as it is resolved',
 	bws_try_preview_source_part( 'site;terms,event_category', true ),
-	'Event Category Term'
+	'Site → Event Category Term'
 );
+// The slot door names a flat site source, with no term step beside it (#79).
+check( 'slot door names a site source', bws_try_preview_source_part( 'site', true ), 'Site' );
 
 // ---------------------------------------------------------------------------
 echo "\nwrap_link — annotation injection + <a> wrap, gated on linkTo\n";
@@ -931,12 +933,33 @@ check(
 	try_preview( [ 'key' => 'tel' ], 'phone' ),
 	"[Try Phone: 'tel']"
 );
-// Site slot resolves a key (site re-allowed for email/phone). Single uniform slot
-// → source-part omitted, only the field shown (same shape as a current-source slot).
+// Site slot resolves a key (site re-allowed for email/phone). A slot NAMES its site the way
+// it names a `Ref`, even when it is the only slot (#79): the site store is a source, not an
+// absence of one, and a nameless site slot read as an unconfigured one.
 check(
 	'try email site slot',
 	try_preview( [ 'src' => 'site', 'key' => 'admin_email' ], 'email' ),
-	"[Try Email: 'admin_email']"
+	"[Try Email: 'admin_email' from Site]"
+);
+// …and in a list of varying sources the site slot is told apart from its neighbours, which
+// is what a nameless one could not do (#79): beside an ambient slot, and beside a ref slot
+// it used to read as sharing the ref's source.
+check(
+	'try mixed: ambient slot then site slot',
+	try_preview( [ 'A' => 'key(sku)', 'B' => 'src(site);key(blogdescription)' ], 'text' ),
+	"[Try 'sku' from Current, 'blogdescription' from Site]"
+);
+check(
+	'try mixed: site slot then ref slot',
+	try_preview( [ 'A' => 'src(site);key(x)', 'B' => 'src(refs,rel);key(y)' ], 'text' ),
+	"[Try 'x' from Site, 'y' from Ref 'rel']"
+);
+// Same field, varying source: the list form joined an EMPTY part for the site slot, which
+// printed a dangling `from ,`.
+check(
+	'try same field: site slot then term step',
+	try_preview( [ 'A' => 'src(site);key(blogname)', 'B' => 'src(terms,category)' ], 'text' ),
+	"[Try 'blogname' from Site, Current → Category Term]"
 );
 
 // --- gate agreement (FW-141 03b): the preview warns "no key" exactly where the walk ---
@@ -1297,6 +1320,12 @@ check(
 	'try_: same, on a selecting container',
 	try_preview( [ 'A' => 'key(sku)', 'B' => 'src(terms);key(x)' ], 'text' ),
 	'[⚠ Try: B no taxonomy]'
+);
+// A join slot that READS from the site names it (#79), by the same door as the try_ walk.
+check(
+	'join: a site slot with a key names Site',
+	bws_build_join_preview_label( [ 'A' => 'key(a)', 'B' => 'src(site);key(b)' ] ),
+	"[Join 'a', 'b' from Site]"
 );
 // An UNCONFIGURED combining slot stays SILENT — it is a normal in-progress state,
 // and flagging it would fire on every half-built join.

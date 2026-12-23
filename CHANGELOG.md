@@ -3,6 +3,8 @@
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Version numbers are `major.minor.patch`, loosely based on [Semantic Versioning](https://semver.org/spec/v2.0.0.html): patch releases do not intentionally break existing behavior, but minor releases may include breaking changes, which are listed under Changed or Removed.
 
 ## [Unreleased]
+### Fixed
+- **A `{{try_…}}` or `{{join}}` slot that reads the Site source says so in the editor.** The tag's preview named a slot's source for a relationship or a term but printed nothing for the Site, so a Site slot read as an unconfigured one, and beside a relationship slot it read as sharing that slot's source. It now reads `from Site`, for example `[Try 'x' from Site, 'y' from Ref 'rel']`.
 
 ## [1.28.0] - 2026-12-22
 
