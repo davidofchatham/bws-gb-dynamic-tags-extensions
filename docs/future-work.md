@@ -183,17 +183,17 @@ Open: Which order is right, and whether it is decided per family or once for bot
 
 Blocked by: —  •  Interacts with: FW-98 (closed; the text-shaped fallback emit now has one owner, `bws_base_stated_fallback()`, so this reorders that function and the `try_` fallback branch), FW-110 (base-tag preview derivation)
 
-#### FW-150 — Retire the `term_*` migrator entries
+#### FW-150 — Retire the deprecated-tag migrator entries (`term_*`, N×M, pre-1.6.0)
 
-The `term_*` GB tags were removed in 1.21.0 (FW-129), but their converter entries were kept: a `term_*` string still stored in someone's content converts through `bws_register_modifier_root_migrations( 'term', 'term' )` whether or not the tag name resolves. Retiring the entries is what leaves stored wire with nowhere to go, so under the versioning axis below that release earns 2.0.0.
+Three families of old tags no longer register, but their converter entries were kept, so a stored string still converts whether or not the tag name resolves: the `term_*` tags (removed in 1.21.0 by FW-129; entries from `bws_register_modifier_root_migrations( 'term', 'term' )`), the N×M per-source tags, and the eight pre-1.6.0 tags (both removed in 1.14.0; entries from `bws_register_nxm_tag_migrations()` and `bws_register_early_deprecated_tag_migrations()`). Retiring the entries is what leaves stored wire with nowhere to go, so under the versioning rule proposed in FW-224 the release that retires them earns 2.0.0. The four old datetime tags are a separate family, still registered, tracked in FW-192.
 
 Detail home: this row
 
-Progress: Not started, and deliberately not scheduled: the entries are kept indefinitely, with no target release. They are listed in the Migration Tool's "Deprecated and retired entries" block on the settings page (each carries `lifecycle: retired`), and `tools/test/control-order-test.php` §C3 pins that every modifier template still has one. `docs/deprecated-tags-options.md` §The `term_` modifier family states the promise to authors.
+Progress: Not started, and deliberately not scheduled: the entries are kept indefinitely, with no target release, and no family has been retired. They are listed in the Migration Tool's "Deprecated and retired entries" block on the settings page (each carries `lifecycle: retired`, which `MigrationRegistry::register()` also supplies when an entry states none), and `tools/test/control-order-test.php` §C3 pins that every modifier template still has a `term_*` entry. `docs/deprecated-tags-options.md` §The `term_` modifier family states the promise to authors for `term_*`. The N×M and pre-1.6.0 entries had no row until now. Read 2026-12-23, not measured: the N×M function's two `second_related_post_*` (15) and `post_term_related_post_*` (10) blocks feed the Tag Converter about 25 entries by its own PHPDoc, and its datetime rename maps are what the pre-1.6 datetime migration trigger in `docs/update-triggers.md` watches.
 
-**The versioning axis.** A MAJOR is warranted when stored content stops rendering and no migration reaches it. Nothing in the repo stated a rule before 1.21.0, and the one precedent cut the other way: `has_related_variant()` plus five related-variant methods were removed from `SourceInterface`/`AbstractSource` and flagged in the entry itself as a "breaking change for external sources", and it shipped as a MINOR ([`CHANGELOG.md`](../CHANGELOG.md) 1.5.0). The axis is chosen because wire lives in other people's databases past the point where anyone can fix it by editing our code, and an unregistered tag renders its own braces on a published page; every other break this repo can ship has an upgrade path or an empty population. Under it FW-129's 1.21.0 removal was a MINOR, because the entries are kept and unconverted content is still migratable, and retiring them is the major.
+Open: Whether the three families retire together or one at a time, which FW-224's rule allows either way. Whether FW-192's conversion of a stored old datetime tag still reads the pre-1.6 datetime option entries held in the N×M function, which would mean those cannot retire before the four datetime entries do. Not checked.
 
-Blocked by: —  •  Interacts with: FW-128 (a tags-in-use report would make the retirement gate checkable rather than hand-run per site), FW-38 (these entries carry `lifecycle: retired`), FW-129 (closed; the removal this row finishes), FW-174 (closed; narrowed the generator, and retiring these entries deletes it), FW-152 (retiring the entries leaves one consumer of the template list), FW-153 (the deprecation-window warning)
+Blocked by: —  •  Interacts with: FW-192 (the datetime family, still registered), FW-128 (a tags-in-use report would make the retirement gate checkable rather than hand-run per site), FW-38 (these entries carry `lifecycle: retired`), FW-129 (closed; the removal this row finishes), FW-174 (closed; narrowed the generator, and retiring these entries deletes it), FW-152 (retiring the entries leaves one consumer of the template list), FW-153 (the deprecation-window warning)
 
 #### FW-152 — Rename the "modifier template" surface
 
@@ -275,9 +275,11 @@ Detail home: [`docs/design-history/datetime-tag-collapse.md`](design-history/dat
 
 Progress: Not started. The four tags are declared `lifecycle: deprecated` and registered hidden since FW-81's merge ([PR #167](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/pull/167), 1.26.0). The widget reach half of the gate is met: FW-73 shipped the block-widget rewrite in 1.24.0.
 
+Versioning, as proposed in FW-224: unregistering the four tags is a MINOR, because the Migration Tool still converts a stored one. Deleting their migration entries afterward is the major.
+
 Open: What tells a site owner the old names are gone from their content (the retiring-name report, FW-128). When the deprecation window opens and what the site owner sees during it. Whether the entries then move from `deprecated` to `retired` (FW-38's `lifecycle`) in the same change.
 
-Blocked by: row:FW-128  •  Interacts with: FW-38 (`lifecycle`; the `hidden` registration argument), FW-73 (closed; the widget reach), FW-129 (closed; its 1.21.0 removal discharged the same gate by hand, per site)
+Blocked by: row:FW-128  •  Interacts with: FW-38 (`lifecycle`; the `hidden` registration argument), FW-73 (closed; the widget reach), FW-129 (closed; its 1.21.0 removal discharged the same gate by hand, per site), FW-224 (the proposed versioning rule: which release is a major)
 
 #### FW-205 — The return format of a field on a user source
 
@@ -1136,6 +1138,18 @@ Progress: Censused 2026-09-04 while grilling FW-121 — 15 `carry-forward`, 12 "
 Open: Everything. Whether the mechanism renames at all, or the two spellings simply collapse onto one of themselves. No candidate survives yet — `accumulator` loses the directionality, `hand-off` collides with the repo's own "SLOT SOURCE HAND-OFF" trigger (which names the very function holding `$carry`), and `propagation` is jargon the repo uses nowhere.
 
 Blocked by: —  •  Interacts with: FW-121 (closed; created the second axis and deliberately declined to fix it), FW-93, FW-95, FW-120 (copy-on-select retires `{{join}}`'s authored sibling carry, shrinking where the relation is written)
+
+#### FW-224 — State when a release is a major: retiring the last migration path to stored wire
+
+Proposed rule: a MAJOR version is warranted when stored content stops rendering and no migration reaches it. Unregistering a tag while a migration entry can still convert what is stored is a MINOR. The rule applies to every deprecated family whose stored wire only a migration entry still reaches, and the release that deletes the entries is the major, not the one that unregisters the tags.
+
+Detail home: this row
+
+Progress: Not started. Raised 2026-12-23 while reviewing FW-150, where the rule first appeared inside that row's text. The only stated versioning rule today is the `CHANGELOG.md` preamble: "minor releases may include breaking changes". Facts the rule rests on: wire lives in other people's databases past the point where anyone can fix it by editing our code, and an unregistered tag renders its own braces on a published page. The one precedent cuts the other way: `has_related_variant()` plus five related-variant methods were removed from `SourceInterface` and `AbstractSource`, flagged in the entry itself as a "breaking change for external sources", and shipped as a MINOR (`CHANGELOG.md` 1.5.0). Under the rule that stays a MINOR, because an external source's own code has an upgrade path. FW-129's 1.21.0 removal of the `term_*` tags was a MINOR on this reading, because the entries stayed. Families it covers: the `term_*` entries (FW-150); the N×M per-source and eight pre-1.6.0 entries (`bws_register_nxm_tag_migrations()`, `bws_register_early_deprecated_tag_migrations()`), whose tags no longer register (FW-150 tracks their retirement); the four old datetime tags (FW-192), still registered and hidden. One major can retire any number of families together. No retirement is scheduled: the entries are kept indefinitely.
+
+Open: Whether to adopt it. Where the adopted rule is stated for release work: the `CHANGELOG.md` preamble (which then needs a qualifier on "minor releases may include breaking changes"), `docs/update-triggers.md` §Release finalized, or the shared `practices/releasing.md`. A rule for releases not yet made is a principle, so at adoption it moves out of this row to its home before the row closes.
+
+Blocked by: decision:adopt the rule and where it is stated  •  Interacts with: FW-150 (the `term_*`, N×M and pre-1.6.0 entries), FW-192 (the four datetime tags), FW-129 (closed; the unregistering the rule calls a MINOR)
 
 ### Future possibilities
 
