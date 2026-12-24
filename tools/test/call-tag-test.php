@@ -131,6 +131,45 @@ assert_same(
 	bws_call_get_allowlist()
 );
 
+// #201: one array mixing a registered (string-key) entry and an appended bare name.
+// The two "both kept" cases are the regression pins: the pre-fix function drops
+// 'bare_fn' and fails them (measured by running them against it). The next three
+// characterize behavior the pre-fix function already had and the fix must keep.
+set_allowlist( array( 'helper_fn' => array(), 'bare_fn' ) );
+assert_same(
+	'mixed: string key then bare name — both kept',
+	array( 'helper_fn' => array(), 'bare_fn' => array() ),
+	bws_call_get_allowlist()
+);
+
+set_allowlist( array( 'bare_fn', 'helper_fn' => array( 'label' => 'H' ) ) );
+assert_same(
+	'mixed: bare name then string key — both kept, meta intact',
+	array( 'bare_fn' => array(), 'helper_fn' => array( 'label' => 'H' ) ),
+	bws_call_get_allowlist()
+);
+
+set_allowlist( array( 'foo' => array( 'label' => 'Foo' ), 'foo' ) );
+assert_same(
+	'mixed: a bare name never erases meta for the same function',
+	array( 'foo' => array( 'label' => 'Foo' ) ),
+	bws_call_get_allowlist()
+);
+
+set_allowlist( array( 'foo', 'foo' => array( 'label' => 'Foo' ) ) );
+assert_same(
+	'mixed: meta overwrites an earlier bare name',
+	array( 'foo' => array( 'label' => 'Foo' ) ),
+	bws_call_get_allowlist()
+);
+
+set_allowlist( array( array( 'nested' ), 'bar' ) );
+assert_same(
+	'integer key with a non-string value dropped',
+	array( 'bar' => array() ),
+	bws_call_get_allowlist()
+);
+
 set_allowlist( 'not-an-array' );
 assert_same( 'non-array filter → []', array(), bws_call_get_allowlist() );
 

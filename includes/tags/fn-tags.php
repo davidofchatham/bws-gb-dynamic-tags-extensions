@@ -52,10 +52,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Source of truth is the `bws_fn_passthrough_functions` filter, default EMPTY
  * (VC-allow). Storage is ASSOCIATIVE from v1 (`[ $fn => $meta ]`), so bulk/raw
- * `add_filter` callers may add bare-string entries (a list) and they are
- * normalized here to the associative shape (`'fn'` → `'fn' => []`). `$meta` is
- * stored but UNUSED in v1 (label / post_id_arg are v2). Normalizing on read
- * erases any future associative migration.
+ * `add_filter` callers may add bare-string entries, alone or beside associative
+ * ones in the same array, and they are normalized here to the associative
+ * shape (`'fn'` → `'fn' => []`). `$meta` is stored but UNUSED in v1 (label /
+ * post_id_arg are v2). Normalizing on read erases any future associative
+ * migration.
  *
  * @invariant VC-allow — filter is the source of truth, empty default,
  *   associative storage, bare-string entries normalized on read.
@@ -83,22 +84,18 @@ function bws_call_get_allowlist(): array {
 		return $cache;
 	}
 
+	// Entry by entry, because one array can mix both shapes: a plugin appending a
+	// bare name to a filter that already holds `bws_register_call_function` entries.
+	// An integer key with a string value is a bare name; a string key carries meta.
 	$out = array();
-	if ( array_is_list( $raw ) ) {
-		// A pure list of bare strings → normalize each to `name => []`.
-		foreach ( $raw as $fn ) {
-			if ( is_string( $fn ) && '' !== $fn ) {
-				$out[ $fn ] = array();
+	foreach ( $raw as $key => $value ) {
+		if ( is_int( $key ) ) {
+			// A bare name never overwrites meta already stored for the same function.
+			if ( is_string( $value ) && '' !== $value && ! isset( $out[ $value ] ) ) {
+				$out[ $value ] = array();
 			}
-		}
-	} else {
-		// Associative: not a list, so every key is a string (PHP only int-keys a
-		// list or an explicitly int-keyed array — neither documented entry path
-		// produces the latter). Keep string keys; coerce non-array meta to [].
-		foreach ( $raw as $fn => $meta ) {
-			if ( is_string( $fn ) && '' !== $fn ) {
-				$out[ $fn ] = is_array( $meta ) ? $meta : array();
-			}
+		} elseif ( '' !== $key ) {
+			$out[ $key ] = is_array( $value ) ? $value : array();
 		}
 	}
 
