@@ -112,6 +112,24 @@ function bws_site_read_option( string $key ): string {
 }
 
 /**
+ * The same gated read, keeping an array value (an ACF image field) for a processor
+ * that takes one.
+ *
+ * @since Unreleased
+ * @param string $key Option key, optionally dot-notated.
+ * @return mixed The value, or '' on miss / disallowed.
+ */
+if ( ! function_exists( 'bws_site_read_option_preserving_arrays' ) ) {
+function bws_site_read_option_preserving_arrays( string $key ) {
+	$value = bws_site_read_option( $key );
+	if ( '' !== $value || ! bws_site_key_readable( $key ) || ! class_exists( 'GenerateBlocks_Meta_Handler' ) ) {
+		return $value;
+	}
+	return GenerateBlocks_Meta_Handler::get_option( $key, false );
+}
+}
+
+/**
  * Whether a site option may be read now: BOTH gates named on bws_site_read_option().
  * Any read of the options store that cannot go through that reader (a `rows` or `refs`
  * step needs the array) asks here first.

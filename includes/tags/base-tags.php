@@ -1539,6 +1539,9 @@ function bws_site_allowlist_ok( string $key ): bool {
  *
  * Do NOT branch the analog on `'' === $key` (B5: it made `use` dead under site).
  *
+ * GB's text options (`case`, `trunc`, …) are applied HERE: no site arm has a caller that
+ * applies them. `use:fixed` is the one arm that does not, bws_fixed_text_read() doing it.
+ *
  * @invariant Site option reads (the use:key branch) MUST pass
  * bws_site_allowlist_ok() before GenerateBlocks_Meta_Handler::get_option() (via
  * the canonical bws_site_read_option reader). The allowlist is GB-parity-seeded
@@ -1573,9 +1576,16 @@ function bws_site_resolve_value( string $tag, array $options, $instance ): strin
 	// Canonicalize `use` before any branch (B6; see PHPDoc).
 	$use = bws_use_effective( $tag, $options );
 
+	// GB's text options. The guard keeps a GB-less install returning the bare value.
+	$gb_output = static function ( string $value ) use ( $options, $instance ): string {
+		return '' !== $value && class_exists( 'GenerateBlocks_Dynamic_Tag_Callbacks' )
+			? (string) bws_gb_tag_output( $value, $options, $instance )
+			: $value;
+	};
+
 	// title base tag (no `use` enum) and text use:title → site name.
 	if ( 'title' === $tag || 'title' === $use ) {
-		return (string) get_bloginfo( 'name' );
+		return $gb_output( (string) get_bloginfo( 'name' ) );
 	}
 
 	// text use:fixed → the author's text. Text only: other tags ignore a hand-typed one.
@@ -1585,19 +1595,28 @@ function bws_site_resolve_value( string $tag, array $options, $instance ): strin
 
 	// permalink = the entity's own URL, never an option read; `key` ignored.
 	if ( 'permalink' === $tag ) {
-		return (string) home_url();
+		return $gb_output( (string) home_url() );
 	}
 
 	// use:key → wp_options read via the shared gated reader (allowlist + dot-path + ACF).
 	if ( 'key' === $use ) {
+		// image: the option holds an id, URL, or ACF image array, read as a post field is.
+		if ( 'image' === $tag ) {
+			$as = bws_parse_as_option( $options );
+			return $gb_output( (string) bws_process_meta_image_value( bws_site_read_option_preserving_arrays( $key ), $as['mode'], $as['size'] ) );
+		}
 		$raw = bws_site_read_option( $key );
 		// content: route block/HTML option markup through the shared content
 		// pipeline (do_blocks + sanitize + recursion guard), keyed 'option:KEY'.
 		if ( 'content' === $tag && function_exists( 'bws_render_block_content' ) ) {
-			return bws_render_block_content( $raw, 'option:' . $key );
+			$content = bws_render_block_content( $raw, 'option:' . $key );
+			// The content variant of the GB output call, as post content uses.
+			return '' !== $content && class_exists( 'GenerateBlocks_Dynamic_Tag_Callbacks' )
+				? (string) bws_safe_content_output( $content, $options, $instance )
+				: $content;
 		}
-		// text prints the value as markup; image and title reads are not markup.
-		return 'text' === $tag ? bws_sanitize_rich_content( $raw ) : $raw;
+		// text prints the value as markup.
+		return 'text' === $tag ? $gb_output( bws_sanitize_rich_content( $raw ) ) : $raw;
 	}
 
 	// Analog `use` tokens: the intrinsic site analog per tag.

@@ -444,6 +444,18 @@ function bws_fixture_page_content_matrix_post_meta() {
 		bws_fixture_gb_row( 'SS7.10', '{{try_image as:url|src:site}}' ),
 	) );
 
+	// src:site matrix — SS9 keyed image options and GB text options (#193).
+	$sections[] = bws_fixture_gb_section( 'Site SS9 - image options and text options', array(
+		bws_fixture_gb_row( 'SS9.1 (-> the photo URL)', '{{image as:url|src:site|key:org_logo_array}}' ),
+		bws_fixture_gb_row( 'SS9.2 (-> Fixture photo alt text)', '{{image as:alt|src:site|key:org_logo_array}}' ),
+		bws_fixture_gb_row( 'SS9.3 (-> the 150x150 photo URL)', '{{image as:url,thumbnail|src:site|key:org_logo_id}}' ),
+		bws_fixture_gb_row( 'SS9.4 (-> the photo URL)', '{{image as:url|src:site|key:org_logo_url}}' ),
+		bws_fixture_gb_row( 'SS9.5 (-> 900003)', '{{image as:id|src:site|key:org_logo_url}}' ),
+		bws_fixture_gb_row( 'SS9.6 (-> the diagram URL, since a site name is not an image)', '{{image as:url|src:site|key:blogname|fallback:media,900001}}' ),
+		bws_fixture_gb_row( 'SS9.7 (-> the site name in capitals)', '{{title src:site|case:upper}}' ),
+		bws_fixture_gb_row( 'SS9.8 (-> the site name in capitals)', '{{try_text src:site|use:title|case:upper}}' ),
+	) );
+
 	// src:site matrix — SS8 datetime try_ site slots (FW-84). The two datetime_
 	// templates were the last families without a site slot; FW-4 wired five and
 	// left these out. Their keys are TAG-LEVEL, not per-slot, so the fallthrough

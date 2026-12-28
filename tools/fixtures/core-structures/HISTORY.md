@@ -2,6 +2,10 @@
 
 One entry per `version` of [`manifest.php`](manifest.php), newest first. A version bump adds its entry here, not in the manifest. Entries v62 to v3 were moved verbatim from the manifest's comments, which held no v2 entry.
 
+## v70
+
+SITE IMAGE OPTIONS (#193) - the `Organization` options page gains `org_logo_array`, `org_logo_url`, and `org_logo_id`, one attachment in each ACF return format, and `matrix-post-meta` gains section SS9 (`src-site-test-matrix.md`).
+
 ## v69
 
 A `refs` STEP THAT LANDS ON USERS (FW-203) - `matrix-refs` gains the User field in its array format (`account_manager_arr`), a multiple User field stored Other Author first (`reviewers`), a User sub-field in each Credits row (`credit_reviewer`), and plain meta holding two user ids (`plain_user_ids`), with section F29 (nineteen rows). Both fixture users gain plain user meta `author_job_title`. The seed gains a `user:<key>` token for plain meta. Additive; that page's snapshot moves, no other page's.

@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 ### Fixed
+- **`{{image src:site}}` with a key now reads the option as an image.** It printed the option's raw value, so a stored attachment ID became the image source, and an ACF image field set to return an array showed nothing. It now follows `as` and the image size, as a post field does. A value that is not an image now shows nothing, or your `fallback`.
+- **GenerateBlocks' text options now work on Site tags.** `case`, `trunc`, `replace`, `trim`, `wpautop`, and `link` had no effect on `{{text}}`, `{{title}}`, `{{permalink}}`, keyed `{{content}}`, or keyed `{{image}}` with `src:site`, including `{{try_…}}` slots. A tag that already carries one of them will now change. As for post content, `{{content}}` takes `replace` and `trim` only.
 - **`{{call}}` accepts a bare function name added next to a registered one.** When one plugin registered a function with `bws_register_call_function()` and another added a plain name through the `bws_fn_passthrough_functions` filter, the plain name was dropped and `{{call fn:…}}` showed its fallback. Both now work.
 - **A `{{try_…}}` or `{{join}}` slot that reads the Site source says so in the editor.** The tag's preview named a slot's source for a relationship or a term but printed nothing for the Site, so a Site slot read as an unconfigured one, and beside a relationship slot it read as sharing that slot's source. It now reads `from Site`, for example `[Try 'x' from Site, 'y' from Ref 'rel']`.
 

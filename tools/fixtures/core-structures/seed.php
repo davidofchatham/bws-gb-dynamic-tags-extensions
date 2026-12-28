@@ -155,6 +155,9 @@ $field_keys = array(
 		'org_party_datetime'         => 'field_bwsfx_org_party_datetime',
 		'org_holidays'               => 'field_bwsfx_org_holidays', // v56 option repeater (§LR).
 		'org_home_dept'              => 'field_bwsfx_org_home_dept', // v68 Taxonomy field on the options page (§F28).
+		'org_logo_array'             => 'field_bwsfx_org_logo_array', // v70 option image corpus (#193).
+		'org_logo_url'               => 'field_bwsfx_org_logo_url',
+		'org_logo_id'                => 'field_bwsfx_org_logo_id',
 	),
 	'term'   => array(
 		'phone'      => 'field_bwsfx_phone',
@@ -1004,6 +1007,9 @@ foreach ( $manifest['option_fields'] as $name => $value ) {
 	$value = $resolve_tokens( $value );
 	if ( 'org_home_dept' === $name ) { // v68 (§F28): a Taxonomy field, so a term key.
 		$value = $term_ids[ $value ] ?? 0;
+	}
+	if ( 0 === strpos( $name, 'org_logo_' ) ) { // v70 (#193): image fields, so an attachment key.
+		$value = $attachment_ids[ $value ] ?? 0;
 	}
 	if ( $have_acf && isset( $field_keys['option'][ $name ] ) ) {
 		update_field( $field_keys['option'][ $name ], $value, 'option' );

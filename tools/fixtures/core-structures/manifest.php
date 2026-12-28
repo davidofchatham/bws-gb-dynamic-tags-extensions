@@ -15,7 +15,7 @@
 
 return array(
 	'blueprint' => 'core-structures',
-	'version'   => 69, // A version bump adds its entry to HISTORY.md, beside this file.
+	'version'   => 70, // A version bump adds its entry to HISTORY.md, beside this file.
 
 	// The root of the blueprint family: it composes on nothing, and says so. A family
 	// blueprint with no `composes_on` at all fails the env's manifest check.
@@ -1506,6 +1506,9 @@ return array(
 		'organization_founded'       => '20200115',
 		'org_party_datetime'         => '2030-09-20 18:00:00', // datetime D5 src:site
 		'org_home_dept'              => 'department-sales',    // v68 (§F28): a Taxonomy field on the options page.
+		'org_logo_array'             => 'fixture-photo',       // v70 (#193): one attachment, three return formats.
+		'org_logo_url'               => 'fixture-photo',
+		'org_logo_id'                => 'fixture-photo',
 		'org_conference_start'       => '2030-09-20 09:00:00', // SS8 site datetime_range pair
 		'org_conference_end'         => '2030-09-22 17:00:00', // SS8 site datetime_range pair
 

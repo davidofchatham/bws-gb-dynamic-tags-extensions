@@ -162,6 +162,21 @@ ten-year span.
 | SS8.7 | `{{try_datetime_range startKey:org_conference_start\|endKey:org_conference_end\|2-src:site}}` | `September 20 9:00 am–September 22, 2030 5:00 pm` — range falls through to the site slot |
 | SS8.8 | Editor: `try_datetime_single` / `try_datetime_range` slot src dropdowns | "Site" offered in every slot (1 and 2+). **no visible block: editor (Claude in Chrome)** — open any SS8 block |
 
+## SS9 — keyed image options and GB text options (#193)
+
+An options image in each ACF return format follows the post route. Visible on `/matrix-post-meta/`. Reverting the keyed image arm turns SS9.1 to SS9.6 red (SS9.4 held before), and dropping the `$gb_output` calls turns SS9.7 and SS9.8 red.
+
+| # | Tag | Expected |
+|---|---|---|
+| SS9.1 | `{{image as:url\|src:site\|key:org_logo_array}}` | the photo URL |
+| SS9.2 | `{{image as:alt\|src:site\|key:org_logo_array}}` | Fixture photo alt text |
+| SS9.3 | `{{image as:url,thumbnail\|src:site\|key:org_logo_id}}` | the 150x150 photo URL |
+| SS9.4 | `{{image as:url\|src:site\|key:org_logo_url}}` | the photo URL |
+| SS9.5 | `{{image as:id\|src:site\|key:org_logo_url}}` | 900003 |
+| SS9.6 | `{{image as:url\|src:site\|key:blogname\|fallback:media,900001}}` | the diagram URL, since a site name is not an image |
+| SS9.7 | `{{title src:site\|case:upper}}` | the site name in capitals |
+| SS9.8 | `{{try_text src:site\|use:title\|case:upper}}` | the site name in capitals |
+
 ## Fail triage
 
 - **Empty where a value is expected:** is the key in the GB-parity seed, or a registered ACF options-page field? (`tools/debug/bws-site-datetime-probe.php` logs allowlist parity for a given key.)

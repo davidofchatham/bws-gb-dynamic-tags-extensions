@@ -388,6 +388,28 @@ function bws_fixture_core_structures_register_acf() {
 					'load_terms'    => 0,
 					'return_format' => 'object',
 				),
+				// v70 (#193, src-site matrix §SS9): an options image in each ACF return format.
+				array(
+					'key'           => 'field_bwsfx_org_logo_array',
+					'name'          => 'org_logo_array',
+					'label'         => 'Logo (array)',
+					'type'          => 'image',
+					'return_format' => 'array',
+				),
+				array(
+					'key'           => 'field_bwsfx_org_logo_url',
+					'name'          => 'org_logo_url',
+					'label'         => 'Logo (URL)',
+					'type'          => 'image',
+					'return_format' => 'url',
+				),
+				array(
+					'key'           => 'field_bwsfx_org_logo_id',
+					'name'          => 'org_logo_id',
+					'label'         => 'Logo (ID)',
+					'type'          => 'image',
+					'return_format' => 'id',
+				),
 				array(
 					// FW-194: an OPTIONS-PAGE repeater, the one GB Pro `option` query loop
 					// type reads (loop-test-matrix.md §LR). d/m/Y so a row parsed without
