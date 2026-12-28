@@ -187,6 +187,9 @@ class SettingsPage {
 					'deselectAll'    => __( 'Deselect all', 'generateblocks' ),
 					'progressLabel'  => __( 'Migrating post %1$d of %2$d…', 'generateblocks' ),
 					'bulkDone'       => __( '%d posts processed.', 'generateblocks' ),
+					/* translators: 1: posts processed, 2: posts selected, 3: error message. */
+					'bulkFailed'     => __( 'Migration stopped after %1$d of %2$d posts. Click Scan to see what is left. Error: %3$s', 'generateblocks' ),
+					'notConfirmed'   => __( 'Not confirmed', 'generateblocks' ),
 					// The report's two non-conversion channels (FW-39, D46). Every SENTENCE in
 					// those channels is composed in PHP and keyed by reason; these are the
 					// labels the layout itself authors.

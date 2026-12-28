@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format is b
 - **GenerateBlocks' text options now work on Site tags.** `case`, `trunc`, `replace`, `trim`, `wpautop`, and `link` had no effect on `{{text}}`, `{{title}}`, `{{permalink}}`, keyed `{{content}}`, or keyed `{{image}}` with `src:site`, including `{{try_…}}` slots. A tag that already carries one of them will now change. As for post content, `{{content}}` takes `replace` and `trim` only.
 - **`{{call}}` accepts a bare function name added next to a registered one.** When one plugin registered a function with `bws_register_call_function()` and another added a plain name through the `bws_fn_passthrough_functions` filter, the plain name was dropped and `{{call fn:…}}` showed its fallback. Both now work.
 - **A `{{try_…}}` or `{{join}}` slot that reads the Site source says so in the editor.** The tag's preview named a slot's source for a relationship or a term but printed nothing for the Site, so a Site slot read as an unconfigured one, and beside a relationship slot it read as sharing that slot's source. It now reads `from Site`, for example `[Try 'x' from Site, 'y' from Ref 'rel']`.
+- **A migration that stops partway now says what to do.** It showed only the error, left the rows it was working on at "…", and could hide the block widget Restore button until a reload. It now says how far it got, marks those rows "Not confirmed", and Scan shows what is left, the Restore button included.
 
 ## [1.28.0] - 2026-12-22
 

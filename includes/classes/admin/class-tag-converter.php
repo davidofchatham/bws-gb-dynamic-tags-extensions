@@ -1239,6 +1239,8 @@ class TagConverter {
 				'channels'          => self::report_channels( $posts ),
 				'patternCache'      => $pattern_cache,
 				'patternCacheLine'  => PatternCache::format_status( PatternCache::get_status() ),
+				'widgetBackupLine'    => self::widget_backup_line(),
+				'widgetBackupConfirm' => self::widget_backup_confirm(),
 			)
 		);
 	}

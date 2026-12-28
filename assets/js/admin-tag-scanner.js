@@ -136,6 +136,8 @@
 					// this below the return printed "No deprecated tags found." and stopped,
 					// so the one run that did real work reported none of it.
 					setPatternCacheLine( data );
+					// A failed migrate run can leave a widget backup this page has not shown.
+					setWidgetBackup( data );
 
 					// THE THREE CHANNELS RENDER BEFORE THE ZERO-RESULT RETURN, for the same
 					// reason the pattern-cache line does: a site whose every finding is a
@@ -531,7 +533,19 @@
 				},
 				function ( err ) {
 					setMigrating( false );
-					scanStatus.textContent = ( i18n.errorPrefix || 'Error:' ) + ' ' + err;
+					// The server may have saved some of this batch before failing, so its
+					// rows are unknown, not failed. Scan does the skipped end-of-run cleanup.
+					batchRows.forEach( function ( row ) {
+						if ( ! row ) { return; }
+						var btn = row.querySelector( '.bws-migrate-one-btn' );
+						var st  = row.querySelector( '.bws-row-status' );
+						if ( btn ) { btn.disabled = false; }
+						if ( st  ) { st.textContent = i18n.notConfirmed || 'Not confirmed'; st.className = 'bws-row-status err'; }
+					} );
+					scanStatus.textContent = ( i18n.bulkFailed || 'Migration stopped after %1$d of %2$d posts. Click Scan to see what is left. Error: %3$s' )
+						.replace( '%1$d', processed )
+						.replace( '%2$d', total )
+						.replace( '%3$s', function () { return err; } );
 				}
 			);
 		}
