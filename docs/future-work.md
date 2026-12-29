@@ -327,6 +327,18 @@ Open: Which reads a post password should gate (every keyed read, or only reads t
 
 Blocked by: decision:what a post password protects beyond the body  •  Interacts with: —
 
+#### FW-227 — One source read for `{{table}}` cells and `{{join}}` slots
+
+`{{table}}` reads each cell through its own reader, a second copy of the choice by source kind that the `{{text}}` read already makes. `{{join}}` slots under a tag source use the `{{text}}` read, and `{{table}}` cells could too.
+
+Detail home: this row; the `bws_join_bound_source()` PHPDoc states why `{{join}}` does not use the cell reader
+
+Progress: Not started.
+
+Open: Whether cell output changes. The `{{text}}` read sanitizes markup and applies GB's text options, the cell reader does neither, and `{{table}}` has shipped, so it needs a before-and-after render comparison.
+
+Blocked by: code:`{{join}}` has released with its tag source  •  Interacts with: FW-120, FW-166 (`{{table}}` content filters), FW-167 (images in cells)
+
 ### Feature follow-ups & UX
 
 #### FW-9 — Context-aware base tags — the deferred residue
