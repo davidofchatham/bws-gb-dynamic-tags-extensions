@@ -941,6 +941,9 @@ function bws_join_callback( $options, $block, $instance ): string {
  * A tag source that finds nothing answers the unresolved kind, so an inheriting slot reads
  * nothing and never the ambient entity (CONTEXT.md I15).
  *
+ * The slot then reads through the text leaf, NOT {{table}}'s cell reader, which applies no
+ * flat per-slot limit and leaves escaping to the table assembler.
+ *
  * @since Unreleased
  * @param array  $options  Tag options.
  * @param object $instance GB tag instance.

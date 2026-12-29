@@ -289,7 +289,8 @@ function bws_table_column_start( ?array $opts, string $explicit_id, $instance ) 
  * bws_source_link_identity() (identity): which analog does this kind expose. It calls the
  * readers the text tag's own arms use, by id, rather than bws_base_ambient_analog(), which
  * answers only an ambient chain (its PHPDoc owns the rule). Table-only: promote it the day a
- * second reader dispatches from a resolved source (FW-120).
+ * second reader needs a cell's plain text from one. {{join}} does not: it prints markup and takes a
+ * per-slot limit, so it reads through the text leaf (bws_join_bound_source()).
  *
  * A `meta_row` has no analog (a row is not an entity) and an unlisted kind has none yet:
  * both are '' and never fall through to the ambient entity. `query_context` (a 404, search or
