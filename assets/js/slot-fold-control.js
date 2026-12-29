@@ -117,8 +117,7 @@
 			min: c.min || 2,
 			max: c.max || 5,
 			noun: c.noun || '',
-			// Slots hang off a source the TAG states: they start from it, and reuse a
-			// sibling's source by copying it, never by `same`.
+			// Slots hang off a source the TAG states, and start from it.
 			tagSource: !! c.tagSource,
 			// Under a tag source a later slot copies a sibling's chain; `keepsSame` still
 			// carries it by `same` instead.
@@ -649,7 +648,7 @@
 	 * Whether slot n may carry the previous slot's source (`same`): its first menu offers
 	 * `same`, a new slot is seeded with it, and emptying the chain writes it back. An ABSENT
 	 * source is not `same`; it resolves to the container's default root. A slot under a tag
-	 * source never carries: the copy entry copies a chain instead of pointing at a sibling.
+	 * source copies instead (`conf.copies`): a chain, never a pointer at a sibling.
 	 */
 	function carriesOver( ordinal, conf ) {
 		return ordinal >= 2 && ! conf.copies;
@@ -676,7 +675,10 @@
 			var prev = ( n > 1 ) ? readSlot( n - 1, state, conf ) : null;
 			out = ( prev ? columnChain( prev.chain, n - 1, state, conf ) : [] ).concat( out.slice( 1 ) );
 		}
-		if ( out.length && stepDef( conf, out[ 0 ].slug ) ) {
+		// Where `same` still carries, an argless `refs` borrows an earlier slot's field only
+		// while it LEADS (bws_fold_slot_chain_options()), so it takes no root.
+		var borrows = ! conf.copies && out.length && 'refs' === out[ 0 ].slug && ! out[ 0 ].arg;
+		if ( out.length && stepDef( conf, out[ 0 ].slug ) && ! borrows ) {
 			out = [ step( INHERIT ) ].concat( out );
 		}
 		return stripDefaultRoot( out, n, conf );
@@ -697,6 +699,18 @@
 		return INHERIT === chain[ 0 ].slug ? parentChain.concat( chain.slice( 1 ) ) : chain;
 	}
 
+	/**
+	 * A carrying slot under a tag source that would store nothing takes a pending keyed read, so
+	 * picking the default source neither removes it nor re-seeds it. A lone `inherit` is
+	 * never written.
+	 */
+	function keepWired( slot, conf ) {
+		if ( conf.tagSource && ! conf.copies && ! fold.emitSlot( slot ) ) {
+			slot.read = { kind: 'key', field: '' };
+		}
+		return slot;
+	}
+
 	/** The tag-level source chain a slot hangs off, parsed off state. */
 	function parentChainOf( state, conf ) {
 		var src = fold.tagSource( state, conf.retiredSrc );
@@ -714,7 +728,8 @@
 	 * Where a slot carries over (carriesOver) only slot 1 strips: a slot >=2's `same` is
 	 * written on purpose — absence there is a RESET rather than a carry-over, so an explicit
 	 * carry-over has to be stated (see writeChainAt). Stripping it would silently convert one
-	 * into the other. A table column has no such state, so it strips at every ordinal.
+	 * into the other. Under a tag source the default is that source, never a carry-over, so
+	 * every ordinal strips, a carrying slot's included.
 	 */
 	function stripDefaultRoot( chain, ordinal, conf ) {
 		if ( ( carriesOver( ordinal, conf ) && ! conf.tagSource ) || 1 !== chain.length || ! conf.defaultRoot ) {
@@ -971,7 +986,7 @@
 			// read where the removed slot spelled it, else the root the empty chain means.
 			// An empty slot A removed in try_ leaves its successor at position 1, where no wire is
 			// the same first attempt.
-			if ( ! fold.emitSlot( slot ) && ! ( 2 === q && removesFirstTry ) ) {
+			if ( ! fold.emitSlot( keepWired( slot, conf ) ) && ! ( 2 === q && removesFirstTry ) ) {
 				if ( ! conf.combining && removed.read ) {
 					slot.read = { kind: 'same' };
 				} else {
@@ -1970,7 +1985,7 @@
 			if ( fixedRead( chain ) ) {
 				next.read = null;
 			}
-			write( next );
+			write( keepWired( next, conf ) );
 		}
 
 		/** Write the read, preserving every other axis of the slot. */
@@ -2378,6 +2393,7 @@
 		inferIntent: inferIntent,
 		carriesOver: carriesOver,
 		stripDefaultRoot: stripDefaultRoot,
+		keepWired: keepWired,
 		columnChain: columnChain,
 		lineageOf: lineageOf,
 		fieldContext: fieldContext,

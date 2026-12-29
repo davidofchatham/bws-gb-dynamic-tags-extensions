@@ -200,7 +200,7 @@
 	 *                               `use` and `key` (BWS_FOLD_FIXED_READ_ROOTS).
 	 * @return {Object} The next extraTagParams.
 	 */
-	function convertUpdate( state, key, chain, flatAxes, defaultRoot, fixedReadRoots ) {
+	function convertUpdate( state, key, chain, flatAxes, defaultRoot, fixedReadRoots, retired ) {
 		var upd  = Object.assign( {}, state );
 
 		// An empty `flatAxes` means the keys beside `src` are a slot's, not this source's:
@@ -237,9 +237,11 @@
 
 		if ( wire ) {
 			upd[ key ] = wire;
-		} else {
+		} else if ( owns || fold.tagSource( state, retired ) ) {
 			delete upd[ key ];
 		}
+		// A retired token in `src` is flat slot 1's: the default leaves it. Picking a tag
+		// source replaces it, one key holding one value (it renders nothing either way).
 
 		// The flat siblings go on EVERY commit, not only when the result happens to
 		// be chain-shaped. A root-only commit (`src:current`, `src:site`, or a
@@ -288,7 +290,7 @@
 
 		/** Commit a chain — the whole rule lives in convertUpdate(). */
 		function writeChain( next ) {
-			setState( convertUpdate( state, key, next, conf.flatAxes, conf.defaultRoot, conf.fixedReadRoots ) );
+			setState( convertUpdate( state, key, next, conf.flatAxes, conf.defaultRoot, conf.fixedReadRoots, conf.retiredSrc ) );
 		}
 
 		var stepNodes = repeater.chainSteps( {

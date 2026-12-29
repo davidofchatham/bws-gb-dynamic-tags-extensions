@@ -563,6 +563,14 @@ function convert( state, chain ) {
 	return srcChain.convertUpdate( state, 'src', chain, AXES );
 }
 
+// {{join}}'s tag source owns no flat key: slot 1's limit, key, and ref stay.
+// Red without `owns` in convertUpdate().
+const kept = srcChain.convertUpdate( { limit: '3', key: 'x', ref: 'y' }, 'src', [ st( 'refs', 'office' ) ], [], 'current' );
+if ( '3' !== kept.limit || 'x' !== kept.key || 'y' !== kept.ref || 'refs,office' !== kept.src ) {
+	console.error( 'FAIL a tag source with no flat axes touched slot 1 keys', kept );
+	process.exit( 1 );
+}
+
 // THE DEFAULT ROOT round-trip. `src` is _strip_default, so absence IS `current` — the
 // control shows that root (otherwise its step select displays "Current Context" while
 // holding nothing, which is what made picking it fire no change event and left Add step
@@ -576,12 +584,6 @@ check( 'stripping the root leaves the rest of the tag alone', 'name' === rooted.
 // The step carries the implied limit, which is the conversion rule below — the root is
 // what this row is about, so it asserts the whole value rather than pretending the two
 // are separable.
-// {{join}}'s tag source owns no flat key: slot 1's limit, key, and ref stay.
-const kept = srcChain.convertUpdate( { limit: '3', key: 'x', ref: 'y' }, 'src', [ st( 'refs', 'office' ) ], [], 'current' );
-if ( '3' !== kept.limit || 'x' !== kept.key || 'y' !== kept.ref || 'refs,office' !== kept.src ) {
-	console.error( 'FAIL a tag source with no flat axes touched slot 1 keys', kept );
-	process.exit( 1 );
-}
 rooted = srcChain.convertUpdate( {}, 'src', [ st( 'current' ), st( 'terms', 'department' ) ], AXES, 'current' );
 check( 'a default root with a step behind it is written in full', 'current;terms,department,limit(1)' === rooted.src, JSON.stringify( rooted.src ) );
 rooted = srcChain.convertUpdate( {}, 'src', [ st( 'site' ) ], AXES, 'current' );

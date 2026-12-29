@@ -155,7 +155,9 @@ function show( state, conf ) {
 
 // ── Removal + compaction ───────────────────────────────────────────────────
 // [ name, conf, beforeState, removeOrdinal, expectedAfter ]
-// {{join}} as registered: a tag source, and `same` still carried.
+// {{join}} as registered: a tag source, and `same` still carried. Red without the
+// `conf.tagSource` arm in stripDefaultRoot(), the `src` filter in legacyKeys(), keepWired(),
+// the argless-`refs` guard in columnChain(), and the flatAxes guard in baseSrcState().
 const JOIN_SOURCED = rep.foldConfig( { fold: {
 	container: 'join', combining: true, tagSource: true, keepsSame: true, defaultRoot: 'inherit',
 	flatAxes: [ 'src', 'ref', 'srcTermIn', 'use', 'key', 'limit' ], retiredSrc: [ 'post_term' ], min: 2, max: 10
@@ -171,8 +173,10 @@ check( 'removal keeps the tag source', rep.removeSlotFrom( 1, { src: 'refs,offic
 [ 'ref', 'post_term' ].forEach( function ( token ) {
 	check( 'removal deletes a flat slot 1 src:' + token, 'src' in rep.removeSlotFrom( 2, { src: token, A: 'key(a)', B: 'key(b)' }, 2, JOIN_SOURCED ), false );
 } );
-const chainControl = global.window.bwsSlotFoldMigrate.baseSrcState;
-check( 'a combining tag source is never rewritten', chainControl( { src: 'ref', ref: 'office' }, { flatAxes: [] } ), null );
+check( 'join leaves a borrowing refs rootless', rep.columnChain( [ rep.step( 'refs' ) ], 2, {}, JOIN_SOURCED )[ 0 ].slug, 'refs' );
+check( 'join keeps a slot set to the tag source', rep.keepWired( { chain: [], read: null, opts: {} }, JOIN_SOURCED ).read.kind, 'key' );
+const baseSrc = global.window.bwsSlotFoldMigrate.baseSrcState;
+check( 'a combining tag source is never rewritten', baseSrc( { src: 'ref', ref: 'office' }, { flatAxes: [] } ), null );
 
 const CASES = [
 	[ 'plain compaction — remove middle of 4, no carry-over anywhere', SELECTING,

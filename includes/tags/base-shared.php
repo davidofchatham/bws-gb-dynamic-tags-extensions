@@ -363,6 +363,7 @@ function bws_fold_step_offer( array $steps, array $vocab ): array {
  *                             (bws_registered_root_rows()). Default '' = none.
  *     @type string[] $flat_axes The flat keys a commit replaces. Default ['ref','srcTermIn'].
  *                             Empty where those keys belong to a slot, not to this source.
+ *                             @since Unreleased.
  * }
  * @return array Single-entry array keyed 'src'.
  */
@@ -739,6 +740,8 @@ function bws_build_slot_read_rows( int $n, array $base_read, bool $allow_same = 
  *     @type int    $max             Slot ceiling (required).
  *     @type int    $min             Slots always visible. Default 2.
  *     @type bool   $combining       True for join/table. Default true.
+ *     @type bool   $keeps_same A later slot under a tag source still carries by `same`
+ *                              instead of copying. Default false. @since Unreleased.
  *     @type bool   $tag_source      Slots hang off a source the tag states. Default false.
  *     @type bool   $unbounded       A slot with no stated limit shows everything. Default false.
  *     @type bool   $cells           Slots render as table cells: offers header and style. Default false.
