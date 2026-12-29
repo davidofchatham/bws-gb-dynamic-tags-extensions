@@ -237,8 +237,15 @@
 		var view = mapperState( state, conf );
 		var next = {};
 		// A combining tag's source is not slot 1's: the mapper reads it off the view, and
-		// the rewrite neither folds nor deletes it.
-		if ( conf.combining && '' !== fold.tagSource( state, retiredSrc( conf ) ) ) {
+		// the rewrite neither folds nor deletes it. A bare one beside a folded slot A AND
+		// another stray slot-1 key goes with them, as bws_fold_migrate_slots() does.
+		var tagSrc = conf.combining ? fold.tagSource( state, retiredSrc( conf ) ) : '';
+		var stray = '' !== String( state[ fold.slotKey( 1 ) ] || '' ).trim()
+			&& legacyKeys( conf, 1 ).some( function ( key ) {
+				return 'src' !== key && Object.prototype.hasOwnProperty.call( src, key );
+			} )
+			&& ! fold.chainIsWire( tagSrc );
+		if ( '' !== tagSrc && ! stray ) {
 			delete src.src;
 		}
 		var touched = false;

@@ -1186,6 +1186,7 @@
 			"harnesses": [
 				"migration-report-test.php",
 				"fold-migration-test.php",
+				"join-rewrite-test.php",
 				"slot-options-build-test.php",
 				"slot-fold-repeater-test.js",
 				"slot-fold-test.php",

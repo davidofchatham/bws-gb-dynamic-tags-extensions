@@ -83,6 +83,16 @@
 			}
 		},
 		{
+			"label": "combining join: a bare src beside a folded slot A and another stray slot-1 key goes with them",
+			"conf": { "combining": true, "perSlotUse": true, "max": 10, "flatAxes": [ "src", "ref", "srcTermIn", "use", "key", "limit" ] },
+			"options": { "src": "site", "A": "key(name)", "key": "old" }
+		},
+		{
+			"label": "combining join: a chain tag source beside a stray slot-1 key stays",
+			"conf": { "combining": true, "perSlotUse": true, "max": 10, "flatAxes": [ "src", "ref", "srcTermIn", "use", "key", "limit" ] },
+			"options": { "src": "refs,office", "A": "key(name)", "key": "old" }
+		},
+		{
 			"label": "FW-51: a selecting slot ≥2 with only a key maps to nothing, keys still stripped",
 			"conf": {
 				"combining": false,
