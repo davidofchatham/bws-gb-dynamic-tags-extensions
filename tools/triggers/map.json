@@ -21,7 +21,7 @@
 				"bws_migrate_join_format_escape",
 				"bws_get_join_options"
 			],
-			"harnesses": [ "join-template-test.php", "fold-migration-test.php", "preview-label-test.php" ],
+			"harnesses": [ "join-template-test.php", "fold-migration-test.php", "preview-label-test.php", "slot-removal-test.php" ],
 			"manual": "`tools/test/fold-test-matrix.md` §F1.8b/c + §F14.7b/c",
 			"rules": "docs/update-triggers.md#format-token-change"
 		},
@@ -158,7 +158,7 @@
 		{
 			"name": "Join assembly / slot change",
 			"files": [ "includes/helpers/join-helpers.php" ],
-			"harnesses": [ "join-template-test.php" ],
+			"harnesses": [ "join-template-test.php", "slot-removal-test.php" ],
 			"manual": "`tools/test/join-test-matrix.md` rows against the testbed; a seam-implicating failure routes to the text matrix",
 			"rules": "docs/update-triggers.md#join-assembly--slot-change"
 		},
@@ -166,7 +166,7 @@
 			"name": "Join assembly / slot change (callback and options)",
 			"files": [ "includes/tags/base-tags.php" ],
 			"symbols": [ "bws_join_callback", "bws_get_join_options" ],
-			"harnesses": [ "join-template-test.php" ],
+			"harnesses": [ "join-template-test.php", "slot-removal-test.php" ],
 			"manual": "`tools/test/join-test-matrix.md` rows against the testbed; a seam-implicating failure routes to the text matrix",
 			"rules": "docs/update-triggers.md#join-assembly--slot-change"
 		},

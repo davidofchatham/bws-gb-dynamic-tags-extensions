@@ -12,6 +12,8 @@
  * its read (`use`/`key`/`fixed`), and how many items it can show (sr_shown()). {{table}} leaves
  * the count out: a column takes no slot limit (bws_fold_slot_limit_default()'s docblock).
  *
+ * A {{join}} tag's `format` must also print what it would with the removed slot left empty.
+ *
  * The hand-picked removal rows in slot-fold-repeater-test.js compare the wire the control
  * emits; this compares what the wire RESOLVES to, which is what an author sees.
  *
@@ -28,6 +30,8 @@ define( 'ABSPATH', __DIR__ );
 ini_set( 'memory_limit', '1024M' );
 
 require __DIR__ . '/lib-slot-compare.php';
+// bws_join_assemble: what a rewritten `format` prints.
+require __DIR__ . '/../../includes/helpers/join-helpers.php';
 
 /**
  * The step vocabulary the editor's chainJoin() reads, from the constants
@@ -154,10 +158,39 @@ foreach ( array_keys( SR_FAMILIES ) as $family ) {
 		$cases[] = array( $family, $state );
 	}
 }
+
+// {{join}}'s `format` names slots by letter, so removal rewrites it (#216). Each format is
+// tried on tags of 2 to 4 slots and on one with slot A empty. The formats hold what a rewrite
+// can get wrong: order, a repeated token, a letter no slot holds, escapes, number tokens, and
+// `~…~` groups. Slots are plain reads here: removeSlotFrom() moves tokens by slot position
+// alone, and what a slot carries is the grammar above.
+const SR_FORMATS = array(
+	'%A - %B (%C) / %D',
+	'%D / %C, %A · %B',
+	'%A, %B: %A - %C',
+	'%1 / %2 - %3, %4',
+	'%B0 %20 · %A',
+	'50%%B %A - %%%C %K',
+	'~%A lbs.~ / ~%B in~ - %C',
+	'Mr. %A. (%B) %G',
+);
+$format_from = count( $cases );
+foreach ( SR_FORMATS as $format ) {
+	foreach ( array( array( 1, 2 ), array( 1, 2, 3 ), array( 1, 2, 3, 4 ), array( 2, 3 ) ) as $held ) {
+		$state = array( 'format' => $format );
+		foreach ( $held as $s ) {
+			$state[ bws_slot_ordinal( $s ) ] = "key(k{$s})";
+		}
+		$cases[] = array( 'join', $state );
+	}
+}
+
 $confs = array();
 foreach ( SR_FAMILIES as $family => $f ) {
 	$confs[ $family ] = $f['conf'] + sr_vocab();
 }
+// Which letters are tokens follows the container's slot maximum.
+$confs['join']['max'] = BWS_JOIN_MAX_SLOTS;
 
 $file = tempnam( sys_get_temp_dir(), 'bws-sr' );
 file_put_contents( $file, json_encode( array( 'confs' => $confs, 'tags' => $cases ) ) );
@@ -176,7 +209,37 @@ $skipped  = array_fill_keys( array_keys( $exclusions ), 0 );
 $failing  = $skipped;
 $failures = array();
 $checked  = 0;
-foreach ( $cases as $i => list( $family, $state ) ) {
+
+// Removing a slot renders the format as leaving that slot empty would, whichever of the other
+// slots hold a value. A slot's value is its own key, so one printed at the wrong token shows.
+// Red without the moveFormatTokens() call, with number tokens kept as numbers, or with
+// bws_join_template() taking the highest slot as the last token.
+foreach ( array_slice( $cases, $format_from, null, true ) as $i => list( , $state ) ) {
+	$held = array_filter( array_map( 'bws_slot_ordinal_num', array_map( 'strval', array_keys( $state ) ) ) );
+	foreach ( $after[ $i ] as $idx => $new_state ) {
+		$n = $idx + 1;
+		for ( $mask = 0; $mask < 2 ** count( $held ); $mask++ ) {
+			$checked++;
+			$old_values = array();
+			$new_values = array();
+			foreach ( array_values( $held ) as $bit => $old ) {
+				$value = ( $old !== $n && ( $mask >> $bit & 1 ) ) ? "k{$old}" : '';
+				$old_values[ $old ] = $value;
+				if ( $old !== $n ) {
+					$new_values[ $old < $n ? $old : $old - 1 ] = $value;
+				}
+			}
+			$mode = array( 'mode' => 'template' );
+			$want = bws_join_assemble( $old_values, $mode + $state );
+			$got  = bws_join_assemble( $new_values, $mode + $new_state );
+			if ( $want !== $got ) {
+				$failures[] = array( "join: format:{$state['format']} | " . sr_show( $state ) . "   (remove slot {$n})", "format:{$new_state['format']} | " . sr_show( $new_state ), array( array( 'format', $want, $got ) ) );
+			}
+		}
+	}
+}
+
+foreach ( array_slice( $cases, 0, $format_from ) as $i => list( $family, $state ) ) {
 	$before = sr_walk( $family, $state );
 	foreach ( $after[ $i ] as $idx => $new_state ) {
 		$n = $idx + 1;
@@ -211,7 +274,7 @@ sr_report(
 	'removals',
 	sprintf( '%d tags, %d removals checked (js %.1fs, php %.1fs)', count( $cases ), $checked, $t_js - $t0, $t_php - $t_js ),
 	$failures,
-	"removing a slot changes no other slot's source, read, or bound",
+	"removing a slot changes no other slot's source, read, or bound, and no format's output",
 	'removals changed another slot',
 	null,
 	$failing

@@ -30,9 +30,9 @@ run `php tools/test/field-discovery-test.php` (pure discovery logic) + `node too
 
 **Trigger:** Format-TOKEN change (`bws_join_format_substitute` = THE token grammar, its two callers `bws_join_wire_format` (render) and `bws_join_preview_format` (preview), the Format control's help/placeholder, or `bws_migrate_join_format_escape`)
 
-**Run:** `join-template-test.php`, `fold-migration-test.php`, `preview-label-test.php`, `fold-test-matrix.md`
+**Run:** `join-template-test.php`, `fold-migration-test.php`, `preview-label-test.php`, `slot-removal-test.php`, `fold-test-matrix.md`
 
-run `php tools/test/join-template-test.php` (tokenizer, both alphabets) + `php tools/test/fold-migration-test.php` (§M8 escape) + `php tools/test/preview-label-test.php` (the preview reads both alphabets too) + `tools/test/fold-test-matrix.md` §F1.8b/c + §F14.7b/c. Token spelling (ADR 0004) and the wire-era escape-migration gate are documented on `bws_join_wire_format()` and `bws_migrate_join_format_escape()` in `includes/helpers/join-helpers.php` — read there before touching either.
+run `php tools/test/join-template-test.php` (tokenizer, both alphabets) + `php tools/test/fold-migration-test.php` (§M8 escape) + `php tools/test/preview-label-test.php` (the preview reads both alphabets too) + `php tools/test/slot-removal-test.php` (the editor's own reader of the tokens, `moveFormatTokens()` in `assets/js/slot-fold-control.js`, which removal rewrites them with) + `tools/test/fold-test-matrix.md` §F1.8b/c + §F14.7b/c. Token spelling (ADR 0004) and the wire-era escape-migration gate are documented on `bws_join_wire_format()` and `bws_migrate_join_format_escape()` in `includes/helpers/join-helpers.php` — read there before touching either.
 
 ## Datetime change
 
@@ -566,7 +566,7 @@ The hints are invisible to authors and to the editor, so no one sees one go stal
 
 **Trigger:** Join assembly / slot change (`bws_join_callback`, `bws_get_join_options`, or any `includes/helpers/join-helpers.php` fn)
 
-**Run:** run `php tools/test/join-template-test.php` (pure Steps 1–5 + wire tokens) + `tools/test/join-test-matrix.md` rows against the testbed; a seam-implicating failure routes to the text matrix
+**Run:** run `php tools/test/join-template-test.php` (pure Steps 1–5 + wire tokens) + `php tools/test/slot-removal-test.php` (a rewritten format prints what an empty slot would) + `tools/test/join-test-matrix.md` rows against the testbed; a seam-implicating failure routes to the text matrix
 
 ## Image FALLBACK shape change
 

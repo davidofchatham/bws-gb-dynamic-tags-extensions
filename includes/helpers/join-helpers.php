@@ -175,7 +175,8 @@ function bws_join_wire_format( string $format ): string {
  *
  * Pure — no WP/GB symbols. Harnessed through both callers: join-template-test.php (render)
  * and preview-label-test.php's join template rows (preview, including `%10`, `%%` and a part
- * containing a token).
+ * containing a token). The editor reads the same tokens in moveFormatTokens()
+ * (slot-fold-control.js), held to this by slot-removal-test.php.
  *
  * @since 1.26.0
  * @param string   $format  Author-written wire format.
@@ -222,7 +223,7 @@ function bws_join_format_substitute( string $format, array $by_slot ): string {
  *
  * The DIGIT tokens are deliberately NOT re-spelled. Both alphabets resolve identically,
  * so rewriting them would be churn on every stored template-mode join for no output
- * change.
+ * change. (Removing a slot in the editor does, in the format it is rewriting anyway.)
  *
  * SCANNER PATH ONLY, and that gap is known: a join inside a block widget lives in the
  * `widget_block` option, which the content scanner never reads (the fold migration has

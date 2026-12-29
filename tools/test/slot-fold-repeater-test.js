@@ -241,6 +241,32 @@ CASES.forEach( function ( c ) {
 	check( name, got, want, 'before: ' + show( before, conf ) + '   (remove slot ' + n + ')' );
 } );
 
+// {{join}}'s format names slots by letter, so removal rewrites its tokens (#216). What the
+// result renders is slot-removal-test.php's; these hold the text the author sees. Red without
+// the moveFormatTokens() call, except three that expect no change and hold its limits: the last
+// slot (red if the removed token is deleted), try_ (red without the container test), and a tag
+// with no format (red without the `upd.format` test).
+const ABC = { 'A': 'key(a)', 'B': 'key(b)', 'C': 'key(c)' };
+[
+	[ 'a middle slot: its token takes the first unused letter', COMBINING, ABC, 2, '%A - %B (%C)', '%A - %C (%B)' ],
+	[ 'the last slot: its token stays, now unused', COMBINING, ABC, 3, '%A - %B (%C)', '%A - %B (%C)' ],
+	[ 'a letter no slot holds stays put', COMBINING, ABC, 1, '%A %B %E', '%C %A %E' ],
+	[ 'an empty slot A keeps its letter', COMBINING, { 'B': 'key(b)', 'C': 'key(c)' }, 2, '%A %B %C', '%A %C %B' ],
+	[ 'number tokens become letters, so `%20` cannot turn into slot 10', COMBINING, ABC, 1, '%20 %3 %10', '%A0 %B %J' ],
+	[ '`%%` escapes and letters past the maximum are text', COMBINING, ABC, 2, '50%%B %%%B %K %C', '50%%B %%%C %K %B' ],
+	[ 'a try_ tag\'s format is a date format, never tokens', SELECTING, ABC, 2, '%A %B', '%A %B' ],
+].forEach( function ( c ) {
+	const before = Object.assign( { format: c[ 4 ] }, c[ 2 ] );
+	check( 'removal, format, ' + c[ 0 ], rep.removeSlotFrom( c[ 3 ], before, rep.slotCount( before, c[ 1 ] ), c[ 1 ] ).format, c[ 5 ],
+		'before: ' + c[ 4 ] + '   (remove slot ' + c[ 3 ] + ')' );
+} );
+check( 'removal, format, a tag without one gains none',
+	String( 'format' in rep.removeSlotFrom( 2, ABC, 3, COMBINING ) ), 'false' );
+// Add writes the ordinal after the last slot, so the slot it adds takes the removed one's token.
+check( 'removal, format, the next slot added takes the removed slot\'s token',
+	'%' + fold.slotKey( rep.slotCount( rep.removeSlotFrom( 2, ABC, 3, COMBINING ), COMBINING ) + 1 ),
+	rep.removeSlotFrom( 2, Object.assign( { format: '%B' }, ABC ), 3, COMBINING ).format );
+
 // A `same` successor keeps the bound it read, which the spelled-out chain would not.
 [
 	[ 'selecting: the carried limit travels with the source', SELECTING,

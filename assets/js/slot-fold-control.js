@@ -849,6 +849,35 @@
 	}
 
 	/**
+	 * Re-letter a {{join}} format's tokens after a removal. Reads them as
+	 * bws_join_format_substitute() does (its twin, held to it by slot-removal-test.php): one
+	 * pass, longest token first, `%%` skipped whole.
+	 *
+	 * The removed slot's token is kept, on a letter no slot holds: render reads that as an
+	 * empty value and sheds its punctuation, so nothing here needs those rules, and none of
+	 * the author's text is deleted. The next slot added takes that letter.
+	 *
+	 * Always written as letters: a number token moved in place can run into a digit typed
+	 * after it (`%20`, slot 2 then "0", would become slot 10).
+	 *
+	 * @param {string} format The stored format.
+	 * @param {Object} places Old ordinal → new; an ordinal it does not name stays.
+	 * @param {number} max    The container's slot maximum, which bounds what is a token.
+	 */
+	function moveFormatTokens( format, places, max ) {
+		var tokens = {};
+		for ( var t = 1; t <= max; t++ ) {
+			tokens[ '%' + t ] = tokens[ '%' + fold.slotKey( t ) ] = '%' + fold.slotKey( places[ t ] || t );
+		}
+		var longestFirst = Object.keys( tokens ).sort( function ( a, b ) {
+			return b.length - a.length;
+		} );
+		return format.replace( new RegExp( '%%|' + longestFirst.join( '|' ), 'g' ), function ( m ) {
+			return tokens[ m ] || m;
+		} );
+	}
+
+	/**
 	 * Remove slot n and CLOSE THE HOLE — out-of-order removal must not leave a gap.
 	 *
 	 * THE HAZARD compaction introduces: `same`, an absent read, and an argless `refs` are
@@ -975,6 +1004,10 @@
 		// An unwired slot A stays in place when a later slot goes, in every container (null
 		// holds the position and is never emitted).
 		var survivors = 1 < n && emptyA ? [ null ] : [];
+		// Old ordinal → new, for a {{join}} format's tokens. A slot that goes, or an empty one
+		// closed up, takes an ordinal after the survivors, the removed slot's first.
+		var places = {};
+		var gone = [ n ];
 		for ( var i = 1; i <= count; i++ ) {
 			if ( i === n ) {
 				continue;
@@ -985,8 +1018,15 @@
 				survivors.push( s );
 			} else if ( rawValue ) {
 				survivors.push( String( rawValue ) );
+			} else if ( 1 !== i ) {
+				gone.push( i );
+				continue;
 			}
+			places[ i ] = survivors.length;
 		}
+		gone.forEach( function ( g, idx ) {
+			places[ g ] = survivors.length + idx + 1;
+		} );
 		if ( survivors[ 0 ] && 'string' !== typeof survivors[ 0 ] ) {
 			var first = survivors[ 0 ];
 			if ( 1 === first.chain.length && 'same' === first.chain[ 0 ].slug ) {
@@ -1010,6 +1050,11 @@
 				upd[ fold.slotKey( idx + 1 ) ] = v;
 			}
 		} );
+		// Whatever the Assembly Mode, since a format is stored while Separator hides it. Only
+		// {{join}}: a try_ tag's `format` is a date format.
+		if ( 'join' === conf.container && upd.format ) {
+			upd.format = moveFormatTokens( String( upd.format ), places, conf.max );
+		}
 		return upd;
 	}
 
