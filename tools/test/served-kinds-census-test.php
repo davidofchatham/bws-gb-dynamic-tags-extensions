@@ -36,6 +36,7 @@ $recorded = array(
 	array( 'includes/tags/base-tags.php', 'permalink', 'array()', '{{permalink}}: serves no extra kind; refuses rows and users.' ),
 	array( 'includes/tags/base-tags.php', 'image', 'array(meta_row,user)', '{{image}}: a meta_row read and a user read.' ),
 	array( 'includes/tags/datetime-tags.php', 'bws_datetime_family_tag($is_range)', 'array(meta_row)', 'both {{datetime_*}} families: a meta_row read, no user read.' ),
+	array( 'includes/tags/base-tags.php', 'null', 'bws_table_serves()', '{{join}} resolves its tag source to any kind, as {{table}} does its rows.' ),
 	array( 'includes/tags/table-tags.php', 'null', 'bws_table_serves()', '{{table}} builds its list from the wire vocabulary (render site).' ),
 	array( 'includes/tags/table-tags.php', 'null', 'bws_table_serves()', '{{table}} builds its list from the wire vocabulary (columns site).' ),
 );

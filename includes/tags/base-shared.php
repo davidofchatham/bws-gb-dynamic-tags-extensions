@@ -1065,13 +1065,18 @@ function bws_resolve_post_by_source( array $options, $instance ) {
  * @param array|null  $signals     Injected ambient signals (the factory's); null → live.
  * @return array{res:array, base:array, refused:bool, ambient:?array} `res` is settled.
  */
-function bws_base_read_source( array $options, $instance, array $serves, ?string $ambient_tag, ?array $res = null, $signals = null ): array {
+function bws_base_read_source( array $options, $instance, array $serves, ?string $ambient_tag, ?array $res = null, $signals = null, ?array $bound = null ): array {
 	$res       = $res ?? bws_base_src_resolution( $options );
 	$wire_kind = (string) $res['kind'];
-	$base      = 'site' === $wire_kind
+	// A bound source is the start already resolved: the chain's steps run from it.
+	$base      = $bound ?? ( 'site' === $wire_kind
 		? array( 'kind' => 'site' )
-		: bws_resolve_base_source( $options, $instance, $signals, (string) $res['root'] );
+		: bws_resolve_base_source( $options, $instance, $signals, (string) $res['root'] ) );
 	$res       = bws_base_settle_kind( $res, $base );
+	// A bound site with no steps is a site read, which settling does not name.
+	if ( null !== $bound && 'site' === ( $bound['kind'] ?? '' ) && 'render_time' === $wire_kind ) {
+		$res['kind'] = 'site';
+	}
 	$refused   = bws_base_read_refused( $res, $base, $serves );
 	$ambient   = ( $refused || null === $ambient_tag )
 		? null

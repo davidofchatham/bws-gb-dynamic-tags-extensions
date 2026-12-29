@@ -316,6 +316,12 @@ function bws_fold_migrate_slots( array $options, array $cfg ) {
 	// deleting an author's text on the strength of bws_clamp_limit's is_numeric guard is a
 	// bigger move than this rewrite is entitled to (the depth-0 half declines it for the
 	// same reason).
+	// A combining tag's source is not slot 1's: the mapper still reads it off the view, and
+	// the rewrite neither folds nor deletes it.
+	if ( ! empty( $cfg['combining'] ) && '' !== bws_fold_tag_source( $options ) ) {
+		unset( $slot_src['src'] );
+	}
+
 	$tag_limit = null;
 	if ( empty( $cfg['combining'] ) ) {
 		$raw = trim( (string) ( $options['limit'] ?? '' ) );

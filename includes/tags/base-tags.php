@@ -589,12 +589,12 @@ function bws_register_base_tags(): void {
  *                        entity, or a list arm already wrapped per item. An empty value
  *                        also carries `read_identities` (bws_with_read_identities()).
  */
-function bws_base_text_resolve_value( array $options, $instance ): array {
+function bws_base_text_resolve_value( array $options, $instance, ?array $bound = null ): array {
 	// A datetime-shaped `key` reads its first field only (bws_text_first_read_options()).
 	$options = bws_text_first_read_options( $options );
 
 	// L1 — the source read steps, once (bws_base_read_source() owns their order).
-	$read = bws_base_read_source( $options, $instance, array( 'meta_row', 'user' ), 'text' );
+	$read = bws_base_read_source( $options, $instance, array( 'meta_row', 'user' ), 'text', null, null, $bound );
 	$res  = $read['res'];
 	$base = $read['base'];
 
@@ -868,7 +868,10 @@ function bws_join_callback( $options, $block, $instance ): string {
 	// (get_the_ID() is false there). It lives at the JOIN level, so it must be threaded
 	// into every post-based slot or they render empty in the editor. Inert on the front
 	// end ('' there). CONTEXT.md I11.
+	// An INHERITING slot takes no id: the tag source resolution does.
 	$explicit_id = $options['id'] ?? '';
+	$bound       = bws_join_bound_source( (array) $options, $instance );
+	$carry['tag_source'] = null !== $bound;
 
 	for ( $n = 1; $n <= BWS_JOIN_MAX_SLOTS; $n++ ) {
 		// Slot configuration, whichever wire era holds it. Null = nothing configured
@@ -894,6 +897,22 @@ function bws_join_callback( $options, $block, $instance ): string {
 		// era and the resolved number is written back. Load-bearing — do not "simplify".
 		$slot_opts['limit'] = (string) bws_clamp_limit( $slot_opts['limit'] ?? null, $slot_opts['limit_default'] );
 
+		// `inherit` is the default root: it reads as no root at all, tag source or none.
+		$root     = bws_base_src_resolution( $slot_opts )['root'];
+		$inherits = '' === $root || BWS_FOLD_INHERIT_ROOT === $root;
+		if ( BWS_FOLD_INHERIT_ROOT === $root ) {
+			$slot_opts['src'] = (string) preg_replace( '/^' . BWS_FOLD_INHERIT_ROOT . '(;|$)/', '', (string) $slot_opts['src'] );
+		}
+
+		if ( $inherits && null !== $bound ) {
+			// Fixed text with no steps of its own reads nothing, so it prints whatever
+			// the tag source found.
+			$values[ $n ] = 'fixed' === $slot_opts['use'] && '' === $slot_opts['src']
+				? bws_fixed_text_read( $slot_opts, $instance )
+				: bws_join_resolve_slot( $slot_opts, $instance, $bound );
+			continue;
+		}
+
 		// Thread the injected id into every slot except entity-blind site reads. Test the
 		// RESOLVED KIND, never the `src` token: chain wire can step off the site root ([I11]).
 		if ( '' !== $explicit_id && 'site' !== bws_base_src_resolution( $slot_opts )['kind'] ) {
@@ -914,6 +933,34 @@ function bws_join_callback( $options, $block, $instance ): string {
 		return bws_base_stated_fallback( (array) $options, $instance );
 	}
 	return bws_gb_tag_output( $assembled, $options, $instance );
+}
+
+/**
+ * The one source {{join}}'s inheriting slots read, resolved off the tag source.
+ *
+ * A tag source that finds nothing answers the unresolved kind, so an inheriting slot reads
+ * nothing and never the ambient entity (CONTEXT.md I15).
+ *
+ * @since Unreleased
+ * @param array  $options  Tag options.
+ * @param object $instance GB tag instance.
+ * @return array|null One resolved source; null when the tag states no source.
+ */
+function bws_join_bound_source( array $options, $instance ): ?array {
+	$src = bws_fold_tag_source( $options );
+	if ( '' === $src ) {
+		return null;
+	}
+	// `src` and `id` only: `ref`, `srcTermIn`, and `limit` beside it are flat slot 1's.
+	$tag = array( 'src' => $src );
+	if ( ! empty( $options['id'] ) && 'site' !== bws_base_src_resolution( $tag )['kind'] ) {
+		$tag['id'] = $options['id'];
+	}
+	$read    = bws_base_read_source( $tag, $instance, bws_table_serves(), null );
+	$sources = $read['refused'] ? array() : bws_run_traversal( array( $read['base'] ), bws_field_values_assemble_steps( $tag ) );
+	$first   = reset( $sources );
+	// shortcut: the first entity only, until the tag prints one line per entity.
+	return is_array( $first ) ? $first : array( 'kind' => BWS_SOURCE_KIND_UNRESOLVED );
 }
 
 /**

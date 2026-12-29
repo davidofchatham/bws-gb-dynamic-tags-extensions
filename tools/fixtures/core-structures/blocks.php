@@ -1353,6 +1353,18 @@ function bws_fixture_page_content_staff_join() {
 		bws_fixture_gb_row( 'J21/J22', '{{join mode:template|format:%1 %2 %3. %4 %5, %6, %7|key:name_honorific|2-key:name_first|3-key:name_middle_initial|4-key:name_last|5-key:name_generation|6-key:name_credential|7-key:name_service}}' ),
 	) );
 
+	$post_meta    = get_page_by_path( 'matrix-post-meta' );
+	$post_meta_id = $post_meta ? (int) $post_meta->ID : 0;
+	$sections[]   = bws_fixture_gb_section( 'Join - tag source (FW-120)', array(
+		bws_fixture_gb_row( 'J38 (-> (987) 654-3210, 987.654.3210)', "{{join src:post,{$post_meta_id}|A:key(main_line)|B:key(booking_line)}}" ),
+		bws_fixture_gb_row( 'J39 (-> jane: Jane, Jane / tom: Jane, Tom)', "{{join src:post,{$post_meta_id};refs,related_staff|A:key(name_first)|B:src(current);key(name_first)}}" ),
+		bws_fixture_gb_row( 'J40 (-> Jane, (987) 654-3210)', "{{join src:post,{$post_meta_id}|A:src(inherit;refs,related_staff,limit[1]);key(name_first)|B:key(main_line)}}" ),
+		bws_fixture_gb_row( 'J41 (-> jane: Team, Jane / tom: Team, Tom)', "{{join src:post,{$post_meta_id};refs,missing_rel|A:key(name_first)|B:fixed(Team)|C:src(current);key(name_first)}}" ),
+		bws_fixture_gb_row( 'J42 (-> NONE)', "{{join src:post,{$post_meta_id};refs,missing_rel|A:key(name_first)|B:use(title)|fallback:NONE}}" ),
+		bws_fixture_gb_row( 'J43 (-> jane: info@example.test, Jane / tom: info@example.test, Tom)', '{{join src:site|key:organization_email|2-src:current|2-key:name_first}}' ),
+		bws_fixture_gb_row( 'J44 (-> jane: Jane, Johnson / tom: Tom, Smith)', '{{join src:current|key:name_first|2-key:name_last}}' ),
+	) );
+
 	return implode( "\n\n", $sections );
 }
 

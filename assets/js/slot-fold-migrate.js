@@ -236,6 +236,11 @@
 		var src = slotState( state, conf );
 		var view = mapperState( state, conf );
 		var next = {};
+		// A combining tag's source is not slot 1's: the mapper reads it off the view, and
+		// the rewrite neither folds nor deletes it.
+		if ( conf.combining && '' !== fold.tagSource( state, retiredSrc( conf ) ) ) {
+			delete src.src;
+		}
 		var touched = false;
 		var hasSlot = false;
 		var walk = [];
@@ -284,7 +289,7 @@
 					walk.push( { n: n, pre: withEra( parsed, 'chain' ), post: withEra( parsed, 'chain' ) } );
 				}
 			} else if ( declined ) {
-				var decl = fold.foldFromFlat( n, view, !! conf.combining, fold.flatEraPerSlotUse( conf ) );
+				var decl = fold.foldFromFlat( n, view, !! conf.combining, fold.flatEraPerSlotUse( conf ), retiredSrc( conf ) );
 				if ( decl && decl.slot ) {
 					walk.push( { n: n, pre: withEra( decl.slot, 'flat' ), post: null } );
 				}
@@ -312,7 +317,7 @@
 				continue;
 			}
 
-			var rec = fold.foldFromFlat( n, view, !! conf.combining, fold.flatEraPerSlotUse( conf ) );
+			var rec = fold.foldFromFlat( n, view, !! conf.combining, fold.flatEraPerSlotUse( conf ), retiredSrc( conf ) );
 			if ( ! rec || ! rec.slot ) {
 				continue;
 			}

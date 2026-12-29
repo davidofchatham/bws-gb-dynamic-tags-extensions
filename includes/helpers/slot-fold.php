@@ -281,6 +281,21 @@ function bws_fold_slot_flat_axes( array $tag_level = array() ): array {
 }
 
 /**
+ * The TAG SOURCE a combining tag states in its bare `src`, or ''.
+ *
+ * Decided by VALUE: `ref`, `same`, and the retired source tokens were only ever flat slot 1's,
+ * and stay it. Every other value is the tag's source.
+ *
+ * @since Unreleased
+ * @param array $options Tag options.
+ * @return string Source wire, '' when the tag states none.
+ */
+function bws_fold_tag_source( array $options ): string {
+	$src = trim( (string) ( $options['src'] ?? '' ) );
+	return in_array( $src, array_merge( array( 'ref', 'same' ), BWS_FOLD_RETIRED_SRC_TOKENS ), true ) ? '' : $src;
+}
+
+/**
  * Is this container COMBINING ({{join}}, {{table}}) or SELECTING (`try_*`)?
  *
  * ONE derivation: `container` is the representation everything passes around — it names
@@ -996,6 +1011,13 @@ function bws_fold_emit_slot( array $slot, int $level = 1 ): string {
 function bws_fold_from_flat( int $n, array $options, bool $combining = false, bool $per_slot_use = true ) {
 	$prefix = ( 1 === $n ) ? '' : "{$n}-";
 	$src    = trim( (string) ( $options[ "{$prefix}src" ] ?? '' ) );
+	// A combining tag's bare `src` may be the TAG's source (bws_fold_tag_source()): slot 1 then
+	// states none of its own, and the term step below still asks what that source is.
+	$tag_src  = $combining ? bws_fold_tag_source( $options ) : '';
+	$root_src = ( 1 === $n && '' !== $tag_src ) ? $tag_src : $src;
+	if ( 1 === $n && '' !== $tag_src ) {
+		$src = '';
+	}
 	$ref    = trim( (string) ( $options[ "{$prefix}ref" ] ?? '' ) );
 	$tax    = trim( (string) ( $options[ "{$prefix}srcTermIn" ] ?? '' ) );
 	$use    = trim( (string) ( $options[ "{$prefix}use" ] ?? '' ) );
@@ -1038,6 +1060,11 @@ function bws_fold_from_flat( int $n, array $options, bool $combining = false, bo
 		return array( 'slug' => $slug, 'arg' => $arg, 'limit' => null, 'extra' => array() );
 	};
 	if ( 'ref' === $src ) {
+		// Flat wire meant the AMBIENT entity's relationship. A rootless chain would now hang
+		// off the tag source, so the root is stated.
+		if ( '' !== $tag_src ) {
+			$chain[] = $step( 'current' );
+		}
 		// An orphan `ref` (src:ref with no field) is already dead at render; the
 		// incomplete step preserves that rather than inventing a source.
 		$chain[] = $step( 'refs', '' !== $ref ? $ref : null );
@@ -1067,7 +1094,7 @@ function bws_fold_from_flat( int $n, array $options, bool $combining = false, bo
 	// ONE FIX, THREE PATHS: the render dual-read, the converter's slot mapper and the
 	// editor's mount migrator all build a slot's chain here (bws_fold_migrate_slots() calls
 	// this), so a stored tag, a converted one and an editor-touched one cannot disagree.
-	if ( '' !== $tax && 'site' !== $src ) {
+	if ( '' !== $tax && 'site' !== $root_src ) {
 		// srcTermIn always FOLLOWS ref: the term step needs a post input, which the
 		// ref step produces.
 		$chain[] = $step( 'terms', $tax );
@@ -1733,7 +1760,9 @@ function bws_fold_slot_chain_options( array $slot, array &$carry, bool $combinin
 		$arg  = trim( (string) ( $step['arg'] ?? '' ) );
 
 		if ( $first ) {
-			$first = false;
+			// Under a tag source the mapper states `current` ahead of a flat relationship, so a
+			// `refs` behind it still borrows the carried field as a leading one does.
+			$first = 'current' === $slug && ! empty( $carry['tag_source'] );
 
 			if ( 'same' === $slug ) {
 				// Nothing has resolved yet, so there is no source to be the same AS.

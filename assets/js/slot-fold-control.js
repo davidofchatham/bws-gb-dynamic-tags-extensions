@@ -744,7 +744,7 @@
 			var parsed = fold.parseSlot( raw, conf.container, conf.perSlotReads );
 			return parsed.error ? null : carryRead( parsed, n, conf );
 		}
-		var rec = fold.foldFromFlat( n, migrate.mapperState( state, conf ), conf.combining, conf.flatPerSlotUse );
+		var rec = fold.foldFromFlat( n, migrate.mapperState( state, conf ), conf.combining, conf.flatPerSlotUse, conf.retiredSrc );
 		return ( rec && rec.slot ) ? rec.slot : null;
 	}
 
@@ -759,7 +759,7 @@
 		for ( var i = 1; i <= conf.max; i++ ) {
 			if ( state[ fold.slotKey( i ) ] ) {
 				highest = i;
-			} else if ( fold.foldFromFlat( i, legacy, conf.combining, conf.flatPerSlotUse ) ) {
+			} else if ( fold.foldFromFlat( i, legacy, conf.combining, conf.flatPerSlotUse, conf.retiredSrc ) ) {
 				highest = i;
 			}
 		}
@@ -1822,7 +1822,7 @@
 				slot = carryRead( parsed, ordinal, conf );
 			}
 		} else {
-			var rec = fold.foldFromFlat( ordinal, migrate.mapperState( state, conf ), conf.combining, conf.flatPerSlotUse );
+			var rec = fold.foldFromFlat( ordinal, migrate.mapperState( state, conf ), conf.combining, conf.flatPerSlotUse, conf.retiredSrc );
 			if ( rec && rec.slot ) {
 				slot = rec.slot;
 				recovered = true;
