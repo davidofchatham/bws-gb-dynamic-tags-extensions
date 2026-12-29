@@ -9,6 +9,7 @@ All notable changes to this project are documented in this file. The format is b
 - **`{{call}}` accepts a bare function name added next to a registered one.** When one plugin registered a function with `bws_register_call_function()` and another added a plain name through the `bws_fn_passthrough_functions` filter, the plain name was dropped and `{{call fn:…}}` showed its fallback. Both now work.
 - **A `{{try_…}}` or `{{join}}` slot that reads the Site source says so in the editor.** The tag's preview named a slot's source for a relationship or a term but printed nothing for the Site, so a Site slot read as an unconfigured one, and beside a relationship slot it read as sharing that slot's source. It now reads `from Site`, for example `[Try 'x' from Site, 'y' from Ref 'rel']`.
 - **A migration that stops partway now says what to do.** It showed only the error, left the rows it was working on at "…", and could leave the block widget Restore button hidden until a reload. It now says how far it got, marks those rows "Not confirmed", and Scan shows what is left, the Restore button included.
+- **A `{{join}}` format that names its slots out of order no longer leaves a stray separator beside an empty value.** With C empty, `%C / %A / %B` printed `/ a / b`; it now prints `a / b`. Cleanup now follows the order the tokens are written in, not their letters, so a tag whose format is out of order or repeats a token can print different punctuation where a value is empty. A format that uses each slot once, in order, prints as before.
 
 ## [1.28.0] - 2026-12-22
 

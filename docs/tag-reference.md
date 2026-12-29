@@ -1169,7 +1169,7 @@ What DID have to migrate is the **literal**: before 1.17.0 a `%` not followed by
 0. **`~…~` unit groups (1.15.0)** — wrap a token and its unit text in tildes so they live or die together: `~%E lbs.~` sheds whole (including adjacent separators, Step 3 rules) when `%E` is empty; with any token inside non-empty the delimiters unwrap invisibly and the contents run Steps 1–5 normally. Covers what Steps 1–3 can't: space-separated literal words belonging to a token (`%E lbs.` with empty `%E` keeps `lbs.` — bind it: `~%E lbs.~`). `~~` = literal tilde; a lone unpaired `~` and a token-less group render literally. `~` rides the GB wire unescaped (verified: both GB parsers pass it through raw).
 1. **Attached punctuation** — unit punct (`.` `'` `"`) trailing-attached sheds with the empty token (`%A'%B"` with empty inches → `5'`); connective punct (`,` `:`) collapses only when the empty token sits BETWEEN two connectives (`%D %E, %F` with empty generation keeps ONE comma: `Smith, PhD`), else survives as the neighbors' separator.
 2. **Bracket pairs** around an empty token removed (`%A (%B)` → `Jane`); kept around a survivor.
-3. **Floating separators** (`·` `•` `/` `|` `-` `–` `—`) adjacent to an empty token removed (look right; the format's last token looks left).
+3. **Floating separators** (`·` `•` `/` `|` `-` `–` `—`) adjacent to an empty token removed (look right; the token written last in the format looks left, whichever slot it names).
 4. **Whitespace collapse** + edge-orphan cleanup; a trailing `.` survives only when the format intentionally ends with one. Trailing quote marks never stripped (a surviving `5'` is intent).
 5. **Single survivor** sheds remaining connective separators; literal text stays (`Mr. %A · %B` → `Mr. Smith`).
 

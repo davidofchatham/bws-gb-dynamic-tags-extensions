@@ -156,6 +156,12 @@ assert_same( 'pipe separator: {1} | {2} — {1} empty', 'b', tpl( array( 1 => ''
 assert_same( 'slash separator: {1} / {2} — {2} empty', 'a', tpl( array( 1 => 'a', 2 => '' ), '{1} / {2}' ) );
 assert_same( 'em dash: {1} — {2} — {2} empty', 'a', tpl( array( 1 => 'a', 2 => '' ), '{1} — {2}' ) );
 
+// The last token is the one WRITTEN last, whatever its slot. Red when bws_join_template()
+// takes the highest slot in the format instead.
+assert_same( 'highest slot written first looks right: {3} / {1} / {2} — {3} empty', 'a / b', tpl( array( 1 => 'a', 2 => 'b', 3 => '' ), '{3} / {1} / {2}' ) );
+assert_same( 'lowest slot written last looks left: {2} · {3} · {1} — {1} empty', 'b · c', tpl( array( 1 => '', 2 => 'b', 3 => 'c' ), '{2} · {3} · {1}' ) );
+assert_same( 'repeated last token: only its final occurrence looks left', 'b · c', tpl( array( 1 => '', 2 => 'b', 3 => 'c' ), '{1} / {2} · {3} / {1}' ) );
+
 echo "Step 4/4b — whitespace + trailing orphan punctuation\n";
 
 assert_same( 'trailing colon stripped: {1}: {2} — {2} empty', 'Author', tpl( array( 1 => 'Author', 2 => '' ), '{1}: {2}' ) );

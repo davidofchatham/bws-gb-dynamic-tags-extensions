@@ -41,7 +41,7 @@
  *   2. Bracket pairs around an empty token removed (scan outward through
  *      whitespace).
  *   3. Floating separators (· • / | - – —) adjacent to an empty token removed;
- *      look right, except the LAST token in the format looks left.
+ *      look right, except the token WRITTEN last in the format looks left.
  *   4. Whitespace collapse; whitespace-before-connective repair; leading
  *      orphan connective strip.
  *   4b. Trailing orphan : , . stripped UNLESS the original format string ends
@@ -343,21 +343,22 @@ function bws_join_template( array $values, string $format ): string {
 		return strtr( $result, $restore );
 	}
 
-	// Highest {N} present in the ORIGINAL format = the "last token" (drives
-	// Step 3's look-left exception), regardless of its value.
-	$last_token = 0;
-	for ( $n = BWS_JOIN_MAX_SLOTS; $n >= 1; $n-- ) {
-		if ( str_contains( $format, '{' . $n . '}' ) ) {
-			$last_token = $n;
-			break;
-		}
+	// Steps 1–3 per empty token, in the order the format WRITES them, never by slot
+	// number: slot removal moves tokens to other letters and relies on the letter
+	// deciding nothing here. Left-to-right so adjacent-empty cascades resolve against
+	// the current string state. The {N} written last, when empty, is retagged \x03 at
+	// its final occurrence: that one alone looks left in Step 3.
+	preg_match_all( '/\{(\d+)\}/', $format, $written );
+	$written = array_map( 'intval', $written[1] );
+	$last    = end( $written );
+	if ( in_array( $last, $empty, true ) ) {
+		$token  = '{' . $last . '}';
+		$result = substr_replace( $result, "\x03", strrpos( $result, $token ), strlen( $token ) );
 	}
-
-	// Steps 1–3 per empty token, left-to-right (slot order) so adjacent-empty
-	// cascades resolve against the current string state.
-	foreach ( $empty as $n ) {
-		$result = bws_join_remove_empty_token( $result, '{' . $n . '}', $n === $last_token );
+	foreach ( array_intersect( array_unique( $written ), $empty ) as $n ) {
+		$result = bws_join_remove_empty_token( $result, '{' . $n . '}', false );
 	}
+	$result = bws_join_remove_empty_token( $result, "\x03", true );
 
 	// Step 0 markers shed like empty tokens. The look-left exception belongs
 	// to the FINAL marker when it is also the format's last token-ish element
