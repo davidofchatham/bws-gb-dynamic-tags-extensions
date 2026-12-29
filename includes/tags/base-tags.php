@@ -796,9 +796,16 @@ function bws_get_join_options(): array {
 				'steps'            => array( 'refs', 'terms', 'rows', 'parent' ),
 				// "+ Add field" and header "Field A".
 				'noun'            => __( 'field', 'generateblocks' ),
+				// Slots start from the tag's source.
+				'tag_source'      => true,
+				'keeps_same'      => true,
 			) )
 		)
 		: array();
+
+	// The tag's source, first. `flat_axes` is empty because a bare `ref` or `srcTermIn` on
+	// {{join}} is flat slot 1's (bws_fold_tag_source()).
+	$options = array_merge( bws_build_src_chain_option( array( 'flat_axes' => array() ) ), $options );
 
 	// Tag-level assembly options.
 	$options['mode'] = array(

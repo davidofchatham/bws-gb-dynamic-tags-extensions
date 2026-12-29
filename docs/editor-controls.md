@@ -97,7 +97,7 @@ strikethrough in the catalog rather than a quiet deletion, and hence the table b
 | Entry | Group | Writes | Base tag (`bws-src-chain`) | `try_` attempt / `{{join}}` field | `{{table}}` column |
 |---|---|---|---|---|---|
 | Same as Previous Source | lead | `same` | — | slot 2+ | — (copy-on-select instead) |
-| Tag Source | lead | nothing alone (stripped); `inherit;…` when steps follow | — | — | every column |
+| Tag Source | lead | nothing alone (stripped); `inherit;…` when steps follow | — | every `{{join}}` slot | every column |
 | Current Context | lead; in the roots run on a table | nothing at slot 1 (stripped); `current` where it is not the default | ✓ | ✓ | ✓, written `current` |
 | Items in Reference/Relational Field | Starting from <lead> | `refs,<field>`, or `refs(terms),<field>` once a Taxonomy field is picked | ✓ | ✓ | ✓, written `inherit;refs,<field>` |
 | Terms in Taxonomy | Starting from <lead> | `terms,<taxonomy>` | ✓ | ✓ | ✓, written `inherit;terms,<taxonomy>` |
@@ -108,7 +108,7 @@ strikethrough in the catalog rather than a quiet deletion, and hence the table b
 | Site | roots, last | `site` | ✓ | `{{join}}` ✓; a `try_` attempt only where its template sets `try_allow_site_slot` | ✓ |
 | *(a registered root)* | roots, or Integrations when flagged | its key | ✓ | ✓ | ✓ |
 
-The group heading is "Starting from Current Context" on a base tag and in `try_`/`{{join}}`, and "Starting from Tag Source" in a table column. Which steps a surface offers is its fold config's `offer`. Root labels arrive on the PHP definition (`bws_base_source_option()`, `bws_registered_root_rows()`), step labels from `bws_fold_wire_vocabulary()`, and the table's "Starting from Tag Source" heading on its fold config; the control authors only the fallback heading "Starting from Current Context", "Integrations" and the copy action.
+The group heading is "Starting from Current Context" on a base tag and in `try_`, and "Starting from Tag Source" in a table column and a `{{join}}` slot. Which steps a surface offers is its fold config's `offer`. Root labels arrive on the PHP definition (`bws_base_source_option()`, `bws_registered_root_rows()`), step labels from `bws_fold_wire_vocabulary()`, and the "Starting from Tag Source" heading on the fold config; the control authors only the fallback heading "Starting from Current Context", "Integrations" and the copy action.
 
 **The Specific Post / Specific Term selector is a capped browse list.** Each group (a taxonomy for a term, a post type for a post) lists at most 20 entries in the All view and 100 once a group is chosen, and a caution above the combobox says when entries are cut short; the Post Type / Taxonomy filter and search are how an author reaches the rest. The filter's options arrive inlined as `window.bwsEntityGroups`, so the control renders on mount without a REST call. A missing global falls back to the `groups` the browse response carries, while a present but empty one is trusted. The caps and the request contract live in `includes/rest/entity-lookup.php`, the control in `assets/js/entity-picker-control.js`.
 

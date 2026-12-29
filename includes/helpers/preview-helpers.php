@@ -216,7 +216,8 @@ function bws_preview_slot_summary( ?array $flat, string $skip, bool $bare_fixed 
 
 	$inert  = array();
 	$source = bws_try_preview_source_part( $flat['src'], true, $inert, $rootless_root );
-	if ( '' !== $source && 'Current' !== $source ) {
+	// 'Current' goes unsaid unless a rootless chain would start somewhere else.
+	if ( '' !== $source && ( 'Current' !== $source || 'current' !== $rootless_root ) ) {
 		$text .= ' from ' . $source;
 	}
 
@@ -281,6 +282,9 @@ function bws_build_join_preview_label( array $options ): string {
 	$tag_warnings  = array();
 	// Same seed as bws_join_callback: the slots read through the text leaf.
 	$carry         = bws_fold_empty_carry( bws_use_stripped_default( 'text' ) );
+	// Under a tag source a rootless slot starts there, so only `current` is named.
+	$carry['tag_source'] = function_exists( 'bws_fold_tag_source' ) && '' !== bws_fold_tag_source( $options );
+	$rootless            = $carry['tag_source'] ? BWS_FOLD_INHERIT_ROOT : 'current';
 	for ( $n = 1; $n <= $max; $n++ ) {
 		$slot = function_exists( 'bws_fold_slot_struct' ) ? bws_fold_slot_struct( $n, $options, 'join' ) : null;
 		if ( null === $slot ) {
@@ -290,7 +294,7 @@ function bws_build_join_preview_label( array $options ): string {
 		$skip = $flat['skip'];
 		// Template mode already wraps the whole format in “…”, so a fixed slot's own
 		// quotes would nest; its text reads as the literal it is.
-		$summary = bws_preview_slot_summary( '' === $skip ? $flat : null, $skip, 'template' === $mode );
+		$summary = bws_preview_slot_summary( '' === $skip ? $flat : null, $skip, 'template' === $mode, $rootless );
 		if ( null === $summary ) {
 			continue;
 		}

@@ -1151,7 +1151,7 @@ There is **no machine contract check**: site functions are untyped, so reflectio
 - **A tag source that finds nothing** prints nothing from the inheriting slots, never the ambient entity ([`CONTEXT.md` I15](../CONTEXT.md)). Fixed text and slots with their own source still print, and `fallback` fires when everything is empty.
 - **A tag source that finds several** entities currently reads the first.
 - **The editor-injected `id`** goes to the tag source, not to the inheriting slots ([`CONTEXT.md` I11](../CONTEXT.md)).
-- No editor control sets it yet: the tag source is typed by hand.
+- **In the editor** the tag source is the base tags' source control, and a slot's source menu leads with "Tag Source" whether or not one is set. A later slot still offers "Same as Previous Source". The control owns no flat key, so a flat slot 1's `ref`, `srcTermIn`, and `limit` are left alone.
 
 **Slot count (v1.17.0).** Explicit add/remove in the slot repeater; removal compacts. Through 1.16.x the count was inferred from configuration and slot N ≥ 3 revealed when the previous slot had a `key` or a non-default `use` (the combining-shaped reveal — never its `src`, which is default-empty in combining); those predicates are gone with the flat keys they tested. Legacy wire still renders unchanged, and touching a slot rewrites it to folded form. Removing a slot also rewrites `format`, in either Assembly Mode: each token follows its slot, and the removed slot's token moves to the first letter no slot holds, where it renders as an empty value. `%A - %B (%C)` becomes `%A - %C (%B)` when B is removed. The next slot added takes that letter.
 

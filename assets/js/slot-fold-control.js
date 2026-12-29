@@ -120,6 +120,11 @@
 			// Slots hang off a source the TAG states: they start from it, and reuse a
 			// sibling's source by copying it, never by `same`.
 			tagSource: !! c.tagSource,
+			// Under a tag source a later slot copies a sibling's chain; `keepsSame` still
+			// carries it by `same` instead.
+			copies: !! c.tagSource && ! c.keepsSame,
+			// Retired `src` tokens, which are never a tag source.
+			retiredSrc: c.retiredSrc,
 			// A slot with no stated limit shows everything, so none is ever written for it.
 			unbounded: !! c.unbounded,
 			srcRows: c.srcRows || [],
@@ -609,7 +614,7 @@
 		var slot = emptySlot();
 		// A TABLE column starts at its row, so its chain is empty — and an empty slot writes
 		// nothing, which would add no column. The pending keyed read is what it stores.
-		if ( conf.tagSource ) {
+		if ( conf.copies ) {
 			slot.read = { kind: 'key', field: '' };
 			return slot;
 		}
@@ -647,7 +652,7 @@
 	 * source never carries: the copy entry copies a chain instead of pointing at a sibling.
 	 */
 	function carriesOver( ordinal, conf ) {
-		return ordinal >= 2 && ! conf.tagSource;
+		return ordinal >= 2 && ! conf.copies;
 	}
 
 	/**
@@ -667,7 +672,7 @@
 	 */
 	function columnChain( chain, n, state, conf ) {
 		var out = chain.slice();
-		if ( out.length && 'same' === out[ 0 ].slug ) {
+		if ( conf.copies && out.length && 'same' === out[ 0 ].slug ) {
 			var prev = ( n > 1 ) ? readSlot( n - 1, state, conf ) : null;
 			out = ( prev ? columnChain( prev.chain, n - 1, state, conf ) : [] ).concat( out.slice( 1 ) );
 		}
@@ -692,9 +697,9 @@
 		return INHERIT === chain[ 0 ].slug ? parentChain.concat( chain.slice( 1 ) ) : chain;
 	}
 
-	/** The tag-level source chain a table column hangs off, parsed off state. */
-	function parentChainOf( state ) {
-		var src = String( state.src || '' ).trim();
+	/** The tag-level source chain a slot hangs off, parsed off state. */
+	function parentChainOf( state, conf ) {
+		var src = fold.tagSource( state, conf.retiredSrc );
 		var parsed = src ? fold.parseChain( src ) : [];
 		return Array.isArray( parsed ) ? parsed : [];
 	}
@@ -712,7 +717,7 @@
 	 * into the other. A table column has no such state, so it strips at every ordinal.
 	 */
 	function stripDefaultRoot( chain, ordinal, conf ) {
-		if ( carriesOver( ordinal, conf ) || 1 !== chain.length || ! conf.defaultRoot ) {
+		if ( ( carriesOver( ordinal, conf ) && ! conf.tagSource ) || 1 !== chain.length || ! conf.defaultRoot ) {
 			return chain;
 		}
 		var only = chain[ 0 ];
@@ -727,8 +732,15 @@
 	 * `use`/`key`) is a TAG-level option spelled exactly like slot 1's axis, so a
 	 * hand-kept list deleted the option the resolver reads.
 	 */
-	function legacyKeys( n, conf ) {
-		return migrate.legacyKeys( conf || {}, n );
+	function legacyKeys( n, conf, state ) {
+		var keys = migrate.legacyKeys( conf || {}, n );
+		// A combining tag's bare `src` may be the TAG's source, which no slot owns.
+		if ( 1 === n && conf && conf.combining && state && '' !== fold.tagSource( state, conf.retiredSrc ) ) {
+			return keys.filter( function ( key ) {
+				return 'src' !== key;
+			} );
+		}
+		return keys;
 	}
 
 	/**
@@ -817,7 +829,7 @@
 		var out = [];
 		// Whether a `same` has anything to name yet: a slot under a tag source has that, and a try_
 		// tag renders a slot A that holds nothing.
-		var fed = conf.tagSource || ( ! conf.combining && ! slots[ 1 ] && ! state[ fold.slotKey( 1 ) ] );
+		var fed = conf.copies || ( ! conf.combining && ! slots[ 1 ] && ! state[ fold.slotKey( 1 ) ] );
 		var ref = '';
 		slots.forEach( function ( slot, i ) {
 			if ( ! slot || ( conf.combining && ! slot.read ) ) {
@@ -931,7 +943,7 @@
 		// A `same` landing at position 1 has nothing left to name, so it takes the removed
 		// slot's source even where that slot did not render. A tag source is something to name.
 		var next = slots[ n + 1 ];
-		var stranded = 1 === n && ! conf.tagSource && next && next.chain.length && 'same' === next.chain[ 0 ].slug;
+		var stranded = 1 === n && ! conf.copies && next && next.chain.length && 'same' === next.chain[ 0 ].slug;
 
 		// An absent read carries over in a selecting container, so it counts as `same`.
 		var carries = function ( read ) {
@@ -1039,7 +1051,7 @@
 		var upd = Object.assign( {}, state );
 		for ( var k = 1; k <= conf.max; k++ ) {
 			delete upd[ fold.slotKey( k ) ];
-			legacyKeys( k, conf ).forEach( function ( lk ) {
+			legacyKeys( k, conf, state ).forEach( function ( lk ) {
 				delete upd[ lk ];
 			} );
 		}
@@ -1474,6 +1486,9 @@
 				// word, so only the VISIBLE copy is suppressed.
 				label: __( 'Source', 'generateblocks' ),
 				hideLabelFromVision: chain.length <= 1,
+				help: INHERIT === stepObj.slug
+					? __( 'Reads the tag source, or the current context when no tag source is set.', 'generateblocks' )
+					: void 0,
 				value: stepObj.slug,
 				// Grouped rows render as <optgroup> children, which SelectControl takes in
 				// place of `options`.
@@ -1840,12 +1855,12 @@
 
 		// A slot under a tag source hangs off its chain, and its own chain is shown as
 		// written on the next edit (columnChain).
-		var parentChain = conf.tagSource ? parentChainOf( state ) : void 0;
+		var parentChain = conf.tagSource ? parentChainOf( state, conf ) : void 0;
 		var copyChain = null;
 		if ( parentChain ) {
 			slot.chain = columnChain( slot.chain, ordinal, state, conf );
 			var prevSlot = ordinal > 1 ? readSlot( ordinal - 1, state, conf ) : null;
-			copyChain = prevSlot ? columnChain( prevSlot.chain, ordinal - 1, state, conf ) : null;
+			copyChain = conf.copies && prevSlot ? columnChain( prevSlot.chain, ordinal - 1, state, conf ) : null;
 		}
 
 		var count = slotCount( state, conf );
@@ -1870,7 +1885,7 @@
 			} else {
 				delete upd[ key ];
 			}
-			legacyKeys( ordinal, conf ).forEach( function ( lk ) {
+			legacyKeys( ordinal, conf, state ).forEach( function ( lk ) {
 				delete upd[ lk ];
 			} );
 			setState( upd );

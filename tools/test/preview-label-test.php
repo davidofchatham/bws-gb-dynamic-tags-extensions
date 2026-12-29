@@ -1053,6 +1053,17 @@ check(
 	bws_build_join_preview_label( [ 'src' => 'ref', 'key' => 'name_first' ] ),
 	'[⚠ Join: A no ref]'
 );
+// Under a tag source a rootless slot is unmarked, and `current` is named.
+check(
+	'join tag source: only current is named',
+	bws_build_join_preview_label( [ 'src' => 'refs,rel_post', 'A' => 'key(a)', 'B' => 'src(current);key(b)' ] ),
+	"[Join 'a', 'b' from Current]"
+);
+check(
+	'join tag source: a step starts from it',
+	bws_build_join_preview_label( [ 'src' => 'refs,rel_post', 'A' => 'src(terms,category);key(a)' ] ),
+	"[Join 'a' from Category Term]"
+);
 // Non-current source appended per-slot.
 check(
 	'ref source appended',

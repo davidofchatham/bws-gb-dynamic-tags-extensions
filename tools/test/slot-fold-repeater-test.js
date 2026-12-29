@@ -155,6 +155,25 @@ function show( state, conf ) {
 
 // ── Removal + compaction ───────────────────────────────────────────────────
 // [ name, conf, beforeState, removeOrdinal, expectedAfter ]
+// {{join}} as registered: a tag source, and `same` still carried.
+const JOIN_SOURCED = rep.foldConfig( { fold: {
+	container: 'join', combining: true, tagSource: true, keepsSame: true, defaultRoot: 'inherit',
+	flatAxes: [ 'src', 'ref', 'srcTermIn', 'use', 'key', 'limit' ], retiredSrc: [ 'post_term' ], min: 2, max: 10
+} } );
+
+check( 'join keeps carrying by same under a tag source', rep.carriesOver( 2, JOIN_SOURCED ), true );
+[ 1, 2 ].forEach( function ( n ) {
+	check( 'join strips a lone inherit at slot ' + n, rep.stripDefaultRoot( [ rep.step( 'inherit' ) ], n, JOIN_SOURCED ).length, 0 );
+	check( 'join writes a lone current at slot ' + n, rep.stripDefaultRoot( [ rep.step( 'current' ) ], n, JOIN_SOURCED ).length, 1 );
+} );
+check( 'join leaves a hand-written same as written', rep.columnChain( [ rep.step( 'same' ) ], 1, {}, JOIN_SOURCED )[ 0 ].slug, 'same' );
+check( 'removal keeps the tag source', rep.removeSlotFrom( 1, { src: 'refs,office', A: 'key(a)', B: 'key(b)' }, 2, JOIN_SOURCED ).src, 'refs,office' );
+[ 'ref', 'post_term' ].forEach( function ( token ) {
+	check( 'removal deletes a flat slot 1 src:' + token, 'src' in rep.removeSlotFrom( 2, { src: token, A: 'key(a)', B: 'key(b)' }, 2, JOIN_SOURCED ), false );
+} );
+const chainControl = global.window.bwsSlotFoldMigrate.baseSrcState;
+check( 'a combining tag source is never rewritten', chainControl( { src: 'ref', ref: 'office' }, { flatAxes: [] } ), null );
+
 const CASES = [
 	[ 'plain compaction — remove middle of 4, no carry-over anywhere', SELECTING,
 		{ 'A': 'key(staff_name)', 'B': 'src(refs,office);key(city)', 'C': 'src(refs,region);key(name)', 'D': 'src(post,9999);use(title)' }, 2,

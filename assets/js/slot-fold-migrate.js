@@ -374,6 +374,10 @@
 	 * @return {Object|null} Rewritten options, or null.
 	 */
 	function baseSrcState( state, conf ) {
+		// A tag source that owns no flat key (a combining tag's) has nothing flat to rewrite.
+		if ( conf && conf.flatAxes && ! conf.flatAxes.length ) {
+			return null;
+		}
 		var s = state || {};
 		var src = String( ( s.src || s.source ) || '' ).trim();
 		var tax = String( s.srcTermIn || '' ).trim();

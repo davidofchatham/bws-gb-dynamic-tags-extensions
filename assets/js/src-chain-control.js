@@ -203,12 +203,16 @@
 	function convertUpdate( state, key, chain, flatAxes, defaultRoot, fixedReadRoots ) {
 		var upd  = Object.assign( {}, state );
 
+		// An empty `flatAxes` means the keys beside `src` are a slot's, not this source's:
+		// nothing is converted, carried over, or deleted.
+		var owns = ! flatAxes || flatAxes.length > 0;
+
 		// THE LIMIT IS DECIDED BEFORE THE WIRE IS EMITTED, because it now lives INSIDE the
 		// wire. This is the commit that changes the spelling, so it is the commit that
 		// carries the old spelling's default across — and only this one: a tag already
 		// on chain wire is not converting, and re-running the rule on every commit would
 		// re-inject a limit the author had just cleared.
-		var converting = ! chainIsWire( String( state[ key ] || '' ) );
+		var converting = owns && ! chainIsWire( String( state[ key ] || '' ) );
 		// Depth 0 (a base tag's own `src`), so the third argument: an explicit `limit:0`
 		// or `-1` is consumed and the key deleted below, rather than left on chain wire
 		// where nothing can reach it now the tag-level control is gone (#62).
@@ -251,7 +255,7 @@
 		// A root whose item IS the read leaves `use`/`key` with nothing to do, and their
 		// controls are hidden, so they are stripped here: switching away then shows the tag's
 		// normal default (absent), not a stale pick the author can no longer see (FW-197).
-		if ( ( fixedReadRoots || [] ).indexOf( rootToken( chain ) ) !== -1 ) {
+		if ( owns && ( fixedReadRoots || [] ).indexOf( rootToken( chain ) ) !== -1 ) {
 			delete upd.use;
 			delete upd.key;
 		}
@@ -276,7 +280,11 @@
 		var key      = props.optionKey;
 		var conf     = repeater.foldConfig( { fold: props.fold } );
 
-		var chain = displayChain( state, conf.defaultRoot );
+		// Where no flat key is this control's, a flat-only `src` is a slot's and is not shown.
+		var view = ( conf.flatAxes && ! conf.flatAxes.length )
+			? { src: fold.tagSource( state, conf.retiredSrc ) }
+			: state;
+		var chain = displayChain( view, conf.defaultRoot );
 
 		/** Commit a chain — the whole rule lives in convertUpdate(). */
 		function writeChain( next ) {

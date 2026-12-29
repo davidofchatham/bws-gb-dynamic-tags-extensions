@@ -361,6 +361,8 @@ function bws_fold_step_offer( array $steps, array $vocab ): array {
  *                             where it is set. Default false.
  *     @type string $family    The tag family asking, for the per-family root offering
  *                             (bws_registered_root_rows()). Default '' = none.
+ *     @type string[] $flat_axes The flat keys a commit replaces. Default ['ref','srcTermIn'].
+ *                             Empty where those keys belong to a slot, not to this source.
  * }
  * @return array Single-entry array keyed 'src'.
  */
@@ -415,7 +417,7 @@ function bws_build_src_chain_option( array $args = array() ): array {
 		'rowsOption'  => bws_fold_picker_config( bws_fold_rows_picker_def() ),
 		// The flat keys a commit REPLACES; kept beside the chain they'd store one source
 		// two ways.
-		'flatAxes'    => array( 'ref', 'srcTermIn' ),
+		'flatAxes'    => $args['flat_axes'] ?? array( 'ref', 'srcTermIn' ),
 	);
 	// takes_first_usable (ADR 0007): set only when true.
 	if ( ! empty( $args['takes_first_usable'] ) ) {
@@ -890,6 +892,10 @@ function bws_build_fold_slot_options( array $args ): array {
 	if ( $tag_source ) {
 		$fold['tagSource'] = true;
 		$fold['stepGroup'] = __( 'Starting from Tag Source', 'generateblocks' );
+	}
+	// A later slot still carries over by `same` under this tag source, instead of copying.
+	if ( ! empty( $args['keeps_same'] ) ) {
+		$fold['keepsSame'] = true;
 	}
 	// SET ONLY WHEN TRUE: a slot here shows everything its source finds.
 	if ( ! empty( $args['unbounded'] ) ) {
