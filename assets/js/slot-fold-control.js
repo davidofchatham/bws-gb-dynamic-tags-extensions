@@ -117,6 +117,11 @@
 			min: c.min || 2,
 			max: c.max || 5,
 			noun: c.noun || '',
+			// Slots hang off a source the TAG states: they start from it, and reuse a
+			// sibling's source by copying it, never by `same`.
+			tagSource: !! c.tagSource,
+			// A slot with no stated limit shows everything, so none is ever written for it.
+			unbounded: !! c.unbounded,
 			srcRows: c.srcRows || [],
 			srcRowsWithSame: c.srcRowsWithSame || [],
 			// The root an absent source spells. On a base tag that is the tag's ambient
@@ -604,7 +609,7 @@
 		var slot = emptySlot();
 		// A TABLE column starts at its row, so its chain is empty — and an empty slot writes
 		// nothing, which would add no column. The pending keyed read is what it stores.
-		if ( hangsOffParent( conf ) ) {
+		if ( conf.tagSource ) {
 			slot.read = { kind: 'key', field: '' };
 			return slot;
 		}
@@ -635,20 +640,14 @@
 	/** The copy entry's menu value. An action, never written; no root token can spell it. */
 	var COPY_PREVIOUS = '(copy)';
 
-	/** Whether the container's slots hang off a PARENT source: a {{table}} column off its row. */
-	function hangsOffParent( conf ) {
-		return 'table' === conf.container;
-	}
-
 	/**
 	 * Whether slot n may carry the previous slot's source (`same`): its first menu offers
 	 * `same`, a new slot is seeded with it, and emptying the chain writes it back. An ABSENT
-	 * source is not `same`; it resolves to the container's default root. A TABLE column never
-	 * carries: its columns hang off the row, and "Copy Previous Column's Source" copies a
-	 * chain instead of pointing at a sibling.
+	 * source is not `same`; it resolves to the container's default root. A slot under a tag
+	 * source never carries: the copy entry copies a chain instead of pointing at a sibling.
 	 */
 	function carriesOver( ordinal, conf ) {
-		return ordinal >= 2 && ! hangsOffParent( conf );
+		return ordinal >= 2 && ! conf.tagSource;
 	}
 
 	/**
@@ -783,14 +782,14 @@
 	 * Write onto a slot behind the removal the limit it read before, where it would now
 	 * read another. Only a list can be bounded: a number on a single source would be inert.
 	 * A chain still starting with `same` or an argless `refs` may be a list, so it takes one
-	 * too. A {{table}} column takes no default bound, so it never needs one written.
+	 * too. An unbounded container never needs one written.
 	 */
 	function keepBound( slot, bound, carry, conf ) {
 		var moved = Object.assign( {}, slot, { era: 'chain' } );
 		var reads = fold.slotLimit( moved, carry, conf.combining ).carry;
 		var root = slot.chain[ 0 ];
 		var mayList = 0 === fold.slotLimitDefault( moved ) || ( root && ( 'same' === root.slug || ( 'refs' === root.slug && ! root.arg ) ) );
-		if ( 'table' === conf.container || ! mayList || reads === bound ) {
+		if ( conf.unbounded || ! mayList || reads === bound ) {
 			return;
 		}
 		// By slug, as slotLimit() reads a step limit: an argless `refs` borrows a field and fans.
@@ -816,9 +815,9 @@
 	 */
 	function renderedSlots( slots, state, conf ) {
 		var out = [];
-		// Whether a `same` has anything to name yet: a {{table}} column has its row, and a try_
+		// Whether a `same` has anything to name yet: a slot under a tag source has that, and a try_
 		// tag renders a slot A that holds nothing.
-		var fed = 'table' === conf.container || ( ! conf.combining && ! slots[ 1 ] && ! state[ fold.slotKey( 1 ) ] );
+		var fed = conf.tagSource || ( ! conf.combining && ! slots[ 1 ] && ! state[ fold.slotKey( 1 ) ] );
 		var ref = '';
 		slots.forEach( function ( slot, i ) {
 			if ( ! slot || ( conf.combining && ! slot.read ) ) {
@@ -930,9 +929,9 @@
 			rendered[ 1 ] = true;
 		}
 		// A `same` landing at position 1 has nothing left to name, so it takes the removed
-		// slot's source even where that slot did not render. A {{table}} column has its row.
+		// slot's source even where that slot did not render. A tag source is something to name.
 		var next = slots[ n + 1 ];
-		var stranded = 1 === n && 'table' !== conf.container && next && next.chain.length && 'same' === next.chain[ 0 ].slug;
+		var stranded = 1 === n && ! conf.tagSource && next && next.chain.length && 'same' === next.chain[ 0 ].slug;
 
 		// An absent read carries over in a selecting container, so it counts as `same`.
 		var carries = function ( read ) {
@@ -1225,8 +1224,8 @@
 	 * @param {Object}   props.stepContext     fn( step, commit ) — field-picker bridge.
 	 * @param {Array}    props.parentChain     The chain an `inherit` root continues (a table
 	 *                                        column's: the tag's source). Absent = no parent.
-	 * @param {Array}    props.copyChain       The previous column's chain, offered as "Copy
-	 *                                        Previous Column's Source" while non-empty.
+	 * @param {Array}    props.copyChain       The previous slot's chain, offered as "Copy
+	 *                                        Previous <noun>'s Source" while non-empty.
 	 * @return {Array} Step nodes, ready to place inside the caller's group box.
 	 */
 	function chainSteps( props ) {
@@ -1417,7 +1416,9 @@
 				var roots = props.sameOnEmpty ? conf.srcRowsWithSame : conf.srcRows;
 				// Copy-on-select: offered only while there IS a different chain to copy.
 				var actions = ( props.copyChain && props.copyChain.length )
-					? [ { value: COPY_PREVIOUS, label: __( 'Copy Previous Column\'s Source', 'generateblocks' ) } ]
+					/* translators: %s: the container's slot noun, capitalized, e.g. "Column". */
+					? [ { value: COPY_PREVIOUS, label: __( 'Copy Previous %s\'s Source', 'generateblocks' )
+						.replace( '%s', slotNoun.charAt( 0 ).toUpperCase() + slotNoun.slice( 1 ) ) } ]
 					: [];
 				rows = rootMenu( roots, offerableSteps( 0, held ), conf.defaultRoot, conf.stepGroup, actions );
 			}
@@ -1837,9 +1838,9 @@
 		// its unset state.
 		slot = slot || ( carriesOver( ordinal, conf ) ? seedSlot( conf ) : emptySlot() );
 
-		// A table column hangs off the tag's source chain, and its own chain is shown as
+		// A slot under a tag source hangs off its chain, and its own chain is shown as
 		// written on the next edit (columnChain).
-		var parentChain = hangsOffParent( conf ) ? parentChainOf( state ) : void 0;
+		var parentChain = conf.tagSource ? parentChainOf( state ) : void 0;
 		var copyChain = null;
 		if ( parentChain ) {
 			slot.chain = columnChain( slot.chain, ordinal, state, conf );

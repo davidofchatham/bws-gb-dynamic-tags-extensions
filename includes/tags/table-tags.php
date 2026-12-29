@@ -129,6 +129,10 @@ function bws_get_table_options(): array {
 			'steps'      => array( 'refs', 'terms', 'rows', 'parent' ),
 			'tag_level'  => BWS_FOLD_FLAT_AXES,
 			'noun'       => __( 'column', 'generateblocks' ),
+			// A column hangs off the row, lists all it finds, and renders as cells.
+			'tag_source' => true,
+			'unbounded'  => true,
+			'cells'      => true,
 		)
 	);
 
@@ -232,15 +236,15 @@ function bws_table_columns( array $options, array &$dropped = array() ): array {
 			continue;
 		}
 		$header = trim( (string) ( $slot['header'] ?? '' ) );
-		$skip   = '';
-		$opts   = bws_fold_slot_chain_options( $slot, $carry, true, $skip );
-		if ( null === $opts && '' === $header ) {
+		$opts   = bws_fold_slot_chain_options( $slot, $carry, true );
+		$skip   = $opts['skip'];
+		if ( '' !== $skip && '' === $header ) {
 			$dropped[] = array( 'n' => $n, 'skip' => $skip );
 			continue;
 		}
 		$columns[] = array(
 			'header'    => $header,
-			'opts'      => $opts,
+			'opts'      => '' === $skip ? $opts : null,
 			'style'     => bws_table_column_style_read( $slot['opts'] ),
 			'style_src' => bws_table_style_source( $slot['opts'], false ),
 			'n'         => $n,

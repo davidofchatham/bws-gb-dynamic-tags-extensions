@@ -395,7 +395,7 @@ to nothing both print nothing, so the preview stays the only place an author can
 which is why the four reasons below still speak. FIVE skip reasons remain — four survived the seam
 change and `no repeater field` arrived with it — but only FOUR of the five SPEAK, so a count has to
 say WHICH: a "four" is stale where it counts REASONS and right where it counts what the preview
-PRINTS. Each comes from `bws_fold_slot_chain_options()`'s `$skip_reason` out-param, never from a
+PRINTS. Each comes from `bws_fold_slot_chain_options()`'s returned `skip`, never from a
 second copy of the skip rule in the preview. An UNCONFIGURED slot (no read yet, combining container)
 is the silent fifth: that is a normal in-progress state, and flagging it would fire on every
 half-built join.

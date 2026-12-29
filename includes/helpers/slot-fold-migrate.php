@@ -202,7 +202,7 @@ function bws_fold_with_era( array $slot, string $era ): array {
  * different one, takes the number it carried.
  *
  * shortcut: every slot with a readable struct counts as feeding the carry, but render skips a
- * slot it cannot resolve (bws_fold_slot_chain_options' $skip_reason) before it feeds, so a
+ * slot it cannot resolve (bws_fold_slot_chain_options' `skip`) before it feeds, so a
  * slot carrying past a skipped one may still move. Upgrade by twinning the skip rule. An
  * absent slot 1 and a declined slot are replayed for what they carry but never written, so
  * their own bound may move.

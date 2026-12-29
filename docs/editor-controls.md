@@ -570,7 +570,7 @@ docblocks):
   (`TagTemplateRegistry::try_slot_axes()`) names three read shapes a `try_` template can have: enum
   + picker, picker alone, or no read at all. Each resolves an absent read differently — a change
   tested only against `try_text` misses two-thirds of the family.
-- **The seam REPORTS why it skipped.** `bws_fold_slot_chain_options()`'s `$skip_reason` out-param is
+- **The seam REPORTS why it skipped.** `bws_fold_slot_chain_options()`'s returned `skip` is
   `'read'` for an unconfigured slot (a normal in-progress state, stays silent) or `'chain'` for an
   inexpressible chain (flagged to the author: "slot N source not supported"). Deriving that
   distinction again in the preview would be a second copy of the skip rule.

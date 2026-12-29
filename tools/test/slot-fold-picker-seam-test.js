@@ -298,6 +298,8 @@ const FOLD_TEXT = Object.assign( {}, FOLD, {
 const FOLD_TABLE = Object.assign( {}, FOLD_TEXT, {
 	container: 'table',
 	combining: true,
+	tagSource: true,
+	unbounded: true,
 	noun: 'column',
 	defaultRoot: 'inherit',
 	flatAxes: [],

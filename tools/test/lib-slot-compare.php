@@ -34,7 +34,7 @@ require __DIR__ . '/../../includes/helpers/field-helpers.php';
 const SR_FAMILIES = array(
 	'try'   => array( 'combining' => false, 'parent' => false, 'bound' => true,  'conf' => array( 'container' => 'try', 'combining' => false, 'perSlotUse' => true ) ),
 	'join'  => array( 'combining' => true,  'parent' => false, 'bound' => true,  'conf' => array( 'container' => 'join', 'combining' => true ) ),
-	'table' => array( 'combining' => true,  'parent' => true,  'bound' => false, 'conf' => array( 'container' => 'table', 'combining' => true ) ),
+	'table' => array( 'combining' => true,  'parent' => true,  'bound' => false, 'conf' => array( 'container' => 'table', 'combining' => true, 'tagSource' => true, 'unbounded' => true ) ),
 );
 const SR_SEED_READ = 'seed-read';
 // The most slots a generated tag holds, and so how far the walk reads unless told.
@@ -77,10 +77,9 @@ function sr_walk( string $family, array $state, int $max = SR_WALK_MAX ): array 
 			$out[ $n ] = 'absent';
 			continue;
 		}
-		$skip  = '';
-		$ldef  = 1;
-		$opts  = bws_fold_slot_chain_options( $slot, $carry, $f['combining'], $skip, $ldef );
-		if ( null === $opts ) {
+		$opts  = bws_fold_slot_chain_options( $slot, $carry, $f['combining'] );
+		$skip  = $opts['skip'];
+		if ( '' !== $skip ) {
 			// An unconfigured slot shows nothing and the preview says nothing, as for no slot.
 			$out[ $n ] = 'read' === $skip ? 'absent' : array( 'skip', $skip );
 			continue;
@@ -95,7 +94,7 @@ function sr_walk( string $family, array $state, int $max = SR_WALK_MAX ): array 
 			$opts['use'],
 			$opts['key'],
 			$opts['fixed'],
-			$f['bound'] ? sr_shown( $carry['chain'], bws_clamp_limit( $opts['limit'] ?? $tag_limit, $ldef ) ) : null,
+			$f['bound'] ? sr_shown( $carry['chain'], bws_clamp_limit( $opts['limit'] ?? $tag_limit, $opts['limit_default'] ) ) : null,
 		);
 	}
 	return $out;

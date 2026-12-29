@@ -1428,7 +1428,7 @@ const TABLE_ROOTS = [
 	{ value: 'ext', label: 'External Root', integration: true }
 ];
 const TABLE_CONF = rep.foldConfig( { fold: Object.assign( {}, CHAIN_FOLD, {
-	container: 'table',
+	container: 'table', tagSource: true, unbounded: true,
 	combining: true,
 	min: 1,
 	max: 10,
@@ -1738,7 +1738,7 @@ check(
 // container chain's tail. Its wire is stated root-first (`inherit;<step>`), a hand-written
 // `src(same)` expands, and the carry-over is a COPY entry rather than `same`.
 const TCOL = rep.foldConfig( { fold: Object.assign( {}, CHAIN_FOLD, {
-	container: 'table', combining: true, min: 2, max: 10, defaultRoot: 'inherit',
+	container: 'table', tagSource: true, unbounded: true, combining: true, min: 2, max: 10, defaultRoot: 'inherit',
 	stepGroup: 'Starting from Tag Source', flatAxes: [],
 	// `post` DECLARES its argument here, so a pinned parent root can be the predecessor.
 	srcRows: TABLE_ROOTS.map( function ( r ) { return 'post' === r.value ? Object.assign( {}, r, { arg: { kind: 'post', label: 'Post' } } ) : r; } ),
@@ -1789,6 +1789,15 @@ function renderColumn( chain, parentChain, copyChain, onChange ) {
 const colMenu = function ( nodes ) { return rowsOf( selectsIn( nodes )[ 0 ] ).map( function ( r ) { return r.value; } ); };
 
 const copyFrom = parsedCol( 'inherit;refs,lead' );
+// Red if the label is typed out again instead of taking the noun.
+[ 'column', 'field' ].forEach( function ( noun ) {
+	const menu = rowsOf( selectsIn( rep.chainSteps( { conf: TCOL, chain: [], onChange: function () {}, slotNoun: noun, copyChain: copyFrom } ) )[ 0 ] );
+	check(
+		'copy entry: worded with the slot noun (' + noun + ')',
+		menu.filter( function ( r ) { return '(copy)' === r.value; } )[ 0 ].label,
+		'column' === noun ? 'Copy Previous Column\'s Source' : 'Copy Previous Field\'s Source'
+	);
+} );
 check(
 	'copy entry: right after the steps, ahead of the other roots',
 	colMenu( renderColumn( [], [], copyFrom ) ).join( ',' ),
@@ -1838,7 +1847,7 @@ const keyedNodes = function ( node, key, out ) {
 };
 const HDR_OPT = { label: 'Header', help: 'Text for this column\'s heading cell.' };
 const HDR_CONF = rep.foldConfig( { fold: Object.assign( {}, CHAIN_FOLD, {
-	container: 'table', combining: true, min: 2, max: 10, defaultRoot: 'inherit', flatAxes: [],
+	container: 'table', tagSource: true, unbounded: true, combining: true, min: 2, max: 10, defaultRoot: 'inherit', flatAxes: [],
 	srcRows: TABLE_ROOTS, srcRowsWithSame: [], headerOption: HDR_OPT
 } ) } );
 const renderPanel = function ( conf, state, setState ) {
@@ -1918,7 +1927,7 @@ check( 'header control: absent on a {{join}} slot', keyedNodes( renderPanel( COM
 // it); here a stub answers from a map and records the context it was asked with, which
 // is the action's whole hand-off.
 const LBL_OPT = Object.assign( {}, HDR_OPT, { labelApply: 'USE[%s]' } );
-const LBL_CONF = rep.foldConfig( { fold: Object.assign( {}, HDR_CONF, { container: 'table', headerOption: LBL_OPT, flatAxes: [],
+const LBL_CONF = rep.foldConfig( { fold: Object.assign( {}, HDR_CONF, { container: 'table', tagSource: true, unbounded: true, headerOption: LBL_OPT, flatAxes: [],
 	readRows: [ { value: 'key', label: 'Field' } ], keyOption: { label: 'Field Key' } } ) } );
 let lblAsked = null;
 const lblRender = function ( labels, state, setState ) {

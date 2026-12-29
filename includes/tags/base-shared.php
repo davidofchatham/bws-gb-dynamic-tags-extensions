@@ -722,7 +722,9 @@ function bws_build_slot_read_rows( int $n, array $base_read, bool $allow_same = 
  *
  * @since 1.17.0
  * @since 1.21.0 $base_fixed (FW-141 02).
- * @since 1.22.0 The `table` container leads its root enum with `inherit` and ships `stepGroup`.
+ * @since 1.22.0 A container whose slots hang off a tag source leads its root enum with `inherit`
+ *        and ships `stepGroup`.
+ * @since Unreleased `tag_source`, `unbounded` and `cells` decide this, not the container name.
  * @param array $args {
  *     @type string $container       'join' | 'table' | 'try' (required).
  *     @type string $family          The tag family asking, for the per-family root offering
@@ -735,6 +737,9 @@ function bws_build_slot_read_rows( int $n, array $base_read, bool $allow_same = 
  *     @type int    $max             Slot ceiling (required).
  *     @type int    $min             Slots always visible. Default 2.
  *     @type bool   $combining       True for join/table. Default true.
+ *     @type bool   $tag_source      Slots hang off a source the tag states. Default false.
+ *     @type bool   $unbounded       A slot with no stated limit shows everything. Default false.
+ *     @type bool   $cells           Slots render as table cells: offers header and style. Default false.
  *     @type bool   $per_slot_use    Container gives each slot its own read axis. Default true.
  *     @type bool   $flat_per_slot_use Whether the LEGACY flat wire had one (the migrators' era fact,
  *                                    TagTemplateRegistry::try_flat_era_per_slot_use()). Default = per_slot_use.
@@ -768,6 +773,7 @@ function bws_build_fold_slot_options( array $args ): array {
 	$flat_per_slot_use = isset( $args['flat_per_slot_use'] ) ? (bool) $args['flat_per_slot_use'] : $per_slot_use;
 	$allow_site      = ! isset( $args['allow_site'] ) || (bool) $args['allow_site'];
 	$allow_same_read = ! empty( $args['allow_same_read'] );
+	$tag_source      = ! empty( $args['tag_source'] );
 	$steps            = $args['steps'] ?? array( 'terms' );
 	$base_read       = $args['base_read'] ?? array();
 	$base_key        = $args['base_key'] ?? array();
@@ -814,11 +820,10 @@ function bws_build_fold_slot_options( array $args ): array {
 	$src_rows            = array_merge( $src_rows, $registered_roots );
 	$src_rows_with_same  = array_merge( $src_rows_with_same, $registered_roots );
 
-	// A TABLE column hangs off its row, so the root an absent chain means is the PARENT's
+	// A slot under a tag source hangs off it, so the root an absent chain means is the PARENT's
 	// source. `inherit` is PREPENDED because `defaultRoot`
-	// below derives from the lead row and that is what makes it the default; the root lists
-	// are per-container, so `{{join}}` and `try_` are untouched.
-	if ( 'table' === $container ) {
+	// below derives from the lead row and that is what makes it the default.
+	if ( $tag_source ) {
 		$inherit_row        = array( 'value' => BWS_FOLD_INHERIT_ROOT, 'label' => __( 'Tag Source', 'generateblocks' ) );
 		$src_rows           = array_merge( array( $inherit_row ), $src_rows );
 		$src_rows_with_same = array_merge( array( $inherit_row ), $src_rows_with_same );
@@ -881,11 +886,18 @@ function bws_build_fold_slot_options( array $args ): array {
 	// Container-invariant wire vocabulary.
 	$fold = array_merge( $vocab, $fold );
 	// The heading over the steps that START from the lead root, where it is not the control's
-	// own ("Starting from Current Context"): table's lead is its tag source.
-	if ( 'table' === $container ) {
+	// own ("Starting from Current Context"): a tag source.
+	if ( $tag_source ) {
+		$fold['tagSource'] = true;
 		$fold['stepGroup'] = __( 'Starting from Tag Source', 'generateblocks' );
-		// The `header` token is shared grammar, but a <th> means nothing in a {{join}} or
-		// try_ slot, so only a table slot is offered the control.
+	}
+	// SET ONLY WHEN TRUE: a slot here shows everything its source finds.
+	if ( ! empty( $args['unbounded'] ) ) {
+		$fold['unbounded'] = true;
+	}
+	// The `header` token is shared grammar, but a <th> means nothing in a {{join}} or try_
+	// slot, so only a slot that renders as cells is offered the control.
+	if ( ! empty( $args['cells'] ) ) {
 		$fold['headerOption'] = array(
 			'label'      => __( 'Header', 'generateblocks' ),
 			// The field-label action beneath the field picker (slot-fold-control.js labelAction()).

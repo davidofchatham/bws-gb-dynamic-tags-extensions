@@ -882,19 +882,17 @@ function bws_join_callback( $options, $block, $instance ): string {
 
 		// Resolve to the absorb seam's option set, threading the ONE accumulator. Source
 		// arrives as DEPTH-0 CHAIN WIRE in `src` (CONTEXT.md I16), `ref`/`srcTermIn`
-		// emptied so nothing tag-level leaks in. Null = unconfigured or unfinished step:
+		// emptied so nothing tag-level leaks in. A `skip` = unconfigured or unfinished step:
 		// renders nothing, feeds nothing. `valueSep` is NEVER passed through (ADR 0003).
-		$skip_reason   = '';
-		$limit_default = 1;
-		$slot_opts     = bws_fold_slot_chain_options( $slot, $carry, true, $skip_reason, $limit_default );
-		if ( null === $slot_opts ) {
+		$slot_opts = bws_fold_slot_chain_options( $slot, $carry, true );
+		if ( '' !== $slot_opts['skip'] ) {
 			continue;
 		}
 
 		// A SLOT'S OWN SOURCE SPELLING DECIDES ITS LIMIT DEFAULT: chain wire → all, flat
 		// → 1. `src` is chain wire even for a recovered flat slot, so the seam reports the
 		// era and the resolved number is written back. Load-bearing — do not "simplify".
-		$slot_opts['limit'] = (string) bws_clamp_limit( $slot_opts['limit'] ?? null, $limit_default );
+		$slot_opts['limit'] = (string) bws_clamp_limit( $slot_opts['limit'] ?? null, $slot_opts['limit_default'] );
 
 		// Thread the injected id into every slot except entity-blind site reads. Test the
 		// RESOLVED KIND, never the `src` token: chain wire can step off the site root ([I11]).

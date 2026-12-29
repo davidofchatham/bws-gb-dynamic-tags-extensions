@@ -68,7 +68,7 @@ function bws_wrap_preview_label_with_link( string $bracket_label, array $options
  * The preview warning for a SKIPPED slot, by the seam's reason.
  *
  * Both multislot previews (join and try_) report this, so the wording lives once. The
- * seam owns the REASON — bws_fold_slot_chain_options() reports it through its out-param and
+ * seam owns the REASON — bws_fold_slot_chain_options() reports it as `skip` and
  * the preview never re-derives the rule — but the author-facing phrasing is preview
  * vocabulary (docs/editor-tag-previews.md), and two copies of the string is the same drift
  * one layer up: the previews already diverged once on the walk itself.
@@ -190,7 +190,7 @@ function bws_slot_warnings_text( array $slot_warnings, array $tag_warnings = arr
  * key says; otherwise a keyed read with no key, or a fixed read with no text.
  *
  * @since 1.22.0
- * @param array|null $flat       bws_fold_slot_chain_options()'s result; null = the seam skipped.
+ * @param array|null $flat       bws_fold_slot_chain_options()'s result; null when it skipped.
  * @param string     $skip       The seam's skip reason.
  * @param bool       $bare_fixed A fixed read shows its text unquoted (join's template mode,
  *                               which already wraps the whole format in “…”).
@@ -286,11 +286,11 @@ function bws_build_join_preview_label( array $options ): string {
 		if ( null === $slot ) {
 			continue;
 		}
-		$skip = '';
-		$flat = bws_fold_slot_chain_options( $slot, $carry, true, $skip );
+		$flat = bws_fold_slot_chain_options( $slot, $carry, true );
+		$skip = $flat['skip'];
 		// Template mode already wraps the whole format in “…”, so a fixed slot's own
 		// quotes would nest; its text reads as the literal it is.
-		$summary = bws_preview_slot_summary( $flat, $skip, 'template' === $mode );
+		$summary = bws_preview_slot_summary( '' === $skip ? $flat : null, $skip, 'template' === $mode );
 		if ( null === $summary ) {
 			continue;
 		}
@@ -452,9 +452,9 @@ function bws_build_try_preview_label( array $options, string $base_template, arr
 		if ( null === $slot ) {
 			continue;
 		}
-		$skip = '';
-		$flat = bws_fold_slot_chain_options( $slot, $carry, false, $skip );
-		if ( null === $flat ) {
+		$flat = bws_fold_slot_chain_options( $slot, $carry, false );
+		$skip = $flat['skip'];
+		if ( '' !== $skip ) {
 			// 'read' cannot happen here (an absent read CARRIES OVER in a selecting
 			// container); every other reason speaks — bws_fold_skip_warning() owns which
 			// and in what words, so a new reason is added there and not tested here.
