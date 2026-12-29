@@ -331,7 +331,7 @@ Blocked by: decision:what a post password protects beyond the body  •  Interac
 
 `{{table}}` reads each cell through its own reader, a second copy of the choice by source kind that the `{{text}}` read already makes. `{{join}}` slots under a tag source use the `{{text}}` read, and `{{table}}` cells could too.
 
-Detail home: this row; the `bws_join_bound_source()` PHPDoc states why `{{join}}` does not use the cell reader
+Detail home: this row; the `bws_join_bound_sources()` PHPDoc states why `{{join}}` does not use the cell reader
 
 Progress: Not started.
 

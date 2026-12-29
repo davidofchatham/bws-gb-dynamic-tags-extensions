@@ -805,7 +805,16 @@ function bws_get_join_options(): array {
 
 	// The tag's source, first. `flat_axes` is empty because a bare `ref` or `srcTermIn` on
 	// {{join}} is flat slot 1's (bws_fold_tag_source()).
-	$options = array_merge( bws_build_src_chain_option( array( 'flat_axes' => array() ) ), $options );
+	$result_sep = array(
+		'sep' => array(
+			'type'        => 'text',
+			'label'       => __( 'Result Separator', 'generateblocks' ),
+			'help'        => __( 'Text to place between results. Default is a comma and a space.', 'generateblocks' ),
+			'placeholder' => ', ',
+			'show_if'     => array( 'src' => 'chain_fans' ),
+		),
+	);
+	$options = array_merge( bws_build_src_chain_option( array( 'flat_axes' => array() ) ), $result_sep, $options );
 
 	// Tag-level assembly options.
 	$options['mode'] = array(
@@ -819,7 +828,7 @@ function bws_get_join_options(): array {
 	);
 	$options['valueSep'] = array(
 		'type'        => 'text',
-		'label'       => __( 'Separator', 'generateblocks' ),
+		'label'       => __( 'Value Separator', 'generateblocks' ),
 		'help'        => __( 'Text placed between non-empty values. Default is a comma and a space.', 'generateblocks' ),
 		'placeholder' => ', ',
 		'show_if'     => array( 'mode' => 'not:template' ),
@@ -844,12 +853,11 @@ function bws_get_join_options(): array {
 }
 
 /**
- * Callback for the {{join}} tag — the COLLECT-ALL slot loop.
+ * One composed {{join}} line — the COLLECT-ALL slot loop.
  *
  * Visits every slot (never short-circuits), resolves each through the text read
  * (bws_join_resolve_slot → bws_base_text_resolve_value; no per-slot link-wrap), then
- * assembles via separator or template mode. All-empty → `fallback` (or '' so GB hides
- * the block).
+ * assembles via separator or template mode.
  *
  * WIRE ERAS are decided per SLOT via the FOLD seam (bws_fold_slot_struct +
  * bws_fold_slot_chain_options): a folded slot can sit between legacy ones, and all feed
@@ -863,8 +871,13 @@ function bws_get_join_options(): array {
  *
  * @since 1.15.0
  * @since 1.17.0 Slots read through the folded-slot seam, dual-reading legacy wire.
+ * @since Unreleased Split from bws_join_callback(), which calls it once per result.
+ * @param array      $options  Tag options.
+ * @param object     $instance GB tag instance.
+ * @param array|null $bound    The source inheriting slots read; null when the tag states none.
+ * @return string The assembled line ('' when nothing survives).
  */
-function bws_join_callback( $options, $block, $instance ): string {
+function bws_join_line( array $options, $instance, ?array $bound ): string {
 	$values = array(); // 1-based; $values[$n] = finished slot string or ''.
 	// The accumulator's source axis is a CHAIN, not a token — `src(same)` carries over the
 	// prior slot's whole chain. The READ seeds the text leaf's stripped default, so a
@@ -877,7 +890,6 @@ function bws_join_callback( $options, $block, $instance ): string {
 	// end ('' there). CONTEXT.md I11.
 	// An INHERITING slot takes no id: the tag source resolution does.
 	$explicit_id = $options['id'] ?? '';
-	$bound       = bws_join_bound_source( (array) $options, $instance );
 	$carry['tag_source'] = null !== $bound;
 
 	for ( $n = 1; $n <= BWS_JOIN_MAX_SLOTS; $n++ ) {
@@ -929,7 +941,26 @@ function bws_join_callback( $options, $block, $instance ): string {
 		$values[ $n ] = bws_join_resolve_slot( $slot_opts, $instance );
 	}
 
-	$assembled = bws_join_assemble( $values, (array) $options );
+	return bws_join_assemble( $values, (array) $options );
+}
+
+/**
+ * Callback for the {{join}} tag.
+ *
+ * A tag source that finds several composes one line each (bws_join_line()) and joins them
+ * with `sep`; an empty line adds no separator. Fallback is stated once, when every line is
+ * empty; with none stated the result is '' so GB hides the block.
+ *
+ * @since 1.15.0
+ * @since Unreleased One line per tag-source result.
+ */
+function bws_join_callback( $options, $block, $instance ): string {
+	$lines = array();
+	foreach ( bws_join_bound_sources( (array) $options, $instance ) ?? array( null ) as $bound ) {
+		$lines[] = bws_join_line( (array) $options, $instance, $bound );
+	}
+	$sep       = isset( $options['sep'] ) && '' !== $options['sep'] ? $options['sep'] : ', ';
+	$assembled = bws_join_separator( $lines, $sep );
 
 	if ( '' === $assembled ) {
 		// Editor: configuration preview outranks the fallback (as every base tag).
@@ -943,10 +974,10 @@ function bws_join_callback( $options, $block, $instance ): string {
 }
 
 /**
- * The one source {{join}}'s inheriting slots read, resolved off the tag source.
+ * The sources {{join}}'s inheriting slots read, one per composed line, off the tag source.
  *
- * A tag source that finds nothing answers the unresolved kind, so an inheriting slot reads
- * nothing and never the ambient entity (CONTEXT.md I15).
+ * A tag source that finds nothing answers one source of the unresolved kind, so an inheriting
+ * slot reads nothing and never the ambient entity (CONTEXT.md I15).
  *
  * The slot then reads through the text leaf, NOT {{table}}'s cell reader, which applies no
  * flat per-slot limit and leaves escaping to the table assembler.
@@ -954,9 +985,9 @@ function bws_join_callback( $options, $block, $instance ): string {
  * @since Unreleased
  * @param array  $options  Tag options.
  * @param object $instance GB tag instance.
- * @return array|null One resolved source; null when the tag states no source.
+ * @return array[]|null Resolved sources, never empty; null when the tag states no source.
  */
-function bws_join_bound_source( array $options, $instance ): ?array {
+function bws_join_bound_sources( array $options, $instance ): ?array {
 	$src = bws_fold_tag_source( $options );
 	if ( '' === $src ) {
 		return null;
@@ -968,9 +999,8 @@ function bws_join_bound_source( array $options, $instance ): ?array {
 	}
 	$read    = bws_base_read_source( $tag, $instance, bws_table_serves(), null );
 	$sources = $read['refused'] ? array() : bws_run_traversal( array( $read['base'] ), bws_field_values_assemble_steps( $tag ) );
-	$first   = reset( $sources );
-	// shortcut: the first entity only, until the tag prints one line per entity.
-	return is_array( $first ) ? $first : array( 'kind' => BWS_SOURCE_KIND_UNRESOLVED );
+	$sources = array_values( array_filter( $sources, 'is_array' ) );
+	return $sources ? $sources : array( array( 'kind' => BWS_SOURCE_KIND_UNRESOLVED ) );
 }
 
 /**

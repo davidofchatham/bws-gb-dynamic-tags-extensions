@@ -3,8 +3,8 @@
 <head>
 <!-- head not asserted; see bws_page_snapshot_normalize() rule 8 -->
 <title>Matrix: Loop Rows &#8211; BWS Testbed</title>
-<meta name="description" content="Loops LR1 - a repeater loop on THIS page: each row reads its fields in their own return format Loops LR2 - a repeater loop on ANOTHER post (matrix-post-meta, by">
-<meta property="og:description" content="Loops LR1 - a repeater loop on THIS page: each row reads its fields in their own return format Loops LR2 - a repeater loop on ANOTHER post (matrix-post-meta, by">
+<meta name="description" content="Loops LR1 - a repeater loop on THIS page: each row reads its fields in their own return format Loops LRJ - join inside a repeater loop and a post loop (FW-120)">
+<meta property="og:description" content="Loops LR1 - a repeater loop on THIS page: each row reads its fields in their own return format Loops LRJ - join inside a repeater loop and a post loop (FW-120)">
 </head>
 <body class="wp-singular page-template-default page page-id-ID wp-embed-responsive wp-theme-generatepress theme-generatepress woocommerce-no-js right-sidebar separate-containers header-aligned-left" itemtype="https://schema.org/WebPage" itemscope>
 	<a class="screen-reader-text skip-link" href="#content" title="Skip to content">Skip to content</a>		<header class="site-header has-inline-mobile-toggle" id="masthead" aria-label="Site"  itemtype="https://schema.org/WPHeader" itemscope>
@@ -49,6 +49,27 @@
 <p class="gb-text">LR1.7 a chain stepping OUT of the row to a related staff member; row 2 has none and prints the fallback, never its own role (-> Jane Partner, then (no lead)): (no lead)</p>
 <div class="gb-text">LR1.8 the same step-out read through content, whose staff member carries no role (-> (no lead), then (no lead); before FW-194 row 2 printed its own role, Training): <p>(no lead)</p></div>
 <p class="gb-text">LR1.9 a timed d/m/Y sub-field shows its date and time (-> 5 March 2031 at 2:30 pm, then 23 November 2031 at 9:15 am, each in that field format): 23/11/2031 9:15 am</p>
+</li>
+</ol></div>
+</div>
+<div>
+<h2 class="wp-block-heading">Loops LRJ &#8211; join inside a repeater loop and a post loop (FW-120)</h2>
+<div><ol >
+<li class="gb-loop-item">
+<p class="gb-text">J51 a bare join reads the row (-> Carmen Diaz, Team, then Dev Patel, Team): Carmen Diaz, Team</p>
+<p class="gb-text">J52 a tag source stepping out of the row (-> Jane Partner, then (no lead)): Jane Partner</p>
+</li>
+<li class="gb-loop-item">
+<p class="gb-text">J51 a bare join reads the row (-> Carmen Diaz, Team, then Dev Patel, Team): Dev Patel, Team</p>
+<p class="gb-text">J52 a tag source stepping out of the row (-> Jane Partner, then (no lead)): (no lead)</p>
+</li>
+</ol></div>
+<div><ol >
+<li class="gb-loop-item post-ID staff type-staff status-publish hentry">
+<p class="gb-text">J53 a bare join reads the loop post (-> Jane, Johnson, then Tom, Smith): Jane, Johnson</p>
+</li>
+<li class="gb-loop-item post-ID staff type-staff status-publish hentry">
+<p class="gb-text">J53 a bare join reads the loop post (-> Jane, Johnson, then Tom, Smith): Tom, Smith</p>
 </li>
 </ol></div>
 </div>
@@ -236,7 +257,7 @@
 <script id="generate-a11y">
 !function(){"use strict";if("querySelector"in document&&"addEventListener"in window){var e=document.body;e.addEventListener("pointerdown",(function(){e.classList.add("using-mouse")}),{passive:!0}),e.addEventListener("keydown",(function(){e.classList.remove("using-mouse")}),{passive:!0})}}();
 </script>
-<script type="application/ld+json" id="slim-seo-schema">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"/#website","url":"/","name":"BWS Testbed","inLanguage":"en-US","potentialAction":{"@id":"/#searchaction"},"publisher":{"@id":"/#organization"}},{"@type":"SearchAction","@id":"/#searchaction","target":"/?s={search_term_string}","query-input":"required name=search_term_string"},{"@type":"BreadcrumbList","name":"Breadcrumbs","@id":"/matrix-loop-rows/#breadcrumblist","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"/"},{"@type":"ListItem","position":2,"name":"Matrix: Loop Rows"}]},{"@type":"WebPage","@id":"/matrix-loop-rows/#webpage","url":"/matrix-loop-rows/","inLanguage":"en-US","name":"Matrix: Loop Rows – BWS Testbed","description":"Loops LR1 - a repeater loop on THIS page: each row reads its fields in their own return format Loops LR2 - a repeater loop on ANOTHER post (matrix-post-meta, by","datePublished":"TIMESTAMP","dateModified":"TIMESTAMP","isPartOf":{"@id":"/#website"},"breadcrumb":{"@id":"/matrix-loop-rows/#breadcrumblist"},"potentialAction":{"@id":"/matrix-loop-rows/#readaction"}},{"@type":"ReadAction","@id":"/matrix-loop-rows/#readaction","target":"/matrix-loop-rows/"},{"@type":"Organization","@id":"/#organization","url":"/","name":"BWS Testbed"}]}</script><script id="wc-no-js">
+<script type="application/ld+json" id="slim-seo-schema">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"/#website","url":"/","name":"BWS Testbed","inLanguage":"en-US","potentialAction":{"@id":"/#searchaction"},"publisher":{"@id":"/#organization"}},{"@type":"SearchAction","@id":"/#searchaction","target":"/?s={search_term_string}","query-input":"required name=search_term_string"},{"@type":"BreadcrumbList","name":"Breadcrumbs","@id":"/matrix-loop-rows/#breadcrumblist","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"/"},{"@type":"ListItem","position":2,"name":"Matrix: Loop Rows"}]},{"@type":"WebPage","@id":"/matrix-loop-rows/#webpage","url":"/matrix-loop-rows/","inLanguage":"en-US","name":"Matrix: Loop Rows – BWS Testbed","description":"Loops LR1 - a repeater loop on THIS page: each row reads its fields in their own return format Loops LRJ - join inside a repeater loop and a post loop (FW-120)","datePublished":"TIMESTAMP","dateModified":"TIMESTAMP","isPartOf":{"@id":"/#website"},"breadcrumb":{"@id":"/matrix-loop-rows/#breadcrumblist"},"potentialAction":{"@id":"/matrix-loop-rows/#readaction"}},{"@type":"ReadAction","@id":"/matrix-loop-rows/#readaction","target":"/matrix-loop-rows/"},{"@type":"Organization","@id":"/#organization","url":"/","name":"BWS Testbed"}]}</script><script id="wc-no-js">
 		(function () {
 			var c = document.body.className;
 			c = c.replace(/woocommerce-no-js/, 'woocommerce-js');

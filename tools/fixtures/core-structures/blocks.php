@@ -1357,12 +1357,21 @@ function bws_fixture_page_content_staff_join() {
 	$post_meta_id = $post_meta ? (int) $post_meta->ID : 0;
 	$sections[]   = bws_fixture_gb_section( 'Join - tag source (FW-120)', array(
 		bws_fixture_gb_row( 'J38 (-> (987) 654-3210, 987.654.3210)', "{{join src:post,{$post_meta_id}|A:key(main_line)|B:key(booking_line)}}" ),
-		bws_fixture_gb_row( 'J39 (-> jane: Jane, Jane / tom: Jane, Tom)', "{{join src:post,{$post_meta_id};refs,related_staff|A:key(name_first)|B:src(current);key(name_first)}}" ),
+		bws_fixture_gb_row( 'J39 (-> jane: Jane, Jane, Tom, Jane / tom: Jane, Tom, Tom, Tom)', "{{join src:post,{$post_meta_id};refs,related_staff|A:key(name_first)|B:src(current);key(name_first)}}" ),
 		bws_fixture_gb_row( 'J40 (-> Jane, (987) 654-3210)', "{{join src:post,{$post_meta_id}|A:src(inherit;refs,related_staff,limit[1]);key(name_first)|B:key(main_line)}}" ),
 		bws_fixture_gb_row( 'J41 (-> jane: Team, Jane / tom: Team, Tom)', "{{join src:post,{$post_meta_id};refs,missing_rel|A:key(name_first)|B:fixed(Team)|C:src(current);key(name_first)}}" ),
 		bws_fixture_gb_row( 'J42 (-> NONE)', "{{join src:post,{$post_meta_id};refs,missing_rel|A:key(name_first)|B:use(title)|fallback:NONE}}" ),
 		bws_fixture_gb_row( 'J43 (-> jane: info@example.test, Jane / tom: info@example.test, Tom)', '{{join src:site|key:organization_email|2-src:current|2-key:name_first}}' ),
 		bws_fixture_gb_row( 'J44 (-> jane: Jane, Johnson / tom: Tom, Smith)', '{{join src:current|key:name_first|2-key:name_last}}' ),
+	) );
+
+	$sections[] = bws_fixture_gb_section( 'Join - a tag source that finds several (FW-120)', array(
+		bws_fixture_gb_row( 'J45 (-> Jane Johnson / Tom Smith)', "{{join src:post,{$post_meta_id};refs,related_staff|valueSep: |sep: / |A:key(name_first)|B:key(name_last)}}" ),
+		bws_fixture_gb_row( 'J46 (-> Jane, Tom)', "{{join src:post,{$post_meta_id};refs,related_staff|A:key(name_first)}}" ),
+		bws_fixture_gb_row( 'J47 (-> Jane)', "{{join src:post,{$post_meta_id};refs,related_staff,limit(1)|A:key(name_first)}}" ),
+		bws_fixture_gb_row( 'J48 (-> Jr.)', "{{join src:post,{$post_meta_id};refs,related_staff|sep: / |A:key(name_generation)}}" ),
+		bws_fixture_gb_row( 'J49 (-> NONE)', "{{join src:post,{$post_meta_id};refs,related_staff|A:key(missing_field)|fallback:NONE}}" ),
+		bws_fixture_gb_row( 'J50 (-> Jane (Johnson) / Tom (Smith))', "{{join src:post,{$post_meta_id};refs,related_staff|mode:template|format:%A (%B)|sep: / |A:key(name_first)|B:key(name_last)}}" ),
 	) );
 
 	return implode( "\n\n", $sections );
@@ -2412,6 +2421,23 @@ function bws_fixture_page_content_matrix_loop_rows() {
 			) ),
 			'lr1-this-page',
 			'post_meta'
+		),
+	) );
+
+	$sections[] = bws_fixture_gb_section( 'Loops LRJ - join inside a repeater loop and a post loop (FW-120)', array(
+		bws_fixture_gb_query_loop_blocks(
+			$team(),
+			$item( 'lrj', array(
+				'J51 a bare join reads the row (-> Carmen Diaz, Team, then Dev Patel, Team)' => '{{join A:key(name)|B:fixed(Team)}}',
+				'J52 a tag source stepping out of the row (-> Jane Partner, then (no lead))' => '{{join src:refs,lead_ref|A:use(title)|fallback:(no lead)}}',
+			) ),
+			'lrj-repeater',
+			'post_meta'
+		),
+		bws_fixture_gb_query_loop(
+			array( 'post_type' => 'staff', 'post__in' => array( (int) bws_fixture_seeded_post_id( 'jane-partner', 'staff' ), (int) bws_fixture_seeded_post_id( 'tom-associate', 'staff' ) ), 'posts_per_page' => 2, 'orderby' => 'title', 'order' => 'ASC' ),
+			'J53 a bare join reads the loop post (-> Jane, Johnson, then Tom, Smith): {{join A:key(name_first)|B:key(name_last)}}',
+			'lrj-post'
 		),
 	) );
 

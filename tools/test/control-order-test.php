@@ -574,6 +574,8 @@ foreach ( \BWS\DynamicTags\TagTemplateRegistry::get_modifier_templates() as $tpl
 	}
 }
 
+// {{join}} joins one composed line per tag-source result.
+$sep_expected[] = 'join';
 foreach ( $chain_authoring as $tag ) {
 	$keys = array_keys( $registered[ $tag ]['options'] ?? array() );
 	assert_same(
