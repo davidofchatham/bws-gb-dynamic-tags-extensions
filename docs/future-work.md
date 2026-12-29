@@ -523,17 +523,17 @@ Open: Designated home is the deferred search-format option (FW-9's option surfac
 
 Blocked by: row:FW-9  •  Interacts with: FW-9 (its option surface)
 
-#### FW-120 — `{{join}}` onto `{{table}}`'s source model, plus per-slot typography
+#### FW-120 — `{{join}}` onto `{{table}}`'s source model
 
-`{{join}}` has no tag-level source: every slot states its own, and a slot can carry the previous resolving SIBLING's chain (`src(same)`) — the shape carried over from `try_`. `{{table}}` is built on the opposite model, where a bare column roots at the tag's own resolved source (`src(inherit)`). This item brings `{{join}}` onto that model whole and migrates shipped wire so the old parse can be deleted, and adds four per-slot typography keys borrowed from `{{table}}`.
+`{{join}}` has no tag-level source: every slot states its own, and a slot can carry the previous resolving SIBLING's chain (`src(same)`), the shape carried over from `try_`. `{{table}}` is built on the opposite model, where a bare column roots at the tag's own resolved source (`src(inherit)`). This item brings `{{join}}` onto that model whole and migrates shipped wire so the old parse can be deleted.
 
 Detail home: `.scratch/plans/join-rebuild.md`
 
-Progress: DESIGNED. First grilled 2026-09-04 and deferred behind `{{table}}`; reopened and re-grilled 2026-10-17 to 2026-10-19, which reversed two of the 2026-09-04 decisions: `{{join}}` now adopts table's source model whole (`inherit` as the default root, the default stripped at every slot, copy-on-select replacing `src(same)`), with `current` still meaning the current entity and `try_` excluded. The tag-level key is `src`, told apart from legacy flat slot 1's bare `src` by the presence of any flat slot key. Shipped output is unchanged without a tag source, because `inherit` then reads the current entity, as an empty chain does today. Typography adds `fontWeight`, `fontStyle`, `textTransform` and `fontSize` per slot, reusing table's validators, rendered as an inline-styled span around a non-empty value. One spec and one release for both halves, typography tickets first.
+Progress: DESIGNED. First grilled 2026-09-04, re-grilled 2026-10-17 to 2026-10-19, and the last open decisions taken 2026-12-29: `{{join}}` adopts table's source model (`inherit` as the default root, copy-on-select replacing `src(same)`), with `current` still meaning the current entity and `try_` excluded. The tag level gets a source and a "Result Separator", and the existing separator is relabeled "Value Separator". Output is unchanged without a tag source. The per-slot typography half moved to FW-225 (2026-12-29).
 
-Open: The migration is a bridge, not a permanent parse. The release ships a read-time parse (join's carry kept unfed, so a stranded `src(same)` keeps skipping) and a converter entry over `post_content` that writes every carried axis into the slot using it. The parse is deleted once the converter's count of legacy `{{join}}` wire reaches zero per site, which the converter's block-widget reach no longer holds up; stores the converter cannot reach rest on FW-128's report or the author. Before building, measure in the testbed what a join in a GB attribute substitution does with a typography span. When it builds, revisit the GeneratePress AI `aiSyntax` hint for `{{join}}` (none today; the tag-level `src` makes the placement consistent with `{{table}}`, but the key-free limitation stays, so whether to hint at all is still open; see the plan's revisit section). Absorbed from FW-109 (2026-11-23): `bws_fold_slot_chain_options()`, the slot seam whose carry rules copy-on-select rewrites, answers through a return array plus two out-params, `$skip_reason` and `$limit_default`. Only the two render callers clamp the limit and write it back; the two previews and `{{table}}`'s column walk read no `limit`, so nothing is broken today, but each caller has to know which kind it is. Every caller also passes `$combining` as a literal bool. When this builds, carry the skip reason and the limit default on the returned slot rather than through out-params: the rules stay, the channels concentrate.
+Open: Nothing built. The migration is a bridge: a read-time parse (join's carry kept unfed) plus a converter entry over post content and block widgets that writes every carried value into the slot using it, without changing output; the parse is deleted at 2.0.0 behind an upgrade notice. The `aiSyntax` hint question moved to FW-226. Absorbed from FW-109 (2026-11-23): carry the slot seam's skip reason and limit default on the returned slot rather than through the out-params of `bws_fold_slot_chain_options()`.
 
-Blocked by: —  •  Interacts with: FW-184 (closed; the `aiSyntax` hints, which cover `{{table}}` and wait on this for `{{join}}`), FW-53 (closed; `src(inherit)`, the text-key grammar and the analog dispatcher this promotes all ship there), FW-128 (the unreachable stores), FW-106 (closed; dropped its parse-once record 2026-11-23, so whether the resolved-source BINDING is carried and reused is this item's call), FW-71 (closed), FW-168 (`{{join}}` slots carry type tokens), FW-171 (the per-slot typography gains the same Font Size field), FW-122 (copy-on-select retires `{{join}}`'s sibling carry), FW-109 (closed; merged here)
+Blocked by: —  •  Interacts with: FW-184 (closed; the `aiSyntax` hints, which cover `{{table}}` and wait on this for `{{join}}`), FW-53 (closed; `src(inherit)`, the text-key grammar and the analog dispatcher this promotes all ship there), FW-128 (the unreachable stores), FW-106 (closed; dropped its parse-once record 2026-11-23, so whether the resolved-source BINDING is carried and reused is this item's call), FW-71 (closed), FW-168 (`{{join}}` slots carry type tokens), FW-225 (typography, ships after this), FW-226 (the AI hint), FW-122 (copy-on-select retires `{{join}}`'s sibling carry), FW-109 (closed; merged here)
 
 #### FW-128 — A multi-purpose content scanner: one walk, several reports
 
@@ -880,6 +880,28 @@ Progress: Measured 2026-12-21: the envelope carries every field's type, at the t
 Open: Whether the preview gains a client-side layer that reads the envelope, or the warning stays on the control only. Any other preview text that would depend on a field's type would use the same layer.
 
 Blocked by: —  •  Interacts with: FW-203 (closed; the control warning), FW-110, FW-214
+
+#### FW-225 — Per-slot typography on `{{join}}`
+
+Font weight, font style, text transform, and font size on a `{{join}}` slot, borrowed from `{{table}}` and printed as an inline-styled span around a non-empty value.
+
+Detail home: `.scratch/plans/join-typography.md`
+
+Progress: DESIGNED (split from FW-120 2026-12-29). Measured 2026-10-29: the span survives in body text and prints as literal text in an HTML attribute.
+
+Blocked by: —  •  Interacts with: FW-120 (ships first; its rewrite must keep these settings), FW-171 (the same Font Size field), FW-163 (the table's typography controls)
+
+#### FW-226 — A GeneratePress AI syntax hint for `{{join}}`
+
+`{{table}}` has `aiSyntax` hints and `{{join}}` has none. With `key` reads untaught, a join hint could only teach stitching titles and fixed text, so whether one is worth teaching is open.
+
+Detail home: `.scratch/plans/join-rebuild.md` §Revisit when this builds
+
+Progress: Not started. Decided 2026-12-29 to leave it out of the FW-120 build.
+
+Open: Whether to hint at all; the other route is reopening FW-184's decision not to teach `key` reads for slots.
+
+Blocked by: row:FW-120  •  Interacts with: FW-120 (gives `{{join}}` a tag-level `src` to hint), FW-184 (closed; the hints and their harness)
 
 ### Testing & infrastructure
 
