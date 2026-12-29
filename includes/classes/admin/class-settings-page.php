@@ -170,7 +170,6 @@ class SettingsPage {
 				'batchSize'   => 10,
 				'i18n'        => array(
 					'scanning'       => __( 'Scanning…', 'generateblocks' ),
-					'migrating'      => __( 'Migrating…', 'generateblocks' ),
 					'noIssues'       => __( 'No deprecated tags or option issues found.', 'generateblocks' ),
 					'noRevision'     => __( 'No undo: this post type does not support revisions.', 'generateblocks' ),
 					'migrateAll'     => __( 'Migrate Selected', 'generateblocks' ),
@@ -185,7 +184,6 @@ class SettingsPage {
 					/* translators: %s: post title */
 					'migratePost'    => __( 'Migrate %s', 'generateblocks' ),
 					'deselectAll'    => __( 'Deselect all', 'generateblocks' ),
-					'progressLabel'  => __( 'Migrating post %1$d of %2$d…', 'generateblocks' ),
 					'bulkDone'       => __( '%d posts processed.', 'generateblocks' ),
 					/* translators: 1: posts processed, 2: posts selected, 3: error message. */
 					'bulkFailed'     => __( 'Migration stopped after %1$d of %2$d posts. Click Scan to see what is left. Error: %3$s', 'generateblocks' ),
