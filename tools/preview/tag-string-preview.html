@@ -1164,8 +1164,8 @@ const SCENARIO_GROUPS = [
   // ── FW-27 `when` — UNBUILT, PREVIEW ONLY ────────────────────────────────────────
   // Encoding per .scratch/plans/if-option.md (decided through the 2026-09-25 grill). The option is
   // named `when`; its internal id stays `if` / `_if` so the rename repeater can still show other
-  // spellings. `when` exists on no wire, so every row below is `previewOnly`: a Preview line, never a
-  // Current one. Join slots add a Legacy line, showing the older source form beside it. Deliberately NO Current line showing the same tag minus its `when` —
+  // spellings. `when` exists on no wire, so every row below is `previewOnly`: one Preview line, never
+  // a Legacy or Current one. Deliberately NO Current line showing the same tag minus its `when` —
   // that string renders UNGATED, so labelling it the current form of this row would claim a behavior
   // nothing ships. Cond shape: see serializeIf; `subject` is REQUIRED (own-read testing cut
   // 2026-09-24), an array = two reads (G6, later). A row with no `when` (a baseline beside a gated
@@ -2711,7 +2711,7 @@ function withShippedGrammar(fn, extra = {}) {
 // unfolded form for a heterogeneous slot).
 //
 // `sc.previewOnly` is the opposite case: a shape only one wire has. A shape that is NOT built yet (a
-// `when` token) renders as a Preview line (a join row adds its Legacy source form), always shown (a proposal isn't gated behind the
+// `when` token) renders as a single Preview line, always shown (a proposal isn't gated behind the
 // live-toggle-differs check every other Preview column uses). A shape that IS built but has no old
 // form (a merged-datetime verb) renders as its group's `solo` variant, Current. Either way the other
 // side's "missing" line would bury the one thing worth showing — `sc.note` carries the explanation.
@@ -2731,10 +2731,12 @@ function buildContrastVariants(group, sc) {
     const v = sc.previewHow ? { ...base, how:sc.previewHow } : base;
     const build = () => buildOneVariant(v, group, sc, sortParts, wrap);
     const str = v.frozen ? withShippedGrammar(build, v.pin) : build();
-    const line = { label: v.label || 'Preview', str, cls:v.cls, check:v.check, missing:false };
-    if (!group.tagSource) return [line];
-    const { label, cls, pin } = CONTRAST_VARIANTS.joinLegacy;
-    return [{ label, str:withShippedGrammar(build, pin), cls, missing:false }, line];
+    return [{ label: v.label || 'Preview', str, cls:v.cls, check:v.check, missing:false }];
+  }
+
+  if (unbuiltSlots(group, sc)) {
+    const str = withShippedGrammar(() => buildFoldedTag(group, sc));
+    return [{ label:'Preview', str, cls:'perm-chain', check:true, missing:false }];
   }
 
   return variantsFor(group).map(v => {
@@ -2914,7 +2916,16 @@ function resolveSlot(slot) {
   if (read && read.kind==='key') read={...read, field:String(resolveVal(read.field))};
   let link=slot.link;
   if (link && link.key!==undefined) link={...link, key:String(resolveVal(link.key))};
-  return {...slot, chain, read, link};
+  // A bare `title` type token is a slot with no read, which {{join}} and {{table}} skip: a title is
+  // a text read, spelled `use(title)`.
+  const tag = slot.tag === 'title' ? 'text' : slot.tag;
+  return {...slot, chain, read, link, ...(tag ? {tag} : {})};
+}
+// A {{join}} slot or {{table}} column is a text read on the shipped wire: a type token, a link, the
+// datetime keys, or a slot fallback is not built there.
+function unbuiltSlots(group, sc) {
+  return (group.foldClass === 'join' || group.foldClass === 'table') && (sc.slots || []).some(s =>
+    (s.tag && s.tag !== 'text' && s.tag !== 'title') || s.link || s.dtKeys || s.fallback);
 }
 // TAG-LEVEL parts vs the ones that FOLD. Only the six legacy per-slot axes fold into a slot
 // value (BWS_FOLD_FLAT_AXES: src, ref, srcTermIn, use, key, limit); everything else stays a
@@ -3104,8 +3115,7 @@ function buildWhenEncTag(group, sc, enc) {
 // anywhere (a `same` read is written out). Legacy (S.joinLegacy): the slot states it, or says `same`
 // when the slot before it read the same source. A row whose slots all have their own chain is unchanged.
 function joinTagSource(sc) {
-  // A bare `title` type token is a slot with no read, so shipped {{join}} skips it: spell `use(title)`.
-  let slots = (sc.slots || []).map(s => s.tag === 'title' ? { ...s, tag:'text' } : s);
+  let slots = sc.slots || [];
   if (slots.every(s => (s.chain||[]).length)) return { slots, src:null };
   const src = [{slug:'refs',arg:'$ref'}];
   if (S.joinLegacy) {
