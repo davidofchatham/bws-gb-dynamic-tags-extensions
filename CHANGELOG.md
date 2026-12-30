@@ -3,6 +3,16 @@
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Version numbers are `major.minor.patch`, loosely based on [Semantic Versioning](https://semver.org/spec/v2.0.0.html): patch releases do not intentionally break existing behavior, but minor releases may include breaking changes, which are listed under Changed or Removed.
 
 ## [Unreleased]
+### Added
+
+- **`{{join}}` can set a source once for the whole tag.** The tag now has the same source control as a base tag, and every field with no source of its own reads from it. A field can still name its own source, or read the current context. Typed by hand, it is `src:` on the tag, as in `{{join src:refs,office|A:key(city)|B:key(phone)}}`. If the tag source finds nothing, the fields that read it print nothing, never the current page's value, while fixed text and fields with their own source still print.
+- **A `{{join}}` prints one line for each result of its source.** A tag source that finds several posts, terms, users, or repeater rows composes every field once per result. The new *Result Separator* option sets the text between those lines, a comma and space by default, and `fallback` prints once, when every line is empty. A limit on the source's step caps the number of lines.
+
+### Changed
+
+- **`{{join}}` fields copy a source instead of pointing at the one before.** A new field starts with no source, and each later field offers *Copy Previous Field's Source*, so reordering or removing fields no longer changes what one reads. `{{join}}` no longer offers "same as previous", and the separator between values is now labeled *Value Separator*. Existing tags print what they printed before.
+- **The Migration Tool rewrites `{{join}}` tags that use "same".** Each field gets the source, field, and limit it took from an earlier one written into it. This changes no tag's output. A future major version will stop reading the old form, so run the tool before then.
+
 ### Fixed
 - **`{{image src:site}}` with a key now reads the option as an image.** It printed the option's raw value, so a stored attachment ID became the image source, and an ACF image field set to return an array showed nothing. It now follows `as` and the image size, as a post field does. A value that is not an image now shows nothing, or your `fallback`.
 - **GenerateBlocks' text options now work on Site tags.** `case`, `trunc`, `replace`, `trim`, `wpautop`, and `link` had no effect on `{{text}}`, `{{title}}`, `{{permalink}}`, keyed `{{content}}`, or keyed `{{image}}` with `src:site`, including `{{try_…}}` slots. A tag that already carries one of them will now change. As for post content, `{{content}}` takes `replace` and `trim` only.

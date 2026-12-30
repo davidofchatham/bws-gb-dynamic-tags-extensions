@@ -138,6 +138,8 @@ Instead of stringing together multiple tags in separate `span` elements, use one
 - **Separator mode** joins every non-empty value with a separator string (default `", "`), skipping empties so a missing middle value never leaves a doubled separator.
 - **Template mode** places values by position in a format string, using tokens `%A`-`%J` to represent the configured slots (the same letters the slot panels are labeled with). The older `%1`-`%10` tokens still work. Punctuation attached to an empty value drops with it: an empty bracketed part sheds its brackets, an empty middle part its comma, a missing unit value its mark. One format string can return both *Dr. Tom M. Smith Jr., PhD, USN (Ret.)* and *Jane Johnson*.
 
+**[UNRELEASED]** Set a **tag source** once and every field reads from it, unless the field names its own source. When the tag source finds several posts, terms, users, or repeater rows, `join` composes one line for each, with the *Result Separator* between lines. For example, `{{join src:refs,office|A:key(city)|B:key(phone)}}` prints the city and phone of each related office.
+
 Output is plain text; no link options are currently available.
 
 **Note:** For feet and inches, use the prime marks `′` and `″` rather than straight quotes (`%A′%B″` renders **5′11″**, or **5′** with no inches value). WordPress converts a straight `'`/`"` to a curly quote in normal page content, but not when the block renders through a GP Element or a hooked layout, so straight marks render inconsistently depending on where the block lives. The prime marks look the same everywhere.
