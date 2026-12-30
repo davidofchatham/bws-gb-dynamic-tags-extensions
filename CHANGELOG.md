@@ -10,7 +10,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
-- **`{{join}}` fields copy a source instead of pointing at the one before.** A new field starts with no source, and each later field offers *Copy Previous Field's Source*, so reordering or removing fields no longer changes what one reads. `{{join}}` no longer offers "same as previous", and the separator between values is now labeled *Value Separator*. Existing tags print what they printed before.
+- **`{{join}}` fields copy a source instead of pointing at the one before.** A new field starts with no source, and a later field offers *Copy Previous Field's Source* when the one before it names a source, so reordering or removing fields no longer changes what one reads. `{{join}}` no longer offers "same as previous", and the separator between values is now labeled *Value Separator*. Existing tags print what they printed before.
 - **The Migration Tool rewrites `{{join}}` tags that use "same".** Each field gets the source, field, and limit it took from an earlier one written into it. This changes no tag's output. A future major version will stop reading the old form, so run the tool before then.
 
 ### Fixed
