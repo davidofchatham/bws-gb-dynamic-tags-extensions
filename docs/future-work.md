@@ -479,7 +479,7 @@ The dormant "show me the picture, whichever candidate has one" behaviour, remove
 
 Detail home: `docs/design-history/deterministic-source-selection.md` §S47
 
-Progress: Term chains are the constituency this matters most for, since WP term order is a pass-through (alphabetical by default) rather than an author choice. To be absorbed by FW-27 (user, 2026-09-23): `if` filters before `limit`, so `if` testing the shown field for a value is exactly this search, stated per tag (the field is named: `key:image_field|if:key(image_field);hasValue`). Closes when FW-27 ships.
+Progress: Term chains are the constituency this matters most for, since WP term order is a pass-through (alphabetical by default) rather than an author choice. To be absorbed by FW-27 (user, 2026-09-23): a condition filters before `limit`, so a condition testing the shown field for a value is exactly this search, stated in the source step (the field is named: `src:terms,category,if(key[image_field],hasValue)|key:image_field`; wrapper name not final). Closes when FW-27's field tests ship, whether or not they are in its first version.
 
 Open: Whether the option is useful at all (user, 2026-08-21); if so, the whole authoring surface (control, wire token, label/help, placement, an era-stamping migration for flat-era wire).
 
