@@ -130,9 +130,10 @@ function bws_get_table_options(): array {
 			'tag_level'  => BWS_FOLD_FLAT_AXES,
 			'noun'       => __( 'column', 'generateblocks' ),
 			// A column hangs off the row, lists all it finds, and renders as cells.
-			'tag_source' => true,
-			'unbounded'  => true,
-			'cells'      => true,
+			'tag_source'        => true,
+			'same_reads_parent' => true,
+			'unbounded'         => true,
+			'cells'             => true,
 		)
 	);
 

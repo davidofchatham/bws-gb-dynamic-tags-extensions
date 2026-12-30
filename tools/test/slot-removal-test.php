@@ -192,7 +192,9 @@ foreach ( array_slice( $cases, 0, $format_from ) as $i => list( $family, $state 
 				continue;
 			}
 			$new = $old < $n ? $old : $old - 1;
-			if ( $before[ $old ] !== $now[ $new ] && ! sr_stranded( $family, $state, $n, $before, $now, $old ) ) {
+			// A {{join}} `same` with nothing before it prints nothing, and removal drops that slot's wire.
+			$cleared = array( 'skip', 'same' ) === $before[ $old ] && 'absent' === $now[ $new ];
+			if ( $before[ $old ] !== $now[ $new ] && ! $cleared && ! sr_stranded( $family, $state, $n, $before, $now, $old ) ) {
 				$changed[] = array( $old, $before[ $old ], $now[ $new ] );
 			}
 		}

@@ -740,8 +740,8 @@ function bws_build_slot_read_rows( int $n, array $base_read, bool $allow_same = 
  *     @type int    $max             Slot ceiling (required).
  *     @type int    $min             Slots always visible. Default 2.
  *     @type bool   $combining       True for join/table. Default true.
- *     @type bool   $keeps_same A later slot under a tag source still carries by `same`
- *                              instead of copying. Default false. @since Unreleased.
+ *     @type bool   $same_reads_parent A `same` with nothing before it reads the parent source
+ *                              instead of nothing. Default false. @since Unreleased.
  *     @type bool   $tag_source      Slots hang off a source the tag states. Default false.
  *     @type bool   $unbounded       A slot with no stated limit shows everything. Default false.
  *     @type bool   $cells           Slots render as table cells: offers header and style. Default false.
@@ -896,9 +896,9 @@ function bws_build_fold_slot_options( array $args ): array {
 		$fold['tagSource'] = true;
 		$fold['stepGroup'] = __( 'Starting from Tag Source', 'generateblocks' );
 	}
-	// A later slot still carries over by `same` under this tag source, instead of copying.
-	if ( ! empty( $args['keeps_same'] ) ) {
-		$fold['keepsSame'] = true;
+	// A `same` with nothing before it reads the parent (bws_fold_empty_carry()'s $has_parent).
+	if ( ! empty( $args['same_reads_parent'] ) ) {
+		$fold['sameReadsParent'] = true;
 	}
 	// SET ONLY WHEN TRUE: a slot here shows everything its source finds.
 	if ( ! empty( $args['unbounded'] ) ) {

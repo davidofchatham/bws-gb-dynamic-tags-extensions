@@ -96,13 +96,13 @@ strikethrough in the catalog rather than a quiet deletion, and hence the table b
 
 | Entry | Group | Writes | Base tag (`bws-src-chain`) | `try_` attempt / `{{join}}` field | `{{table}}` column |
 |---|---|---|---|---|---|
-| Same as Previous Source | lead | `same` | — | slot 2+ | — (copy-on-select instead) |
+| Same as Previous Source | lead | `same` | — | `try_` slot 2+ (`{{join}}` copies instead) | — (copy-on-select instead) |
 | Tag Source | lead | nothing alone (stripped); `inherit;…` when steps follow | — | every `{{join}}` slot | every column |
 | Current Context | lead; in the roots run on a table | nothing at slot 1 (stripped); `current` where it is not the default | ✓ | ✓ | ✓, written `current` |
 | Items in Reference/Relational Field | Starting from <lead> | `refs,<field>`, or `refs(terms),<field>` once a Taxonomy field is picked | ✓ | ✓ | ✓, written `inherit;refs,<field>` |
 | Terms in Taxonomy | Starting from <lead> | `terms,<taxonomy>` | ✓ | ✓ | ✓, written `inherit;terms,<taxonomy>` |
 | Rows in Repeater Field | Starting from <lead> | `rows,<field>` | ✓ | ✓ | ✓, written `inherit;rows,<field>` |
-| Copy Previous Column's Source | action | a copy of the previous column's chain; never `same` | — | — | column 2+, while the previous chain is non-empty |
+| Copy Previous Column's (or Field's) Source | action | a copy of the previous slot's chain; never `same` | — | `{{join}}` field 2+, while the previous chain is non-empty | column 2+, while the previous chain is non-empty |
 | Specific Post / Specific Term | roots | `post,<ID>` / `term,<ID>`, the ID from the entity picker below | ✓ | ✓ | ✓ |
 | Specific Media Item | roots | `media,<ID>`, the ID from the media-library picker below; no step can be added after it | `{{image}}` only | `try_image` attempts only | ✗ |
 | Site | roots, last | `site` | ✓ | `{{join}}` ✓; a `try_` attempt only where its template sets `try_allow_site_slot` | ✓ |

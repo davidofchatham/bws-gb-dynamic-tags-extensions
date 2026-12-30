@@ -328,6 +328,13 @@
 			if ( ! rec || ! rec.slot ) {
 				continue;
 			}
+			// A copying container ({{join}}) never gets a `same` written by the editor. The tag
+			// stays flat, which renders as before, and the Migration Tool writes the sources out.
+			var root = rec.slot.chain[ 0 ];
+			if ( conf.tagSource && ! conf.sameReadsParent && root && 'same' === root.slug ) {
+				return null;
+			}
+
 			var wire = fold.emitSlot( rec.slot );
 			if ( '' !== wire ) {
 				next[ foldedKey ] = wire;

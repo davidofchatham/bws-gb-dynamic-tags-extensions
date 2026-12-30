@@ -33,8 +33,8 @@ require __DIR__ . '/../../includes/helpers/field-helpers.php';
 // slot is compared as though it read. Add a family per shape when one is suspected.
 const SR_FAMILIES = array(
 	'try'   => array( 'combining' => false, 'parent' => false, 'bound' => true,  'conf' => array( 'container' => 'try', 'combining' => false, 'perSlotUse' => true ) ),
-	'join'  => array( 'combining' => true,  'parent' => false, 'bound' => true,  'conf' => array( 'container' => 'join', 'combining' => true ) ),
-	'table' => array( 'combining' => true,  'parent' => true,  'bound' => false, 'conf' => array( 'container' => 'table', 'combining' => true, 'tagSource' => true, 'unbounded' => true ) ),
+	'join'  => array( 'combining' => true,  'parent' => false, 'bound' => true,  'conf' => array( 'container' => 'join', 'combining' => true, 'tagSource' => true ) ),
+	'table' => array( 'combining' => true,  'parent' => true,  'bound' => false, 'conf' => array( 'container' => 'table', 'combining' => true, 'tagSource' => true, 'sameReadsParent' => true, 'unbounded' => true ) ),
 );
 const SR_SEED_READ = 'seed-read';
 // The most slots a generated tag holds, and so how far the walk reads unless told.

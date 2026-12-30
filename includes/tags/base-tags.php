@@ -798,7 +798,6 @@ function bws_get_join_options(): array {
 				'noun'            => __( 'field', 'generateblocks' ),
 				// Slots start from the tag's source.
 				'tag_source'      => true,
-				'keeps_same'      => true,
 			) )
 		)
 		: array();

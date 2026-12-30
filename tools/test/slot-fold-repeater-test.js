@@ -155,27 +155,41 @@ function show( state, conf ) {
 
 // ── Removal + compaction ───────────────────────────────────────────────────
 // [ name, conf, beforeState, removeOrdinal, expectedAfter ]
-// {{join}} as registered: a tag source, and `same` still carried. Red without the
-// `conf.tagSource` arm in stripDefaultRoot(), the `src` filter in legacyKeys(), keepWired(),
-// the argless-`refs` guard in columnChain(), and the flatAxes guard in baseSrcState().
+// {{join}} as registered: a tag source and copy-on-select. A `same` with nothing rendered
+// before it is cleared here (a table column's reads its row).
 const JOIN_SOURCED = rep.foldConfig( { fold: {
-	container: 'join', combining: true, tagSource: true, keepsSame: true, defaultRoot: 'inherit',
+	container: 'join', combining: true, tagSource: true, defaultRoot: 'inherit',
 	flatAxes: [ 'src', 'ref', 'srcTermIn', 'use', 'key', 'limit' ], retiredSrc: [ 'post_term' ], min: 2, max: 10
 } } );
 
-check( 'join keeps carrying by same under a tag source', rep.carriesOver( 2, JOIN_SOURCED ), true );
+check( 'join does not carry by same', rep.carriesOver( 2, JOIN_SOURCED ), false );
+check( 'a new join slot starts empty', fold.emitSlot( rep.seedSlot( JOIN_SOURCED ) ), 'use(key)' );
 [ 1, 2 ].forEach( function ( n ) {
 	check( 'join strips a lone inherit at slot ' + n, rep.stripDefaultRoot( [ rep.step( 'inherit' ) ], n, JOIN_SOURCED ).length, 0 );
 	check( 'join writes a lone current at slot ' + n, rep.stripDefaultRoot( [ rep.step( 'current' ) ], n, JOIN_SOURCED ).length, 1 );
 } );
-check( 'join leaves a hand-written same as written', rep.columnChain( [ rep.step( 'same' ) ], 1, {}, JOIN_SOURCED )[ 0 ].slug, 'same' );
+const slotWire = ( n, state ) => fold.emitSlot( rep.readSlot( n, state, JOIN_SOURCED ) );
+check( 'a same at slot A is cleared', slotWire( 1, { A: 'src(same);key(a)' } ), '' );
+check( 'a same behind only a read-less slot is cleared', slotWire( 2, { A: 'src(refs,x)', B: 'src(same);key(b)' } ), '' );
+const shown = ( n, state ) => fold.emitSlot( { chain: rep.columnChain( rep.readSlot( n, state, JOIN_SOURCED ).chain, n, state, JOIN_SOURCED ), read: null, opts: {}, extra: [] } );
+check( 'a fed same shows the chain it names', shown( 2, { A: 'src(refs,x);key(a)', B: 'src(same);key(b)' } ), 'src(refs,x)' );
+check( 'a fed same skips a slot that does not render', shown( 3, { A: 'src(refs,x);key(a)', B: 'src(refs,y)', C: 'src(same);key(c)' } ), 'src(refs,x)' );
+check( 'a same naming the tag source shows nothing', shown( 2, { src: 'refs,office', A: 'key(a)', B: 'src(same);key(b)' } ), '' );
+check( 'a written-out same still reads one item',
+	fold.emitSlot( rep.boundExpanded( { chain: [ rep.step( 'refs', 'x' ) ], read: { kind: 'key', field: 'b' }, opts: {}, extra: [] }, 1, JOIN_SOURCED ) ), 'src(refs,x);limit(1);key(b)' );
+check( 'removal writes no same, and a stranded one stays unread',
+	show( rep.removeSlotFrom( 3, { A: 'src(refs,x)', B: 'src(same);key(b)', C: 'key(c)' }, 3, JOIN_SOURCED ), JOIN_SOURCED ), 'A:src(refs,x)' );
+check( 'a copied source survives removal unchanged',
+	show( rep.removeSlotFrom( 1, { A: 'src(refs,x,limit(2));key(a)', B: 'src(refs,x,limit(2));key(b)' }, 2, JOIN_SOURCED ), JOIN_SOURCED ), 'A:src(refs,x,limit[2]);key(b)' );
 check( 'removal keeps the tag source', rep.removeSlotFrom( 1, { src: 'refs,office', A: 'key(a)', B: 'key(b)' }, 2, JOIN_SOURCED ).src, 'refs,office' );
 [ 'ref', 'post_term' ].forEach( function ( token ) {
 	check( 'removal deletes a flat slot 1 src:' + token, 'src' in rep.removeSlotFrom( 2, { src: token, A: 'key(a)', B: 'key(b)' }, 2, JOIN_SOURCED ), false );
 } );
 check( 'join leaves a borrowing refs rootless', rep.columnChain( [ rep.step( 'refs' ) ], 2, {}, JOIN_SOURCED )[ 0 ].slug, 'refs' );
-check( 'join keeps a slot set to the tag source', rep.keepWired( { chain: [], read: null, opts: {} }, JOIN_SOURCED ).read.kind, 'key' );
 const baseSrc = global.window.bwsSlotFoldMigrate.baseSrcState;
+const flatJoin = ( state ) => global.window.bwsSlotFoldMigrate.migrateSlots( state, { container: 'join', combining: true, tagSource: true, flatAxes: [ 'src', 'ref', 'srcTermIn', 'use', 'key', 'limit' ], max: 10 } );
+check( 'join flat wire that would need a same stays flat for the Migration Tool', flatJoin( { key: 'a', '2-key': 'b' } ), null );
+check( 'join flat wire stating every source still folds', flatJoin( { key: 'a', '2-src': 'site', '2-key': 'b' } ).B, 'src(site);key(b)' );
 check( 'a combining tag source is never rewritten', baseSrc( { src: 'ref', ref: 'office' }, { flatAxes: [] } ), null );
 
 const CASES = [
@@ -1451,7 +1465,7 @@ const TABLE_ROOTS = [
 	{ value: 'ext', label: 'External Root', integration: true }
 ];
 const TABLE_CONF = rep.foldConfig( { fold: Object.assign( {}, CHAIN_FOLD, {
-	container: 'table', tagSource: true, unbounded: true,
+	container: 'table', tagSource: true, sameReadsParent: true, unbounded: true,
 	combining: true,
 	min: 1,
 	max: 10,
@@ -1761,7 +1775,7 @@ check(
 // container chain's tail. Its wire is stated root-first (`inherit;<step>`), a hand-written
 // `src(same)` expands, and the carry-over is a COPY entry rather than `same`.
 const TCOL = rep.foldConfig( { fold: Object.assign( {}, CHAIN_FOLD, {
-	container: 'table', tagSource: true, unbounded: true, combining: true, min: 2, max: 10, defaultRoot: 'inherit',
+	container: 'table', tagSource: true, sameReadsParent: true, unbounded: true, combining: true, min: 2, max: 10, defaultRoot: 'inherit',
 	stepGroup: 'Starting from Tag Source', flatAxes: [],
 	// `post` DECLARES its argument here, so a pinned parent root can be the predecessor.
 	srcRows: TABLE_ROOTS.map( function ( r ) { return 'post' === r.value ? Object.assign( {}, r, { arg: { kind: 'post', label: 'Post' } } ) : r; } ),
@@ -1870,7 +1884,7 @@ const keyedNodes = function ( node, key, out ) {
 };
 const HDR_OPT = { label: 'Header', help: 'Text for this column\'s heading cell.' };
 const HDR_CONF = rep.foldConfig( { fold: Object.assign( {}, CHAIN_FOLD, {
-	container: 'table', tagSource: true, unbounded: true, combining: true, min: 2, max: 10, defaultRoot: 'inherit', flatAxes: [],
+	container: 'table', tagSource: true, sameReadsParent: true, unbounded: true, combining: true, min: 2, max: 10, defaultRoot: 'inherit', flatAxes: [],
 	srcRows: TABLE_ROOTS, srcRowsWithSame: [], headerOption: HDR_OPT
 } ) } );
 const renderPanel = function ( conf, state, setState ) {
@@ -1950,7 +1964,7 @@ check( 'header control: absent on a {{join}} slot', keyedNodes( renderPanel( COM
 // it); here a stub answers from a map and records the context it was asked with, which
 // is the action's whole hand-off.
 const LBL_OPT = Object.assign( {}, HDR_OPT, { labelApply: 'USE[%s]' } );
-const LBL_CONF = rep.foldConfig( { fold: Object.assign( {}, HDR_CONF, { container: 'table', tagSource: true, unbounded: true, headerOption: LBL_OPT, flatAxes: [],
+const LBL_CONF = rep.foldConfig( { fold: Object.assign( {}, HDR_CONF, { container: 'table', tagSource: true, sameReadsParent: true, unbounded: true, headerOption: LBL_OPT, flatAxes: [],
 	readRows: [ { value: 'key', label: 'Field' } ], keyOption: { label: 'Field Key' } } ) } );
 let lblAsked = null;
 const lblRender = function ( labels, state, setState ) {
