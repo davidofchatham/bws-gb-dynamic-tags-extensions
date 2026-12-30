@@ -1229,15 +1229,15 @@ Progress: Not started.
 
 Blocked by: —  •  Interacts with: FW-24 (cheaper alternative)
 
-#### FW-27 — `when`: a condition as a BASE-TAG OPTION
+#### FW-27 — a condition on the source step it filters
 
-A lighter alternative to FW-26 — a `show_if`-style predicate grammar that self-gates one tag's output. `if` composes with the slot chain rather than replacing it: `try_` is functionally an if-has-value chain, so generalizing the predicate makes `if` a second, author-set condition per slot alongside the existing has-value check.
+A lighter alternative to FW-26 — a `show_if`-style predicate grammar that filters what a source step lands on. It composes with the slot chain rather than replacing it: `try_` is functionally an if-has-value chain, so a condition in a slot's source is a second, author-set condition alongside the existing has-value check.
 
 Detail home: `.scratch/plans/if-option.md` (spitball, no design); wire → `docs/design-history/src-chain-encoding.md`
 
-Progress: Direction settled (user, 2026-08-01, reaffirmed 2026-09-23): an embedded option on base tags, not a separate tag set; FW-26 closed not planned 2026-09-23. Nothing else is final: the grammar, wire spelling and editor control are still being designed, and the detail home's grill sections hold working decisions, not settled ones. A 2026-12-30 session (FW-54) tentatively moved the condition from a tag option into the source step it filters, and cut the first version to term tests.
+Progress: Not a separate tag set (user, 2026-08-01, reaffirmed 2026-09-23); FW-26 closed not planned 2026-09-23. A condition is written in the source step it filters, not as an option on the whole tag (user, 2026-12-30). The first version's scope is open (user, same day), likely to be shaped by what works in UI prototyping. A syntax session the same day settled the main operator words and test grouping.
 
-Open: Whether that move holds, and one set of outer operators that serves field tests and relations alike. The whole design (grammar, wire, editor control), plus its prerequisites: a prototype pass on nested condition groups and the Meta Conductor proposals. See the detail home.
+Open: The wrapper's name (`when` or `if`), a test shared by several fields, and time-phase pair words; the editor control, plus its prerequisites: a prototype pass and the Meta Conductor proposals. See the detail home.
 
 Blocked by: —  •  Interacts with: FW-54 (its driving case needs the term tests), FW-141 (closed, merged for 1.21.0; the driving case, a boolean showing a fixed word in a `{{join}}` slot; the Fixed Text / Email / Phone Number help says the text shows "every time", which a `when` makes untrue), FW-26 (closed), FW-57 (closed), FW-56 (closed), FW-59 (closed; compare text is bracketed by the slot fold's inner-grammar rule), FW-60, FW-88 (absorbed: `when` filters before `limit`), FW-35 (forcing a datetime to mean its whole day, later), FW-43, FW-81 (closed; the subject part reuses its read form), FW-166 (`when` filters rows on the server; that row filters them in the browser), FW-195 (closed; a date-only value reaches `when` as its midnight anchor with `has_time` false, so its whole day ends at the next day's first instant), bws-reference FW-3 (closed; the shared date-and-time rules, vectors version 1, which `when`'s harness can load from a vendored copy)
 
