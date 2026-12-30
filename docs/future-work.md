@@ -1235,11 +1235,11 @@ A lighter alternative to FW-26 — a `show_if`-style predicate grammar that self
 
 Detail home: `.scratch/plans/if-option.md` (spitball, no design); wire → `docs/design-history/src-chain-encoding.md`
 
-Progress: Direction settled (user, 2026-08-01, reaffirmed 2026-09-23): an embedded option on base tags, not a separate tag set; FW-26 closed not planned 2026-09-23. Nothing else is final: the grammar, wire spelling and editor control are still being designed, and the detail home's grill sections hold working decisions, not settled ones.
+Progress: Direction settled (user, 2026-08-01, reaffirmed 2026-09-23): an embedded option on base tags, not a separate tag set; FW-26 closed not planned 2026-09-23. Nothing else is final: the grammar, wire spelling and editor control are still being designed, and the detail home's grill sections hold working decisions, not settled ones. A 2026-12-30 session (FW-54) tentatively moved the condition from a tag option into the source step it filters, and cut the first version to term tests.
 
-Open: The whole design (grammar, wire, editor control), plus its prerequisites: a prototype pass on nested condition groups and the Meta Conductor proposals. See the detail home.
+Open: Whether that move holds, and one set of outer operators that serves field tests and relations alike. The whole design (grammar, wire, editor control), plus its prerequisites: a prototype pass on nested condition groups and the Meta Conductor proposals. See the detail home.
 
-Blocked by: —  •  Interacts with: FW-141 (closed, merged for 1.21.0; the driving case, a boolean showing a fixed word in a `{{join}}` slot; the Fixed Text / Email / Phone Number help says the text shows "every time", which a `when` makes untrue), FW-26 (closed), FW-57 (closed), FW-56 (closed), FW-59 (closed; compare text is bracketed by the slot fold's inner-grammar rule), FW-60, FW-88 (absorbed: `when` filters before `limit`), FW-35 (forcing a datetime to mean its whole day, later), FW-43, FW-81 (closed; the subject part reuses its read form), FW-166 (`when` filters rows on the server; that row filters them in the browser), FW-195 (closed; a date-only value reaches `when` as its midnight anchor with `has_time` false, so its whole day ends at the next day's first instant), bws-reference FW-3 (closed; the shared date-and-time rules, vectors version 1, which `when`'s harness can load from a vendored copy)
+Blocked by: —  •  Interacts with: FW-54 (its driving case needs the term tests), FW-141 (closed, merged for 1.21.0; the driving case, a boolean showing a fixed word in a `{{join}}` slot; the Fixed Text / Email / Phone Number help says the text shows "every time", which a `when` makes untrue), FW-26 (closed), FW-57 (closed), FW-56 (closed), FW-59 (closed; compare text is bracketed by the slot fold's inner-grammar rule), FW-60, FW-88 (absorbed: `when` filters before `limit`), FW-35 (forcing a datetime to mean its whole day, later), FW-43, FW-81 (closed; the subject part reuses its read form), FW-166 (`when` filters rows on the server; that row filters them in the browser), FW-195 (closed; a date-only value reaches `when` as its midnight anchor with `has_time` false, so its whole day ends at the next day's first instant), bws-reference FW-3 (closed; the shared date-and-time rules, vectors version 1, which `when`'s harness can load from a vendored copy)
 
 #### FW-28 — Composition-of-composers
 
@@ -1351,17 +1351,17 @@ Open: Remaining scope is only the factory post→author hop itself, which makes 
 
 Blocked by: —  •  Interacts with: FW-47, FW-39 (closed), FW-9, FW-49 (closed)
 
-#### FW-54 — src:query — cross-tag post-query base source
+#### FW-54 — `postType,<type>` — a source that lists the posts of a type
 
-A base source running a `WP_Query` from author filters (post type, tax, meta, orderby, limit) and rooting the tag on the result set — a new fanning base source at L1, parallel to current/ref/site, ignoring ambient context.
+A source path that starts from the published posts of one post type, sorted and limited, whatever the page is about. The driving case is a `{{table}}` of the posts of a type that have specific terms.
 
 Detail home: `.scratch/plans/query-source.md`
 
-Progress: Concept only, not fleshed. Split out of FW-53 because it is a new fanning L1 source rather than an L2 field-read.
+Progress: Grilled 2026-12-30, which replaced the earlier `src:query` concept. Decided: a starting point rather than a step, no filter syntax of its own, a default limit of 100, one query that is never topped up, sorting by title, date, or menu order, public post types plus a developer filter, a second filter that lets a plugin narrow the query itself, and following the current term (term archives, term query loops) through a condition rather than a separate step. The name `postType` is tentative.
 
-Open: Three structural costs beyond the query-filter UI — every scalar tag consuming `src:query` needs a collapse rule, editor preview must run a live `WP_Query` (ignoring the ambient id [I11] threads), and field-discovery scope depends on a still-building filter rather than a static restriction.
+Open: Filtering by term, which is FW-27's condition syntax. Build order, and whether the source is built before that syntax is settled.
 
-Blocked by: —  •  Interacts with: FW-53 (closed), FW-13
+Blocked by: —  •  Interacts with: FW-27 (its conditions are this source's only filter), FW-53 (closed), FW-13, FW-169 and FW-177 (one sort grammar should serve all three)
 
 #### FW-60 — Absorb try_ into base tags via an add-slot control (one-way fold)
 
