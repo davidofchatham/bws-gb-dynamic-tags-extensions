@@ -256,8 +256,9 @@
 		} else if ( owns || fold.tagSource( state, retired ) ) {
 			delete upd[ key ];
 		}
-		// A retired token in `src` is flat slot 1's: the default leaves it. Picking a tag
-		// source replaces it, one key holding one value (it renders nothing either way).
+		// A retired token in `src` is flat slot 1's: the default leaves it.
+		// shortcut: picking a tag source overwrites it and slot 1 moves to that source;
+		// only hand-typed wire can hold one, {{join}} being newer than the tokens.
 
 		// The flat siblings go on EVERY commit, not only when the result happens to
 		// be chain-shaped. A root-only commit (`src:current`, `src:site`, or a

@@ -122,7 +122,8 @@ foreach ( array(
 		'{{join A:src(refs,r1);key(k1)|B:src(same);key(k2);wat;huh(1)}}',
 		'{{join A:src(refs,r1);key(k1)|B:src(refs,r1);limit(1);key(k2);wat;huh(1)}}',
 	),
-	'a slot left in the old form leaves the tag alone' => array(
+	// Red without bws_fold_migrate_join_carry()'s return on a flat slot, which drops B.
+	'a slot left in the old form stops the carry rewrite' => array(
 		'{{join src:related_post|ref:x|key:a|2-key:b}}',
 		'{{join src:related_post|ref:x|key:a|B:src(same);key(b)}}',
 	),

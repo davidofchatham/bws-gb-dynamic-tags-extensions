@@ -573,6 +573,7 @@ if ( '3' !== kept.limit || 'x' !== kept.key || 'y' !== kept.ref || 'refs,office'
 
 // An old {{join}}'s `src:ref` or `src:same` is slot 1's, in the key the tag source takes,
 // so slot 1 is written out before the pick overwrites it.
+// Red without that rewrite in convertUpdate().
 const pick = ( state ) => srcChain.convertUpdate( state, 'src', [ st( 'refs', 'author' ) ], [], 'current' );
 [
 	[ { src: 'ref', ref: 'office', key: 'name', '2-key': 'phone' },

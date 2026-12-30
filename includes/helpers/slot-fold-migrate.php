@@ -443,7 +443,8 @@ function bws_fold_migrate_slots( array $options, array $cfg ) {
  *
  * @since Unreleased
  * @param array $options All tag options (GB-parsed).
- * @return array|null Rewritten options, or null when no slot carries anything.
+ * @return array|null Rewritten options; null when no slot carries anything, or a slot is
+ *                    still in the flat form.
  */
 function bws_fold_migrate_join_carry( array $options ) {
 	$out     = $options;
