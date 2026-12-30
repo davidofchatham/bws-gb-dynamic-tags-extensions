@@ -612,6 +612,12 @@
 		return void 0 === conf.flatPerSlotUse ? false !== conf.perSlotUse : !! conf.flatPerSlotUse;
 	}
 
+	/** Twin of bws_fold_tag_source(). */
+	function tagSource( options, retiredSrc ) {
+		var src = ( void 0 === options.src || null === options.src || true === options.src ) ? '' : String( options.src ).trim();
+		return [ 'ref', 'same' ].concat( retiredSrc || [] ).indexOf( src ) > -1 ? '' : src;
+	}
+
 	/**
 	 * Build a folded slot struct from the LEGACY separate option keys.
 	 *
@@ -636,11 +642,6 @@
 	 * @return {Object|null} { slot, legacy: true }, or null when there are no legacy
 	 *                       keys or the shipped resolver skips the slot entirely.
 	 */
-	function tagSource( options, retiredSrc ) {
-		var src = ( void 0 === options.src || null === options.src || true === options.src ) ? '' : String( options.src ).trim();
-		return [ 'ref', 'same' ].concat( retiredSrc || [] ).indexOf( src ) > -1 ? '' : src;
-	}
-
 	function foldFromFlat( n, options, combining, perSlotUse, retiredSrc ) {
 		var prefix = ( 1 === n ) ? '' : String( n ) + '-';
 		function read( name ) {

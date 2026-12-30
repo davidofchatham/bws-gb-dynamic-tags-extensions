@@ -117,10 +117,9 @@
 			min: c.min || 2,
 			max: c.max || 5,
 			noun: c.noun || '',
-			// Slots hang off a source the TAG states, and start from it.
+			// Slots hang off a source the TAG states, and start from it. A later slot then
+			// copies a sibling's chain, never carries it.
 			tagSource: !! c.tagSource,
-			// Under a tag source a later slot copies a sibling's chain, never carries it.
-			copies: !! c.tagSource,
 			// A `same` with nothing before it reads the parent (a table's row). Without this it
 			// reads nothing, so the control clears it.
 			sameReadsParent: !! c.sameReadsParent,
@@ -615,7 +614,7 @@
 		var slot = emptySlot();
 		// A TABLE column starts at its row, so its chain is empty — and an empty slot writes
 		// nothing, which would add no column. The pending keyed read is what it stores.
-		if ( conf.copies ) {
+		if ( conf.tagSource ) {
 			slot.read = { kind: 'key', field: '' };
 			return slot;
 		}
@@ -650,10 +649,10 @@
 	 * Whether slot n may carry the previous slot's source (`same`): its first menu offers
 	 * `same`, a new slot is seeded with it, and emptying the chain writes it back. An ABSENT
 	 * source is not `same`; it resolves to the container's default root. A slot under a tag
-	 * source copies instead (`conf.copies`): a chain, never a pointer at a sibling.
+	 * source copies instead (`conf.tagSource`): a chain, never a pointer at a sibling.
 	 */
 	function carriesOver( ordinal, conf ) {
-		return ordinal >= 2 && ! conf.copies;
+		return ordinal >= 2 && ! conf.tagSource;
 	}
 
 	/** A chain with a leading `same` written out as what it names, its own steps after it. */
@@ -684,7 +683,7 @@
 	 * @return {Array} Canonical chain.
 	 */
 	function columnChain( chain, n, state, conf ) {
-		var out = conf.copies ? namedChain( chain, n, state, conf ) : chain.slice();
+		var out = conf.tagSource ? namedChain( chain, n, state, conf ) : chain.slice();
 		// A hand-written argless `refs` borrows an earlier slot's field only while it LEADS
 		// (bws_fold_slot_chain_options()), so where nothing reads the parent it takes no root.
 		var borrows = ! conf.sameReadsParent && out.length && 'refs' === out[ 0 ].slug && ! out[ 0 ].arg;
@@ -793,7 +792,7 @@
 	 */
 	function dropStranded( slot, n, state, conf ) {
 		var root = slot.chain[ 0 ];
-		if ( conf.copies && ! conf.sameReadsParent && root && 'same' === root.slug && ! carriedFrom( n, state, conf ) ) {
+		if ( conf.tagSource && ! conf.sameReadsParent && root && 'same' === root.slug && ! carriedFrom( n, state, conf ) ) {
 			slot.chain = [];
 			slot.read = null;
 		}
@@ -984,7 +983,7 @@
 		// mostly) is written out as what it names now, before anything moves.
 		var named = [];
 		for ( var s0 = 1; s0 <= count; s0++ ) {
-			if ( conf.copies && ! conf.sameReadsParent && slots[ s0 ] && slots[ s0 ].chain[ 0 ] && 'same' === slots[ s0 ].chain[ 0 ].slug ) {
+			if ( conf.tagSource && ! conf.sameReadsParent && slots[ s0 ] && slots[ s0 ].chain[ 0 ] && 'same' === slots[ s0 ].chain[ 0 ].slug ) {
 				slots[ s0 ].chain = namedChain( slots[ s0 ].chain, s0, state, conf );
 				named[ s0 ] = true;
 			}
@@ -1003,7 +1002,7 @@
 		// A `same` landing at position 1 has nothing left to name, so it takes the removed
 		// slot's source even where that slot did not render. A tag source is something to name.
 		var next = slots[ n + 1 ];
-		var stranded = 1 === n && ! conf.copies && next && next.chain.length && 'same' === next.chain[ 0 ].slug;
+		var stranded = 1 === n && ! conf.tagSource && next && next.chain.length && 'same' === next.chain[ 0 ].slug;
 
 		// An absent read carries over in a selecting container, so it counts as `same`.
 		var carries = function ( read ) {
@@ -1920,12 +1919,12 @@
 		var storedBound = null;
 		var shownChain;
 		if ( parentChain ) {
-			if ( conf.copies && slot.chain[ 0 ] && 'same' === slot.chain[ 0 ].slug ) {
+			if ( conf.tagSource && slot.chain[ 0 ] && 'same' === slot.chain[ 0 ].slug ) {
 				storedBound = fold.slotLimit( inEra( slot, ordinal, state ), null, conf.combining ).carry;
 			}
 			slot.chain = shownChain = columnChain( slot.chain, ordinal, state, conf );
 			var prevSlot = ordinal > 1 ? readSlot( ordinal - 1, state, conf ) : null;
-			copyChain = conf.copies && prevSlot ? columnChain( prevSlot.chain, ordinal - 1, state, conf ) : null;
+			copyChain = conf.tagSource && prevSlot ? columnChain( prevSlot.chain, ordinal - 1, state, conf ) : null;
 		}
 
 		var count = slotCount( state, conf );
