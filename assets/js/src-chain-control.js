@@ -204,7 +204,7 @@
 		var upd  = Object.assign( {}, state );
 
 		// An empty `flatAxes` means the keys beside `src` are a slot's, not this source's:
-		// nothing is converted, carried over, or deleted.
+		// nothing is converted or carried over as this source's.
 		var owns = ! flatAxes || flatAxes.length > 0;
 
 		// THE LIMIT IS DECIDED BEFORE THE WIRE IS EMITTED, because it now lives INSIDE the
@@ -233,6 +233,22 @@
 		if ( defaultRoot && 1 === chain.length && defaultRoot === chain[ 0 ].slug
 			&& ! chain[ 0 ].arg && ! chain[ 0 ].limit ) {
 			wire = '';
+		}
+
+		// {{join}}: an old `ref` or `same` in this key is flat slot 1's source. Slot 1 is
+		// written out before the pick overwrites it, so it keeps reading what it read.
+		var old = String( state[ key ] || '' ).trim();
+		if ( ! owns && wire && ( 'ref' === old || 'same' === old ) ) {
+			var slotA = fold.slotKey( 1 );
+			// A `same` at slot 1 reads nothing, so it is dropped, not written.
+			if ( 'ref' === old && ! upd[ slotA ] ) {
+				var slot = fold.foldFromFlat( 1, state, true, true, retired ).slot;
+				slot.chain.unshift( step( 'current' ) );
+				upd[ slotA ] = fold.emitSlot( slot );
+			}
+			[ 'ref', 'srcTermIn', 'use', 'key', 'limit' ].forEach( function ( axis ) {
+				delete upd[ axis ];
+			} );
 		}
 
 		if ( wire ) {

@@ -122,6 +122,10 @@ foreach ( array(
 		'{{join A:src(refs,r1);key(k1)|B:src(same);key(k2);wat;huh(1)}}',
 		'{{join A:src(refs,r1);key(k1)|B:src(refs,r1);limit(1);key(k2);wat;huh(1)}}',
 	),
+	'a slot left in the old form leaves the tag alone' => array(
+		'{{join src:related_post|ref:x|key:a|2-key:b}}',
+		'{{join src:related_post|ref:x|key:a|B:src(same);key(b)}}',
+	),
 	'a bare src beside other stray siblings goes'  => array(
 		'{{join src:site|key:zz|A:key(k1)}}',
 		'{{join A:key(k1)}}',

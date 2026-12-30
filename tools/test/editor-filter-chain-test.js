@@ -571,6 +571,25 @@ if ( '3' !== kept.limit || 'x' !== kept.key || 'y' !== kept.ref || 'refs,office'
 	process.exit( 1 );
 }
 
+// An old {{join}}'s `src:ref` or `src:same` is slot 1's, in the key the tag source takes,
+// so slot 1 is written out before the pick overwrites it.
+const pick = ( state ) => srcChain.convertUpdate( state, 'src', [ st( 'refs', 'author' ) ], [], 'current' );
+[
+	[ { src: 'ref', ref: 'office', key: 'name', '2-key': 'phone' },
+		{ src: 'refs,author', A: 'src(current;refs,office,limit[1]);key(name)', '2-key': 'phone' } ],
+	// Prints nothing today, so it goes rather than start reading the new source.
+	[ { src: 'same', key: 'name', '2-key': 'phone' }, { src: 'refs,author', '2-key': 'phone' } ],
+	// A folded slot A wins; the flat keys beside it were already dead.
+	[ { src: 'ref', ref: 'office', A: 'key(city)' }, { src: 'refs,author', A: 'key(city)' } ]
+].forEach( function ( row ) {
+	const got = pick( row[ 0 ] );
+	const flat = ( o ) => JSON.stringify( Object.keys( o ).sort().map( ( k ) => [ k, o[ k ] ] ) );
+	if ( flat( got ) !== flat( row[ 1 ] ) ) {
+		console.error( 'FAIL picking a tag source over flat slot 1', row[ 0 ], got );
+		process.exit( 1 );
+	}
+} );
+
 // THE DEFAULT ROOT round-trip. `src` is _strip_default, so absence IS `current` — the
 // control shows that root (otherwise its step select displays "Current Context" while
 // holding nothing, which is what made picking it fire no change event and left Add step

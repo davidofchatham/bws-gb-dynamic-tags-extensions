@@ -455,8 +455,13 @@ function bws_fold_migrate_join_carry( array $options ) {
 	for ( $n = 1; $n <= BWS_JOIN_MAX_SLOTS; $n++ ) {
 		$key  = bws_slot_ordinal( $n );
 		$slot = bws_fold_slot_struct( $n, $options, 'join' );
-		if ( null === $slot || 'chain' !== $slot['era'] ) {
+		if ( null === $slot ) {
 			continue;
+		}
+		// A slot the fold declined (a retired `src` token) stays flat, and what it feeds a
+		// later slot is unknown here: leave the whole tag.
+		if ( 'chain' !== $slot['era'] ) {
+			return null;
 		}
 		$carries_src = false;
 		foreach ( $slot['chain'] as $step ) {
