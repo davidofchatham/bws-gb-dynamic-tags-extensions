@@ -339,6 +339,16 @@ Open: Whether cell output changes. The `{{text}}` read sanitizes markup and appl
 
 Blocked by: code:`{{join}}` has released with its tag source  •  Interacts with: FW-120, FW-166 (`{{table}}` content filters), FW-167 (images in cells)
 
+#### FW-228 — Delete the `{{join}}` flat-era bridge parse at 2.0.0
+
+Old `{{join}}` tags are read by a bridge parse until the Migration Tool rewrites them. The parse and the carry rules `{{join}}` no longer writes go in the next major version, behind an upgrade notice.
+
+Detail home: `.scratch/plans/join-bridge-removal.md`
+
+Progress: Bridge parse and converter entry built (FW-120).
+
+Blocked by: ship:2.0.0  •  Interacts with: FW-120 (closed), FW-128 (the unreachable stores)
+
 ### Feature follow-ups & UX
 
 #### FW-9 — Context-aware base tags — the deferred residue
@@ -534,18 +544,6 @@ Progress: Filed so the gap is not rediscovered as a bug — the formatted headin
 Open: Designated home is the deferred search-format option (FW-9's option surface) set to a bare `%s`-style placeholder; a `{{search_query}}` companion tag stays the fallback if that option surface stalls.
 
 Blocked by: row:FW-9  •  Interacts with: FW-9 (its option surface)
-
-#### FW-120 — `{{join}}` onto `{{table}}`'s source model
-
-`{{join}}` has no tag-level source: every slot states its own, and a slot can carry the previous resolving SIBLING's chain (`src(same)`), the shape carried over from `try_`. `{{table}}` is built on the opposite model, where a bare column roots at the tag's own resolved source (`src(inherit)`). This item brings `{{join}}` onto that model whole and migrates shipped wire so the old parse can be deleted.
-
-Detail home: `.scratch/plans/join-rebuild.md`
-
-Progress: DESIGNED. First grilled 2026-09-04, re-grilled 2026-10-17 to 2026-10-19, and the last open decisions taken 2026-12-29: `{{join}}` adopts table's source model (`inherit` as the default root, copy-on-select replacing `src(same)`), with `current` still meaning the current entity and `try_` excluded. The tag level gets a source and a "Result Separator", and the existing separator is relabeled "Value Separator". Output is unchanged without a tag source. The per-slot typography half moved to FW-225 (2026-12-29).
-
-Open: Nothing built. The migration is a bridge: a read-time parse (join's carry kept unfed) plus a converter entry over post content and block widgets that writes every carried value into the slot using it, without changing output; the parse is deleted at 2.0.0 behind an upgrade notice. The `aiSyntax` hint question moved to FW-226. Absorbed from FW-109 (2026-11-23): carry the slot seam's skip reason and limit default on the returned slot rather than through the out-params of `bws_fold_slot_chain_options()`.
-
-Blocked by: —  •  Interacts with: FW-184 (closed; the `aiSyntax` hints, which cover `{{table}}` and wait on this for `{{join}}`), FW-53 (closed; `src(inherit)`, the text-key grammar and the analog dispatcher this promotes all ship there), FW-128 (the unreachable stores), FW-106 (closed; dropped its parse-once record 2026-11-23, so whether the resolved-source BINDING is carried and reused is this item's call), FW-71 (closed), FW-168 (`{{join}}` slots carry type tokens), FW-225 (typography, ships after this), FW-226 (the AI hint), FW-122 (copy-on-select retires `{{join}}`'s sibling carry), FW-109 (closed; merged here)
 
 #### FW-128 — A multi-purpose content scanner: one walk, several reports
 
@@ -901,19 +899,19 @@ Detail home: `.scratch/plans/join-typography.md`
 
 Progress: DESIGNED (split from FW-120 2026-12-29). Measured 2026-10-29: the span survives in body text and prints as literal text in an HTML attribute.
 
-Blocked by: —  •  Interacts with: FW-120 (ships first; its rewrite must keep these settings), FW-171 (the same Font Size field), FW-163 (the table's typography controls)
+Blocked by: —  •  Interacts with: FW-120 (closed; its rewrite must keep these settings), FW-171 (the same Font Size field), FW-163 (the table's typography controls)
 
 #### FW-226 — A GeneratePress AI syntax hint for `{{join}}`
 
 `{{table}}` has `aiSyntax` hints and `{{join}}` has none. With `key` reads untaught, a join hint could only teach stitching titles and fixed text, so whether one is worth teaching is open.
 
-Detail home: `.scratch/plans/join-rebuild.md` §Revisit when this builds
+Detail home: [`design-history/join-rebuild.md`](design-history/join-rebuild.md) §Revisit when this builds (build record)
 
 Progress: Not started. Decided 2026-12-29 to leave it out of the FW-120 build.
 
 Open: Whether to hint at all; the other route is reopening FW-184's decision not to teach `key` reads for slots.
 
-Blocked by: row:FW-120  •  Interacts with: FW-120 (gives `{{join}}` a tag-level `src` to hint), FW-184 (closed; the hints and their harness)
+Blocked by: —  •  Interacts with: FW-120 (closed; gives `{{join}}` a tag-level `src` to hint), FW-184 (closed; the hints and their harness)
 
 ### Testing & infrastructure
 
@@ -1613,6 +1611,7 @@ Append-only ledger of closed, shipped, or cut work — both `FW-N` items deleted
 | FW-113 | Kind dispatch that duplicates the ambient-analog seam without using it | Merged into FW-3 2026-11-23, with no work of its own left. Of three sites, `make_modifier_callback()` went with FW-129; the `user` carve-out in `bws_base_ambient_analog()` is deliberate and dissolves with FW-47; the last, the datetime resolve seam's `link_type` branch, goes or stays with FW-3's field-object-formats decision and is now stated in FW-3's Open | FW-3; `.scratch/plans/architecture-review-2026-08.md` §FW-113 |
 | FW-116 | `bws_base_ambient_analog()`'s empty-triple-vs-null contract was a per-tag carve-out, not a rule | Shipped 2026-11-23, 1.26.0. An ambient claim is now terminal for every tag and the caller's tail states the fallback: the image `query_context` carve-out is deleted (the image shell and the user kind's own core already state it) and `{{content}}`'s empty claim states `bws_base_stated_fallback()` instead of falling through. The structural `''`-to-`null` flip first proposed was rejected, because it hands an entity-less base to a falsy-id post read, the leak the `query_context` kind exists to stop. Measured by a before/after `render-tag` sweep (22 tags, 8 contexts, 176 cells): everything matched except `{{content use:excerpt\|fallback:X}}` on the date archive, search, latest-posts home and an empty term archive, which printed nothing before because `bws_post_excerpt_core()` emits no fallback and now prints it (CHANGELOG, Fixed). Pinned by the visible row C-C2.7 on the query-context element and `context-test-matrix.md` C-C2.7.1 to C-C2.7.8 (seven page snapshots; the no-description term archive is `render-tag` only). Page snapshots and the pure harnesses unchanged | `bws_base_ambient_analog()` PHPDoc (owns the rule); the census guard in `traversal-pipeline-test.php` (after §V7: every kind but `term` claims image, `user` through its own row) |
 | FW-119 | `seed.php` attachment-metadata regeneration ignores the file's actual date | Fixed 2026-11-27 (`c21c0c4`): a reused attachment keeps its own file, so a reseed no longer points its metadata at the current month's upload folder. Measured 2026-11-30: an attachment moved to an older month stayed there through a reseed. A failed image write now stops the seed. Test fixtures only, no CHANGELOG entry | `tools/fixtures/core-structures/seed.php` |
+| FW-120 | `{{join}}` onto `{{table}}`'s source model | Closed 2026-12-30, unreleased ([PR #222](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/pull/222)). `{{join}}` states a source once for the tag and prints one line per entity it finds; copying the previous slot's source replaces `same`. Build record: [`join-tag-source.md`](design-history/join-tag-source.md) | Changelog `[Unreleased]` |
 | FW-121 | "inherit" names the sibling relation everywhere it ships, and the parent relation needs the word | Shipped 1.20.0 (2026-09-15) — renamed the SIBLING carry (three user-facing strings, four identifiers, the `'inherit'` skip-reason token, ~140 sibling-axis sites across ~15 files, ~27 live-doc sites) from `inherit` to **carries over**, freeing `inherit` for FW-53's future `src(inherit)` PARENT relation. Landed STANDALONE and FIRST, ahead of `src(inherit)`. Fixture row labels + page-snapshot baseline split into a second commit so the rename's own snapshot diff stayed empty; a code-review pass then caught and fixed five missed sites plus a broken array alignment | CHANGELOG 1.20.0; commits `d6b29ec`, `8c81529`, `4eac93b`; `.scratch/plans/table-tag.md` §H |
 | FW-125 | Consume GB 2.4's dynamic-data trust model at the surfaces GB cannot reach | Shipped 1.19.2 (2026-09-10): one seam asks GenerateBlocks whether the current user may author dynamic data (`bws_gb_user_can_author_dynamic_data()`, with the key-scoped `bws_gb_option_allowed_for_current_user()` beside it), and two per-user gates ride it: a site option value no longer resolves in the editor preview for a user who cannot author dynamic data, and the field-key picker's data is no longer sent to one. The untrusted-user REST fixture both gates still lack went to FW-127. The item left the tracker in `274be94` without a ledger row; this row was added 2026-09-23 | CHANGELOG 1.19.2 §Security; `includes/helpers/gb-trust-boundary.php` PHPDoc; ADR 0008; `docs/design-history/dynamic-data-trust-predicate.md` (the build record); `verify.php`'s GB-trust-model section |
 | FW-126 | Two uncalled 1.2.0 thin wrappers over `ContentProcessor` in `content-helpers.php` | Deleted by FW-151 (1.22.0) with the other uncalled content wrappers; `post-content-processing-reference.md`'s drift resolved toward the code. No CHANGELOG entry: never called, never part of the documented integration surface | FW-151; `docs/post-content-processing-reference.md` §Public API summary |
