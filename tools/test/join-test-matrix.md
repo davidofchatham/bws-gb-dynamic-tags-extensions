@@ -194,6 +194,36 @@ for the fuller writeup; these rows are the same cases, kept here because they ar
 | J36 | `{{join A:src(refs,missing_rel);fixed(Team)\|fallback:NONE}}` | `NONE` — no source resolved, the only slot drops, and the tag's fallback fires |
 | J37 | `{{join A:src(refs,missing_rel);fixed(Team)\|B:fixed(Other)}}` | `Other` — the sourceless fixed slot drops, its neighbor is unaffected |
 
+## Tag source (FW-120, both staff singles)
+
+A bare `src` states the TAG source. `{ID}` is the post id of `Matrix: Post Meta`, which the visible rows look up.
+
+| # | Tag | Expected |
+|---|---|---|
+| J38 | `{{join src:post,{ID}\|A:key(main_line)\|B:key(booking_line)}}` | `(987) 654-3210, 987.654.3210`: a hand-typed tag source is read by every slot with no source of its own |
+| J39 | `{{join src:post,{ID};refs,related_staff\|A:key(name_first)\|B:src(current);key(name_first)}}` | `jane: Jane, Jane, Tom, Jane / tom: Jane, Tom, Tom, Tom`: `current` reads the ambient entity beside an inheriting slot, on every line |
+| J40 | `{{join src:post,{ID}\|A:src(inherit;refs,related_staff,limit[1]);key(name_first)\|B:key(main_line)}}` | `Jane, (987) 654-3210`: a slot steps on from the tag source |
+| J41 | `{{join src:post,{ID};refs,missing_rel\|A:key(name_first)\|B:fixed(Team)\|C:src(current);key(name_first)}}` | `jane: Team, Jane / tom: Team, Tom`: a tag source that finds nothing: the inheriting field slot is empty, fixed text and an own-source slot print |
+| J42 | `{{join src:post,{ID};refs,missing_rel\|A:key(name_first)\|B:use(title)\|fallback:NONE}}` | `NONE`: never the ambient entity (I15); the fallback fires when all is empty |
+| J43 | `{{join src:site\|key:organization_email\|2-src:current\|2-key:name_first}}` | `jane: info@example.test, Jane / tom: info@example.test, Tom`: flat wire: a bare `src:site` is the tag source and slot 1 inherits it, output unchanged |
+| J44 | `{{join src:current\|key:name_first\|2-key:name_last}}` | `jane: Jane, Johnson / tom: Tom, Smith`: flat wire: `src:current` as tag source, output unchanged |
+
+## A tag source that finds several (FW-120)
+
+J45 to J50 are on both staff singles. J51 to J53 are on `/matrix-loop-rows/`, one line per loop item.
+
+| # | Tag | Expected |
+|---|---|---|
+| J45 | `{{join src:post,{ID};refs,related_staff\|valueSep: \|sep: / \|A:key(name_first)\|B:key(name_last)}}` | `Jane Johnson / Tom Smith`: one composed line per result, `sep` between, `valueSep` inside |
+| J46 | `{{join src:post,{ID};refs,related_staff\|A:key(name_first)}}` | `Jane, Tom`: the default `sep` |
+| J47 | `{{join src:post,{ID};refs,related_staff,limit(1)\|A:key(name_first)}}` | `Jane`: the source step's limit bounds the lines |
+| J48 | `{{join src:post,{ID};refs,related_staff\|sep: / \|A:key(name_generation)}}` | `Jr.`: an empty line adds no separator |
+| J49 | `{{join src:post,{ID};refs,related_staff\|A:key(missing_field)\|fallback:NONE}}` | `NONE`, once |
+| J50 | `{{join src:post,{ID};refs,related_staff\|mode:template\|format:%A (%B)\|sep: / \|A:key(name_first)\|B:key(name_last)}}` | `Jane (Johnson) / Tom (Smith)` |
+| J51 | `{{join A:key(name)\|B:fixed(Team)}}` | `Carmen Diaz, Team`, `Dev Patel, Team`: a repeater loop reads the row |
+| J52 | `{{join src:refs,lead_ref\|A:use(title)\|fallback:(no lead)}}` | `Jane Partner`, `(no lead)`: a tag source steps out of the row |
+| J53 | `{{join A:key(name_first)\|B:key(name_last)}}` | `Jane, Johnson`, `Tom, Smith`: a post loop reads the loop post |
+
 ## Reveal (editor-only — open a join block on the testbed editor)
 
 | # | Case | Expected |

@@ -148,10 +148,8 @@ function bws_try_run_attempts( array $options, $instance, array $cfg, callable $
 			continue;   // nothing in either era, or the seam's own skip.
 		}
 
-		$skip_reason   = '';
-		$limit_default = 1;
-		$slot_read     = bws_fold_slot_chain_options( $slot, $carry, false, $skip_reason, $limit_default );
-		if ( null === $slot_read ) {
+		$slot_read = bws_fold_slot_chain_options( $slot, $carry, false );
+		if ( '' !== $slot_read['skip'] ) {
 			continue;   // unconfigured, nothing to carry over, or an unfinished step.
 		}
 
@@ -206,7 +204,7 @@ function bws_try_run_attempts( array $options, $instance, array $cfg, callable $
 		// Written BACK into $slot_opts, not left implicit: the resolver resolves its own
 		// limit through the same flat-blind bws_limit_default(), so an absent key there
 		// would re-introduce the 1 this line just decided against.
-		$slot_max = bws_clamp_limit( $slot_read['limit'] ?? $options['limit'] ?? null, $limit_default );
+		$slot_max = bws_clamp_limit( $slot_read['limit'] ?? $options['limit'] ?? null, $slot_read['limit_default'] );
 
 		// A collapsing template's attempt wants ONE result, whatever any limit says —
 		// slot-stated, tag-level or carried alike (ADR 0007, same rule as its base tag).

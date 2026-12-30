@@ -96,19 +96,19 @@ strikethrough in the catalog rather than a quiet deletion, and hence the table b
 
 | Entry | Group | Writes | Base tag (`bws-src-chain`) | `try_` attempt / `{{join}}` field | `{{table}}` column |
 |---|---|---|---|---|---|
-| Same as Previous Source | lead | `same` | — | slot 2+ | — (copy-on-select instead) |
-| Tag Source | lead | nothing alone (stripped); `inherit;…` when steps follow | — | — | every column |
+| Same as Previous Source | lead | `same` | — | `try_` slot 2+ (`{{join}}` copies instead) | — (copy-on-select instead) |
+| Tag Source | lead | nothing alone (stripped); `inherit;…` when steps follow | — | every `{{join}}` slot | every column |
 | Current Context | lead; in the roots run on a table | nothing at slot 1 (stripped); `current` where it is not the default | ✓ | ✓ | ✓, written `current` |
 | Items in Reference/Relational Field | Starting from <lead> | `refs,<field>`, or `refs(terms),<field>` once a Taxonomy field is picked | ✓ | ✓ | ✓, written `inherit;refs,<field>` |
 | Terms in Taxonomy | Starting from <lead> | `terms,<taxonomy>` | ✓ | ✓ | ✓, written `inherit;terms,<taxonomy>` |
 | Rows in Repeater Field | Starting from <lead> | `rows,<field>` | ✓ | ✓ | ✓, written `inherit;rows,<field>` |
-| Copy Previous Column's Source | action | a copy of the previous column's chain; never `same` | — | — | column 2+, while the previous chain is non-empty |
+| Copy Previous Column's (or Field's) Source | action | a copy of the previous slot's chain; never `same` | — | `{{join}}` field 2+, while the previous chain is non-empty | column 2+, while the previous chain is non-empty |
 | Specific Post / Specific Term | roots | `post,<ID>` / `term,<ID>`, the ID from the entity picker below | ✓ | ✓ | ✓ |
 | Specific Media Item | roots | `media,<ID>`, the ID from the media-library picker below; no step can be added after it | `{{image}}` only | `try_image` attempts only | ✗ |
 | Site | roots, last | `site` | ✓ | `{{join}}` ✓; a `try_` attempt only where its template sets `try_allow_site_slot` | ✓ |
 | *(a registered root)* | roots, or Integrations when flagged | its key | ✓ | ✓ | ✓ |
 
-The group heading is "Starting from Current Context" on a base tag and in `try_`/`{{join}}`, and "Starting from Tag Source" in a table column. Which steps a surface offers is its fold config's `offer`. Root labels arrive on the PHP definition (`bws_base_source_option()`, `bws_registered_root_rows()`), step labels from `bws_fold_wire_vocabulary()`, and the table's "Starting from Tag Source" heading on its fold config; the control authors only the fallback heading "Starting from Current Context", "Integrations" and the copy action.
+The group heading is "Starting from Current Context" on a base tag and in `try_`, and "Starting from Tag Source" in a table column and a `{{join}}` slot. Which steps a surface offers is its fold config's `offer`. Root labels arrive on the PHP definition (`bws_base_source_option()`, `bws_registered_root_rows()`), step labels from `bws_fold_wire_vocabulary()`, and the "Starting from Tag Source" heading on the fold config; the control authors only the fallback heading "Starting from Current Context", "Integrations" and the copy action.
 
 **The Specific Post / Specific Term selector is a capped browse list.** Each group (a taxonomy for a term, a post type for a post) lists at most 20 entries in the All view and 100 once a group is chosen, and a caution above the combobox says when entries are cut short; the Post Type / Taxonomy filter and search are how an author reaches the rest. The filter's options arrive inlined as `window.bwsEntityGroups`, so the control renders on mount without a REST call. A missing global falls back to the `groups` the browse response carries, while a present but empty one is trusted. The caps and the request contract live in `includes/rest/entity-lookup.php`, the control in `assets/js/entity-picker-control.js`.
 
@@ -570,7 +570,7 @@ docblocks):
   (`TagTemplateRegistry::try_slot_axes()`) names three read shapes a `try_` template can have: enum
   + picker, picker alone, or no read at all. Each resolves an absent read differently — a change
   tested only against `try_text` misses two-thirds of the family.
-- **The seam REPORTS why it skipped.** `bws_fold_slot_chain_options()`'s `$skip_reason` out-param is
+- **The seam REPORTS why it skipped.** `bws_fold_slot_chain_options()`'s returned `skip` is
   `'read'` for an unconfigured slot (a normal in-progress state, stays silent) or `'chain'` for an
   inexpressible chain (flagged to the author: "slot N source not supported"). Deriving that
   distinction again in the preview would be a second copy of the skip rule.

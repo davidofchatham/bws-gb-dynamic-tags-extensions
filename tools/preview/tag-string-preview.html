@@ -371,7 +371,7 @@ button:hover { border-color: var(--accent); color: var(--accent); }
       <div class="dummy-item"><label>rangeSep</label><input id="d-rangeSep" value=" – "></div>
       <div class="dummy-item"><label>format</label><input id="d-format" value="F j, Y"></div>
     </div>
-    <div class="perm-legend"><span><b>Current</b> ships today</span><span><b>Preview</b> not shipped, or a syntax change</span><span><b>Legacy</b> the pre-fold flat wire, still read</span></div>
+    <div class="perm-legend"><span><b>Current</b> ships today</span><span><b>Preview</b> not shipped, or a syntax change</span><span><b>Legacy</b> the older form, still read (the pre-fold flat wire; for join, a source per slot)</span></div>
     <div id="perm-issue-summary" class="perm-summary ok"></div>
     <div id="perm-output"></div>
   </div>
@@ -904,26 +904,22 @@ const SCENARIO_GROUPS = [
   ]},
   // JOIN — AGNOSTIC combiner: each slot NAMES its processing tag (Option R type token).
   // Heterogeneous tags per slot for free (no recursive braces): 1:title | 2:phone,key(mobile).
-  // join — PAIRED. Its shipped wire IS real and matrix-verified (join-test-matrix J1/J15/J16:
-  // `{{join key:name_first|2-key:name_last}}`, slot 1 bare). Rows whose slots are HETEROGENEOUS
-  // (a phone slot beside a title slot) have no shipped equivalent — join is text-only today, which
-  // is exactly what Option R's per-slot type token buys, so those render "no shipped equivalent".
+  // join — Current states a tag source that the slots read from; Legacy is the same tag as it was
+  // written before the tag source: the first slot states the source and later ones say `same`.
+  // joinTagSource() derives both from one slot list.
   { path:['Join','Slots'], isContrast:true,
-    variants:['shipped','foldedCurrent','folded'], foldClass:'join', tmpl:'text', scenarios:[
+    variants:['joinLegacy','foldedCurrent','folded'], tagSource:true, foldClass:'join', tmpl:'text', scenarios:[
     {label:'Name + phone',           slots:[{tag:'title',read:{kind:'analog',slug:'title'}},{tag:'phone',read:{kind:'key',field:'mobile'}}]},
     {label:'`title` + `email` + `text`',   slots:[{tag:'title',read:{kind:'analog',slug:'title'}},{tag:'email',read:{kind:'key',field:'contact_email'}},{tag:'text',read:{kind:'key',field:'note'}}]},
     {label:'Plain field (`text`, no tag token)',
-      shippedSlots:[[['key','$key1']],[['key','$key2']]],
       slots:[{tag:'text',read:{kind:'key',field:'$key1'}},{tag:'text',read:{kind:'key',field:'$key2'}}]},
     {label:'Name + `fixed` text',
       slots:[{tag:'text',read:{kind:'key',field:'team_name'}},{tag:'text',read:{kind:'fixed',text:'Varsity'}}],
       note:'The token implies the read, as `key(x)` does, so there is no `use(fixed)`'},
     {label:'Two titles (homogeneous)',
-      shippedSlots:[[['use','title']],[['source','ref'],['ref','office'],['use','title']]],
       slots:[{tag:'title',read:{kind:'analog',slug:'title'}},{tag:'title',chain:[{slug:'refs',arg:'office'}],read:{kind:'analog',slug:'title'}}]},
     {label:'`ref`-hop slot',           slots:[{tag:'title',read:{kind:'analog',slug:'title'}},{tag:'title',chain:[{slug:'refs',arg:'office'}],read:{kind:'analog',slug:'title'}}]},
     {label:'Path A across slots',
-      shippedSlots:[[['key','first']],[['source','ref'],['ref','spouse'],['key','first']]],
       slots:[{tag:'text',read:{kind:'key',field:'first'}},{tag:'text',chain:[{slug:'refs',arg:'spouse'}],read:{kind:'same'}}]},
     // per-slot LINK (the primary case: name links to its own entity permalink)
     {label:'Name→permalink + phone', slots:[{tag:'title',read:{kind:'analog',slug:'title'},link:{to:'permalink'}},{tag:'phone',read:{kind:'key',field:'mobile'}}]},
@@ -954,17 +950,14 @@ const SCENARIO_GROUPS = [
   // bws_join_wire_format() maps both alphabets onto the same internal {N}, so every stored
   // `format:%1 (%2)` keeps rendering with no converter entry. The `%%` row is what that costs.
   { path:['Join','Template mode'], isContrast:true,
-    variants:['shipped','foldedCurrent','folded'], foldClass:'join', tmpl:'text', scenarios:[
+    variants:['joinLegacy','foldedCurrent','folded'], tagSource:true, foldClass:'join', tmpl:'text', scenarios:[
     {label:'Name (nickname) — 2 slots', format:'%1 (%2)',
-      shippedSlots:[[['key','name_first']],[['key','nickname']]],
       slots:[{tag:'text',read:{kind:'key',field:'name_first'}},{tag:'text',read:{kind:'key',field:'nickname'}}]},
     {label:'3 slots, middle dot', format:'%1 %2 · %3',
-      shippedSlots:[[['key','name_first']],[['key','name_last']],[['key','suffix']]],
       slots:[{tag:'text',read:{kind:'key',field:'name_first'}},{tag:'text',read:{kind:'key',field:'name_last'}},{tag:'text',read:{kind:'key',field:'suffix'}}]},
     // ~…~ unit group: a token and its unit text shed TOGETHER when the field is empty (the Format
     // control's help text, base-tags.php). The tilde wraps a TOKEN, so it travels with the spelling.
     {label:'Unit group `~(%2 lbs.)~`', format:'%1 ~(%2 lbs.)~',
-      shippedSlots:[[['key','name_first']],[['key','weight']]],
       slots:[{tag:'text',read:{kind:'key',field:'name_first'}},{tag:'text',read:{kind:'key',field:'weight'}}]},
     // `%%` = literal percent before a digit. Under digits it protects `%2`; with the digit FALLBACK
     // kept, `%2` stays a live token under capitals, so `%%` must STILL be typed. Read this row under
@@ -972,17 +965,14 @@ const SCENARIO_GROUPS = [
     // from "before a digit" to "before a digit or a SLOT LETTER" (how far depends on the CONTAINER's
     // slot count, not on the letter class — the grammar allows A-Z, join tokenizes 10).
     {label:'Literal `%%` before a digit', format:'%1 (%%2 off)',
-      shippedSlots:[[['key','name_first']],[['key','discount']]],
       slots:[{tag:'text',read:{kind:'key',field:'name_first'}},{tag:'text',read:{kind:'key',field:'discount'}}]},
     // TENTH slot: `%10` is why bws_join_wire_format() substitutes HIGH→LOW. Single-char letters have
     // no prefix relation, so capitals delete that ordering rule — visible here as `%J`.
     {label:'10 slots, `%10` prefix hazard', format:'%1-%2-%3-%4-%5-%6-%7-%8-%9 (%10)',
-      shippedSlots:[...Array(10)].map((_,i)=>[['key',`f${i+1}`]]),
       slots:[...Array(10)].map((_,i)=>({tag:'text',read:{kind:'key',field:`f${i+1}`}}))},
     // SEPARATOR mode spelled out: no format, one tag-level valueSep. Every other join group on this
     // page is implicitly this mode with the default ', ' — here it sits beside a template row.
     {label:'Separator mode (no `format`)', valueSep:' / ',
-      shippedSlots:[[['key','name_first']],[['key','name_last']]],
       slots:[{tag:'text',read:{kind:'key',field:'name_first'}},{tag:'text',read:{kind:'key',field:'name_last'}}]},
     // The two proposals COMPOUND: a per-slot type token AND a token in the format. No shipped
     // equivalent — join is text-only today, which is what Option R's type token buys.
@@ -1121,7 +1111,7 @@ const SCENARIO_GROUPS = [
   // DATETIME folded slots — the multi-key pivot (user 2026-07-29). rule2 can only carry ONE
   // terminal key → these BREAK/lose keys in rule2, resolve fully in respell. dtKeys = the flat
   // option set (as/format + 1-4 keys). Shown in join (agnostic → type leads) + table columns.
-  { path:['Join','Datetime slots'], isContrast:true, variants:['foldedLegacyDt','foldedDt'], foldClass:'join', scenarios:[
+  { path:['Join','Datetime slots'], isContrast:true, variants:['joinLegacyDt','foldedDt'], tagSource:true, foldClass:'join', scenarios:[
     {label:'Name + 1 key single date',   slots:[{tag:'title',read:{kind:'analog',slug:'title'}},{tag:'datetime_single',read:{kind:'key',field:'event_date'},dtKeys:{as:'date',key:'event_date',format:'F j, Y'}}]},
     {label:'Name + 2 key single datetime',slots:[{tag:'title',read:{kind:'analog',slug:'title'}},{tag:'datetime_single',read:{kind:'key',field:'event_date'},dtKeys:{key:'event_date',timeKey:'event_time'}}]},
     {label:'Name + 2 key date range',    slots:[{tag:'title',read:{kind:'analog',slug:'title'}},{tag:'datetime_range',read:{kind:'key',field:'start_date'},dtKeys:{as:'date',startKey:'start_date',endKey:'end_date'}}]},
@@ -1150,7 +1140,7 @@ const SCENARIO_GROUPS = [
   // verbatim); balanced inner brackets survive our own balance-aware sub-parser. `{ }` are hard-
   // unsafe but ~never in these values. Eyeball: the `:` in `g:i A` / `Price: $5` must appear as `\:`,
   // and the balanced `(cm)` / `[TBD]` must survive; an UNBALANCED bracket is flagged in the label.
-  { path:['Join','Escape hazards'], isContrast:true, variants:['foldedCurrent','folded'], foldClass:'join', scenarios:[
+  { path:['Join','Escape hazards'], isContrast:true, variants:['joinLegacy','foldedCurrent','folded'], tagSource:true, foldClass:'join', scenarios:[
     {label:'Time `format` `g:i A` + name', slots:[{tag:'title',read:{kind:'analog',slug:'title'}},{tag:'datetime_single',read:{kind:'key',field:'event_time'},dtKeys:{as:'time',key:'event_time',format:'g:i A'}}]},
     {label:'Datetime `l, F jS g:i A`',   slots:[{tag:'datetime_single',read:{kind:'key',field:'event'},dtKeys:{key:'event',format:'l, F jS \\a\\t g:i A'}},{tag:'title',read:{kind:'analog',slug:'title'}}]},
     {label:'`fallback` with colon + name',slots:[{tag:'text',read:{kind:'key',field:'note'},dtKeys:null,fallback:'Status: (pending)'},{tag:'title',read:{kind:'analog',slug:'title'}}]},
@@ -1272,7 +1262,7 @@ const SCENARIO_GROUPS = [
     {label:'`fixed` text with a colon',   rest:[['_fixed',{text:'Note: varsity'}],['_if',{test:'true',subject:{kind:'key',field:'is_varsity'}}]]},
   ].map(sc => ({previewOnly:true, previewHow:'chain', ...sc}))},
 
-  { path:['When','Join slots'], isContrast:true,
+  { path:['When','Join slots'], isContrast:true, tagSource:true,
     variants:['foldedCurrent','folded'], foldClass:'join', tmpl:'text', scenarios:[
     {label:'Team + `fixed` "Varsity"',
       slots:[{tag:'text',read:{kind:'key',field:'team_name'}},
@@ -1806,6 +1796,7 @@ const S = {
                         // the decision — mirrors chainPair.)
   linkCombined: false,  // fold linkKey into linkTo value → linkTo:key,<field> (else separate keys)
   dtLegacy: false,      // FW-81: a folded datetime slot spells its six keys (Legacy variants pin this); off = the merged reads (separators: FW_DT_JOIN, FW_DT_READ_SEP).
+  joinLegacy: false,    // {{join}} before the tag source (Legacy variants pin this); see joinTagSource().
   styleBackground: false, // text-styling group: include the background property (deferred past v1, not shipped; on makes each line it appears in a Preview).
   whenTestJoin: 'plus', // FW-27 tests on one field: 'plus' (default, user 2026-11-09) hasValue+isNot(TBD) / any(before;during) | 'group' all(…) / any(…) | 'op' + and / (whenJoinItems).
   whenPhasePairs: true, // FW-27 phase-pair compounds (whenExpand): sidebar checkbox for every group (default on, matching its checked box); Operators' baseline line forces off, Joiners' third line forces on. Value sets always apply.
@@ -2614,6 +2605,7 @@ function groupOrder(group) {
 // Three kinds of line per row, in the order Legacy → Current → Preview (a group lists its own in
 // `variants:[…]`; the labels are one word because the row label and the section heading already say
 // what is compared):
+//   joinLegacy(Dt) — Legacy for {{join}}: the folded wire before the tag source (joinTagSource()).
 //   shipped        — Legacy: the pre-fold flat sibling wire. Its emitter (`how:'parts'`) reads no
 //                       sidebar toggle. Read-only today: `src-chain-control.js` converts it to chain wire on
 //                       first touch and never writes it fresh.
@@ -2676,6 +2668,9 @@ const CONTRAST_VARIANTS = {
   // through S.dtLegacy, pinned for the build only. `needs` skips a row with no six-key slot.
   foldedLegacyDt: { label:'Legacy', how:'fold', cls:'', frozen:true, pin:{ dtLegacy:true }, needs:sc => !!(sc.slots && sc.slots.some(s => s.dtKeys && Object.keys(s.dtKeys).some(k => DT_KEY_IDS.has(k)))) },
   foldedDt:      { label:'Current', how:'fold',  cls:'',           needs:sc => !!sc.slots, frozen:true, check:true },
+  // {{join}} before the tag source (see joinTagSource()); the Dt one also spells the six datetime keys.
+  joinLegacy:    { label:'Legacy', how:'fold', cls:'', frozen:true, pin:{ joinLegacy:true }, needs:sc => !!sc.slots },
+  joinLegacyDt:  { label:'Legacy', how:'fold', cls:'', frozen:true, pin:{ joinLegacy:true, dtLegacy:true }, needs:sc => !!sc.slots },
 };
 // ONE shared Preview state (user 2026-09-02), not a per-group flag: every variant marked
 // cls:'perm-chain' is a Preview column, and Preview columns exist only while some toggle differs
@@ -2737,6 +2732,11 @@ function buildContrastVariants(group, sc) {
     const build = () => buildOneVariant(v, group, sc, sortParts, wrap);
     const str = v.frozen ? withShippedGrammar(build, v.pin) : build();
     return [{ label: v.label || 'Preview', str, cls:v.cls, check:v.check, missing:false }];
+  }
+
+  if (unbuiltSlots(group, sc)) {
+    const str = withShippedGrammar(() => buildFoldedTag(group, sc));
+    return [{ label:'Preview', str, cls:'perm-chain', check:true, missing:false }];
   }
 
   return variantsFor(group).map(v => {
@@ -2916,7 +2916,16 @@ function resolveSlot(slot) {
   if (read && read.kind==='key') read={...read, field:String(resolveVal(read.field))};
   let link=slot.link;
   if (link && link.key!==undefined) link={...link, key:String(resolveVal(link.key))};
-  return {...slot, chain, read, link};
+  // A bare `title` type token is a slot with no read, which {{join}} and {{table}} skip: a title is
+  // a text read, spelled `use(title)`.
+  const tag = slot.tag === 'title' ? 'text' : slot.tag;
+  return {...slot, chain, read, link, ...(tag ? {tag} : {})};
+}
+// A {{join}} slot or {{table}} column is a text read on the shipped wire: a type token, a link, the
+// datetime keys, or a slot fallback is not built there.
+function unbuiltSlots(group, sc) {
+  return (group.foldClass === 'join' || group.foldClass === 'table') && (sc.slots || []).some(s =>
+    (s.tag && s.tag !== 'text' && s.tag !== 'title') || s.link || s.dtKeys || s.fallback);
 }
 // TAG-LEVEL parts vs the ones that FOLD. Only the six legacy per-slot axes fold into a slot
 // value (BWS_FOLD_FLAT_AXES: src, ref, srcTermIn, use, key, limit); everything else stays a
@@ -3007,9 +3016,10 @@ function tableTargetParts(sc) {
 // cell too). One key per property, the header as a second segment of the value:
 // fontWeight:normal;header,bold. Values are the arg strings as typed. All key names go through kn().
 // One line per scenario: Current, unless the row carries unshipped syntax: the deferred `background`
-// (sidebar toggle on and the row sets one) or a row flagged `previewOnly` (a `when(…)` token).
+// (sidebar toggle on and the row sets one), a row flagged `previewOnly` (a `when(…)` token), or a
+// column feature not built yet (unbuiltSlots()).
 function styleEncsFor(sc) {
-  const preview = sc.previewOnly || (S.styleBackground && JSON.stringify(sc).includes('"fill"'));
+  const preview = sc.previewOnly || unbuiltSlots({ foldClass:'table' }, sc) || (S.styleBackground && JSON.stringify(sc).includes('"fill"'));
   return [preview ? { id:'M', label:'Preview', cls:'perm-chain' } : { id:'M', label:'Current', cls:'perm-current' }];
 }
 // The keys serialize in the order of their CONTROLS within the group (user 2026-10-14, leaning; the
@@ -3101,6 +3111,33 @@ function buildWhenEncTag(group, sc, enc) {
   } finally { Object.assign(S, prev); }
 }
 
+// The two ways a {{join}} names one source for several slots. A slot with no chain of its own reads
+// that source, a relationship. Current: `src:` on the tag, and no `same`
+// anywhere (a `same` read is written out). Legacy (S.joinLegacy): the slot states it, or says `same`
+// when the slot before it read the same source. A row whose slots all have their own chain is unchanged.
+function joinTagSource(sc) {
+  let slots = sc.slots || [];
+  if (slots.every(s => (s.chain||[]).length)) return { slots, src:null };
+  const src = [{slug:'refs',arg:'$ref'}];
+  if (S.joinLegacy) {
+    let prevIsTag = false;
+    slots = slots.map(s => {
+      if ((s.chain||[]).length) { prevIsTag = false; return s; }
+      const chain = prevIsTag ? [{slug:'same'}] : src;
+      prevIsTag = true;
+      return { ...s, chain };
+    });
+    return { slots, src:null };
+  }
+  let prevRead = null;
+  slots = slots.map(s => {
+    const read = s.read && s.read.kind === 'same' ? prevRead : s.read;
+    prevRead = read;
+    return { ...s, read };
+  });
+  return { slots, src };
+}
+
 // Build a whole folded-container tag (try_ / join / table). scenario.slots = [slot,…].
 // try_: name = try_<baseTag>. join: name = join. table: name = table (row chain in src:, cols {N}:).
 function buildFoldedTag(group, sc) {
@@ -3113,7 +3150,8 @@ function buildFoldedTag(group, sc) {
   // do) shows a string the editor cannot produce — the fidelity bug that made this page
   // useless for judging the spelling.
   const tagParts=[], slotParts=[];
-  const slots = sc.slots||[];
+  const tagSource = group.tagSource ? joinTagSource(sc) : null;
+  const slots = tagSource ? tagSource.slots : sc.slots||[];
   if (group.foldClass==='table') {
     // table: row chain rides the tag-global src:; each column is a folded {N}: value.
     const rc = serializeChain(resolveChainArgs(sc.rowChain));
@@ -3139,6 +3177,7 @@ function buildFoldedTag(group, sc) {
       const { tagLevel } = splitTagLevelParts(sc.shippedSlots, group.foldClass);
       if (tagLevel.length) tagParts.push(...renderSlotParts(tagLevel, '', false));
     }
+    if (tagSource && tagSource.src) tagParts.push(`${kn('src')}:${serializeChain(resolveChainArgs(tagSource.src))}`);
     slots.forEach((slot,i)=>{ slotParts.push(...buildFoldedSlot(i, slot, group.foldClass)); });
   }
   const parts = S.slotKeySpelling==='digit' ? [...slotParts, ...tagParts]

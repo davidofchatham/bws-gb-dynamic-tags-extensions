@@ -87,11 +87,11 @@ if ( ! defined( 'BWS_JOIN_MAX_SLOTS' ) ) {
  * @param object $instance  GB tag instance.
  * @return string Finished slot value ('' on miss).
  */
-function bws_join_resolve_slot( array $slot_opts, $instance ): string {
+function bws_join_resolve_slot( array $slot_opts, $instance, ?array $bound = null ): string {
 	if ( ! function_exists( 'bws_base_text_resolve_value' ) ) {
 		return '';
 	}
-	$resolved = bws_base_text_resolve_value( $slot_opts, $instance );
+	$resolved = bws_base_text_resolve_value( $slot_opts, $instance, $bound );
 	return (string) $resolved['value'];
 }
 

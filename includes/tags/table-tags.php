@@ -129,6 +129,11 @@ function bws_get_table_options(): array {
 			'steps'      => array( 'refs', 'terms', 'rows', 'parent' ),
 			'tag_level'  => BWS_FOLD_FLAT_AXES,
 			'noun'       => __( 'column', 'generateblocks' ),
+			// A column hangs off the row, lists all it finds, and renders as cells.
+			'tag_source'        => true,
+			'same_reads_parent' => true,
+			'unbounded'         => true,
+			'cells'             => true,
 		)
 	);
 
@@ -232,15 +237,15 @@ function bws_table_columns( array $options, array &$dropped = array() ): array {
 			continue;
 		}
 		$header = trim( (string) ( $slot['header'] ?? '' ) );
-		$skip   = '';
-		$opts   = bws_fold_slot_chain_options( $slot, $carry, true, $skip );
-		if ( null === $opts && '' === $header ) {
+		$opts   = bws_fold_slot_chain_options( $slot, $carry, true );
+		$skip   = $opts['skip'];
+		if ( '' !== $skip && '' === $header ) {
 			$dropped[] = array( 'n' => $n, 'skip' => $skip );
 			continue;
 		}
 		$columns[] = array(
 			'header'    => $header,
-			'opts'      => $opts,
+			'opts'      => '' === $skip ? $opts : null,
 			'style'     => bws_table_column_style_read( $slot['opts'] ),
 			'style_src' => bws_table_style_source( $slot['opts'], false ),
 			'n'         => $n,
@@ -285,7 +290,8 @@ function bws_table_column_start( ?array $opts, string $explicit_id, $instance ) 
  * bws_source_link_identity() (identity): which analog does this kind expose. It calls the
  * readers the text tag's own arms use, by id, rather than bws_base_ambient_analog(), which
  * answers only an ambient chain (its PHPDoc owns the rule). Table-only: promote it the day a
- * second reader dispatches from a resolved source (FW-120).
+ * second reader needs a cell's plain text from one. {{join}} does not: it prints markup and takes a
+ * per-slot limit, so it reads through the text leaf (bws_join_bound_sources()).
  *
  * A `meta_row` has no analog (a row is not an entity) and an unlisted kind has none yet:
  * both are '' and never fall through to the ambient entity. `query_context` (a 404, search or

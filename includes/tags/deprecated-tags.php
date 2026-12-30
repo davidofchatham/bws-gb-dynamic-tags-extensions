@@ -2855,7 +2855,8 @@ function bws_register_option_migrations(): void {
 
 	// ── legacy flat slot keys → folded `{N}:` slot values ──
 	//
-	// LAST, deliberately. Every entry above rewrites keys the fold then consumes
+	// LAST, deliberately ({{join}}'s carry rewrite below is the one entry
+	// after it). Every entry above rewrites keys the fold then consumes
 	// (`src_2` → `2-src` → `2:src(...)`), and apply_option_migration applies matching
 	// entries in registration order. A no-op entry must NOT halt the cascade: this entry
 	// matches on `src`/`key`, so on an image tag the as+size entry (a no-op once folded)
@@ -2884,5 +2885,21 @@ function bws_register_option_migrations(): void {
 				),
 			) );
 		}
+	}
+
+	// ── {{join}}: write carried values into the slots that use them ──
+	//
+	// AFTER the fold entry: it reads folded slots only, and the fold entry is what makes them.
+	$join_cfg = function_exists( 'bws_migrate_join_carry' ) ? bws_fold_migration_container( 'join' ) : null;
+	if ( null !== $join_cfg ) {
+		$join_slot_keys = array_map( 'bws_slot_ordinal', range( 1, $join_cfg['max'] ) );
+		$reg::register( array(
+			'type'               => 'option',
+			'match_tag'          => 'join',
+			'match_any_options'  => $join_slot_keys,
+			'new_tag'            => 'join',
+			'transform_callback' => 'bws_migrate_join_carry',
+			'label'              => __( '{{join}}: write "same as previous" into each slot', 'generateblocks' ),
+		) );
 	}
 }

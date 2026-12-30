@@ -1008,6 +1008,9 @@ assert_same( 'slot defaultRoot likewise', 'current', $rooted_fold['defaultRoot']
 $table_fold = bws_build_fold_slot_options(
 	array(
 		'container'  => 'table',
+		'tag_source' => true,
+		'same_reads_parent' => true,
+		'cells'      => true,
 		'max'        => 2,
 		'base_read'  => $text['use'],
 		'base_key'   => $text['key'],
@@ -1015,6 +1018,8 @@ $table_fold = bws_build_fold_slot_options(
 		'noun'       => 'column',
 	)
 )['A']['fold'];
+assert_same( 'table: its args reach the control as flags', array( true, false ), array( $table_fold['tagSource'] ?? false, isset( $rooted_fold['tagSource'] ) ) );
+assert_same( 'only a container that asks reads a bare `same` as its parent', array( true, false ), array( isset( $table_fold['sameReadsParent'] ), isset( $joins['A']['fold']['sameReadsParent'] ) ) );
 assert_same( 'table: `inherit` leads the root enum', 'inherit', $table_fold['srcRows'][0]['value'] ?? null );
 assert_same( 'table: `inherit` is labeled "Tag Source"', 'Tag Source', $table_fold['srcRows'][0]['label'] ?? null );
 assert_same( 'table: `inherit` is the DERIVED defaultRoot', 'inherit', $table_fold['defaultRoot'] );

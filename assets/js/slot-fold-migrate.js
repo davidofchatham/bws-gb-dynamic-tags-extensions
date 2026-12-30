@@ -236,6 +236,18 @@
 		var src = slotState( state, conf );
 		var view = mapperState( state, conf );
 		var next = {};
+		// A combining tag's source is not slot 1's: the mapper reads it off the view, and
+		// the rewrite neither folds nor deletes it. A bare one beside a folded slot A AND
+		// another stray slot-1 key goes with them, as bws_fold_migrate_slots() does.
+		var tagSrc = conf.combining ? fold.tagSource( state, retiredSrc( conf ) ) : '';
+		var stray = '' !== String( state[ fold.slotKey( 1 ) ] || '' ).trim()
+			&& legacyKeys( conf, 1 ).some( function ( key ) {
+				return 'src' !== key && Object.prototype.hasOwnProperty.call( src, key );
+			} )
+			&& ! fold.chainIsWire( tagSrc );
+		if ( '' !== tagSrc && ! stray ) {
+			delete src.src;
+		}
 		var touched = false;
 		var hasSlot = false;
 		var walk = [];
@@ -284,7 +296,7 @@
 					walk.push( { n: n, pre: withEra( parsed, 'chain' ), post: withEra( parsed, 'chain' ) } );
 				}
 			} else if ( declined ) {
-				var decl = fold.foldFromFlat( n, view, !! conf.combining, fold.flatEraPerSlotUse( conf ) );
+				var decl = fold.foldFromFlat( n, view, !! conf.combining, fold.flatEraPerSlotUse( conf ), retiredSrc( conf ) );
 				if ( decl && decl.slot ) {
 					walk.push( { n: n, pre: withEra( decl.slot, 'flat' ), post: null } );
 				}
@@ -312,10 +324,17 @@
 				continue;
 			}
 
-			var rec = fold.foldFromFlat( n, view, !! conf.combining, fold.flatEraPerSlotUse( conf ) );
+			var rec = fold.foldFromFlat( n, view, !! conf.combining, fold.flatEraPerSlotUse( conf ), retiredSrc( conf ) );
 			if ( ! rec || ! rec.slot ) {
 				continue;
 			}
+			// A copying container ({{join}}) never gets a `same` written by the editor. The tag
+			// stays flat, which renders as before, and the Migration Tool writes the sources out.
+			var root = rec.slot.chain[ 0 ];
+			if ( conf.tagSource && ! conf.sameReadsParent && root && 'same' === root.slug ) {
+				return null;
+			}
+
 			var wire = fold.emitSlot( rec.slot );
 			if ( '' !== wire ) {
 				next[ foldedKey ] = wire;
@@ -369,6 +388,10 @@
 	 * @return {Object|null} Rewritten options, or null.
 	 */
 	function baseSrcState( state, conf ) {
+		// A tag source that owns no flat key (a combining tag's) has nothing flat to rewrite.
+		if ( conf && conf.flatAxes && ! conf.flatAxes.length ) {
+			return null;
+		}
 		var s = state || {};
 		var src = String( ( s.src || s.source ) || '' ).trim();
 		var tax = String( s.srcTermIn || '' ).trim();

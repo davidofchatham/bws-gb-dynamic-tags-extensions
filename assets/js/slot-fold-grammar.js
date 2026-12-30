@@ -612,6 +612,12 @@
 		return void 0 === conf.flatPerSlotUse ? false !== conf.perSlotUse : !! conf.flatPerSlotUse;
 	}
 
+	/** Twin of bws_fold_tag_source(). */
+	function tagSource( options, retiredSrc ) {
+		var src = ( void 0 === options.src || null === options.src || true === options.src ) ? '' : String( options.src ).trim();
+		return [ 'ref', 'same' ].concat( retiredSrc || [] ).indexOf( src ) > -1 ? '' : src;
+	}
+
 	/**
 	 * Build a folded slot struct from the LEGACY separate option keys.
 	 *
@@ -636,13 +642,20 @@
 	 * @return {Object|null} { slot, legacy: true }, or null when there are no legacy
 	 *                       keys or the shipped resolver skips the slot entirely.
 	 */
-	function foldFromFlat( n, options, combining, perSlotUse ) {
+	function foldFromFlat( n, options, combining, perSlotUse, retiredSrc ) {
 		var prefix = ( 1 === n ) ? '' : String( n ) + '-';
 		function read( name ) {
 			var v = options[ prefix + name ];
 			return ( void 0 === v || null === v || true === v ) ? '' : String( v ).trim();
 		}
 		var src = read( 'src' );
+		// A combining tag's bare `src` may be the TAG's source (the PHP owner is
+		// bws_fold_tag_source()): slot 1 then states none of its own.
+		var tagSrc = combining ? tagSource( options, retiredSrc ) : '';
+		var rootSrc = ( 1 === n && '' !== tagSrc ) ? tagSrc : src;
+		if ( 1 === n && '' !== tagSrc ) {
+			src = '';
+		}
 		var ref = read( 'ref' );
 		var tax = read( 'srcTermIn' );
 		var use = read( 'use' );
@@ -679,6 +692,10 @@
 			return { slug: slug, arg: ( void 0 === arg ? null : arg ), limit: null, extra: [] };
 		}
 		if ( 'ref' === src ) {
+			// Flat wire meant the ambient entity; a rootless chain would hang off the tag source.
+			if ( '' !== tagSrc ) {
+				chain.push( step( 'current' ) );
+			}
 			// An orphan `ref` is already dead at render; the incomplete step preserves
 			// that rather than inventing a source.
 			chain.push( step( 'refs', '' !== ref ? ref : null ) );
@@ -698,7 +715,7 @@
 		// which carries the reasoning. Load-bearing since #104: appending it makes the slot
 		// resolve a term step off a site source (no post input, hence empty) where the
 		// identically-keyed base tag still reads the site.
-		if ( '' !== tax && 'site' !== src ) {
+		if ( '' !== tax && 'site' !== rootSrc ) {
 			// srcTermIn always FOLLOWS ref: the term hop needs a post input, which the
 			// ref step produces (issue #44's order, one global rule in one builder).
 			chain.push( step( 'terms', tax ) );
@@ -1107,6 +1124,7 @@
 		datetimeReads: datetimeReads,
 		emitSlot: emitSlot,
 		foldFromFlat: foldFromFlat,
+		tagSource: tagSource,
 		flatEraPerSlotUse: flatEraPerSlotUse,
 		slotKey: slotKey,
 		slotOrdinal: slotOrdinal,

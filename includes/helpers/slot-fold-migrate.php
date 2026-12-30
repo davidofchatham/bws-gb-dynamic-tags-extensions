@@ -202,7 +202,7 @@ function bws_fold_with_era( array $slot, string $era ): array {
  * different one, takes the number it carried.
  *
  * shortcut: every slot with a readable struct counts as feeding the carry, but render skips a
- * slot it cannot resolve (bws_fold_slot_chain_options' $skip_reason) before it feeds, so a
+ * slot it cannot resolve (bws_fold_slot_chain_options' `skip`) before it feeds, so a
  * slot carrying past a skipped one may still move. Upgrade by twinning the skip rule. An
  * absent slot 1 and a declined slot are replayed for what they carry but never written, so
  * their own bound may move.
@@ -316,6 +316,18 @@ function bws_fold_migrate_slots( array $options, array $cfg ) {
 	// deleting an author's text on the strength of bws_clamp_limit's is_numeric guard is a
 	// bigger move than this rewrite is entitled to (the depth-0 half declines it for the
 	// same reason).
+	// A combining tag's source is not slot 1's: the mapper still reads it off the view, and
+	// the rewrite neither folds nor deletes it. A bare one beside a folded slot A AND another
+	// stray slot-1 key is that slot's half-migrated leftover, so it goes with them; chain wire
+	// was never flat.
+	$tag_src = empty( $cfg['combining'] ) ? '' : bws_fold_tag_source( $options );
+	$stray   = '' !== trim( (string) ( $options[ bws_slot_ordinal( 1 ) ] ?? '' ) )
+		&& array_diff_key( array_intersect_key( $slot_src, array_flip( BWS_FOLD_FLAT_AXES ) ), array( 'src' => 0 ) )
+		&& ! bws_fold_chain_is_wire( $tag_src );
+	if ( '' !== $tag_src && ! $stray ) {
+		unset( $slot_src['src'] );
+	}
+
 	$tag_limit = null;
 	if ( empty( $cfg['combining'] ) ) {
 		$raw = trim( (string) ( $options['limit'] ?? '' ) );
@@ -418,6 +430,148 @@ function bws_fold_migrate_slots( array $options, array $cfg ) {
 	}
 
 	return bws_serialization_order_sort_map( $folded );
+}
+
+/**
+ * Write what {{join}}'s slots carry from earlier slots into the slots that use it.
+ *
+ * Walks the slots as bws_join_line() does, with the same unfed carry, and stores what each
+ * one resolved to in place of `same`, an argless `refs`, and `use(same)`. A `same` with
+ * nothing before it drops the slot. Folded slots only: bws_fold_migrate_slots() runs first.
+ *
+ * No JS twin: the Migration Tool alone rewrites carried forms.
+ *
+ * @since Unreleased
+ * @param array $options All tag options (GB-parsed).
+ * @return array|null Rewritten options; null when no slot carries anything, or a slot is
+ *                    still in the flat form.
+ */
+function bws_fold_migrate_join_carry( array $options ) {
+	$out     = $options;
+	$touched = false;
+	$carry   = bws_fold_empty_carry( bws_use_stripped_default( 'text' ) );
+
+	$carry['tag_source'] = '' !== bws_fold_tag_source( $options );
+
+	for ( $n = 1; $n <= BWS_JOIN_MAX_SLOTS; $n++ ) {
+		$key  = bws_slot_ordinal( $n );
+		$slot = bws_fold_slot_struct( $n, $options, 'join' );
+		if ( null === $slot ) {
+			continue;
+		}
+		// A slot the fold declined (a retired `src` token) stays flat, and what it feeds a
+		// later slot is unknown here: leave the whole tag.
+		if ( 'chain' !== $slot['era'] ) {
+			return null;
+		}
+		$carries_src = false;
+		foreach ( $slot['chain'] as $step ) {
+			$carries_src = $carries_src || 'same' === $step['slug']
+				|| ( 'refs' === $step['slug'] && '' === trim( (string) $step['arg'] ) );
+		}
+		$kind         = $slot['read']['kind'] ?? '';
+		$carries_read = 'same' === $kind || ( 'analog' === $kind && '' === $slot['read']['slug'] );
+
+		// A slot with no read prints nothing and feeds nothing, but its `same` must go too:
+		// resolve it against a copy, with a read standing in for the one it lacks.
+		if ( null === $slot['read'] ) {
+			$probe_carry = $carry;
+			$opts        = bws_fold_slot_chain_options( array( 'read' => array( 'kind' => 'same' ) ) + $slot, $probe_carry, true );
+			$resolved    = $probe_carry['chain'];
+		} else {
+			$opts     = bws_fold_slot_chain_options( $slot, $carry, true );
+			$resolved = $carry['chain'];
+		}
+
+		if ( 'same' === $opts['skip'] ) {
+			unset( $out[ $key ] );
+			$touched = true;
+			continue;
+		}
+		// An unfinished step renders nothing and stays as written.
+		if ( '' !== $opts['skip'] || ( ! $carries_src && ! $carries_read ) ) {
+			continue;
+		}
+
+		$new = $slot;
+		if ( $carries_src ) {
+			$new['chain'] = $resolved;
+		}
+		if ( $carries_read && null !== $slot['read'] ) {
+			if ( 'key' === $opts['use'] ) {
+				$new['read'] = array( 'kind' => 'key', 'field' => $opts['key'] );
+			} elseif ( 'fixed' === $opts['use'] ) {
+				$new['read'] = array( 'kind' => 'fixed', 'text' => $opts['fixed'] );
+			} else {
+				$new['read'] = array( 'kind' => 'analog', 'slug' => $opts['use'] );
+			}
+		}
+		if ( $carries_src && null !== $slot['read'] ) {
+			$new = bws_fold_keep_bound( $new, bws_clamp_limit( $opts['limit'] ?? null, $opts['limit_default'] ) );
+		}
+
+		$wire = bws_fold_emit_slot( $new );
+		if ( '' === $wire ) {
+			unset( $out[ $key ] );
+		} else {
+			$out[ $key ] = $wire;
+		}
+		$touched = true;
+	}
+
+	return $touched ? bws_serialization_order_sort_map( $out ) : null;
+}
+
+/**
+ * Bound a rewritten slot so it shows as many items as it did with its source carried.
+ *
+ * A source written out states fanning steps the slot's own wire did not, which changes both
+ * its limit default (all, not one) and which step's limit is the slot's own.
+ *
+ * @since Unreleased
+ * @param array $slot  Slot struct with its carried source written in.
+ * @param int   $bound The bound the slot read with before (0 = all).
+ * @return array
+ */
+function bws_fold_keep_bound( array $slot, int $bound ): array {
+	$fanning = bws_fold_chain_fanning_steps( $slot['chain'] );
+	if ( ! $fanning || bws_clamp_limit( bws_fold_slot_limit( $slot, null, true )['own'], bws_fold_slot_limit_default( $slot + array( 'era' => 'chain' ) ) ) === $bound ) {
+		return $slot;
+	}
+	$last = count( $slot['chain'] ) - 1;
+	$cap  = in_array( $slot['chain'][ $last ]['slug'], BWS_FOLD_FANNING_SLUGS, true )
+		? bws_clamp_limit( $slot['chain'][ $last ]['limit'] ?? null, 0 )
+		: 0;
+	// A stated step limit, `0` (all) included, is what the slot reads over its own `limit`.
+	if ( null !== bws_fold_slot_limit( array( 'opts' => array() ) + $slot, null, true )['own'] ) {
+		// Lower it, never raise it.
+		if ( 0 !== $bound && ( 0 === $cap || $bound < $cap ) ) {
+			$slot['chain'][ $last ]['limit'] = (string) $bound;
+		}
+		unset( $slot['opts']['limit'] );
+		return $slot;
+	}
+	$slot['opts']['limit'] = (string) $bound;
+	return $slot;
+}
+
+/**
+ * MigrationRegistry transform_callback: write out one {{join}} tag's carried values.
+ *
+ * @since Unreleased
+ * @param string $tag_string Raw tag string.
+ * @return string Rewritten tag string, or the original.
+ */
+function bws_migrate_join_carry( string $tag_string ): string {
+	$reg = 'BWS\DynamicTags\MigrationRegistry';
+	if ( ! class_exists( $reg ) || ! function_exists( 'bws_fold_slot_chain_options' ) ) {
+		return $tag_string;
+	}
+
+	list( $tag_name, $options ) = $reg::parse_tag_string( $tag_string );
+
+	$migrated = bws_fold_migrate_join_carry( $options );
+	return null === $migrated ? $tag_string : $reg::format_tag_string( $tag_name, $migrated );
 }
 
 /**

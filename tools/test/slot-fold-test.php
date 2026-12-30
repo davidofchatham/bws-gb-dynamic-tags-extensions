@@ -119,6 +119,19 @@ if ( ! function_exists( 'sanitize_key' ) ) {
 $pass = 0;
 $fail = 0;
 
+/**
+ * The seam as these pins read it: the options alone, null when skipped, with the skip reason
+ * and the limit default handed back beside them. The returned shape itself is pinned once,
+ * below.
+ */
+function sf_seam( array $slot, array &$carry, bool $combining, &$skip = null, &$limit_default = null ) {
+	$res           = bws_fold_slot_chain_options( $slot, $carry, $combining );
+	$skip          = $res['skip'];
+	$limit_default = $res['limit_default'];
+	unset( $res['skip'], $res['limit_default'] );
+	return '' === $skip ? $res : null;
+}
+
 function check( $label, $ok, $detail = '' ) {
 	global $pass, $fail;
 	if ( $ok ) {
@@ -881,7 +894,7 @@ function t_seam_walk( $options, $container = 'join', $max = 5, $per_slot_use = t
 		}
 		$skip          = '';
 		$limit_default = 1;
-		$flat          = bws_fold_slot_chain_options( $slot, $carry, 'try' !== $container, $skip, $limit_default );
+		$flat          = sf_seam( $slot, $carry, 'try' !== $container, $skip, $limit_default );
 		if ( null === $flat ) {
 			continue;
 		}
@@ -1079,7 +1092,7 @@ function t_empty_analog( string $container, string $seed ) {
 	}
 	$carry = bws_fold_empty_carry( $seed );
 	$skip  = '';
-	$flat  = bws_fold_slot_chain_options( $slot, $carry, 'try' !== $container, $skip );
+	$flat  = sf_seam( $slot, $carry, 'try' !== $container, $skip );
 	return null === $flat ? "SKIP({$skip})" : $flat['use'];
 }
 // The parse really does produce the shape under test — without this the three checks
@@ -1148,14 +1161,11 @@ foreach ( array(
 // moment one does not.
 $sr_carry = array();
 $sr       = 'STALE';
-bws_fold_slot_chain_options( bws_fold_parse_slot( 'src(rows,rows);key(x)' ), $sr_carry, true, $sr );
+sf_seam( bws_fold_parse_slot( 'src(rows,rows);key(x)' ), $sr_carry, true, $sr );
 check( 'P13.5b the `chain` reason is RETIRED — a multi-step chain reports no skip', '' === $sr, var_export( $sr, true ) );
 $sr_carry = array();
-bws_fold_slot_chain_options( bws_fold_parse_slot( 'src(site)' ), $sr_carry, true, $sr );
+sf_seam( bws_fold_parse_slot( 'src(site)' ), $sr_carry, true, $sr );
 check( 'P13.5b an unconfigured combining slot reports reason `read`', 'read' === $sr, var_export( $sr, true ) );
-$sr_carry = array();
-bws_fold_slot_chain_options( bws_fold_parse_slot( 'src(site);key(a)' ), $sr_carry, true, $sr );
-check( 'P13.5b a RESOLVING slot clears the reason (reused variable, no leak)', '' === $sr, var_export( $sr, true ) );
 
 // P13.5c — an INCOMPLETE step (a `terms` hop with no taxonomy) skips, with its own
 // reason. This is the fold's own hazard: the flat wire could not state a hop without its
@@ -1171,7 +1181,7 @@ foreach ( array(
 	check( "P13.5c incomplete term hop skips the slot ($why)", ! isset( $w[1] ), json_encode( $w[1] ?? null ) );
 }
 $sr_carry = array();
-bws_fold_slot_chain_options( bws_fold_parse_slot( 'src(terms);key(role)' ), $sr_carry, true, $sr );
+sf_seam( bws_fold_parse_slot( 'src(terms);key(role)' ), $sr_carry, true, $sr );
 // The reason NAMES the unfinished step. Two steps can be incomplete and they need
 // different author-facing nouns, so the slug rides the reason rather than the preview
 // guessing — which is what "no taxonomy" on an argless `refs` hop looked like.
@@ -1194,7 +1204,7 @@ check(
 	json_encode( $argless_orphan[1] ?? null )
 );
 $orphan_carry = array();
-bws_fold_slot_chain_options( bws_fold_parse_slot( 'src(refs);key(a)' ), $orphan_carry, true, $osr );
+sf_seam( bws_fold_parse_slot( 'src(refs);key(a)' ), $orphan_carry, true, $osr );
 check( 'P13.5c …and reports `step:refs`, so the preview names the RIGHT missing thing', 'step:refs' === $osr, var_export( $osr, true ) );
 
 // A LEADING term hop is expressible (the ambient entity's terms) and must resolve.
@@ -1221,7 +1231,12 @@ check( 'P13.6 a slot-level limit 0 (unlimited) survives the seam', '0' === ( $li
 // materializes the effective value the way a container arm does, so this one asks the
 // seam directly rather than through the walk.
 $lim_none_carry = array();
-$lim_none_raw   = bws_fold_slot_chain_options( bws_fold_slot_struct( 1, array( 'A' => 'key(a)' ), 'join' ), $lim_none_carry, true );
+$shape_carry = array();
+// Red if the seam goes back to returning null, or drops `skip` from a resolved slot.
+check( 'seam: a skipped slot returns its reason and limit default, and no options', array( 'skip' => 'read', 'limit_default' => 1 ) === bws_fold_slot_chain_options( bws_fold_parse_slot( 'src(site)' ), $shape_carry, true ) );
+$shape_ok = bws_fold_slot_chain_options( bws_fold_parse_slot( 'key(a)' ), $shape_carry, true );
+check( 'seam: a resolved slot returns an empty skip reason beside its options', '' === $shape_ok['skip'] && 'a' === $shape_ok['key'] && isset( $shape_ok['limit_default'] ) );
+$lim_none_raw   = sf_seam( bws_fold_slot_struct( 1, array( 'A' => 'key(a)' ), 'join' ), $lim_none_carry, true );
 check( 'P13.6 no limit token → no limit key (the caller default stands)', ! isset( $lim_none_raw['limit'] ), json_encode( $lim_none_raw ) );
 
 // P13.6c — A LIMIT BINDS THE STEP IT IS WRITTEN ON (ADR 0005 one level down; slice A).
@@ -1232,7 +1247,7 @@ check( 'P13.6 no limit token → no limit key (the caller default stands)', ! is
 // still rides the emitted wire and bounds ITS OWN step in the engine (P13.7 below
 // pins the wire half staying put).
 $own_carry = array();
-$own_raw   = bws_fold_slot_chain_options( bws_fold_slot_struct( 1, array( 'A' => 'src(refs,office,limit[3];terms,region);key(a)' ), 'join' ), $own_carry, true );
+$own_raw   = sf_seam( bws_fold_slot_struct( 1, array( 'A' => 'src(refs,office,limit[3];terms,region);key(a)' ), 'join' ), $own_carry, true );
 check( 'P13.6c an EARLIER step\'s limit no longer becomes the item bound', ! isset( $own_raw['limit'] ), json_encode( $own_raw ) );
 check( 'P13.6c …and it still rides the emitted wire, on its own step', 'refs,office,limit(3);terms,region' === ( $own_raw['src'] ?? null ), json_encode( $own_raw['src'] ?? null ) );
 $own_two = t_seam_walk( array( 'A' => 'src(refs,office,limit[2];terms,region,limit[3]);key(a)' ), 'join' );
@@ -1272,7 +1287,7 @@ foreach ( $era_cases as $i => $case ) {
 	$era_carry   = array();
 	$era_skip    = '';
 	$era_default = 99;
-	bws_fold_slot_chain_options( bws_fold_slot_struct( 1, array( 'A' => $wire ), $container ), $era_carry, bws_fold_is_combining( $container ), $era_skip, $era_default );
+	sf_seam( bws_fold_slot_struct( 1, array( 'A' => $wire ), $container ), $era_carry, bws_fold_is_combining( $container ), $era_skip, $era_default );
 	check( "P13.6b [$wire] limit default $want — $why", $want === $era_default, "got: " . var_export( $era_default, true ) );
 }
 // The LEGACY era, read through the same seam: recovered flat wire keeps the 1 it always
@@ -1280,14 +1295,13 @@ foreach ( $era_cases as $i => $case ) {
 $era_carry   = array();
 $era_skip    = '';
 $era_default = 99;
-bws_fold_slot_chain_options( bws_fold_slot_struct( 1, array( 'srcTermIn' => 'department', 'use' => 'title' ), 'try' ), $era_carry, false, $era_skip, $era_default );
+sf_seam( bws_fold_slot_struct( 1, array( 'srcTermIn' => 'department', 'use' => 'title' ), 'try' ), $era_carry, false, $era_skip, $era_default );
 check( 'P13.6b legacy flat wire still bounds at 1 through the same seam', 1 === $era_default, var_export( $era_default, true ) );
-// The out-param is written BEFORE any early return, same reset contract as $skip_reason:
-// a caller reusing one variable across a walk must not read the previous slot's answer.
+// A skipped slot reports its limit default too.
 $era_carry   = array();
 $era_default = 0;
-bws_fold_slot_chain_options( bws_fold_slot_struct( 1, array( 'A' => 'src(site)' ), 'join' ), $era_carry, true, $era_skip, $era_default );
-check( 'P13.6b a SKIPPED slot still reports its default (no leak into the next slot)', 1 === $era_default, var_export( $era_default, true ) );
+sf_seam( bws_fold_slot_struct( 1, array( 'A' => 'src(site)' ), 'join' ), $era_carry, true, $era_skip, $era_default );
+check( 'P13.6b a SKIPPED slot still reports its default', 1 === $era_default, var_export( $era_default, true ) );
 
 // P13.7 — malformed folded wire contributes nothing and NEVER falls back to a stale
 // legacy sibling (that would render an intent the author replaced).
@@ -1388,7 +1402,7 @@ function t_seam_try_walk( $options, $psk, $psu, $nku = array(), $default_use = '
 		if ( null === $slot ) {
 			continue;
 		}
-		$flat = bws_fold_slot_chain_options( $slot, $carry, false );
+		$flat = sf_seam( $slot, $carry, false );
 		if ( null === $flat ) {
 			continue;
 		}
@@ -1580,7 +1594,7 @@ function t_limit_walk( $options, $container = 'try', $per_slot_use = true, $max 
 		}
 		$skip          = '';
 		$limit_default = 1;
-		$flat          = bws_fold_slot_chain_options( $slot, $carry, 'try' !== $container, $skip, $limit_default );
+		$flat          = sf_seam( $slot, $carry, 'try' !== $container, $skip, $limit_default );
 		if ( null === $flat ) {
 			continue;
 		}
@@ -1670,7 +1684,7 @@ function t_tax_walk( $options, $container = 'join', $per_slot_use = true, $max =
 		if ( null === $slot ) {
 			continue;
 		}
-		$flat = bws_fold_slot_chain_options( $slot, $carry, 'try' !== $container, $sk );
+		$flat = sf_seam( $slot, $carry, 'try' !== $container, $sk );
 		if ( null === $flat ) {
 			continue;
 		}
@@ -1818,7 +1832,7 @@ check( 'P16.5 `same` skips when NOTHING was ever carried', ! isset( $never_carri
 // chain is expressible and simply has nothing yet to be the same as, so telling the author
 // "source not supported" would send them after the wrong thing.
 $same_carry = array( '_fed' => false );
-bws_fold_slot_chain_options( bws_fold_parse_slot( 'src(same);key(x)' ), $same_carry, true, $isr );
+sf_seam( bws_fold_parse_slot( 'src(same);key(x)' ), $same_carry, true, $isr );
 // The WORDING for it is the preview's to own (preview-label-test.php §skip warnings).
 check( 'P16.5 …reporting `same`, which is not the inexpressible-wire reason', 'same' === $isr, var_export( $isr, true ) );
 $never_carried_flat = t_seam_walk( array( 'A' => 'src(site)', 'B' => 'src(same);key(x)' ), 'join' );
@@ -1901,7 +1915,7 @@ $fixed_point = array(
 );
 foreach ( $fixed_point as $why => $wire ) {
 	$fp_carry = array();
-	$fp       = bws_fold_slot_chain_options( bws_fold_slot_struct( 1, array( 'A' => $wire ), 'join' ), $fp_carry, true );
+	$fp       = sf_seam( bws_fold_slot_struct( 1, array( 'A' => $wire ), 'join' ), $fp_carry, true );
 	$emitted  = (string) ( $fp['src'] ?? "\0" );
 	$again    = bws_fold_emit_chain( bws_fold_chain_from_options( array( 'src' => $emitted ) ), 0 );
 	check( "P18.1 [$why] the emitted chain is a fixed point of the reading every consumer gives it", $emitted === $again, "emitted: $emitted\n      re-read: $again" );
@@ -1926,7 +1940,7 @@ foreach ( $synth as $why => $options ) {
 		if ( null === $sy_slot ) {
 			continue;
 		}
-		$sy = bws_fold_slot_chain_options( $sy_slot, $sy_carry, true );
+		$sy = sf_seam( $sy_slot, $sy_carry, true );
 		if ( null === $sy ) {
 			continue;
 		}
@@ -1967,7 +1981,7 @@ $leak_tag_level = array(
 $leak_carry = array();
 $leak_raw   = array();
 foreach ( array( 1, 2 ) as $leak_n ) {
-	$leak_raw[ $leak_n ] = bws_fold_slot_chain_options( bws_fold_slot_struct( $leak_n, $leak_tag_level, 'join' ), $leak_carry, true );
+	$leak_raw[ $leak_n ] = sf_seam( bws_fold_slot_struct( $leak_n, $leak_tag_level, 'join' ), $leak_carry, true );
 }
 check(
 	'P18.3 the seam returns EXPLICIT empties for both axes it supersedes',
@@ -2000,7 +2014,7 @@ foreach ( array( 1 => 'site', 2 => 'refs,office' ) as $leak_n => $want ) {
 // nothing else. Recorded in fold-test-matrix.md §F9d.
 $steps_of = static function ( $wire ) {
 	$sw_carry = array();
-	$sw       = bws_fold_slot_chain_options( bws_fold_slot_struct( 1, array( 'A' => $wire ), 'join' ), $sw_carry, true );
+	$sw       = sf_seam( bws_fold_slot_struct( 1, array( 'A' => $wire ), 'join' ), $sw_carry, true );
 	return bws_fold_chain_to_steps( bws_fold_chain_from_options( array( 'src' => (string) ( $sw['src'] ?? '' ) ) ) );
 };
 check(
@@ -2013,6 +2027,11 @@ check(
 	array( array( 'type' => 'refs', 'field' => 'office' ) ) === $steps_of( 'src(refs,office,limit[0]);key(a)' ),
 	json_encode( $steps_of( 'src(refs,office,limit[0]);key(a)' ) )
 );
+// J12: which bare `src` is the tag source. Red when bws_fold_tag_source() stops excluding a
+// flat-only value, or stops returning the others.
+foreach ( array( 'ref' => '', 'same' => '', 'related_post' => '', 'site' => 'site', 'current' => 'current', 'refs,office' => 'refs,office' ) as $in => $want ) {
+	check( "J12 bare src:$in", $want === bws_fold_tag_source( array( 'src' => $in ) ), bws_fold_tag_source( array( 'src' => $in ) ) );
+}
 // P18.6 — A SITE ROOT NEVER TAKES THE LEGACY TERM STEP, and the twin of this rule is what
 // keeps a slot at parity with the identically-keyed base tag ([I6]/[I16]). `srcTermIn`
 // registers `show_if src: not:site`, so the pair is hand-edit-only, and every arm has always
@@ -2025,7 +2044,7 @@ check(
 // site source — no post input, hence empty — which silently re-opened the parity §F9b.5
 // closed one release earlier. MEASURED on the testbed both ways.
 $site_tax_flat = t_seam_walk( array( 'A' => '', 'src' => 'site', 'srcTermIn' => 'department', 'key' => 'org_phone' ), 'join' );
-check( 'P18.6 flat site + srcTermIn maps to a site-ONLY chain', 'site' === ( $site_tax_flat[1]['src'] ?? null ), json_encode( $site_tax_flat[1] ?? null ) );
+check( 'P18.6 flat site + srcTermIn: site is the tag source and slot 1 writes no step', '' === ( $site_tax_flat[1]['src'] ?? null ), json_encode( $site_tax_flat[1] ?? null ) );
 // The same fact one layer down, on the mapper the converter and the editor's mount migrator
 // both share with the render dual-read — one fix, three paths, so a stored tag, a converted
 // one and an editor-touched one cannot disagree.
@@ -2045,7 +2064,7 @@ check( 'P18.6 hand-written chain wire KEEPS its term step', 'site;terms,departme
 // "hardened" with a third copy of that rule: a normalization here would pass this row
 // whether or not the parser still trimmed, i.e. it would hide the producer regressing.
 $trim_carry = array();
-$trim       = bws_fold_slot_chain_options( bws_fold_parse_slot( 'src(refs, office ; terms, category );key(a)' ), $trim_carry, true );
+$trim       = sf_seam( bws_fold_parse_slot( 'src(refs, office ; terms, category );key(a)' ), $trim_carry, true );
 check( 'P18.5 the emitted chain is canonical — the PARSER owns the trim', 'refs,office;terms,category' === ( $trim['src'] ?? null ), var_export( $trim['src'] ?? null, true ) );
 
 check(
@@ -2208,7 +2227,7 @@ $dt_seam = static function ( array $wires ): array {
 	$out   = array();
 	foreach ( $wires as $wire ) {
 		$slot   = bws_fold_slot_struct( 1, array( 'A' => $wire ), 'try', false, null, true );
-		$res    = bws_fold_slot_chain_options( $slot, $carry, false );
+		$res    = sf_seam( $slot, $carry, false );
 		$out[]  = null === $res ? null : array( $res['use'], $res['key'] );
 	}
 	return $out;
@@ -2232,7 +2251,7 @@ $m_carry = bws_fold_empty_carry( 'key' );
 $m_skip  = '';
 $m_flat  = array();
 foreach ( array( 'key(photo)', 'src(media,12)', 'src(media,13);use(same)', 'src(post,9)' ) as $m_wire ) {
-	$m_flat[] = bws_fold_slot_chain_options( bws_fold_slot_struct( 1, array( 'A' => $m_wire ), 'try', true ), $m_carry, false, $m_skip );
+	$m_flat[] = sf_seam( bws_fold_slot_struct( 1, array( 'A' => $m_wire ), 'try', true ), $m_carry, false, $m_skip );
 }
 check( 'P23.1 a media slot hands `media,<ID>` on as its source', 'media,12' === ( $m_flat[1]['src'] ?? null ), json_encode( $m_flat[1] ?? null ) );
 check( 'P23.2 `use(same)` on a media slot still resolves (it borrows, the read ignores it)', 'media,13' === ( $m_flat[2]['src'] ?? null ), json_encode( $m_flat[2] ?? null ) );

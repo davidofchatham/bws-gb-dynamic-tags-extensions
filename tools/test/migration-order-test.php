@@ -120,6 +120,7 @@ function entry_role( array $e ): string {
 			'bws_migrate_base_src_chain'        => 'base_chain',
 			'bws_migrate_join_format_escape'    => 'join_escape',
 			'bws_migrate_src_chain_slots'       => 'slot_fold',
+			'bws_migrate_join_carry'            => 'join_carry',
 		);
 		return $by_callback[ $cb ] ?? '';
 	}
@@ -190,7 +191,7 @@ foreach ( $by_tag as $entries ) {
 		$present[ entry_role( $e ) ] = true;
 	}
 }
-foreach ( array( 'slot_rename', 'rel_to_ref', 'related_src', 'size_fold', 'bare_url', 'fallback_rename', 'fallback_media', 'base_chain', 'join_escape', 'slot_fold' ) as $role ) {
+foreach ( array( 'slot_rename', 'rel_to_ref', 'related_src', 'size_fold', 'bare_url', 'fallback_rename', 'fallback_media', 'base_chain', 'join_escape', 'slot_fold', 'join_carry' ) as $role ) {
 	assert_eq( "role found: {$role}", true, isset( $present[ $role ] ) );
 }
 
@@ -207,6 +208,7 @@ $pairs = array(
 	array( 'rel_to_ref', 'base_chain', array( 'text', 'image' ), 'AFTER every entry that PRODUCES a flat `src:ref`' ),
 	array( 'related_src', 'base_chain', array( 'text', 'image' ), 'AFTER every entry that PRODUCES a flat `src:ref`' ),
 	array( 'join_escape', 'slot_fold', array( 'join' ), 'BEFORE the fold entry, and that order is load-bearing' ),
+	array( 'slot_fold', 'join_carry', array( 'join' ), 'AFTER the fold entry: it reads folded slots only' ),
 );
 $source = (string) file_get_contents( __DIR__ . '/../../includes/tags/deprecated-tags.php' );
 foreach ( $pairs as [ $a, $b, $must_cover, $comment ] ) {
@@ -231,11 +233,13 @@ assert_eq( 'bootstrap: both calls are found', true, false !== $pass_at && false 
 assert_eq( 'bootstrap: the term-family generator is called after the option-migration pass', true, $pass_at < $term_at );
 
 // "LAST, deliberately": nothing registers after a tag's slot-fold entry.
-$last = check_last( $by_tag, 'slot_fold' );
+// {{join}} alone has an entry after it, pinned above, so it is left out here.
+$last = check_last( array_diff_key( $by_tag, array( 'join' => 0 ) ), 'slot_fold' );
 assert_eq( 'slot fold: the pinned comment is still in the source  [LAST, deliberately]',
 	true, false !== strpos( $source, 'LAST, deliberately' ) );
-assert_eq( 'slot fold is checked on join, try_text and try_image',
-	array(), array_values( array_diff( array( 'join', 'try_text', 'try_image' ), $last['checked'] ) ) );
+assert_eq( 'slot fold is checked on try_text and try_image',
+	array(), array_values( array_diff( array( 'try_text', 'try_image' ), $last['checked'] ) ) );
+assert_eq( 'join carry is the last entry of join', array(), check_last( $by_tag, 'join_carry' )['violations'] );
 assert_eq( 'slot fold is the last entry of every tag that has one', array(), $last['violations'] );
 
 // ===========================================================================

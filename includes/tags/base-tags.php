@@ -589,12 +589,12 @@ function bws_register_base_tags(): void {
  *                        entity, or a list arm already wrapped per item. An empty value
  *                        also carries `read_identities` (bws_with_read_identities()).
  */
-function bws_base_text_resolve_value( array $options, $instance ): array {
+function bws_base_text_resolve_value( array $options, $instance, ?array $bound = null ): array {
 	// A datetime-shaped `key` reads its first field only (bws_text_first_read_options()).
 	$options = bws_text_first_read_options( $options );
 
 	// L1 — the source read steps, once (bws_base_read_source() owns their order).
-	$read = bws_base_read_source( $options, $instance, array( 'meta_row', 'user' ), 'text' );
+	$read = bws_base_read_source( $options, $instance, array( 'meta_row', 'user' ), 'text', null, null, $bound );
 	$res  = $read['res'];
 	$base = $read['base'];
 
@@ -796,9 +796,24 @@ function bws_get_join_options(): array {
 				'steps'            => array( 'refs', 'terms', 'rows', 'parent' ),
 				// "+ Add field" and header "Field A".
 				'noun'            => __( 'field', 'generateblocks' ),
+				// Slots start from the tag's source.
+				'tag_source'      => true,
 			) )
 		)
 		: array();
+
+	// The tag's source, first. `flat_axes` is empty because a bare `ref` or `srcTermIn` on
+	// {{join}} is flat slot 1's (bws_fold_tag_source()).
+	$result_sep = array(
+		'sep' => array(
+			'type'        => 'text',
+			'label'       => __( 'Result Separator', 'generateblocks' ),
+			'help'        => __( 'Text to place between results. Default is a comma and a space.', 'generateblocks' ),
+			'placeholder' => ', ',
+			'show_if'     => array( 'src' => 'chain_fans' ),
+		),
+	);
+	$options = array_merge( bws_build_src_chain_option( array( 'flat_axes' => array() ) ), $result_sep, $options );
 
 	// Tag-level assembly options.
 	$options['mode'] = array(
@@ -812,7 +827,7 @@ function bws_get_join_options(): array {
 	);
 	$options['valueSep'] = array(
 		'type'        => 'text',
-		'label'       => __( 'Separator', 'generateblocks' ),
+		'label'       => __( 'Value Separator', 'generateblocks' ),
 		'help'        => __( 'Text placed between non-empty values. Default is a comma and a space.', 'generateblocks' ),
 		'placeholder' => ', ',
 		'show_if'     => array( 'mode' => 'not:template' ),
@@ -837,12 +852,11 @@ function bws_get_join_options(): array {
 }
 
 /**
- * Callback for the {{join}} tag — the COLLECT-ALL slot loop.
+ * One composed {{join}} line — the COLLECT-ALL slot loop.
  *
  * Visits every slot (never short-circuits), resolves each through the text read
  * (bws_join_resolve_slot → bws_base_text_resolve_value; no per-slot link-wrap), then
- * assembles via separator or template mode. All-empty → `fallback` (or '' so GB hides
- * the block).
+ * assembles via separator or template mode.
  *
  * WIRE ERAS are decided per SLOT via the FOLD seam (bws_fold_slot_struct +
  * bws_fold_slot_chain_options): a folded slot can sit between legacy ones, and all feed
@@ -856,8 +870,13 @@ function bws_get_join_options(): array {
  *
  * @since 1.15.0
  * @since 1.17.0 Slots read through the folded-slot seam, dual-reading legacy wire.
+ * @since Unreleased Split from bws_join_callback(), which calls it once per result.
+ * @param array      $options  Tag options.
+ * @param object     $instance GB tag instance.
+ * @param array|null $bound    The source inheriting slots read; null when the tag states none.
+ * @return string The assembled line ('' when nothing survives).
  */
-function bws_join_callback( $options, $block, $instance ): string {
+function bws_join_line( array $options, $instance, ?array $bound ): string {
 	$values = array(); // 1-based; $values[$n] = finished slot string or ''.
 	// The accumulator's source axis is a CHAIN, not a token — `src(same)` carries over the
 	// prior slot's whole chain. The READ seeds the text leaf's stripped default, so a
@@ -868,7 +887,9 @@ function bws_join_callback( $options, $block, $instance ): string {
 	// (get_the_ID() is false there). It lives at the JOIN level, so it must be threaded
 	// into every post-based slot or they render empty in the editor. Inert on the front
 	// end ('' there). CONTEXT.md I11.
+	// An INHERITING slot takes no id: the tag source resolution does.
 	$explicit_id = $options['id'] ?? '';
+	$carry['tag_source'] = null !== $bound;
 
 	for ( $n = 1; $n <= BWS_JOIN_MAX_SLOTS; $n++ ) {
 		// Slot configuration, whichever wire era holds it. Null = nothing configured
@@ -882,19 +903,33 @@ function bws_join_callback( $options, $block, $instance ): string {
 
 		// Resolve to the absorb seam's option set, threading the ONE accumulator. Source
 		// arrives as DEPTH-0 CHAIN WIRE in `src` (CONTEXT.md I16), `ref`/`srcTermIn`
-		// emptied so nothing tag-level leaks in. Null = unconfigured or unfinished step:
+		// emptied so nothing tag-level leaks in. A `skip` = unconfigured or unfinished step:
 		// renders nothing, feeds nothing. `valueSep` is NEVER passed through (ADR 0003).
-		$skip_reason   = '';
-		$limit_default = 1;
-		$slot_opts     = bws_fold_slot_chain_options( $slot, $carry, true, $skip_reason, $limit_default );
-		if ( null === $slot_opts ) {
+		$slot_opts = bws_fold_slot_chain_options( $slot, $carry, true );
+		if ( '' !== $slot_opts['skip'] ) {
 			continue;
 		}
 
 		// A SLOT'S OWN SOURCE SPELLING DECIDES ITS LIMIT DEFAULT: chain wire → all, flat
 		// → 1. `src` is chain wire even for a recovered flat slot, so the seam reports the
 		// era and the resolved number is written back. Load-bearing — do not "simplify".
-		$slot_opts['limit'] = (string) bws_clamp_limit( $slot_opts['limit'] ?? null, $limit_default );
+		$slot_opts['limit'] = (string) bws_clamp_limit( $slot_opts['limit'] ?? null, $slot_opts['limit_default'] );
+
+		// `inherit` is the default root: it reads as no root at all, tag source or none.
+		$root     = bws_base_src_resolution( $slot_opts )['root'];
+		$inherits = '' === $root || BWS_FOLD_INHERIT_ROOT === $root;
+		if ( BWS_FOLD_INHERIT_ROOT === $root ) {
+			$slot_opts['src'] = (string) preg_replace( '/^' . BWS_FOLD_INHERIT_ROOT . '(;|$)/', '', (string) $slot_opts['src'] );
+		}
+
+		if ( $inherits && null !== $bound ) {
+			// Fixed text with no steps of its own reads nothing, so it prints whatever
+			// the tag source found.
+			$values[ $n ] = 'fixed' === $slot_opts['use'] && '' === $slot_opts['src']
+				? bws_fixed_text_read( $slot_opts, $instance )
+				: bws_join_resolve_slot( $slot_opts, $instance, $bound );
+			continue;
+		}
 
 		// Thread the injected id into every slot except entity-blind site reads. Test the
 		// RESOLVED KIND, never the `src` token: chain wire can step off the site root ([I11]).
@@ -905,7 +940,26 @@ function bws_join_callback( $options, $block, $instance ): string {
 		$values[ $n ] = bws_join_resolve_slot( $slot_opts, $instance );
 	}
 
-	$assembled = bws_join_assemble( $values, (array) $options );
+	return bws_join_assemble( $values, (array) $options );
+}
+
+/**
+ * Callback for the {{join}} tag.
+ *
+ * A tag source that finds several composes one line each (bws_join_line()) and joins them
+ * with `sep`; an empty line adds no separator. Fallback is stated once, when every line is
+ * empty; with none stated the result is '' so GB hides the block.
+ *
+ * @since 1.15.0
+ * @since Unreleased One line per tag-source result.
+ */
+function bws_join_callback( $options, $block, $instance ): string {
+	$lines = array();
+	foreach ( bws_join_bound_sources( (array) $options, $instance ) ?? array( null ) as $bound ) {
+		$lines[] = bws_join_line( (array) $options, $instance, $bound );
+	}
+	$sep       = isset( $options['sep'] ) && '' !== $options['sep'] ? $options['sep'] : ', ';
+	$assembled = bws_join_separator( $lines, $sep );
 
 	if ( '' === $assembled ) {
 		// Editor: configuration preview outranks the fallback (as every base tag).
@@ -916,6 +970,36 @@ function bws_join_callback( $options, $block, $instance ): string {
 		return bws_base_stated_fallback( (array) $options, $instance );
 	}
 	return bws_gb_tag_output( $assembled, $options, $instance );
+}
+
+/**
+ * The sources {{join}}'s inheriting slots read, one per composed line, off the tag source.
+ *
+ * A tag source that finds nothing answers one source of the unresolved kind, so an inheriting
+ * slot reads nothing and never the ambient entity (CONTEXT.md I15).
+ *
+ * The slot then reads through the text leaf, NOT {{table}}'s cell reader, which applies no
+ * flat per-slot limit and leaves escaping to the table assembler.
+ *
+ * @since Unreleased
+ * @param array  $options  Tag options.
+ * @param object $instance GB tag instance.
+ * @return array[]|null Resolved sources, never empty; null when the tag states no source.
+ */
+function bws_join_bound_sources( array $options, $instance ): ?array {
+	$src = bws_fold_tag_source( $options );
+	if ( '' === $src ) {
+		return null;
+	}
+	// `src` and `id` only: `ref`, `srcTermIn`, and `limit` beside it are flat slot 1's.
+	$tag = array( 'src' => $src );
+	if ( ! empty( $options['id'] ) && 'site' !== bws_base_src_resolution( $tag )['kind'] ) {
+		$tag['id'] = $options['id'];
+	}
+	$read    = bws_base_read_source( $tag, $instance, bws_table_serves(), null );
+	$sources = $read['refused'] ? array() : bws_run_traversal( array( $read['base'] ), bws_field_values_assemble_steps( $tag ) );
+	$sources = array_values( array_filter( $sources, 'is_array' ) );
+	return $sources ? $sources : array( array( 'kind' => BWS_SOURCE_KIND_UNRESOLVED ) );
 }
 
 /**

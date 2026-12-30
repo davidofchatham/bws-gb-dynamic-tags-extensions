@@ -34,6 +34,12 @@ run `php tools/test/field-discovery-test.php` (pure discovery logic) + `node too
 
 run `php tools/test/join-template-test.php` (tokenizer, both alphabets) + `php tools/test/fold-migration-test.php` (§M8 escape) + `php tools/test/preview-label-test.php` (the preview reads both alphabets too) + `php tools/test/slot-removal-test.php` (the editor's own reader of the tokens, `moveFormatTokens()` in `assets/js/slot-fold-control.js`, which removal rewrites them with) + `tools/test/fold-test-matrix.md` §F1.8b/c + §F14.7b/c. Token spelling (ADR 0004) and the wire-era escape-migration gate are documented on `bws_join_wire_format()` and `bws_migrate_join_format_escape()` in `includes/helpers/join-helpers.php` — read there before touching either.
 
+## Slot WIRE change shown on the tag string preview
+
+**Trigger:** what a `{{join}}` slot or `{{table}}` column accepts changes, or [the preview page](../tools/preview/tag-string-preview.html) is edited.
+
+**Run:** `php tools/test/preview-wire-test.php`. It parses every join and table line the page labels "Current" or "Legacy". When a feature the page shows as "Preview" gets built, move it off the unbuilt lists in the test and in the page's `unbuiltSlots()`, which the test cannot notice on its own.
+
 ## Datetime change
 
 **Trigger:** Datetime change (any `includes/helpers/datetime-helpers.php` fn, `bws_normalize_datetime_options` or its compat wrappers, the datetime cores/callbacks/option builders, or the datetime preview branch)

@@ -361,6 +361,9 @@ function bws_fold_step_offer( array $steps, array $vocab ): array {
  *                             where it is set. Default false.
  *     @type string $family    The tag family asking, for the per-family root offering
  *                             (bws_registered_root_rows()). Default '' = none.
+ *     @type string[] $flat_axes The flat keys a commit replaces. Default ['ref','srcTermIn'].
+ *                             Empty where those keys belong to a slot, not to this source.
+ *                             @since Unreleased.
  * }
  * @return array Single-entry array keyed 'src'.
  */
@@ -415,7 +418,7 @@ function bws_build_src_chain_option( array $args = array() ): array {
 		'rowsOption'  => bws_fold_picker_config( bws_fold_rows_picker_def() ),
 		// The flat keys a commit REPLACES; kept beside the chain they'd store one source
 		// two ways.
-		'flatAxes'    => array( 'ref', 'srcTermIn' ),
+		'flatAxes'    => $args['flat_axes'] ?? array( 'ref', 'srcTermIn' ),
 	);
 	// takes_first_usable (ADR 0007): set only when true.
 	if ( ! empty( $args['takes_first_usable'] ) ) {
@@ -722,7 +725,9 @@ function bws_build_slot_read_rows( int $n, array $base_read, bool $allow_same = 
  *
  * @since 1.17.0
  * @since 1.21.0 $base_fixed (FW-141 02).
- * @since 1.22.0 The `table` container leads its root enum with `inherit` and ships `stepGroup`.
+ * @since 1.22.0 A container whose slots hang off a tag source leads its root enum with `inherit`
+ *        and ships `stepGroup`.
+ * @since Unreleased `tag_source`, `unbounded` and `cells` decide this, not the container name.
  * @param array $args {
  *     @type string $container       'join' | 'table' | 'try' (required).
  *     @type string $family          The tag family asking, for the per-family root offering
@@ -735,6 +740,11 @@ function bws_build_slot_read_rows( int $n, array $base_read, bool $allow_same = 
  *     @type int    $max             Slot ceiling (required).
  *     @type int    $min             Slots always visible. Default 2.
  *     @type bool   $combining       True for join/table. Default true.
+ *     @type bool   $same_reads_parent A `same` with nothing before it reads the parent source
+ *                              instead of nothing. Default false. @since Unreleased.
+ *     @type bool   $tag_source      Slots hang off a source the tag states. Default false.
+ *     @type bool   $unbounded       A slot with no stated limit shows everything. Default false.
+ *     @type bool   $cells           Slots render as table cells: offers header and style. Default false.
  *     @type bool   $per_slot_use    Container gives each slot its own read axis. Default true.
  *     @type bool   $flat_per_slot_use Whether the LEGACY flat wire had one (the migrators' era fact,
  *                                    TagTemplateRegistry::try_flat_era_per_slot_use()). Default = per_slot_use.
@@ -768,6 +778,7 @@ function bws_build_fold_slot_options( array $args ): array {
 	$flat_per_slot_use = isset( $args['flat_per_slot_use'] ) ? (bool) $args['flat_per_slot_use'] : $per_slot_use;
 	$allow_site      = ! isset( $args['allow_site'] ) || (bool) $args['allow_site'];
 	$allow_same_read = ! empty( $args['allow_same_read'] );
+	$tag_source      = ! empty( $args['tag_source'] );
 	$steps            = $args['steps'] ?? array( 'terms' );
 	$base_read       = $args['base_read'] ?? array();
 	$base_key        = $args['base_key'] ?? array();
@@ -814,11 +825,10 @@ function bws_build_fold_slot_options( array $args ): array {
 	$src_rows            = array_merge( $src_rows, $registered_roots );
 	$src_rows_with_same  = array_merge( $src_rows_with_same, $registered_roots );
 
-	// A TABLE column hangs off its row, so the root an absent chain means is the PARENT's
+	// A slot under a tag source hangs off it, so the root an absent chain means is the PARENT's
 	// source. `inherit` is PREPENDED because `defaultRoot`
-	// below derives from the lead row and that is what makes it the default; the root lists
-	// are per-container, so `{{join}}` and `try_` are untouched.
-	if ( 'table' === $container ) {
+	// below derives from the lead row and that is what makes it the default.
+	if ( $tag_source ) {
 		$inherit_row        = array( 'value' => BWS_FOLD_INHERIT_ROOT, 'label' => __( 'Tag Source', 'generateblocks' ) );
 		$src_rows           = array_merge( array( $inherit_row ), $src_rows );
 		$src_rows_with_same = array_merge( array( $inherit_row ), $src_rows_with_same );
@@ -881,11 +891,22 @@ function bws_build_fold_slot_options( array $args ): array {
 	// Container-invariant wire vocabulary.
 	$fold = array_merge( $vocab, $fold );
 	// The heading over the steps that START from the lead root, where it is not the control's
-	// own ("Starting from Current Context"): table's lead is its tag source.
-	if ( 'table' === $container ) {
+	// own ("Starting from Current Context"): a tag source.
+	if ( $tag_source ) {
+		$fold['tagSource'] = true;
 		$fold['stepGroup'] = __( 'Starting from Tag Source', 'generateblocks' );
-		// The `header` token is shared grammar, but a <th> means nothing in a {{join}} or
-		// try_ slot, so only a table slot is offered the control.
+	}
+	// A `same` with nothing before it reads the parent (bws_fold_empty_carry()'s $has_parent).
+	if ( ! empty( $args['same_reads_parent'] ) ) {
+		$fold['sameReadsParent'] = true;
+	}
+	// SET ONLY WHEN TRUE: a slot here shows everything its source finds.
+	if ( ! empty( $args['unbounded'] ) ) {
+		$fold['unbounded'] = true;
+	}
+	// The `header` token is shared grammar, but a <th> means nothing in a {{join}} or try_
+	// slot, so only a slot that renders as cells is offered the control.
+	if ( ! empty( $args['cells'] ) ) {
 		$fold['headerOption'] = array(
 			'label'      => __( 'Header', 'generateblocks' ),
 			// The field-label action beneath the field picker (slot-fold-control.js labelAction()).
@@ -1053,13 +1074,18 @@ function bws_resolve_post_by_source( array $options, $instance ) {
  * @param array|null  $signals     Injected ambient signals (the factory's); null → live.
  * @return array{res:array, base:array, refused:bool, ambient:?array} `res` is settled.
  */
-function bws_base_read_source( array $options, $instance, array $serves, ?string $ambient_tag, ?array $res = null, $signals = null ): array {
+function bws_base_read_source( array $options, $instance, array $serves, ?string $ambient_tag, ?array $res = null, $signals = null, ?array $bound = null ): array {
 	$res       = $res ?? bws_base_src_resolution( $options );
 	$wire_kind = (string) $res['kind'];
-	$base      = 'site' === $wire_kind
+	// A bound source is the start already resolved: the chain's steps run from it.
+	$base      = $bound ?? ( 'site' === $wire_kind
 		? array( 'kind' => 'site' )
-		: bws_resolve_base_source( $options, $instance, $signals, (string) $res['root'] );
+		: bws_resolve_base_source( $options, $instance, $signals, (string) $res['root'] ) );
 	$res       = bws_base_settle_kind( $res, $base );
+	// A bound site with no steps is a site read, which settling does not name.
+	if ( null !== $bound && 'site' === ( $bound['kind'] ?? '' ) && 'render_time' === $wire_kind ) {
+		$res['kind'] = 'site';
+	}
 	$refused   = bws_base_read_refused( $res, $base, $serves );
 	$ambient   = ( $refused || null === $ambient_tag )
 		? null

@@ -281,6 +281,21 @@ function bws_fold_slot_flat_axes( array $tag_level = array() ): array {
 }
 
 /**
+ * The TAG SOURCE a combining tag states in its bare `src`, or ''.
+ *
+ * Decided by VALUE: `ref`, `same`, and the retired source tokens were only ever flat slot 1's,
+ * and stay it. Every other value is the tag's source.
+ *
+ * @since Unreleased
+ * @param array $options Tag options.
+ * @return string Source wire, '' when the tag states none.
+ */
+function bws_fold_tag_source( array $options ): string {
+	$src = trim( (string) ( $options['src'] ?? '' ) );
+	return in_array( $src, array_merge( array( 'ref', 'same' ), BWS_FOLD_RETIRED_SRC_TOKENS ), true ) ? '' : $src;
+}
+
+/**
  * Is this container COMBINING ({{join}}, {{table}}) or SELECTING (`try_*`)?
  *
  * ONE derivation: `container` is the representation everything passes around — it names
@@ -996,6 +1011,13 @@ function bws_fold_emit_slot( array $slot, int $level = 1 ): string {
 function bws_fold_from_flat( int $n, array $options, bool $combining = false, bool $per_slot_use = true ) {
 	$prefix = ( 1 === $n ) ? '' : "{$n}-";
 	$src    = trim( (string) ( $options[ "{$prefix}src" ] ?? '' ) );
+	// A combining tag's bare `src` may be the TAG's source (bws_fold_tag_source()): slot 1 then
+	// states none of its own, and the term step below still asks what that source is.
+	$tag_src  = $combining ? bws_fold_tag_source( $options ) : '';
+	$root_src = ( 1 === $n && '' !== $tag_src ) ? $tag_src : $src;
+	if ( 1 === $n && '' !== $tag_src ) {
+		$src = '';
+	}
 	$ref    = trim( (string) ( $options[ "{$prefix}ref" ] ?? '' ) );
 	$tax    = trim( (string) ( $options[ "{$prefix}srcTermIn" ] ?? '' ) );
 	$use    = trim( (string) ( $options[ "{$prefix}use" ] ?? '' ) );
@@ -1038,6 +1060,11 @@ function bws_fold_from_flat( int $n, array $options, bool $combining = false, bo
 		return array( 'slug' => $slug, 'arg' => $arg, 'limit' => null, 'extra' => array() );
 	};
 	if ( 'ref' === $src ) {
+		// Flat wire meant the AMBIENT entity's relationship. A rootless chain would now hang
+		// off the tag source, so the root is stated.
+		if ( '' !== $tag_src ) {
+			$chain[] = $step( 'current' );
+		}
 		// An orphan `ref` (src:ref with no field) is already dead at render; the
 		// incomplete step preserves that rather than inventing a source.
 		$chain[] = $step( 'refs', '' !== $ref ? $ref : null );
@@ -1067,7 +1094,7 @@ function bws_fold_from_flat( int $n, array $options, bool $combining = false, bo
 	// ONE FIX, THREE PATHS: the render dual-read, the converter's slot mapper and the
 	// editor's mount migrator all build a slot's chain here (bws_fold_migrate_slots() calls
 	// this), so a stored tag, a converted one and an editor-touched one cannot disagree.
-	if ( '' !== $tax && 'site' !== $src ) {
+	if ( '' !== $tax && 'site' !== $root_src ) {
 		// srcTermIn always FOLLOWS ref: the term step needs a post input, which the
 		// ref step produces.
 		$chain[] = $step( 'terms', $tax );
@@ -1620,15 +1647,14 @@ function bws_fold_slot_limit( array $slot, ?string $carry_limit, bool $combining
  * Whether a `meta_row` renders is not decided here: it is the question of the read that
  * consumes it — each family's base resolve seam, and `{{table}}`'s own arm.
  *
- * WHY THE SKIP REASON IS AN OUT-PARAM. The editor PREVIEW has to tell the skips apart — an
+ * WHY THE SKIP REASON IS REPORTED. The editor PREVIEW has to tell the skips apart — an
  * unconfigured slot is a normal in-progress state and says nothing, while an unfinished step
  * is wire that will never render and has to be FLAGGED, or the author reads a preview that
  * silently omits a slot they configured. Deriving the reason in the preview would be a
  * second copy of the skip rule, i.e. the exact drift this seam removed, so the reason is
- * reported BY THE OWNER. Optional and by reference: the render callers pass it only to
- * reach $limit_default after it, and ignore it.
+ * reported BY THE OWNER.
  *
- * WHY THE LIMIT DEFAULT IS AN OUT-PARAM TOO, AND WHY IT IS LOAD-BEARING. A SLOT'S OWN
+ * WHY THE LIMIT DEFAULT IS REPORTED, AND WHY IT IS LOAD-BEARING. A SLOT'S OWN
  * SOURCE SPELLING DECIDES ITS OWN DEFAULT, exactly as a base tag's does — chain wire returns
  * everything, flat wire bounds at 1 (bws_limit_default). The emitted `src` is CHAIN WIRE ON
  * EVERY SLOT, so bws_limit_default() read off it answers *unlimited* even for a slot
@@ -1645,19 +1671,17 @@ function bws_fold_slot_limit( array $slot, ?string $carry_limit, bool $combining
  *                            means one thing, and READ only on a selecting one.
  * @param bool   $combining   True for {{join}}/{{table}}; false for `try_*`. Derive it
  *                            with bws_fold_is_combining() rather than at the call site.
- * @param string $skip_reason OUT, by reference. '' when the slot resolves; otherwise one of
- *                            the five reasons above. Written before any early return, so a
- *                            caller may reuse one variable across a whole slot walk.
- * @param int    $limit_default OUT, by reference. The limit this slot takes when its wire
- *                            states none (bws_fold_slot_limit_default). Same reset contract
- *                            as $skip_reason.
- * @return array|null Slot options ({src,ref,srcTermIn,use,key} + optional limit), where
- *                    `src` is DEPTH-0 CHAIN WIRE and `ref`/`srcTermIn` are explicit
- *                    empties; or null when the slot is skipped.
+ * @return array Always carries `skip` ('' when the slot resolves; otherwise one of the five
+ *                reasons above) and `limit_default` (the limit this slot takes when its wire
+ *                states none, bws_fold_slot_limit_default). A slot that resolves also carries
+ *                its options ({src,ref,srcTermIn,use,key,fixed} + optional limit), where `src`
+ *                is DEPTH-0 CHAIN WIRE and `ref`/`srcTermIn` are explicit empties.
  */
-function bws_fold_slot_chain_options( array $slot, array &$carry, bool $combining, &$skip_reason = null, &$limit_default = null ) {
-	$skip_reason   = '';
+function bws_fold_slot_chain_options( array $slot, array &$carry, bool $combining ): array {
 	$limit_default = bws_fold_slot_limit_default( $slot );
+	$skipped       = static function ( string $reason ) use ( $limit_default ): array {
+		return array( 'skip' => $reason, 'limit_default' => $limit_default );
+	};
 	// `_fed` is not a wire axis — it records whether ANY slot has fed the accumulator
 	// yet, which the `same` root needs and no other key can answer: `chain` initialises to
 	// the empty chain, and the empty chain is also how the ambient entity is spelled, so a
@@ -1669,8 +1693,7 @@ function bws_fold_slot_chain_options( array $slot, array &$carry, bool $combinin
 	$read = $slot['read'] ?? null;
 	if ( null === $read ) {
 		if ( $combining ) {
-			$skip_reason = 'read';
-			return null;   // UNCONFIGURED — shipped combining resolvers skip, before carry.
+			return $skipped( 'read' );   // UNCONFIGURED — shipped combining resolvers skip, before carry.
 		}
 		$use   = $carry['use'];
 		$key   = $carry['key'];
@@ -1737,7 +1760,9 @@ function bws_fold_slot_chain_options( array $slot, array &$carry, bool $combinin
 		$arg  = trim( (string) ( $step['arg'] ?? '' ) );
 
 		if ( $first ) {
-			$first = false;
+			// Under a tag source the mapper states `current` ahead of a flat relationship, so a
+			// `refs` behind it still borrows the carried field as a leading one does.
+			$first = 'current' === $slug && ! empty( $carry['tag_source'] );
 
 			if ( 'same' === $slug ) {
 				// Nothing has resolved yet, so there is no source to be the same AS.
@@ -1749,8 +1774,7 @@ function bws_fold_slot_chain_options( array $slot, array &$carry, bool $combinin
 				// nothing yet to be the same as, and the author-facing answer is "finish
 				// an earlier slot".
 				if ( empty( $carry['_fed'] ) ) {
-					$skip_reason = 'same';
-					return null;
+					return $skipped( 'same' );
 				}
 				// THE WHOLE CHAIN, hops and all: a chain carries what it IS ([I15]'s
 				// corollary). The corollary's second half — a carried hop is a DEFAULT,
@@ -1769,8 +1793,7 @@ function bws_fold_slot_chain_options( array $slot, array &$carry, bool $combinin
 				// what stops it compiling to a rootless chain, which resolves the AMBIENT
 				// entity and hands back a plausible wrong value.
 				if ( '' === $carry['ref'] ) {
-					$skip_reason = 'step:refs';
-					return null;
+					return $skipped( 'step:refs' );
 				}
 				$ref         = $carry['ref'];
 				$step['arg'] = $ref;
@@ -1785,8 +1808,7 @@ function bws_fold_slot_chain_options( array $slot, array &$carry, bool $combinin
 		// `refs` from the carry (above) — a later one has no carried argument to take, since
 		// what the accumulator holds is the SOURCE's relationship field and not this step's.
 		if ( '' === $arg && in_array( $slug, BWS_FOLD_FANNING_SLUGS, true ) ) {
-			$skip_reason = 'step:' . $slug;
-			return null;
+			return $skipped( 'step:' . $slug );
 		}
 		if ( 'refs' === $slug ) {
 			$ref = $arg;
@@ -1841,6 +1863,8 @@ function bws_fold_slot_chain_options( array $slot, array &$carry, bool $combinin
 	$carry['limit'] = $bound['carry'];
 
 	$opts = array(
+		'skip'          => '',
+		'limit_default' => $limit_default,
 		// DEPTH 0, because this string lands in the same option key a base tag states its
 		// source in and is re-read by the same bws_fold_chain_from_options(). An empty
 		// chain emits '', which is exactly how a base tag spells the ambient entity.

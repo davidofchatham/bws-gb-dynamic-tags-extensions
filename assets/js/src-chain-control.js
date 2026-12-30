@@ -200,15 +200,19 @@
 	 *                               `use` and `key` (BWS_FOLD_FIXED_READ_ROOTS).
 	 * @return {Object} The next extraTagParams.
 	 */
-	function convertUpdate( state, key, chain, flatAxes, defaultRoot, fixedReadRoots ) {
+	function convertUpdate( state, key, chain, flatAxes, defaultRoot, fixedReadRoots, retired ) {
 		var upd  = Object.assign( {}, state );
+
+		// An empty `flatAxes` means the keys beside `src` are a slot's, not this source's:
+		// nothing is converted or carried over as this source's.
+		var owns = ! flatAxes || flatAxes.length > 0;
 
 		// THE LIMIT IS DECIDED BEFORE THE WIRE IS EMITTED, because it now lives INSIDE the
 		// wire. This is the commit that changes the spelling, so it is the commit that
 		// carries the old spelling's default across — and only this one: a tag already
 		// on chain wire is not converting, and re-running the rule on every commit would
 		// re-inject a limit the author had just cleared.
-		var converting = ! chainIsWire( String( state[ key ] || '' ) );
+		var converting = owns && ! chainIsWire( String( state[ key ] || '' ) );
 		// Depth 0 (a base tag's own `src`), so the third argument: an explicit `limit:0`
 		// or `-1` is consumed and the key deleted below, rather than left on chain wire
 		// where nothing can reach it now the tag-level control is gone (#62).
@@ -231,11 +235,30 @@
 			wire = '';
 		}
 
+		// {{join}}: an old `ref` or `same` in this key is flat slot 1's source. Slot 1 is
+		// written out before the pick overwrites it, so it keeps reading what it read.
+		var old = String( state[ key ] || '' ).trim();
+		if ( ! owns && wire && ( 'ref' === old || 'same' === old ) ) {
+			var slotA = fold.slotKey( 1 );
+			// A `same` at slot 1 reads nothing, so it is dropped, not written.
+			if ( 'ref' === old && ! upd[ slotA ] ) {
+				var slot = fold.foldFromFlat( 1, state, true, true, retired ).slot;
+				slot.chain.unshift( step( 'current' ) );
+				upd[ slotA ] = fold.emitSlot( slot );
+			}
+			[ 'ref', 'srcTermIn', 'use', 'key', 'limit' ].forEach( function ( axis ) {
+				delete upd[ axis ];
+			} );
+		}
+
 		if ( wire ) {
 			upd[ key ] = wire;
-		} else {
+		} else if ( owns || fold.tagSource( state, retired ) ) {
 			delete upd[ key ];
 		}
+		// A retired token in `src` is flat slot 1's: the default leaves it.
+		// shortcut: picking a tag source overwrites it and slot 1 moves to that source;
+		// only hand-typed wire can hold one, {{join}} being newer than the tokens.
 
 		// The flat siblings go on EVERY commit, not only when the result happens to
 		// be chain-shaped. A root-only commit (`src:current`, `src:site`, or a
@@ -251,7 +274,7 @@
 		// A root whose item IS the read leaves `use`/`key` with nothing to do, and their
 		// controls are hidden, so they are stripped here: switching away then shows the tag's
 		// normal default (absent), not a stale pick the author can no longer see (FW-197).
-		if ( ( fixedReadRoots || [] ).indexOf( rootToken( chain ) ) !== -1 ) {
+		if ( owns && ( fixedReadRoots || [] ).indexOf( rootToken( chain ) ) !== -1 ) {
 			delete upd.use;
 			delete upd.key;
 		}
@@ -276,11 +299,15 @@
 		var key      = props.optionKey;
 		var conf     = repeater.foldConfig( { fold: props.fold } );
 
-		var chain = displayChain( state, conf.defaultRoot );
+		// Where no flat key is this control's, a flat-only `src` is a slot's and is not shown.
+		var view = ( conf.flatAxes && ! conf.flatAxes.length )
+			? { src: fold.tagSource( state, conf.retiredSrc ) }
+			: state;
+		var chain = displayChain( view, conf.defaultRoot );
 
 		/** Commit a chain — the whole rule lives in convertUpdate(). */
 		function writeChain( next ) {
-			setState( convertUpdate( state, key, next, conf.flatAxes, conf.defaultRoot, conf.fixedReadRoots ) );
+			setState( convertUpdate( state, key, next, conf.flatAxes, conf.defaultRoot, conf.fixedReadRoots, conf.retiredSrc ) );
 		}
 
 		var stepNodes = repeater.chainSteps( {

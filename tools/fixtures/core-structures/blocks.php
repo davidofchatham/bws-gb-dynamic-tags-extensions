@@ -765,7 +765,7 @@ function bws_fixture_page_content_matrix_post_meta() {
 		bws_fixture_gb_row( 'F1.3 legacy (-> (987) 654-3210, 987.654.3210)', '{{join key:main_line|2-src:same|2-key:booking_line}}' ),
 		bws_fixture_gb_row( 'F1.3 folded (-> same)', '{{join A:key(main_line)|B:src(same);key(booking_line)}}' ),
 		bws_fixture_gb_row( 'F1.4 legacy (-> (555) 200-3000, jane@example.test; slot 2 CARRIES OVER the ref hop)', '{{join src:ref|ref:related_staff|use:key|key:main_line|2-src:same|2-key:contact_email}}' ),
-		bws_fixture_gb_row( 'F1.4 folded, as MIGRATION writes it - limit[1] states what the flat spelling implied (-> same)', '{{join A:src(refs,related_staff,limit[1]);use(key);key(main_line)|B:src(same);key(contact_email)}}' ),
+		bws_fixture_gb_row( 'F1.4 folded, as MIGRATION writes it - limit[1] states what the flat spelling implied (-> same)', '{{join A:src(refs,related_staff,limit[1]);use(key);key(main_line)|B:src(refs,related_staff,limit[1]);key(contact_email)}}' ),
 		bws_fixture_gb_row( 'F1.5 legacy (-> Jane, Jane Partner)', '{{join key:name_first|2-src:ref|2-ref:related_staff|2-use:title}}' ),
 		bws_fixture_gb_row( 'F1.5 folded, as MIGRATION writes it (-> same; drop the limit[1] and it reads Jane, Jane Partner, Tom Associate)', '{{join A:key(name_first)|B:src(refs,related_staff,limit[1]);use(title)}}' ),
 		bws_fixture_gb_row( 'F1.6 legacy (-> Jane, info@example.test)', '{{join key:name_first|2-src:site|2-key:organization_email}}' ),
@@ -812,7 +812,7 @@ function bws_fixture_page_content_matrix_post_meta() {
 		bws_fixture_gb_row( 'F7b.4b legacy-era fold: slot 2 carries slot 1 unlimited default, beside a tag-level 1 (-> Sales)', '{{try_text A:src(terms,department);use(title)|B:key(role)|limit:1}}' ),
 		bws_fixture_gb_row( 'F7b.4c MIGRATED twin - slot 2 states the 0 it carried (#197) (-> same)', '{{try_text A:src(terms,department,limit[1]);use(title)|B:limit(0);key(role)}}' ),
 		bws_fixture_gb_row( 'F7a.13 join legacy: join owns limit PER SLOT, so slot 1 bare key IS its own (-> (987) 654-3210, 987.654.3210)', '{{join key:main_line|limit:4|2-key:booking_line}}' ),
-		bws_fixture_gb_row( 'F7a.13b MIGRATED twin - it stays a slot-level token (-> same)', '{{join A:limit(4);key(main_line)|B:src(same);key(booking_line)}}' ),
+		bws_fixture_gb_row( 'F7a.13b MIGRATED twin - it stays a slot-level token (-> same)', '{{join A:limit(4);key(main_line)|B:key(booking_line)}}' ),
 		// F7b (#61) - the refs half of the carrying-slot pair. Both sides render
 		// `Jane Partner` because the try_ refs arm is first-only, so the carried bound
 		// is invisible here until FW-63; the row exists to show the pair does not MOVE.
@@ -1351,6 +1351,27 @@ function bws_fixture_page_content_staff_join() {
 	// Full-name stress case — one format string, dense (tom) vs collapsed (jane).
 	$sections[] = bws_fixture_gb_section( 'Join - full personal name', array(
 		bws_fixture_gb_row( 'J21/J22', '{{join mode:template|format:%1 %2 %3. %4 %5, %6, %7|key:name_honorific|2-key:name_first|3-key:name_middle_initial|4-key:name_last|5-key:name_generation|6-key:name_credential|7-key:name_service}}' ),
+	) );
+
+	$post_meta    = get_page_by_path( 'matrix-post-meta' );
+	$post_meta_id = $post_meta ? (int) $post_meta->ID : 0;
+	$sections[]   = bws_fixture_gb_section( 'Join - tag source (FW-120)', array(
+		bws_fixture_gb_row( 'J38 (-> (987) 654-3210, 987.654.3210)', "{{join src:post,{$post_meta_id}|A:key(main_line)|B:key(booking_line)}}" ),
+		bws_fixture_gb_row( 'J39 (-> jane: Jane, Jane, Tom, Jane / tom: Jane, Tom, Tom, Tom)', "{{join src:post,{$post_meta_id};refs,related_staff|A:key(name_first)|B:src(current);key(name_first)}}" ),
+		bws_fixture_gb_row( 'J40 (-> Jane, (987) 654-3210)', "{{join src:post,{$post_meta_id}|A:src(inherit;refs,related_staff,limit[1]);key(name_first)|B:key(main_line)}}" ),
+		bws_fixture_gb_row( 'J41 (-> jane: Team, Jane / tom: Team, Tom)', "{{join src:post,{$post_meta_id};refs,missing_rel|A:key(name_first)|B:fixed(Team)|C:src(current);key(name_first)}}" ),
+		bws_fixture_gb_row( 'J42 (-> NONE)', "{{join src:post,{$post_meta_id};refs,missing_rel|A:key(name_first)|B:use(title)|fallback:NONE}}" ),
+		bws_fixture_gb_row( 'J43 (-> jane: info@example.test, Jane / tom: info@example.test, Tom)', '{{join src:site|key:organization_email|2-src:current|2-key:name_first}}' ),
+		bws_fixture_gb_row( 'J44 (-> jane: Jane, Johnson / tom: Tom, Smith)', '{{join src:current|key:name_first|2-key:name_last}}' ),
+	) );
+
+	$sections[] = bws_fixture_gb_section( 'Join - a tag source that finds several (FW-120)', array(
+		bws_fixture_gb_row( 'J45 (-> Jane Johnson / Tom Smith)', "{{join src:post,{$post_meta_id};refs,related_staff|valueSep: |sep: / |A:key(name_first)|B:key(name_last)}}" ),
+		bws_fixture_gb_row( 'J46 (-> Jane, Tom)', "{{join src:post,{$post_meta_id};refs,related_staff|A:key(name_first)}}" ),
+		bws_fixture_gb_row( 'J47 (-> Jane)', "{{join src:post,{$post_meta_id};refs,related_staff,limit(1)|A:key(name_first)}}" ),
+		bws_fixture_gb_row( 'J48 (-> Jr.)', "{{join src:post,{$post_meta_id};refs,related_staff|sep: / |A:key(name_generation)}}" ),
+		bws_fixture_gb_row( 'J49 (-> NONE)', "{{join src:post,{$post_meta_id};refs,related_staff|A:key(missing_field)|fallback:NONE}}" ),
+		bws_fixture_gb_row( 'J50 (-> Jane (Johnson) / Tom (Smith))', "{{join src:post,{$post_meta_id};refs,related_staff|mode:template|format:%A (%B)|sep: / |A:key(name_first)|B:key(name_last)}}" ),
 	) );
 
 	return implode( "\n\n", $sections );
@@ -2400,6 +2421,23 @@ function bws_fixture_page_content_matrix_loop_rows() {
 			) ),
 			'lr1-this-page',
 			'post_meta'
+		),
+	) );
+
+	$sections[] = bws_fixture_gb_section( 'Loops LRJ - join inside a repeater loop and a post loop (FW-120)', array(
+		bws_fixture_gb_query_loop_blocks(
+			$team(),
+			$item( 'lrj', array(
+				'J51 a bare join reads the row (-> Carmen Diaz, Team, then Dev Patel, Team)' => '{{join A:key(name)|B:fixed(Team)}}',
+				'J52 a tag source stepping out of the row (-> Jane Partner, then (no lead))' => '{{join src:refs,lead_ref|A:use(title)|fallback:(no lead)}}',
+			) ),
+			'lrj-repeater',
+			'post_meta'
+		),
+		bws_fixture_gb_query_loop(
+			array( 'post_type' => 'staff', 'post__in' => array( (int) bws_fixture_seeded_post_id( 'jane-partner', 'staff' ), (int) bws_fixture_seeded_post_id( 'tom-associate', 'staff' ) ), 'posts_per_page' => 2, 'orderby' => 'title', 'order' => 'ASC' ),
+			'J53 a bare join reads the loop post (-> Jane, Johnson, then Tom, Smith): {{join A:key(name_first)|B:key(name_last)}}',
+			'lrj-post'
 		),
 	) );
 

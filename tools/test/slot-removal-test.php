@@ -53,70 +53,6 @@ function sr_vocab(): array {
 	return $vocab;
 }
 
-// ── Generator ───────────────────────────────────────────────────────────────
-// Every argument is slot-indexed (`r1`, `k2`, …), so a value carried from the wrong slot
-// shows as a different string rather than an equal one.
-//
-// An empty slot is left out, except slot A: try_ renders an unwired slot A as an attempt, and
-// removal keeps it (#211). Every family gets those tags, and removal keeps the gap in all.
-//
-// shortcut: the alphabet is a hand-chosen subset of root × 0–2 steps × step limit × slot
-// limit × read, whose full product is ~10^9 tags; it leaves out step limit `0`, a second
-// explicit read (`use(x)`), and `parent` after a step. Widen it when a defect class turns up
-// that it cannot reach.
-function sr_slot_alphabet( int $i ): array {
-	$sources = array(
-		'',
-		"src(post,{$i}000)",
-		'src(same)',
-		'src(same);limit(2)',
-		"src(refs,r{$i})",
-		"src(refs,r{$i},limit[1])",
-		"src(refs,r{$i});limit(2)",
-		'src(refs)',
-		'src(refs,limit[2])',
-		"src(terms,t{$i})",
-		'src(parent)',
-		"src(same;refs,s{$i})",
-		"src(same;terms,t{$i},limit[1])",
-		"src(refs,r{$i};terms,t{$i},limit[1])",
-	);
-	$reads = array( '', 'use(same)', "key(k{$i})" );
-	$out   = array();
-	foreach ( $sources as $s ) {
-		foreach ( $reads as $r ) {
-			$wire = implode( ';', array_filter( array( $s, $r ), 'strlen' ) );
-			// Slot 1 has nothing to be the same as, and the editor never writes `same` there.
-			if ( '' !== $wire && ( 1 !== $i || false === strpos( $wire, 'same' ) ) ) {
-				$out[] = $wire;
-			}
-		}
-	}
-	return $out;
-}
-
-/** Every tag of 1–3 slots over the alphabet, and every tag of slots B–C with slot A empty. */
-function sr_tags(): array {
-	$a    = array( 1 => sr_slot_alphabet( 1 ), 2 => sr_slot_alphabet( 2 ), 3 => sr_slot_alphabet( 3 ) );
-	$tags = array();
-	foreach ( $a[2] as $w2 ) {
-		$tags[] = array( 'B' => $w2 );
-		foreach ( $a[3] as $w3 ) {
-			$tags[] = array( 'B' => $w2, 'C' => $w3 );
-		}
-	}
-	foreach ( $a[1] as $w1 ) {
-		$tags[] = array( 'A' => $w1 );
-		foreach ( $a[2] as $w2 ) {
-			$tags[] = array( 'A' => $w1, 'B' => $w2 );
-			foreach ( $a[3] as $w3 ) {
-				$tags[] = array( 'A' => $w1, 'B' => $w2, 'C' => $w3 );
-			}
-		}
-	}
-	return $tags;
-}
-
 // ── Exclusions: one named predicate per known limit or open bug ─────────────
 //
 // None now. The removal limits PR #205 lists are out of reach: the generator writes only
@@ -256,7 +192,9 @@ foreach ( array_slice( $cases, 0, $format_from ) as $i => list( $family, $state 
 				continue;
 			}
 			$new = $old < $n ? $old : $old - 1;
-			if ( $before[ $old ] !== $now[ $new ] && ! sr_stranded( $family, $state, $n, $before, $now, $old ) ) {
+			// A {{join}} `same` with nothing before it prints nothing, and removal drops that slot's wire.
+			$cleared = array( 'skip', 'same' ) === $before[ $old ] && 'absent' === $now[ $new ];
+			if ( $before[ $old ] !== $now[ $new ] && ! $cleared && ! sr_stranded( $family, $state, $n, $before, $now, $old ) ) {
 				$changed[] = array( $old, $before[ $old ], $now[ $new ] );
 			}
 		}

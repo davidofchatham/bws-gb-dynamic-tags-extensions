@@ -413,6 +413,36 @@ foreach ( $fb_ids as $id ) {
 }
 
 // ---------------------------------------------------------------------------
+// 4d. JOIN CARRY (FW-120) — `{{join}}` wire where a later slot takes its source, field, or limit
+// from an earlier one. One throwaway post, deleted below. The first slot names Matrix: Post Meta by
+// id, so the relationship is read whatever page this runs on. join-rewrite-test.php owns what each
+// slot resolves to; this owns that the page prints the same after the run.
+// ---------------------------------------------------------------------------
+$jc_root = get_page_by_path( 'matrix-post-meta' );
+$jc_src  = 'src(post,' . ( $jc_root ? $jc_root->ID : 0 ) . ';refs,related_staff';
+$jc_tags = array(
+	"{{join A:{$jc_src});key(name_first)|B:src(same);use(same)}}",
+	"{{join A:{$jc_src},limit[2]);key(name_first)|B:src(same);key(main_line)}}",
+	"{{join A:{$jc_src});use(title)|B:src(refs);key(contact_email)}}",
+);
+$jc_id   = wp_insert_post( wp_slash( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'join carry migration', 'post_content' => implode( "\n\n", array_map( static fn( $t ) => "<!-- wp:paragraph -->\n<p>{$t}</p>\n<!-- /wp:paragraph -->", $jc_tags ) ) ) ) );
+$jc_read = static function () use ( $jc_id, $render ): array {
+	clean_post_cache( $jc_id );
+	preg_match_all( '~<p>(.*?)</p>~s', (string) get_post( $jc_id )->post_content, $m );
+	return array( $m[1], array_map( $render, $m[1] ) );
+};
+list( , $jc_before ) = $jc_read();
+$jc_result           = \BWS\DynamicTags\Admin\TagConverter::migrate_post( $jc_id );
+list( $jc_wire, $jc_after ) = $jc_read();
+foreach ( $jc_tags as $i => $tag ) {
+	// Empty before and after would compare equal and prove nothing.
+	$check( 'join carry ' . ( $i + 1 ) . ': prints something before the run', '' !== $jc_before[ $i ] && $tag !== $jc_before[ $i ], 'out=' . var_export( $jc_before[ $i ], true ) );
+	$check( 'join carry ' . ( $i + 1 ) . ': rewritten without same', ( $jc_wire[ $i ] ?? '' ) !== $tag && false === strpos( $jc_wire[ $i ] ?? 'same', 'same' ) && false === strpos( $jc_wire[ $i ] ?? '', 'src(refs)' ), 'wire=' . ( $jc_wire[ $i ] ?? '' ) . ' result=' . wp_json_encode( $jc_result ) );
+	$check( 'join carry ' . ( $i + 1 ) . ': prints the same after the run', $jc_before[ $i ] === ( $jc_after[ $i ] ?? null ), 'before=' . var_export( $jc_before[ $i ], true ) . ' after=' . var_export( $jc_after[ $i ] ?? null, true ) );
+}
+wp_delete_post( $jc_id, true );
+
+// ---------------------------------------------------------------------------
 // 5. REACH — asserted, not merely stated. scan() reaches two stores: the POSTS table and, since
 // FW-73, the `widget_block` option (one row per instance, `kind: widget`). Any OTHER option
 // is out of reach: it is neither reported nor rewritten, and once the prefix is retired it

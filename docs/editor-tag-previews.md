@@ -332,7 +332,7 @@ A slot warns `⚠ <L> no key` when its read needs a field key and has none, whic
 
 `{{join}}` is the standalone COMBINING tag (up to `BWS_JOIN_MAX_SLOTS` text slots, all non-empty values assembled into one string). Unlike `try_` (a fallback chain — first non-empty wins), join combines **every** slot, so its preview lists all configured slot fields rather than describing a chain. Built by `bws_build_join_preview_label()`.
 
-**Slot walk** matches `bws_join_callback()`: a slot is "real" iff it has a `key` OR a non-default `use`; `src`/`ref` carry forward (`same`/'' takes the prior resolved source), `key`/`use` never do. Each real slot contributes a quoted key (`'name_first'`), `Title`, or — for a fixed-text slot (FW-141 02) — the author's own text in curly quotes (`“Team”`, same convention as the base tag's fixed preview); a non-current source is appended per-slot (` from Ref 'rel'`) whenever the slot's own chain names one, even for `fixed` — the source part is read off the slot's wire independently of the field part, and a fixed slot's own chain, though unread at render, still displays (the author configured it, and the preview shows configuration, not what the render seam ignores).
+**Slot walk** matches `bws_join_callback()`: a slot is "real" iff it has a `key` OR a non-default `use`; `src`/`ref` carry forward (`same`/'' takes the prior resolved source), `key`/`use` never do. Each real slot contributes a quoted key (`'name_first'`), `Title`, or — for a fixed-text slot (FW-141 02) — the author's own text in curly quotes (`“Team”`, same convention as the base tag's fixed preview); a non-current source is appended per-slot (` from Ref 'rel'`; under a tag source a slot with no source of its own is unmarked and `current` reads ` from Current`) whenever the slot's own chain names one, even for `fixed` — the source part is read off the slot's wire independently of the field part, and a fixed slot's own chain, though unread at render, still displays (the author configured it, and the preview shows configuration, not what the render seam ignores).
 
 **Assembly annotation.** The `Join` prefix leads. Then:
 
@@ -395,7 +395,7 @@ to nothing both print nothing, so the preview stays the only place an author can
 which is why the four reasons below still speak. FIVE skip reasons remain — four survived the seam
 change and `no repeater field` arrived with it — but only FOUR of the five SPEAK, so a count has to
 say WHICH: a "four" is stale where it counts REASONS and right where it counts what the preview
-PRINTS. Each comes from `bws_fold_slot_chain_options()`'s `$skip_reason` out-param, never from a
+PRINTS. Each comes from `bws_fold_slot_chain_options()`'s returned `skip`, never from a
 second copy of the skip rule in the preview. An UNCONFIGURED slot (no read yet, combining container)
 is the silent fifth: that is a normal in-progress state, and flagging it would fire on every
 half-built join.
@@ -476,7 +476,7 @@ The front end never shows the placeholder: there, the last two states render not
 
 Column problems join the note through `bws_slot_warnings_text()`, the same collapse rule and letters as `{{join}}` ([§Slots are named by LETTER](#slots-are-named-by-letter-and-details-collapse-when-slots-disagree)): `⚠ Table: A no ref, source not available in the editor`. A column dropped for having neither a usable read nor a header still warns there, though it draws no cell.
 
-**One per-column summarizer, shared with `{{join}}`.** `bws_preview_slot_summary()` (`preview-helpers.php`) turns what the render seam made of one slot into `{ text, warning }`, so the join bracket and the placeholder's cells cannot describe a slot two ways. Each container keeps its own walk over its slots, because they seed the carry differently. Cell text follows the join field list: `'name'` for a keyed read, `Title` for an analog, `“Row”` for a fixed read, plus a source part such as ` from Ref 'office'` when the column binds to a source of its own. A column's chain with no root starts at its row, so a hand-written `src(rows,team)` previews as `from Rows 'team'`, never `from Current Rows 'team'`. A column the seam skipped has an empty cell and its warning in the note. Pinned by `preview-label-test.php` (the summary cases, driven with a table column's carry).
+**One per-column summarizer, shared with `{{join}}`.** `bws_preview_slot_summary()` (`preview-helpers.php`) turns what the render seam made of one slot into `{ text, warning }`, so the join bracket and the placeholder's cells cannot describe a slot two ways. Each container keeps its own walk over its slots, because they seed the carry differently. Cell text follows the join field list: `'name'` for a keyed read, `Title` for an analog, `“Row”` for a fixed read, plus a source part such as ` from Ref 'office'` (or ` from Current`) when the column binds to a source of its own. A column's chain with no root starts at its row, so a hand-written `src(rows,team)` previews as `from Rows 'team'`, never `from Current Rows 'team'`. A column the seam skipped has an empty cell and its warning in the note. Pinned by `preview-label-test.php` (the summary cases, driven with a table column's carry).
 
 | Column | Placeholder cell |
 |---|---|

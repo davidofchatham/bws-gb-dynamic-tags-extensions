@@ -1053,6 +1053,17 @@ check(
 	bws_build_join_preview_label( [ 'src' => 'ref', 'key' => 'name_first' ] ),
 	'[⚠ Join: A no ref]'
 );
+// Under a tag source a rootless slot is unmarked, and `current` is named.
+check(
+	'join tag source: only current is named',
+	bws_build_join_preview_label( [ 'src' => 'refs,rel_post', 'A' => 'key(a)', 'B' => 'src(current);key(b)' ] ),
+	"[Join 'a', 'b' from Current]"
+);
+check(
+	'join tag source: a step starts from it',
+	bws_build_join_preview_label( [ 'src' => 'refs,rel_post', 'A' => 'src(terms,category);key(a)' ] ),
+	"[Join 'a' from Category Term]"
+);
 // Non-current source appended per-slot.
 check(
 	'ref source appended',
@@ -1573,8 +1584,9 @@ check(
 // second consumer's own seeding is what the pins see.
 function slot_summary( string $wire, bool $bare_fixed = false, string $rootless = BWS_FOLD_INHERIT_ROOT ): string {
 	$carry = bws_fold_empty_carry( bws_use_stripped_default( 'text' ), true );
-	$skip  = '';
-	$flat  = bws_fold_slot_chain_options( bws_fold_slot_struct( 1, [ 'A' => $wire ], 'table' ), $carry, true, $skip );
+	$flat  = bws_fold_slot_chain_options( bws_fold_slot_struct( 1, [ 'A' => $wire ], 'table' ), $carry, true );
+	$skip  = $flat['skip'];
+	$flat  = '' === $skip ? $flat : null;
 	return json_encode( bws_preview_slot_summary( $flat, $skip, $bare_fixed, $rootless ), JSON_UNESCAPED_UNICODE );
 }
 check( 'summary: keyed read', slot_summary( 'key(price)' ), '{"text":"\'price\'","warning":""}' );

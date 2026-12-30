@@ -1,7 +1,7 @@
 <?php
 /**
- * What the slot comparison harnesses share (FW-215): the slot walk, how a state prints, the
- * exclusion count, and the report. Required by a `*-test.php` that has already defined ABSPATH;
+ * What the slot comparison harnesses share (FW-215): the slot walk, the tag generator, how a
+ * state prints, the exclusion count, and the report. Required by a `*-test.php` that has already defined ABSPATH;
  * not a harness itself.
  *
  * @package BWS_Dynamic_Tags
@@ -33,8 +33,8 @@ require __DIR__ . '/../../includes/helpers/field-helpers.php';
 // slot is compared as though it read. Add a family per shape when one is suspected.
 const SR_FAMILIES = array(
 	'try'   => array( 'combining' => false, 'parent' => false, 'bound' => true,  'conf' => array( 'container' => 'try', 'combining' => false, 'perSlotUse' => true ) ),
-	'join'  => array( 'combining' => true,  'parent' => false, 'bound' => true,  'conf' => array( 'container' => 'join', 'combining' => true ) ),
-	'table' => array( 'combining' => true,  'parent' => true,  'bound' => false, 'conf' => array( 'container' => 'table', 'combining' => true ) ),
+	'join'  => array( 'combining' => true,  'parent' => false, 'bound' => true,  'conf' => array( 'container' => 'join', 'combining' => true, 'tagSource' => true ) ),
+	'table' => array( 'combining' => true,  'parent' => true,  'bound' => false, 'conf' => array( 'container' => 'table', 'combining' => true, 'tagSource' => true, 'sameReadsParent' => true, 'unbounded' => true ) ),
 );
 const SR_SEED_READ = 'seed-read';
 // The most slots a generated tag holds, and so how far the walk reads unless told.
@@ -64,6 +64,9 @@ function sr_shown( array $chain, int $bound ): ?int {
 function sr_walk( string $family, array $state, int $max = SR_WALK_MAX ): array {
 	$f     = SR_FAMILIES[ $family ];
 	$carry = bws_fold_empty_carry( SR_SEED_READ, $f['parent'] );
+	// bws_join_line()'s: under a tag source, `current` is not the same as no root.
+	$tag_source          = 'join' === $family && '' !== bws_fold_tag_source( $state );
+	$carry['tag_source'] = $tag_source;
 	$out   = array();
 	// try_'s fallback to its old tag-level `limit`, copied from bws_try_run_attempts().
 	$tag_limit = $f['combining'] ? null : ( $state['limit'] ?? null );
@@ -77,17 +80,16 @@ function sr_walk( string $family, array $state, int $max = SR_WALK_MAX ): array 
 			$out[ $n ] = 'absent';
 			continue;
 		}
-		$skip  = '';
-		$ldef  = 1;
-		$opts  = bws_fold_slot_chain_options( $slot, $carry, $f['combining'], $skip, $ldef );
-		if ( null === $opts ) {
+		$opts  = bws_fold_slot_chain_options( $slot, $carry, $f['combining'] );
+		$skip  = $opts['skip'];
+		if ( '' !== $skip ) {
 			// An unconfigured slot shows nothing and the preview says nothing, as for no slot.
 			$out[ $n ] = 'read' === $skip ? 'absent' : array( 'skip', $skip );
 			continue;
 		}
 		// bws_resolve_base_source() reads a `current` root as no source, so off a parent-less
 		// walk the two name the same thing. A parent walk ({{table}}) keeps the difference.
-		$src = ( ! $f['parent'] && 'current' === $opts['src'] ) ? '' : $opts['src'];
+		$src = ( ! $f['parent'] && ! $tag_source && 'current' === $opts['src'] ) ? '' : $opts['src'];
 		$out[ $n ] = array(
 			// The last step's limit is compared as part of the count shown, where there is one:
 			// removal may lower it to the number the slot already showed.
@@ -95,7 +97,7 @@ function sr_walk( string $family, array $state, int $max = SR_WALK_MAX ): array 
 			$opts['use'],
 			$opts['key'],
 			$opts['fixed'],
-			$f['bound'] ? sr_shown( $carry['chain'], bws_clamp_limit( $opts['limit'] ?? $tag_limit, $ldef ) ) : null,
+			$f['bound'] ? sr_shown( $carry['chain'], bws_clamp_limit( $opts['limit'] ?? $tag_limit, $opts['limit_default'] ) ) : null,
 		);
 	}
 	return $out;
@@ -104,6 +106,70 @@ function sr_walk( string $family, array $state, int $max = SR_WALK_MAX ): array 
 /** The read part of a resolution, or null when the slot did not resolve. */
 function sr_read( $resolved ): ?array {
 	return ( is_array( $resolved ) && 'skip' !== $resolved[0] ) ? array_slice( $resolved, 1, 3 ) : null;
+}
+
+// ── Generator ───────────────────────────────────────────────────────────────
+// Every argument is slot-indexed (`r1`, `k2`, …), so a value carried from the wrong slot
+// shows as a different string rather than an equal one.
+//
+// An empty slot is left out, except slot A: try_ renders an unwired slot A as an attempt, and
+// removal keeps it (#211). Every family gets those tags, and removal keeps the gap in all.
+//
+// shortcut: the alphabet is a hand-chosen subset of root × 0–2 steps × step limit × slot
+// limit × read, whose full product is ~10^9 tags; it leaves out step limit `0`, a second
+// explicit read (`use(x)`), and `parent` after a step. Widen it when a defect class turns up
+// that it cannot reach.
+function sr_slot_alphabet( int $i ): array {
+	$sources = array(
+		'',
+		"src(post,{$i}000)",
+		'src(same)',
+		'src(same);limit(2)',
+		"src(refs,r{$i})",
+		"src(refs,r{$i},limit[1])",
+		"src(refs,r{$i});limit(2)",
+		'src(refs)',
+		'src(refs,limit[2])',
+		"src(terms,t{$i})",
+		'src(parent)',
+		"src(same;refs,s{$i})",
+		"src(same;terms,t{$i},limit[1])",
+		"src(refs,r{$i};terms,t{$i},limit[1])",
+	);
+	$reads = array( '', 'use(same)', "key(k{$i})" );
+	$out   = array();
+	foreach ( $sources as $s ) {
+		foreach ( $reads as $r ) {
+			$wire = implode( ';', array_filter( array( $s, $r ), 'strlen' ) );
+			// Slot 1 has nothing to be the same as, and the editor never writes `same` there.
+			if ( '' !== $wire && ( 1 !== $i || false === strpos( $wire, 'same' ) ) ) {
+				$out[] = $wire;
+			}
+		}
+	}
+	return $out;
+}
+
+/** Every tag of 1–3 slots over the alphabet, and every tag of slots B–C with slot A empty. */
+function sr_tags(): array {
+	$a    = array( 1 => sr_slot_alphabet( 1 ), 2 => sr_slot_alphabet( 2 ), 3 => sr_slot_alphabet( 3 ) );
+	$tags = array();
+	foreach ( $a[2] as $w2 ) {
+		$tags[] = array( 'B' => $w2 );
+		foreach ( $a[3] as $w3 ) {
+			$tags[] = array( 'B' => $w2, 'C' => $w3 );
+		}
+	}
+	foreach ( $a[1] as $w1 ) {
+		$tags[] = array( 'A' => $w1 );
+		foreach ( $a[2] as $w2 ) {
+			$tags[] = array( 'A' => $w1, 'B' => $w2 );
+			foreach ( $a[3] as $w3 ) {
+				$tags[] = array( 'A' => $w1, 'B' => $w2, 'C' => $w3 );
+			}
+		}
+	}
+	return $tags;
 }
 
 /** Render a state as `A:wire | B:wire`. */
