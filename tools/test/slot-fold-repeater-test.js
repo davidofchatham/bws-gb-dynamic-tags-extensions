@@ -156,7 +156,10 @@ function show( state, conf ) {
 // ── Removal + compaction ───────────────────────────────────────────────────
 // [ name, conf, beforeState, removeOrdinal, expectedAfter ]
 // {{join}} as registered: a tag source and copy-on-select. A `same` with nothing rendered
-// before it is cleared here (a table column's reads its row).
+// before it is cleared here (a table column's reads its row). Red without dropStranded() (the
+// cleared cases), carriedFrom()'s rendered test (the skipped slot), boundExpanded() or the
+// `named` arm in removeSlotFrom() (the written-out ones), and the mount migrator's `same`
+// return (the flat cases).
 const JOIN_SOURCED = rep.foldConfig( { fold: {
 	container: 'join', combining: true, tagSource: true, defaultRoot: 'inherit',
 	flatAxes: [ 'src', 'ref', 'srcTermIn', 'use', 'key', 'limit' ], retiredSrc: [ 'post_term' ], min: 2, max: 10
@@ -179,6 +182,10 @@ check( 'a written-out same still reads one item',
 	fold.emitSlot( rep.boundExpanded( { chain: [ rep.step( 'refs', 'x' ) ], read: { kind: 'key', field: 'b' }, opts: {}, extra: [] }, 1, JOIN_SOURCED ) ), 'src(refs,x);limit(1);key(b)' );
 check( 'removal writes no same, and a stranded one stays unread',
 	show( rep.removeSlotFrom( 3, { A: 'src(refs,x)', B: 'src(same);key(b)', C: 'key(c)' }, 3, JOIN_SOURCED ), JOIN_SOURCED ), 'A:src(refs,x)' );
+check( 'removing from flat join wire writes no same',
+	show( rep.removeSlotFrom( 3, { key: 'a', '2-key': 'b', '3-key': 'c' }, 3, JOIN_SOURCED ), JOIN_SOURCED ), 'A:key(a) | B:key(b)' );
+check( 'a survivor behind a flat relationship keeps its source and its one item',
+	show( rep.removeSlotFrom( 3, { src: 'ref', ref: 'x', key: 'a', '2-key': 'b', '3-key': 'c' }, 3, JOIN_SOURCED ), JOIN_SOURCED ), 'A:src(refs,x,limit[1]);key(a) | B:src(refs,x,limit[1]);key(b)' );
 check( 'a copied source survives removal unchanged',
 	show( rep.removeSlotFrom( 1, { A: 'src(refs,x,limit(2));key(a)', B: 'src(refs,x,limit(2));key(b)' }, 2, JOIN_SOURCED ), JOIN_SOURCED ), 'A:src(refs,x,limit[2]);key(b)' );
 check( 'removal keeps the tag source', rep.removeSlotFrom( 1, { src: 'refs,office', A: 'key(a)', B: 'key(b)' }, 2, JOIN_SOURCED ).src, 'refs,office' );

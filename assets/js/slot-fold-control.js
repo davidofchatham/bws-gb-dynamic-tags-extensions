@@ -656,29 +656,35 @@
 		return ordinal >= 2 && ! conf.copies;
 	}
 
+	/** A chain with a leading `same` written out as what it names, its own steps after it. */
+	function namedChain( chain, n, state, conf ) {
+		if ( ! chain.length || 'same' !== chain[ 0 ].slug ) {
+			return chain.slice();
+		}
+		var from = carriedFrom( n, state, conf );
+		var own = chain.slice( 1 );
+		var carried = from ? namedChain( from.slot.chain, from.n, state, conf ) : [];
+		return fold.chainJoin( carried, own, conf ).concat( own );
+	}
+
 	/**
-	 * A chain read the way a table column's is: a chain stated in full, root first.
+	 * A chain read the way a slot under a tag source is: stated in full, root first.
 	 *
-	 * A hand-written `src(same)` is EXPANDED, resolving back through the previous column
-	 * until a concrete chain (empty at column 1, which is the row). A chain that LEADS with
-	 * a step reads as the row and gains its `inherit` root. A lone default root then strips.
+	 * A `src(same)` is EXPANDED (namedChain()) into the chain of the last earlier slot that
+	 * renders (empty where none does, which a {{table}} reads as the row and {{join}} never
+	 * reaches, see dropStranded()). A chain that LEADS with a step gains its `inherit` root, except a
+	 * borrowing `refs` outside a table. A lone default root then strips.
 	 * The control displays this and writes it on the next edit, so hand-written wire
 	 * canonicalizes without anyone opening it on purpose.
 	 *
 	 * @param {Array}  chain Parsed chain.
-	 * @param {number} n     The column's ordinal.
-	 * @param {Object} state Whole option map (the previous column's value is read off it).
+	 * @param {number} n     The slot's ordinal.
+	 * @param {Object} state Whole option map (earlier slots are read off it).
 	 * @param {Object} conf  Fold config.
 	 * @return {Array} Canonical chain.
 	 */
 	function columnChain( chain, n, state, conf ) {
-		var out = chain.slice();
-		if ( conf.copies && out.length && 'same' === out[ 0 ].slug ) {
-			var from = carriedFrom( n, state, conf );
-			var own = out.slice( 1 );
-			var carried = from ? columnChain( from.slot.chain, from.n, state, conf ) : [];
-			out = fold.chainJoin( carried, own, conf ).concat( own );
-		}
+		var out = conf.copies ? namedChain( chain, n, state, conf ) : chain.slice();
 		// A hand-written argless `refs` borrows an earlier slot's field only while it LEADS
 		// (bws_fold_slot_chain_options()), so where nothing reads the parent it takes no root.
 		var borrows = ! conf.sameReadsParent && out.length && 'refs' === out[ 0 ].slug && ! out[ 0 ].arg;
@@ -974,6 +980,16 @@
 			}
 		}
 
+		// {{join}} never gets a `same` written back, so one still stored (recovered flat wire,
+		// mostly) is written out as what it names now, before anything moves.
+		var named = [];
+		for ( var s0 = 1; s0 <= count; s0++ ) {
+			if ( conf.copies && ! conf.sameReadsParent && slots[ s0 ] && slots[ s0 ].chain[ 0 ] && 'same' === slots[ s0 ].chain[ 0 ].slug ) {
+				slots[ s0 ].chain = namedChain( slots[ s0 ].chain, s0, state, conf );
+				named[ s0 ] = true;
+			}
+		}
+
 		// An empty slot A is no slot on the wire, yet try_ renders it as the first attempt: the
 		// current post, the default read. Removing it hands that to the carry-overs behind it like
 		// any removed slot (#215).
@@ -1046,10 +1062,10 @@
 			if ( r === n || ! slots[ r ] ) {
 				continue;
 			}
-			if ( r > n ) {
+			if ( r > n || named[ r ] ) {
 				keepBound( slots[ r ], bounds[ r ], after, conf );
 			}
-			var stamped = r > n ? Object.assign( {}, slots[ r ], { era: 'chain' } ) : inEra( slots[ r ], r, state );
+			var stamped = r > n || named[ r ] ? Object.assign( {}, slots[ r ], { era: 'chain' } ) : inEra( slots[ r ], r, state );
 			var reads = fold.slotLimit( stamped, after, conf.combining ).carry;
 			after = rendered[ r ] ? reads : after;
 		}
