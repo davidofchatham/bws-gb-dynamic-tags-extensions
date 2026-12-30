@@ -26,6 +26,18 @@
 			"rules": "docs/update-triggers.md#format-token-change"
 		},
 		{
+			"name": "Slot WIRE change shown on the tag string preview",
+			"files": [
+				"tools/preview/tag-string-preview.html",
+				"includes/helpers/slot-fold.php",
+				"includes/helpers/join-helpers.php",
+				"includes/tags/table-tags.php"
+			],
+			"symbols": [ "bws_fold_parse_slot", "BWS_FOLD_TYPES", "BWS_FOLD_FLAGS", "bws_join_resolve_slot", "bws_table_read_cell" ],
+			"harnesses": [ "preview-wire-test.php" ],
+			"rules": "docs/update-triggers.md#slot-wire-change-shown-on-the-tag-string-preview"
+		},
+		{
 			"name": "Term-archive CRITERION change",
 			"anywhere": [ "bws_wp_is_term_archive" ],
 			"files": [

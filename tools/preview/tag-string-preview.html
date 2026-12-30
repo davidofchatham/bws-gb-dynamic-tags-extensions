@@ -3016,9 +3016,10 @@ function tableTargetParts(sc) {
 // cell too). One key per property, the header as a second segment of the value:
 // fontWeight:normal;header,bold. Values are the arg strings as typed. All key names go through kn().
 // One line per scenario: Current, unless the row carries unshipped syntax: the deferred `background`
-// (sidebar toggle on and the row sets one) or a row flagged `previewOnly` (a `when(…)` token).
+// (sidebar toggle on and the row sets one), a row flagged `previewOnly` (a `when(…)` token), or a
+// column feature not built yet (unbuiltSlots()).
 function styleEncsFor(sc) {
-  const preview = sc.previewOnly || (S.styleBackground && JSON.stringify(sc).includes('"fill"'));
+  const preview = sc.previewOnly || unbuiltSlots({ foldClass:'table' }, sc) || (S.styleBackground && JSON.stringify(sc).includes('"fill"'));
   return [preview ? { id:'M', label:'Preview', cls:'perm-chain' } : { id:'M', label:'Current', cls:'perm-current' }];
 }
 // The keys serialize in the order of their CONTROLS within the group (user 2026-10-14, leaning; the
