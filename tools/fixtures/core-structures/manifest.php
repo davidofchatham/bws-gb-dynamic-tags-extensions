@@ -15,7 +15,7 @@
 
 return array(
 	'blueprint' => 'core-structures',
-	'version'   => 70, // A version bump adds its entry to HISTORY.md, beside this file.
+	'version'   => 71, // A version bump adds its entry to HISTORY.md, beside this file.
 
 	// The root of the blueprint family: it composes on nothing, and says so. A family
 	// blueprint with no `composes_on` at all fails the env's manifest check.
@@ -752,6 +752,16 @@ return array(
 			'post_name'       => 'matrix-core-blocks',
 			'post_title'      => 'Matrix: Core Blocks',
 			'content_builder' => 'matrix_core_blocks',
+		),
+
+		// Rows inside core's Terms Query and Query Loop, nested with each other and with
+		// GenerateBlocks loops (loop-test-matrix.md §CW, #223, #224). `bwsfxcoreloopself`
+		// in its own loop attribute is how CW4 finds this page.
+		'page-matrix-core-loops' => array(
+			'post_type'       => 'page',
+			'post_name'       => 'matrix-core-loops',
+			'post_title'      => 'Matrix: Core Loops',
+			'content_builder' => 'matrix_core_loops',
 		),
 
 		// Editor-side discovery post: Event Details + repeater values live here.

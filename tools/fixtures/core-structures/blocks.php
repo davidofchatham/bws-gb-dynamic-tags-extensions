@@ -3789,6 +3789,163 @@ function bws_fixture_page_content_matrix_refs() {
 	return $f27 . "\n\n" . $f28 . "\n\n" . $f29;
 }
 
+/**
+ * Core's Terms Query over the named departments, in the order given.
+ *
+ * @since Unreleased
+ */
+function bws_fixture_core_terms_query( array $slugs, $inner ) {
+	$ids = array();
+	foreach ( $slugs as $slug ) {
+		$term  = get_term_by( 'slug', $slug, 'department' );
+		$ids[] = $term ? (int) $term->term_id : 0;
+	}
+	$json = json_encode(
+		array(
+			'termQuery' => array(
+				'perPage'    => count( $ids ),
+				'taxonomy'   => 'department',
+				'order'      => 'asc',
+				'orderBy'    => 'name',
+				'include'    => $ids,
+				'hideEmpty'  => false,
+				'showNested' => true,
+				'inherit'    => false,
+			),
+		)
+	);
+	return "<!-- wp:terms-query {$json} -->\n<div class=\"wp-block-terms-query\"><!-- wp:term-template -->\n{$inner}\n<!-- /wp:term-template --></div>\n<!-- /wp:terms-query -->";
+}
+
+/**
+ * Core's Query Loop over the one item a search finds.
+ *
+ * @since Unreleased
+ */
+function bws_fixture_core_query_loop( $post_type, $search, $inner ) {
+	$json = json_encode(
+		array(
+			'queryId' => 1,
+			'query'   => array(
+				'perPage'  => 1,
+				'postType' => $post_type,
+				'order'    => 'asc',
+				'orderBy'  => 'title',
+				'search'   => $search,
+				'inherit'  => false,
+			),
+		)
+	);
+	// The one body word `/?s=…` pins its result list on (manifest.php, ctx-search) is
+	// written escaped, so a page holding this loop does not join that list.
+	$json = str_replace( 'searchpin', 'searchp\u0069n', $json );
+	return "<!-- wp:query {$json} -->\n<div class=\"wp-block-query\"><!-- wp:post-template -->\n{$inner}\n<!-- /wp:post-template --></div>\n<!-- /wp:query -->";
+}
+
+/**
+ * Rows inside core's Terms Query and Query Loop (loop-test-matrix.md §CW, #223, #224).
+ *
+ * @since Unreleased
+ */
+function bws_fixture_page_content_matrix_core_loops() {
+	$lead_id = (int) bws_fixture_seeded_post_id( 'home-lead', 'post' );
+	if ( ! $lead_id ) {
+		return bws_fixture_gb_text_block( 'MATRIX-CORE-LOOPS FIXTURE ERROR: the home lead post was not found.', 'matrix-core-loops-missing' );
+	}
+	$row     = 'bws_fixture_gb_row';
+	$gb_loop = static function ( $inner, $seed ) use ( $lead_id ) {
+		return bws_fixture_gb_query_loop_blocks(
+			array(
+				'post_type'      => array( 'post' ),
+				'post__in'       => array( $lead_id ),
+				'posts_per_page' => 1,
+			),
+			$inner,
+			$seed
+		);
+	};
+	$other_id = (int) bws_fixture_seeded_post_id( 'matrix-post-meta', 'page' );
+	$gb_page  = static function ( $inner ) use ( $other_id ) {
+		return bws_fixture_gb_query_loop_blocks(
+			array(
+				'post_type'      => array( 'page' ),
+				'post__in'       => array( $other_id ),
+				'posts_per_page' => 1,
+			),
+			$inner,
+			'cw3-page'
+		);
+	};
+	$lead = static function ( $inner ) {
+		return bws_fixture_core_query_loop( 'post', 'searchpin', $inner );
+	};
+	$sales = static function ( $inner ) {
+		return bws_fixture_core_terms_query( array( 'sales' ), $inner );
+	};
+
+	$sections   = array();
+	$sections[] = bws_fixture_gb_section( 'Core loops CW1 - Terms Query rows (Sales, then Support)', array(
+		bws_fixture_core_terms_query(
+			array( 'sales', 'support' ),
+			implode( "\n\n", array(
+				$row( 'CW1.1 title (-> the row department)', '{{title}}' ),
+				$row( 'CW1.2 permalink (-> the row department URL)', '{{permalink}}' ),
+				$row( 'CW1.3 content (-> the Sales description; No description on Support)', '{{content fallback:No description}}' ),
+				$row( 'CW1.4 a Terms in Taxonomy step starts only from a post (-> none here)', '{{text src:terms,department|use:title|fallback:none here}}' ),
+				bws_fixture_gb_section( 'CW1.5 nested container', array( $row( 'CW1.5 (-> the row department)', '{{title}}' ) ) ),
+				"<!-- wp:paragraph -->\n<p>CW1.6 core paragraph (-> the row department): {{title}}</p>\n<!-- /wp:paragraph -->",
+			) )
+		),
+	) );
+	$sections[] = bws_fixture_gb_section( 'Core loops CW2 - core loops nested both ways', array(
+		$sales(
+			$lead( $row( 'CW2.1 Query Loop inside Terms Query (-> the lead post title)', '{{title}}' ) )
+			. "\n\n" . $row( 'CW2.2 after that loop ends (-> Sales)', '{{title}}' )
+		),
+		$lead(
+			$sales( $row( 'CW2.3 Terms Query inside Query Loop (-> Sales)', '{{title}}' ) )
+			. "\n\n" . $row( 'CW2.4 after that loop ends (-> the lead post title)', '{{title}}' )
+		),
+	) );
+	$sections[] = bws_fixture_gb_section( 'Core loops CW3 - GenerateBlocks loops nested with core ones', array(
+		$sales(
+			$gb_loop( $row( 'CW3.1 GB loop inside Terms Query (-> the lead post title)', '{{title}}' ), 'cl3-in' )
+			. "\n\n" . $row( 'CW3.2 after that loop ends (-> Sales)', '{{title}}' )
+		),
+		$gb_loop(
+			$sales( $row( 'CW3.3 Terms Query inside GB loop (-> Sales)', '{{title}}' ) )
+			. "\n\n" . $row( 'CW3.4 after that loop ends (-> the lead post title)', '{{title}}' ),
+			'cl3-out'
+		),
+		$lead(
+			$gb_page( $row( 'CW3.5 GB loop inside Query Loop (-> the post meta matrix page title)', '{{title}}' ) )
+			. "\n\n" . $row( 'CW3.6 after that loop ends (-> the lead post title)', '{{title}}' )
+		),
+		bws_fixture_gb_query_loop_blocks(
+			array(
+				'post_type'      => array( 'page' ),
+				'post__in'       => array( $other_id ),
+				'posts_per_page' => 1,
+			),
+			$lead( $row( 'CW3.7 Query Loop inside GB loop (-> the lead post title)', '{{title}}' ) )
+			. "\n\n" . $row( 'CW3.8 after that loop ends (-> the post meta matrix page title)', '{{title}}' ),
+			'cw3-page-out'
+		),
+	) );
+	$sections[] = bws_fixture_gb_section( 'Core loops CW4 - a nested row listing the page being viewed', array(
+		$sales( bws_fixture_core_query_loop( 'page', 'bwsfxcoreloopself', $row( 'CW4.1 (-> Matrix: Core Loops, the post row, not Sales)', '{{title}}' ) ) ),
+		// Another plugin's post loop, which passes its post as `postId` and no loop item.
+		$sales(
+			'<!-- wp:woocommerce/product-collection {"queryId":9,"query":{"perPage":1,"pages":1,"offset":0,"postType":"product","order":"asc","orderBy":"title","inherit":false,"isProductCollectionBlock":true}} -->'
+			. "\n<div class=\"wp-block-woocommerce-product-collection\"><!-- wp:woocommerce/product-template -->\n"
+			. $row( 'CW4.2 a WooCommerce product loop in a term row (-> the product title, not Sales)', '{{title}}' )
+			. "\n<!-- /wp:woocommerce/product-template --></div>\n<!-- /wp:woocommerce/product-collection -->"
+		),
+	) );
+
+	return implode( "\n\n", $sections );
+}
+
 function bws_fixture_build_page_content( $builder ) {
 	$map = array(
 		'matrix_refs'          => 'bws_fixture_page_content_matrix_refs',
@@ -3802,6 +3959,7 @@ function bws_fixture_build_page_content( $builder ) {
 		'matrix_fixture_roots' => 'bws_fixture_page_content_matrix_fixture_roots',
 		'matrix_gate'          => 'bws_fixture_page_content_matrix_gate',
 		'matrix_loops'         => 'bws_fixture_page_content_matrix_loops',
+		'matrix_core_loops'    => 'bws_fixture_page_content_matrix_core_loops',
 		'matrix_products'      => 'bws_fixture_page_content_matrix_products',
 		'product_single'       => 'bws_fixture_page_content_product_single',
 		'matrix_pinned_roots'  => 'bws_fixture_page_content_matrix_pinned_roots',
@@ -3920,6 +4078,18 @@ function bws_fixture_element_content_context_header() {
 			bws_fixture_gb_row(
 				'C-C2.7 content use:excerpt WITH a fallback - fires where no excerpt analog answers (date/search/latest-home, and a term archive with no description -> No excerpt available), stays out of the way of a real analog on the others (PTA/author/404/a described term). context-test-matrix.md has the per-context table',
 				'{{content use:excerpt|fallback:No excerpt available}}'
+			),
+			// §CW5..§CW7 (loop-test-matrix.md): a row of core's loops on a non-singular page
+			// reads the row, not the archive (#224, #223).
+			bws_fixture_core_query_loop(
+				'post',
+				'searchpin',
+				bws_fixture_gb_row( 'CW5 Query Loop row title (-> the lead post title on all seven)', '{{title}}' )
+					. "\n\n" . bws_fixture_gb_row( 'CW6 GenerateBlocks post_title, the control (-> the same)', '{{post_title}}' )
+			),
+			bws_fixture_core_terms_query(
+				array( 'support' ),
+				bws_fixture_gb_row( 'CW7 Terms Query row title (-> Support on all seven, the Sales archive included)', '{{title}}' )
 			),
 			// T8.13..T8.21 — the author archive's keyed {{image}} read (#144). Text-matrix T8
 			// owns the expectations; they live HERE because this element sits outside the

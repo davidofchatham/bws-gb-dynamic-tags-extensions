@@ -195,6 +195,38 @@ The third item shape. It was the first one recognition REFUSED — every group a
 
 **A product OUTSIDE a loop is not here.** Those rows are ambient rather than loop-shaped and live in [`context-test-matrix.md`](context-test-matrix.md) §C-PROD, on the product's own page.
 
+## CW — a row of core's Terms Query or Query Loop (#223, #224)
+
+Core passes a row as `termId`/`taxonomy` or `postId`, not as a loop item, so these loops are read by their own route. **What decides which row a tag reads is owned by `bws_core_loop_row()`'s PHPDoc** (`includes/helpers/enclosing-loops.php`), and the rule is pinned WP-free in [`loop-item-classify-test.php`](loop-item-classify-test.php) §C11. The rule was also run with GB Query Enhancements deactivated (2026-12-31): `/matrix-core-loops/` and all seven context pages matched their baselines. Before the fix, rows printing the archive's heading were measured on term, author, search, post type archive, date, and home pages too. The editor was looked at the same day: Terms Query rows preview the edited post or the surrounding loop's post, and Query Loop rows preview their own. CW1 to CW4 are on `/matrix-core-loops/`; CW5 to CW7 are on the query-context element, so each prints on all seven context pages. Every row prints `{{title}}` unless it says otherwise. "Without the fix" was measured 2026-12-31 by rendering the same pages with `includes/` stashed.
+
+| # | Row | Expected | Without the fix |
+|---|---|---|---|
+| CW1.1 | Terms Query row, Sales then Support | the row's department | the page title |
+| CW1.2 | `{{permalink}}` | the row's department URL | the page URL |
+| CW1.3 | `{{content fallback:No description}}` | the Sales description; `No description` on Support | empty |
+| CW1.4 | `{{text src:terms,department\|use:title\|fallback:none here}}` | `none here` | `none here` |
+| CW1.5 | in a nested container | the row's department | the page title |
+| CW1.6 | in an enabled core Paragraph (no visible block: it is that Paragraph, on `/matrix-core-loops/`) | the row's department | the page title |
+| CW2.1 | Query Loop inside Terms Query | the lead post | the lead post |
+| CW2.2 | after that loop ends | `Sales` | the page title |
+| CW2.3 | Terms Query inside Query Loop | `Sales` | the lead post |
+| CW2.4 | after that loop ends | the lead post | the lead post |
+| CW3.1 | GB loop inside Terms Query | the lead post | the lead post |
+| CW3.2 | after that loop ends | `Sales` | the page title |
+| CW3.3 | Terms Query inside GB loop | `Sales` | the lead post |
+| CW3.4 | after that loop ends | the lead post | the lead post |
+| CW3.5 | GB loop inside Query Loop | the post meta matrix page | the same |
+| CW3.6 | after that loop ends | the lead post | the same |
+| CW3.7 | Query Loop inside GB loop | the lead post | the same |
+| CW3.8 | after that loop ends | the post meta matrix page | the same |
+| CW4.1 | Query Loop listing the page being viewed, inside a Terms Query | the page title | the page title |
+| CW4.2 | WooCommerce product loop inside a Terms Query | the product title | the same |
+| CW5 | Query Loop row on a context page | the lead post | the context's own heading (measured on the 404) |
+| CW6 | `{{post_title}}` there, the control | the lead post | the lead post |
+| CW7 | Terms Query row on a context page | `Support` | the context's own heading (measured on the 404) |
+
+The rows that already passed without the fix are there to catch the fix claiming too much.
+
 ## LR — a GB Pro REPEATER loop: the row is a source with field definitions (FW-194)
 
 A tag in a GB Pro `post_meta` or `option` query loop cannot tell from the item where its row lives. The plugin records the loop's repeater, parent and field definition while its items render (`includes/helpers/enclosing-loops.php`), and a bare tag in a row reads a `meta_row` source carrying the same `fields` a `src:rows,…` chain row carries. What that buys is visible on DATE sub-fields: the field's return format reaches the parse and the display, so a `d/m/Y` value is read as day-first and shown as itself. Before, the format was unknown, a day-first value of day 12 or less parsed month-first, and the date printed in the default format.

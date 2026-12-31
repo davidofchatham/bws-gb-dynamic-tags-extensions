@@ -903,6 +903,18 @@ Open: Whether to hint at all; the other route is reopening FW-184's decision not
 
 Blocked by: —  •  Interacts with: FW-120 (closed; gives `{{join}}` a tag-level `src` to hint), FW-184 (closed; the hints and their harness)
 
+#### FW-229 — Tags inside WooCommerce's Featured Category block
+
+The block passes its category to the blocks inside it through the same two keys core's Terms Query uses, but it is not a loop, so our tags there read the page. Whether they should read the featured category is open.
+
+Detail home: [`coresident/woocommerce.md`](coresident/woocommerce.md#featured-category-block); left out of GH #223
+
+Progress: Not started.
+
+Open: Leave it, or read the category; if the latter, how a nested container gets the term.
+
+Blocked by: decision:whether Featured Category is a source  •  Interacts with: —
+
 ### Testing & infrastructure
 
 #### FW-96 — Dependency replay over the harvest corpus

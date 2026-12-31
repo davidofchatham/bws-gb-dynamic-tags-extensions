@@ -36,6 +36,7 @@
  *        veto, the arm's position last, and the permanent refusal of an empty object
  *   §C10 a site read goes through the seam's site arm, with both its gates intact, and
  *        `bws_read_field()` has no site branch
+ *   §C11 core's loop templates: the innermost row is the one read (enclosing-loops.php)
  *
  * Run:  php tools/test/loop-item-classify-test.php   (exit 0 = pass, 1 = fail)
  *
@@ -491,6 +492,66 @@ if ( ! function_exists( 'bws_gb_option_allowed_for_current_user' ) ) {
 }
 assert_same( 'C10.6 the per-user REST gate withholds', '', bws_read_resolved_source( $site, 'withheld', inst( new WP_Post( 5 ) ) ) );
 assert_same( 'C10.6b CONTROL - the same REST render reads a key the user may see', 'option:founded', bws_read_resolved_source( $site, 'founded', inst( new WP_Post( 5 ) ) ) );
+
+// ── C11: core's Terms Query and Query Loop rows (#223, #224) ──────────────────────────
+// Core passes a row's entity as `termId`/`taxonomy` or `postId`, not as a loop item. A
+// nested row holds BOTH, so which template is rendering decides, and the wrapper around
+// each template's render callback is what records it.
+//
+// WHAT TURNS THESE RED. Removing the bws_core_loop_row() call from
+// bws_get_loop_item_context(): C11.1-4, .6-8, and .11. C11.5, .9, and .10 guard against
+// claiming too much (row before loop item, context keys with no template, any block
+// wrapped). C11.12: dropping the wrapper's `finally`.
+echo "\n=== C11 - core loop templates: the innermost row is the one read ===\n";
+
+$GLOBALS['stub_the_id'] = 2;
+if ( ! function_exists( 'get_the_ID' ) ) {
+	function get_the_ID() {
+		return $GLOBALS['stub_the_id'];
+	}
+}
+require_once dirname( __DIR__, 2 ) . '/includes/helpers/enclosing-loops.php';
+
+/** Render `$context` inside the given core templates (outermost first); 'kind:id', or 'no loop'. */
+function in_templates( array $names, array $context ): string {
+	$instance          = new stdClass();
+	$instance->context = $context;
+	$render            = static function () use ( $instance ) {
+		$c = bws_get_loop_item_context( $instance );
+		return $c['in_loop'] ? $c['item_kind'] . ':' . $c['item_id'] : 'no loop';
+	};
+	foreach ( array_reverse( $names ) as $name ) {
+		$args   = bws_core_loop_template_args( array( 'render_callback' => $render ), $name );
+		$render = $args['render_callback'];
+	}
+	return (string) $render( array(), '', null );
+}
+
+$term_row = array( 'termId' => 7, 'taxonomy' => 'department' );
+$both     = $term_row + array( 'postId' => 2 );   // 2 = the outer post row's id (get_the_ID()).
+
+assert_same( 'C11.1 a term row reads the row term', 'term:7', in_templates( array( 'core/term-template' ), $term_row ) );
+assert_same( 'C11.2 a post row reads the row post', 'post:5', in_templates( array( 'core/post-template' ), array( 'postId' => 5 ) ) );
+assert_same( 'C11.3 post loop > terms query: the term', 'term:7', in_templates( array( 'core/post-template', 'core/term-template' ), $both ) );
+assert_same( 'C11.4 terms query > post loop: the post, same context keys', 'post:2', in_templates( array( 'core/term-template', 'core/post-template' ), $both ) );
+assert_same( 'C11.5 a GB loop item still comes first', 'post:5', in_templates( array( 'core/term-template' ), $term_row + array( 'generateblocks/loopItem' => 5 ) ) );
+assert_same( 'C11.6 a term under the wrong taxonomy is unreadable, never the page', 'unknown:0', in_templates( array( 'core/term-template' ), array( 'termId' => 7, 'taxonomy' => 'category' ) ) );
+assert_same( 'C11.7 a term row with no termId is unreadable', 'unknown:0', in_templates( array( 'core/term-template' ), array() ) );
+assert_same( 'C11.8 a post row naming a post that is gone is unreadable', 'unknown:0', in_templates( array( 'core/post-template' ), array( 'postId' => 999 ) ) );
+assert_same( 'C11.9 outside a template the same keys are no loop (Featured Category, a page\'s postId)', 'no loop', in_templates( array(), $both ) );
+assert_same( 'C11.10 another block is not a loop template', 'no loop', in_templates( array( 'core/group' ), $term_row ) );
+assert_same( 'C11.11 another plugin\'s post loop inside a term row reads its post, not the term', 'post:5', in_templates( array( 'core/term-template' ), $term_row + array( 'postId' => 5 ) ) );
+
+$boom = bws_core_loop_template_args(
+	array( 'render_callback' => static function () { throw new RuntimeException( 'x' ); } ),
+	'core/term-template'
+);
+try {
+	$boom['render_callback']( array(), '', null );
+} catch ( RuntimeException $e ) {
+	$boom = null;
+}
+assert_same( 'C11.12 a template that throws still leaves the record', 'no loop', in_templates( array(), $term_row ) );
 
 echo "\n";
 echo $failures

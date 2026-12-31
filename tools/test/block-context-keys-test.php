@@ -212,6 +212,8 @@ $vocabulary = array(
 	// --- Provided by WordPress core. Bare by core convention; GB passes it through
 	//     under the same bare name (class-looper.php, class-query-loop.php). ---
 	'postId'                   => 'WP core — the post a block renders against.',
+	'termId'                   => 'WP core — a Terms Query row\'s term (bws_core_loop_row()).',
+	'taxonomy'                 => 'WP core — beside termId.',
 
 	// --- Ours. Injected by this plugin, spelled by this plugin. ---
 	'bwsEditorPreview'         => 'OURS — set by assets/js/editor-preview-context.js; marks an editor-time render.',

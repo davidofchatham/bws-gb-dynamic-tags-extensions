@@ -35,3 +35,15 @@ Both are chrome, neither is ours, and both are recorded because they cost a day 
 The add-to-cart **quantity field's id comes from `uniqid()`**, so it is new on every request rather than on every reseed — the sharpest member of that class, since it fails a baseline captured seconds earlier. Our response is a normalization rule in [`page-snapshots.php`](../../tools/test/page-snapshots.php), pinned at `page-snapshot-normalize-test.php` §P7.4/§P7.5.
 
 The **related-products block is nondeterministic by design**: the data store orders by `RAND()` and WooCommerce shuffles the result again, so the same page reorders its own related list between two consecutive renders. Our response is fixture state — the blueprint's `schema.php` removes the block on the fixture site, and says there why removing it beats teaching the snapshot instrument to stop looking at a region.
+
+## Featured Category block
+
+Read from the WooCommerce 11.3.2 source on 2026-12-31, not rendered: the block passes its category as `termId` and `taxonomy` block context, the two keys core's Terms Query uses, and only to its direct children. A tag inside a nested container receives neither.
+
+**Our response** is none yet: the block is not one of the loops [`bws_core_loop_row()`](../../includes/helpers/enclosing-loops.php) reads. Whether it should be is FW-229 in [`future-work.md`](../future-work.md).
+
+## A product loop inside a core Terms Query
+
+Measured 2026-12-31 against WooCommerce 11.3.2: blocks in a product row hold the outer term row's `termId` and `taxonomy` beside the product's `postId`.
+
+**Our response** is enforced at [`bws_core_loop_row()`](../../includes/helpers/enclosing-loops.php).
