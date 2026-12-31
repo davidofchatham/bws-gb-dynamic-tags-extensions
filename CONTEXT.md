@@ -95,15 +95,16 @@ ambient read is legitimate ([I15] says when), and "ambient" never means "whateve
 over": it names one specific supplier.
 
 **Query-loop item**:
-The one entity GB hands a block for the iteration it is rendering inside (`generateblocks/loopItem`).
+The one entity a query loop hands a block for the iteration it is rendering inside: GB's `generateblocks/loopItem`, or, on the front end, the row of core's Terms Query (a term) or Query Loop (a post).
 Four shapes are recognized: a **post** — any query type, so a plain post loop and a
 relationship loop look the same to us — a **term**, a **user**, or a **repeater row**, a bag of fields
 with no entity identity of its own (kind `meta_row`). The term and user items measured so far came
 from a co-resident query extension; GB core's own loops yielded posts. A shape
 that fits none of the four is a fifth state and is **not** "no loop": we are in a loop holding an item we cannot read,
 and it refuses rather than resolving the surrounding page ([I15]). Which shape an item IS, is decided
-by `bws_classify_loop_item()` (field-helpers.php) and by nothing else. Where loops nest, the
-innermost item is the one that counts. "Query loop"
+by `bws_classify_loop_item()` (field-helpers.php) for GB's item and by `bws_core_loop_row()`
+(enclosing-loops.php) for a core row, and by nothing else. Where loops nest, the
+innermost item is the one that counts, whichever plugin made the loop. "Query loop"
 itself is the output shape defined in [`tag-reference.md`](docs/tag-reference.md) §Output shape.
 
 Say **query-loop item** where the umbrella is the subject — defining it, or mapping iterations to what
@@ -117,7 +118,7 @@ row-shaped; "loop row" for either.
 **A query-loop item is GIVEN; a fan is DERIVED** — and that is the whole distinction between the two
 iterations live in one render. The item is a ROOT: GB chose it, and a source path starts there. A
 **fan** is what our own path produces from a root (`refs`/`terms`/`rows` steps), and what it yields are
-**sources**, never "items". So: **"loop" alone always means GB's query loop**; our iteration over a fan
+**sources**, never "items". So: **"loop" alone always means a query loop, GB's or core's**; our iteration over a fan
 is never called one, whichever shape the item has.
 
 **Kind determination** (a third axis, alongside the two source-binding axes above, and

@@ -2,6 +2,10 @@
 
 One entry per `version` of [`manifest.php`](manifest.php), newest first. A version bump adds its entry here, not in the manifest. Entries v62 to v3 were moved verbatim from the manifest's comments, which held no v2 entry.
 
+## v71
+
+ROWS OF CORE'S LOOPS (#223, #224) - a new page, `matrix-core-loops` (§CW1 to §CW4), and three rows CW5 to CW7 on the query-context element. Additive; the new page's snapshot is new, and the seven context snapshots move.
+
 ## v70
 
 SITE IMAGE OPTIONS (#193) - the `Organization` options page gains `org_logo_array`, `org_logo_url`, and `org_logo_id`, one attachment in each ACF return format, and `matrix-post-meta` gains section SS9 (`src-site-test-matrix.md`).

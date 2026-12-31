@@ -81,3 +81,10 @@ add_action( 'init', 'bws_core_blocks_add_loop_context', 99 );
  */
 add_filter( 'generateblocks_looper_render_loop_items', 'bws_enclosing_loop_enter', 9, 4 );
 add_filter( 'generateblocks_looper_render_loop_items', 'bws_enclosing_loop_leave', 11, 2 );
+
+/**
+ * Record core's Terms Query and Query Loop row templates while their rows render
+ * (helpers/enclosing-loops.php, #223, #224). Added before `init`, where core registers
+ * the two blocks this wraps.
+ */
+add_filter( 'register_block_type_args', 'bws_core_loop_template_args', 10, 2 );

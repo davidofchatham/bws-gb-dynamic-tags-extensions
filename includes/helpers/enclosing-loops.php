@@ -1,6 +1,8 @@
 <?php
 /**
- * Enclosing loops: the GB Pro repeater loops currently rendering around this point.
+ * Enclosing loops: the loops currently rendering around this point that a tag cannot
+ * identify from its block context alone. GB Pro repeater loops, described next, and
+ * core's Terms Query and Query Loop row templates (the last section of this file).
  *
  * A tag inside a repeater loop's item cannot tell from the item where its row lives: which
  * repeater, which post or options page. The loop's own settings say, so
@@ -199,5 +201,106 @@ function bws_loop_row_fields( ?array $entry, $query_type, array $row ): ?array {
 	}
 	$fields = bws_pipeline_row_fields( $entry['definition'] ?? null, $row );
 	return $fields ? $fields : null;
+}
+}
+
+/**
+ * Core's row templates, and the kind of entity each one's rows are.
+ *
+ * Each passes its row to the blocks inside as bare block context (`termId`/`taxonomy`,
+ * or `postId`), and a row nested in another template's row holds both, so only which
+ * template is rendering says which one is the row.
+ *
+ * @since Unreleased
+ */
+const BWS_CORE_LOOP_TEMPLATES = array(
+	'core/term-template' => 'term',
+	'core/post-template' => 'post',
+);
+
+/**
+ * The core row templates rendering now, innermost last. Same access shape as
+ * bws_enclosing_loops().
+ *
+ * @since Unreleased
+ * @param array[]|null $replace New list, or null to read.
+ * @return array[] Entries { kind, post }, `post` being get_the_ID() when it started.
+ */
+if ( ! function_exists( 'bws_core_loops' ) ) {
+function bws_core_loops( ?array $replace = null ): array {
+	static $loops = array();
+	if ( null !== $replace ) {
+		$loops = array_values( $replace );
+	}
+	return $loops;
+}
+}
+
+/**
+ * `register_block_type_args`: wrap a core row template's render callback so the template
+ * is on the record for exactly as long as its rows render, a throw included.
+ *
+ * @since Unreleased
+ * @param array  $args Block type arguments.
+ * @param string $name Block name.
+ * @return array
+ */
+if ( ! function_exists( 'bws_core_loop_template_args' ) ) {
+function bws_core_loop_template_args( $args, $name = '' ) {
+	$kind     = is_string( $name ) ? ( BWS_CORE_LOOP_TEMPLATES[ $name ] ?? null ) : null;
+	$callback = $args['render_callback'] ?? null;
+	if ( null === $kind || ! is_callable( $callback ) ) {
+		return $args;
+	}
+	$args['render_callback'] = static function ( ...$params ) use ( $callback, $kind ) {
+		$before = bws_core_loops();
+		bws_core_loops( array_merge( $before, array( array( 'kind' => $kind, 'post' => (int) get_the_ID() ) ) ) );
+		try {
+			return $callback( ...$params );
+		} finally {
+			bws_core_loops( $before );
+		}
+	};
+	return $args;
+}
+}
+
+/**
+ * The row entity of the innermost core template, read off a block's context, or null
+ * when no core template is rendering.
+ *
+ * A row entity the database does not confirm is `unknown`, so the caller refuses
+ * ([I15]). One case answers null inside a term row: the context holds a post that is not
+ * the one current when the template started, so another loop inside the row set it up,
+ * and the term is not what that block is looking at.
+ *
+ * @since Unreleased
+ * @param array $context Block context.
+ * @return array{kind:string,id:int}|null kind is 'term'|'post'|'unknown'.
+ */
+if ( ! function_exists( 'bws_core_loop_row' ) ) {
+function bws_core_loop_row( array $context ): ?array {
+	$loops = bws_core_loops();
+	$loop  = end( $loops );
+	if ( ! $loop ) {
+		return null;
+	}
+
+	$post_id = (int) ( $context['postId'] ?? 0 );
+	if ( 'term' === $loop['kind'] ) {
+		if ( $post_id && $post_id !== $loop['post'] ) {
+			return null;
+		}
+		$id = bws_loop_item_term_id(
+			(object) array(
+				'term_id'  => $context['termId'] ?? null,
+				'taxonomy' => $context['taxonomy'] ?? null,
+			)
+		);
+	} else {
+		$id = $post_id && get_post( $post_id ) ? $post_id : 0;
+	}
+
+	return array( 'kind' => $id ? $loop['kind'] : 'unknown', 'id' => $id );
 }
 }

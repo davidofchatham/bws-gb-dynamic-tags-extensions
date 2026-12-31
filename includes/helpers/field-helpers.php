@@ -558,8 +558,10 @@ function bws_loop_item_url_key( string $url ): string {
  * Resolve loop-item context from a block instance.
  *
  * Inspects $instance->context for the query loop GB is rendering and classifies the
- * item. WHAT the item is, is decided by bws_classify_loop_item() and nowhere else;
- * this function owns only the context read, the cache, and the returned shape.
+ * item. WHAT a GB item is, is decided by bws_classify_loop_item() and nowhere else;
+ * without one, a row of core's Terms Query or Query Loop is the item, and
+ * bws_core_loop_row() decides what it is. This function owns only the context read, the
+ * cache, and the returned shape.
  *
  * FOUR ITEM SHAPES ARE READ and a fifth state exists for the rest: a POST (a WP_Post,
  * a bare id, or under a post_meta query type an array carrying an explicit ID), a
@@ -599,6 +601,7 @@ function bws_loop_item_url_key( string $url ): string {
  * @since 1.7.0
  * @since 1.19.0 Reads the term and user item shapes; reports `item_kind`/`item_id`;
  *               an unreadable item is `unknown` rather than "not in a loop".
+ * @since Unreleased Reads a row of core's Terms Query or Query Loop (#223, #224).
  * @param mixed $instance Block instance (WP_Block) or anything else.
  * @return array
  */
@@ -633,6 +636,12 @@ function bws_get_loop_item_context( $instance ): array {
 			$instance->context['bws/loopItemEntity'] = $entity;
 			$instance->context['bws/loopItemPostId'] = 'post' === $entity['kind'] ? (int) $entity['id'] : 0;
 		}
+	}
+
+	// No GB loop item: a core row template's row (#223, #224). Not cached, because the
+	// answer depends on what is rendering and not on this context alone.
+	if ( '' === (string) ( $entity['kind'] ?? '' ) && function_exists( 'bws_core_loop_row' ) ) {
+		$entity = bws_core_loop_row( $instance->context ) ?? $entity;
 	}
 
 	if ( '' === (string) ( $entity['kind'] ?? '' ) ) {
