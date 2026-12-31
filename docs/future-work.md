@@ -907,9 +907,9 @@ Blocked by: —  •  Interacts with: FW-120 (closed; gives `{{join}}` a tag-lev
 
 The block passes its category to the blocks inside it through the same two keys core's Terms Query uses, but it is not a loop, so our tags there read the page. Whether they should read the featured category is open.
 
-Detail home: GH #223 (the loop fix that left it out)
+Detail home: [`coresident/woocommerce.md`](coresident/woocommerce.md#featured-category-block); left out of GH #223
 
-Progress: Not started. Read from WooCommerce's source, not rendered: the two keys reach only the block's direct children, so a tag inside a nested container would not receive them.
+Progress: Not started.
 
 Open: Leave it, or read the category; if the latter, how a nested container gets the term.
 

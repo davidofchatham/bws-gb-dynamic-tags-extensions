@@ -557,7 +557,7 @@ function bws_loop_item_url_key( string $url ): string {
 /**
  * Resolve loop-item context from a block instance.
  *
- * Inspects $instance->context for the query loop GB is rendering and classifies the
+ * Inspects $instance->context for the query loop being rendered and classifies the
  * item. WHAT a GB item is, is decided by bws_classify_loop_item() and nowhere else;
  * without one, a row of core's Terms Query or Query Loop is the item, and
  * bws_core_loop_row() decides what it is. This function owns only the context read, the
@@ -580,6 +580,8 @@ function bws_loop_item_url_key( string $url ): string {
  * that factory, and a debug probe that only REPORTS the identity and never reads a field
  * off it. loop-item-classify-test.php §C8.7 is a tree-wide census that fails by name when
  * a third appears, because a consumer that skips the gate reads an unreadable post's meta.
+ *
+ * A core row has no item object: `in_loop` is true and `loop_item` null.
  *
  * `in_loop` MEANS "AN ITEM IS PRESENT" AND NOTHING MORE — not that a field read can
  * be served from it. No read is served from the item without an id: the factory names

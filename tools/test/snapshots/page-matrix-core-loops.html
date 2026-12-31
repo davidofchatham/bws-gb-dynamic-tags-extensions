@@ -82,6 +82,22 @@
 <p class="gb-text">CW3.4 after that loop ends (-> the lead post title): Home Lead Post</p>
 </li>
 </ol></div>
+<div class="wp-block-query is-layout-flow wp-block-query-is-layout-flow"><ul class="wp-block-post-template is-layout-flow wp-block-post-template-is-layout-flow"><li class="wp-block-post post-ID post type-post status-publish format-standard hentry">
+<div><ol >
+<li class="gb-loop-item post-ID page type-page status-publish department-sales department-support">
+<p class="gb-text">CW3.5 GB loop inside Query Loop (-> the post meta matrix page title): Matrix: Post Meta</p>
+</li>
+</ol></div>
+<p class="gb-text">CW3.6 after that loop ends (-> the lead post title): Home Lead Post</p>
+</li></ul></div>
+<div><ol >
+<li class="gb-loop-item post-ID page type-page status-publish department-sales department-support">
+<div class="wp-block-query is-layout-flow wp-block-query-is-layout-flow"><ul class="wp-block-post-template is-layout-flow wp-block-post-template-is-layout-flow"><li class="wp-block-post post-ID post type-post status-publish format-standard hentry">
+<p class="gb-text">CW3.7 Query Loop inside GB loop (-> the lead post title): Home Lead Post</p>
+</li></ul></div>
+<p class="gb-text">CW3.8 after that loop ends (-> the post meta matrix page title): Matrix: Post Meta</p>
+</li>
+</ol></div>
 </div>
 <div>
 <h2 class="wp-block-heading">Core loops CW4 &#8211; a nested row listing the page being viewed</h2>
@@ -89,6 +105,43 @@
 <div class="wp-block-query is-layout-flow wp-block-query-is-layout-flow"><ul class="wp-block-post-template is-layout-flow wp-block-post-template-is-layout-flow"><li class="wp-block-post post-ID page type-page status-publish">
 <p class="gb-text">CW4.1 (-> Matrix: Core Loops, the post row, not Sales): Matrix: Core Loops</p>
 </li></ul></div>
+</li></ul></div>
+<div class="wp-block-terms-query is-layout-flow wp-block-terms-query-is-layout-flow"><ul class="wp-block-term-template is-layout-flow wp-block-term-template-is-layout-flow"><li class="wp-block-term term-ID department taxonomy-department">
+<div data-wp-context="{&quot;notices&quot;:[],&quot;hideNextPreviousButtons&quot;:false,&quot;isDisabledPrevious&quot;:true,&quot;isDisabledNext&quot;:false,&quot;ariaLabelPrevious&quot;:&quot;Previous products&quot;,&quot;ariaLabelNext&quot;:&quot;Next products&quot;}" data-wp-init="callbacks.onRender" data-wp-interactive="woocommerce/product-collection" data-wp-router-region="wc-product-collection-9" data-block-name="woocommerce/product-collection" data-query-id="9" data-query="{&quot;perPage&quot;:1,&quot;pages&quot;:1,&quot;offset&quot;:0,&quot;postType&quot;:&quot;product&quot;,&quot;order&quot;:&quot;asc&quot;,&quot;orderBy&quot;:&quot;title&quot;,&quot;inherit&quot;:false,&quot;isProductCollectionBlock&quot;:true}" class="wp-block-woocommerce-product-collection is-layout-flow wp-block-woocommerce-product-collection-is-layout-flow">		<div data-wp-interactive="woocommerce/store-notices" class="wc-block-components-notices alignwide">
+			<template data-wp-each--notice="state.notices" data-wp-each-key="context.notice.id">
+				<div
+					class="wc-block-components-notice-banner"
+					data-wp-init="callbacks.scrollIntoView"
+					data-wp-class--is-error="state.isError"
+					data-wp-class--is-success="state.isSuccess"
+					data-wp-class--is-info="state.isInfo"
+					data-wp-class--is-dismissible="context.notice.dismissible"
+					data-wp-bind--role="state.role"
+					data-wp-watch="callbacks.injectIcon"
+				>
+					<div class="wc-block-components-notice-banner__content">
+						<span data-wp-init="callbacks.renderNoticeContent" aria-live="assertive" aria-atomic="true"></span>
+					</div>
+					<button
+						data-wp-bind--hidden="!context.notice.dismissible"
+						class="wc-block-components-button wp-element-button wc-block-components-notice-banner__dismiss contained"
+						aria-label="Dismiss this notice"
+						data-wp-on--click="actions.removeNotice"
+					>
+						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+							<path d="M13 11.8l6.1-6.3-1-1-6.1 6.2-6.1-6.2-1 1 6.1 6.3-6.5 6.7 1 1 6.5-6.6 6.5 6.6 1-1z" />
+						</svg>
+					</button>
+				</div>
+			</template>
+		</div>
+		<ul data-block-name="woocommerce/product-template" class="wc-block-product-template wp-block-woocommerce-product-template is-layout-flow wp-block-woocommerce-product-template-is-layout-flow" data-wp-on--scroll="actions.watchScroll" data-wp-init="callbacks.initResizeObserver"><li class="wc-block-product post-ID product type-product status-publish has-post-thumbnail product_cat-uncategorized last instock shipping-taxable purchasable product-type-simple"
+				data-wp-interactive="woocommerce/product-collection"
+				data-wp-context='woocommerce/products::{"productId":ID,"variationId":null}'
+				data-wp-key="product-item-900077"
+				>
+<p class="gb-text">CW4.2 a WooCommerce product loop in a term row (-> the product title, not Sales): Adjustable Desk Riser</p>
+				</li></ul></div>
 </li></ul></div>
 </div>
 		</div>
@@ -118,6 +171,17 @@
 <script id="generate-a11y">
 !function(){"use strict";if("querySelector"in document&&"addEventListener"in window){var e=document.body;e.addEventListener("pointerdown",(function(){e.classList.add("using-mouse")}),{passive:!0}),e.addEventListener("keydown",(function(){e.classList.remove("using-mouse")}),{passive:!0})}}();
 </script>
+<script id="wp-importmap" type="importmap">
+{"imports":{"@wordpress/interactivity":"/wp-includes/js/dist/script-modules/interactivity/index.js?ver=VER","@wordpress/interactivity-router":"/wp-includes/js/dist/script-modules/interactivity-router/index.js?ver=VER","@wordpress/a11y":"/wp-includes/js/dist/script-modules/a11y/index.js?ver=VER"}}
+</script>
+<script id="woocommerce/product-collection-js-module" src="/wp-content/plugins/woocommerce/assets/client/blocks/woocommerce/product-collection.js?ver=VER" type="module"></script>
+<link rel="modulepreload" href="/wp-includes/js/dist/script-modules/interactivity/index.js?ver=VER" id="@wordpress/interactivity-js-modulepreload" data-wp-fetchpriority="low">
+<script id="wp-script-module-data-@wordpress/interactivity" type="application/json">
+{"config":{"core/router":{"clientNavigationDisabled":true}},"state":{"woocommerce/products":{"mainProductInContext":{},"productVariationInContext":{},"productInContext":{},"products":{"900077":{"id":900077,"name":"Adjustable Desk Riser","slug":"adjustable-desk-riser","parent":0,"type":"simple","variation":"","permalink":"/product/adjustable-desk-riser/","sku":"BWSFX-DR-01","short_description":"","description":"\u003Cp\u003ESit-stand converter for a standard office desk.\u003C/p\u003E\n\u003Cdiv\u003E\n\u003Ch2 class=\"wp-block-heading\"\u003EProducts C-PROD &#8211; our tags on a product OWN page, outside any loop\u003C/h2\u003E\n\u003Cp class=\"gb-text\"\u003EC-PROD.1 bare tag on the product own single &#8211; EXPECT Adjustable Desk Riser (the ambient route, no loop item present): Adjustable Desk Riser\u003C/p\u003E\n\u003Cp class=\"gb-text\"\u003EC-PROD.2 the URL read &#8211; EXPECT /product/adjustable-desk-riser/: /product/adjustable-desk-riser/\u003C/p\u003E\n\u003Cp class=\"gb-text\"\u003EC-PROD.3 a CUSTOM FIELD read off the product &#8211; EXPECT Ships flat-packed in two cartons. (plain postmeta `product_note`, seeded for this row; a product custom field is ordinary postmeta and this is the row that says so): Ships flat-packed in two cartons.\u003C/p\u003E\n\u003C/div\u003E","on_sale":false,"prices":{"price":"14900","regular_price":"14900","sale_price":"14900","price_range":null,"currency_code":"USD","currency_symbol":"$","currency_minor_unit":2,"currency_decimal_separator":".","currency_thousand_separator":",","currency_prefix":"$","currency_suffix":""},"price_html":"\u003Cspan class=\"woocommerce-Price-amount amount\"\u003E\u003Cspan class=\"woocommerce-Price-currencySymbol\" dir=\"auto\"\u003E$\u003C/span\u003E149.00\u003C/span\u003E","average_rating":"0","review_count":0,"images":[{"id":900002,"src":"/wp-content/uploads/YYYY/MM/desk-riser-photo.png","thumbnail":"/wp-content/uploads/YYYY/MM/desk-riser-photo-300x200.png","srcset":"/wp-content/uploads/YYYY/MM/desk-riser-photo.png 320w, /wp-content/uploads/YYYY/MM/desk-riser-photo-300x188.png 300w","sizes":"(max-width: 320px) 100vw, 320px","thumbnail_srcset":"","thumbnail_sizes":"(max-width: 300px) 100vw, 300px","name":"Desk Riser Photo","alt":"Adjustable desk riser photo alt text"}],"categories":[],"tags":[],"brands":[],"attributes":[],"variations":[],"grouped_products":[],"has_options":false,"is_purchasable":true,"is_in_stock":true,"is_on_backorder":false,"low_stock_remaining":null,"stock_availability":{"text":"","class":"in-stock"},"sold_individually":false,"weight":"","dimensions":{"length":"","width":"","height":""},"formatted_weight":"N/A","formatted_dimensions":"N/A","add_to_cart":{"text":"Add to cart","description":"Add to cart: &ldquo;Adjustable Desk Riser&rdquo;","url":"/matrix-core-loops/?nocache=BUST&#38;add-to-cart=900077","single_text":"Add to cart","minimum":1,"maximum":9999,"multiple_of":1},"is_password_protected":false,"extensions":{}}}},"woocommerce/store-notices":{"notices":[]},"core/router":{"url":"/matrix-core-loops/?nocache=BUST"}}}
+</script>
+<script id="wp-script-module-data-@wordpress/interactivity-router" type="application/json">
+{"i18n":{"loading":"Loading page, please wait.","loaded":"Page Loaded."}}
+</script>
 <script type="application/ld+json" id="slim-seo-schema">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"/#website","url":"/","name":"BWS Testbed","inLanguage":"en-US","potentialAction":{"@id":"/#searchaction"},"publisher":{"@id":"/#organization"}},{"@type":"SearchAction","@id":"/#searchaction","target":"/?s={search_term_string}","query-input":"required name=search_term_string"},{"@type":"BreadcrumbList","name":"Breadcrumbs","@id":"/matrix-core-loops/#breadcrumblist","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"/"},{"@type":"ListItem","position":2,"name":"Matrix: Core Loops"}]},{"@type":"WebPage","@id":"/matrix-core-loops/#webpage","url":"/matrix-core-loops/","inLanguage":"en-US","name":"Matrix: Core Loops – BWS Testbed","description":"Core loops CW1 - Terms Query rows (Sales, then Support) Core loops CW2 - core loops nested both ways Core loops CW3 - GenerateBlocks loops nested with core ones","datePublished":"TIMESTAMP","dateModified":"TIMESTAMP","isPartOf":{"@id":"/#website"},"breadcrumb":{"@id":"/matrix-core-loops/#breadcrumblist"},"potentialAction":{"@id":"/matrix-core-loops/#readaction"}},{"@type":"ReadAction","@id":"/matrix-core-loops/#readaction","target":"/matrix-core-loops/"},{"@type":"Organization","@id":"/#organization","url":"/","name":"BWS Testbed"}]}</script><script id="wc-no-js">
 		(function () {
 			var c = document.body.className;
@@ -125,7 +189,12 @@
 			document.body.className = c;
 		})();
 </script>
-<script id="generate-menu-js-before">
+			<div
+				class="wp-interactivity-router-loading-bar"
+				data-wp-interactive="core/router/private"
+				data-wp-class--start-animation="state.navigation.hasStarted"
+				data-wp-class--finish-animation="state.navigation.hasFinished"
+			></div><script id="generate-menu-js-before">
 var generatepressMenu = {"toggleOpenedSubMenus":true,"openSubMenuLabel":"Open Sub-Menu","closeSubMenuLabel":"Close Sub-Menu"};
 //# sourceURL=generate-menu-js-before
 </script>
@@ -585,5 +654,6 @@ supportTestsPromise
 	} );
 //# sourceURL=/wp-includes/js/wp-emoji-loader.js
 </script>
+<div style="position:absolute;margin:-1px;padding:0;height:1px;width:1px;overflow:hidden;clip-path:inset(50%);border:0;word-wrap:normal !important;"><p id="a11y-speak-intro-text" class="a11y-speak-intro-text" hidden>Notifications</p><div id="a11y-speak-assertive" class="a11y-speak-region" aria-live="assertive" aria-relevant="additions text" aria-atomic="true"></div><div id="a11y-speak-polite" class="a11y-speak-region" aria-live="polite" aria-relevant="additions text" aria-atomic="true"></div></div>
 </body>
 </html>

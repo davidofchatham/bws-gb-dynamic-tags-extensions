@@ -3864,6 +3864,18 @@ function bws_fixture_page_content_matrix_core_loops() {
 			$seed
 		);
 	};
+	$other_id = (int) bws_fixture_seeded_post_id( 'matrix-post-meta', 'page' );
+	$gb_page  = static function ( $inner ) use ( $other_id ) {
+		return bws_fixture_gb_query_loop_blocks(
+			array(
+				'post_type'      => array( 'page' ),
+				'post__in'       => array( $other_id ),
+				'posts_per_page' => 1,
+			),
+			$inner,
+			'cw3-page'
+		);
+	};
 	$lead = static function ( $inner ) {
 		return bws_fixture_core_query_loop( 'post', 'searchpin', $inner );
 	};
@@ -3905,9 +3917,30 @@ function bws_fixture_page_content_matrix_core_loops() {
 			. "\n\n" . $row( 'CW3.4 after that loop ends (-> the lead post title)', '{{title}}' ),
 			'cl3-out'
 		),
+		$lead(
+			$gb_page( $row( 'CW3.5 GB loop inside Query Loop (-> the post meta matrix page title)', '{{title}}' ) )
+			. "\n\n" . $row( 'CW3.6 after that loop ends (-> the lead post title)', '{{title}}' )
+		),
+		bws_fixture_gb_query_loop_blocks(
+			array(
+				'post_type'      => array( 'page' ),
+				'post__in'       => array( $other_id ),
+				'posts_per_page' => 1,
+			),
+			$lead( $row( 'CW3.7 Query Loop inside GB loop (-> the lead post title)', '{{title}}' ) )
+			. "\n\n" . $row( 'CW3.8 after that loop ends (-> the post meta matrix page title)', '{{title}}' ),
+			'cw3-page-out'
+		),
 	) );
 	$sections[] = bws_fixture_gb_section( 'Core loops CW4 - a nested row listing the page being viewed', array(
 		$sales( bws_fixture_core_query_loop( 'page', 'bwsfxcoreloopself', $row( 'CW4.1 (-> Matrix: Core Loops, the post row, not Sales)', '{{title}}' ) ) ),
+		// Another plugin's post loop, which passes its post as `postId` and no loop item.
+		$sales(
+			'<!-- wp:woocommerce/product-collection {"queryId":9,"query":{"perPage":1,"pages":1,"offset":0,"postType":"product","order":"asc","orderBy":"title","inherit":false,"isProductCollectionBlock":true}} -->'
+			. "\n<div class=\"wp-block-woocommerce-product-collection\"><!-- wp:woocommerce/product-template -->\n"
+			. $row( 'CW4.2 a WooCommerce product loop in a term row (-> the product title, not Sales)', '{{title}}' )
+			. "\n<!-- /wp:woocommerce/product-template --></div>\n<!-- /wp:woocommerce/product-collection -->"
+		),
 	) );
 
 	return implode( "\n\n", $sections );

@@ -224,7 +224,7 @@ const BWS_CORE_LOOP_TEMPLATES = array(
  *
  * @since Unreleased
  * @param array[]|null $replace New list, or null to read.
- * @return array[] Entries { kind, post }, `post` being get_the_ID() when it started.
+ * @return array[] Entries { kind, post_at_start }, the latter get_the_ID() when it started.
  */
 if ( ! function_exists( 'bws_core_loops' ) ) {
 function bws_core_loops( ?array $replace = null ): array {
@@ -254,7 +254,7 @@ function bws_core_loop_template_args( $args, $name = '' ) {
 	}
 	$args['render_callback'] = static function ( ...$params ) use ( $callback, $kind ) {
 		$before = bws_core_loops();
-		bws_core_loops( array_merge( $before, array( array( 'kind' => $kind, 'post' => (int) get_the_ID() ) ) ) );
+		bws_core_loops( array_merge( $before, array( array( 'kind' => $kind, 'post_at_start' => (int) get_the_ID() ) ) ) );
 		try {
 			return $callback( ...$params );
 		} finally {
@@ -270,9 +270,13 @@ function bws_core_loop_template_args( $args, $name = '' ) {
  * when no core template is rendering.
  *
  * A row entity the database does not confirm is `unknown`, so the caller refuses
- * ([I15]). One case answers null inside a term row: the context holds a post that is not
- * the one current when the template started, so another loop inside the row set it up,
- * and the term is not what that block is looking at.
+ * ([I15]). Inside a term row, a context post that is not the one current when the
+ * template started was set up by another loop inside the row (another plugin's product
+ * loop, say), so that post is the row.
+ *
+ * shortcut: such a loop's row for the very post that was current at the start reads the
+ * term, because the context cannot tell it from the outer post. Recording that plugin's
+ * template too would close it.
  *
  * @since Unreleased
  * @param array $context Block context.
@@ -287,10 +291,12 @@ function bws_core_loop_row( array $context ): ?array {
 	}
 
 	$post_id = (int) ( $context['postId'] ?? 0 );
-	if ( 'term' === $loop['kind'] ) {
-		if ( $post_id && $post_id !== $loop['post'] ) {
-			return null;
-		}
+	$kind    = $loop['kind'];
+	if ( 'term' === $kind && $post_id && $post_id !== $loop['post_at_start'] ) {
+		$kind = 'post';
+	}
+
+	if ( 'term' === $kind ) {
 		$id = bws_loop_item_term_id(
 			(object) array(
 				'term_id'  => $context['termId'] ?? null,
@@ -301,6 +307,6 @@ function bws_core_loop_row( array $context ): ?array {
 		$id = $post_id && get_post( $post_id ) ? $post_id : 0;
 	}
 
-	return array( 'kind' => $id ? $loop['kind'] : 'unknown', 'id' => $id );
+	return array( 'kind' => $id ? $kind : 'unknown', 'id' => $id );
 }
 }
