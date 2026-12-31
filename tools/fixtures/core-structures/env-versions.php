@@ -140,7 +140,7 @@ return array(
 		// what its presence changes.
 		'gb-query-enhancements/gb-query-enhancements.php' => array(
 			'label'    => 'GB Query Enhancements',
-			'version'  => '1.5.0-beta.2',
+			'version'  => '1.5.0',
 			'required' => true,
 		),
 		'advanced-custom-fields-pro/acf.php' => array(

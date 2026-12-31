@@ -2,6 +2,8 @@
 
 What each capture or re-record of [`env-versions.php`](env-versions.php) moved, newest first. A dependency move, an environment move, an instrument move, or a re-record without a capture adds its entry here. A capture whose only cause is blueprint rows added or changed needs none, because its commit carries the rows (earlier entries for such captures stay). The entries up to 2026-12-02 were moved verbatim from that file's comments.
 
+2026-12-31: a DEPENDENCY MOVE, re-recorded with NO baseline change. GB Query Enhancements 1.5.0-beta.2 -> 1.5.0 moved NO line on any of the 33 pages, so `tools/test/snapshots/` is byte-identical and only this record changed. The web workers were recycled before the run. Active set unchanged. `captured` is still the capture's date.
+
 2026-12-17: a DEPENDENCY MOVE, re-recorded with NO baseline change. GenerateBlocks 2.5.1 -> 2.5.2 moved NO line on any of the 33 pages, so `tools/test/snapshots/` is byte-identical and only this record changed. The web workers were recycled before the run. Active set unchanged. `captured` is still the capture's date.
 
 2026-12-15: a DEPENDENCY MOVE, re-recorded with NO baseline change. ACF Pro 6.8.12 -> 6.8.13.1 and WooCommerce 11.3.1 -> 11.3.2 moved NO line on any of the 33 pages, so `tools/test/snapshots/` is byte-identical and only this record changed. The web workers were recycled before the run. Active set unchanged. `captured` is still the capture's date.

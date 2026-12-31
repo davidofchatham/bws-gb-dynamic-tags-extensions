@@ -4,13 +4,13 @@
 
 Pure GenerateBlocks facts stay in [`gb-constraints.md`](../gb-constraints.md). Everything here is dated and version-stamped, because none of it is ours to keep true.
 
-**Measured against GBQE 1.3.0** (GB 2.4.1, GB Pro 2.7.1) on the fixture site, with the hooks table below re-read on 1.5.0-beta.1 (GB 2.5.1, GB Pro 2.8.0, 2026-11-23, source read, nothing run). The fixture site records the same set in [`env-versions.php`](../../tools/fixtures/core-structures/env-versions.php). GBQE is a required active plugin there and [`testbed.md`](../testbed.md) says why.
+**Measured against GBQE 1.3.0** (GB 2.4.1, GB Pro 2.7.1) on the fixture site, with the hooks table below re-read on 1.5.0-beta.1 (GB 2.5.1, GB Pro 2.8.0, 2026-11-23, source read, nothing run). The preview-context section and the `generateblocks_dynamic_tag_id` row were re-checked on 1.5.0 (GB 2.5.2, 2026-12-31). The fixture site records the same set in [`env-versions.php`](../../tools/fixtures/core-structures/env-versions.php). GBQE is a required active plugin there and [`testbed.md`](../testbed.md) says why.
 
-## Its Term and User query hooks loop on a fresh preview-context object
+## Before 1.5.0, its query hooks looped on a fresh preview-context object
 
-GBQE's Term Query and User Query hooks put the editor preview context object in a React dependency array, compared by identity. That context is the object [`generateblocks.editor.preview.context`](../gb-constraints.md#the-editor-preview-context-is-filtered-during-render-and-travels-into-consumers-dependency-arrays) callbacks returned, so a callback of ours that built a fresh object per call made the loop refetch and render without end (measured 2026-09-04).
+Up to 1.5.0-beta, GBQE's Term Query and User Query hooks put the editor preview context object in a React dependency array, compared by identity. That context is the object [`generateblocks.editor.preview.context`](../gb-constraints.md#the-editor-preview-context-is-filtered-during-render-and-travels-into-consumers-dependency-arrays) callbacks returned, so a callback of ours that built a fresh object per call made the loop refetch and render without end (measured 2026-09-04).
 
-**Our response** is that our callback returns an identity-stable object; [`editor-preview-context.js`](../../assets/js/editor-preview-context.js)'s docblock owns that rule and [`editor-preview-context-test.js`](../../tools/test/editor-preview-context-test.js) pins it for every file registering on the hook. Shipped 1.6.0, fixed 2026-09-04. **Worth reporting upstream:** comparing `context` by value, as they already compare `query`, would make their hooks immune to any filter on GB's, ours included.
+**Our response** is that our callback returns an identity-stable object; [`editor-preview-context.js`](../../assets/js/editor-preview-context.js)'s docblock owns that rule and [`editor-preview-context-test.js`](../../tools/test/editor-preview-context-test.js) pins it for every file registering on the hook. Shipped 1.6.0, fixed 2026-09-04. GBQE 1.5.0 compares `context` by value (source read 2026-12-31, not run in an editor), so the loop cannot happen there. Our rule stays for sites on an older GBQE.
 
 ## It resolves `current` in nested queries, and plants `postId`
 
@@ -36,7 +36,7 @@ GBQE registers three kinds of hook on tag rendering; the hooks, priorities and g
 
 | Hook | What it means for us |
 |---|---|
-| `generateblocks_dynamic_tag_id` ×3 | GB does not pass `$fallback_type`, so GBQE's callbacks cannot tell a term id from a post id: the upstream half of [#123](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/123). See [`gb-constraints.md`](../gb-constraints.md#generateblocks_dynamic_tag_id-is-not-told-which-entity-the-id-was-a-fallback-for). Our response is item-shape recognition at [`bws_classify_loop_item()`](../../includes/helpers/field-helpers.php) |
+| `generateblocks_dynamic_tag_id` ×3 | GB does not pass `$fallback_type`, so GBQE's callbacks cannot tell a term id from a post id: the upstream half of [#123](https://github.com/davidofchatham/bws-gb-dynamic-tags-extensions/issues/123). See [`gb-constraints.md`](../gb-constraints.md#generateblocks_dynamic_tag_id-is-not-told-which-entity-the-id-was-a-fallback-for). Our response is item-shape recognition at [`bws_classify_loop_item()`](../../includes/helpers/field-helpers.php). Since 1.5.0 the Term and User callbacks leave our tags alone outside GBQE's own loops: inside core's Terms Query, `{{text use:title}}` renders empty, where the older override printed whichever post shared the term's id |
 | `generateblocks_dynamic_tag_output` ×1 | Re-applies `$options['fallback']` when output is empty, on OUR tags too, since we route output through GB's `output()`. Our response is the single boundary [`bws_gb_tag_output()`](../../includes/helpers/gb-output-boundary.php), which decides what reaches it |
 | `generateblocks_dynamic_tag_replacement` ×2 (×1 on 1.4.0) | **Neither reaches our tags**: one early-returns unless `$args['tag']` is exactly `user_meta` (priority 99), the other unless it is exactly `next_posts_page_url` (priority 10, the same as ours in [`includes/hooks.php`](../../includes/hooks.php), so which runs first is registration order). Recorded because if either gate ever widened, it would see our padded value |
 
