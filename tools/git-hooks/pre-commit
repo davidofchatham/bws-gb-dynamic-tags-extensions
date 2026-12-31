@@ -48,4 +48,10 @@ if [ "$status" -ne 0 ]; then
 	exit "$status"
 fi
 
+# The suite read the working tree, so a tracked change left out of this commit was tested with it.
+left=$(git diff --name-only)
+if [ -n "$left" ]; then
+	printf 'Left out of this commit, though the harnesses ran with it (warning, not blocking):\n%s\n' "$left" >&2
+fi
+
 node "$root/tools/triggers/match.js" --staged

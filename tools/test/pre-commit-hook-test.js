@@ -144,6 +144,13 @@ const insideSymbol = commitNarrow( body( 2, 2 ) );
 ok( 'a change inside a symbol prints the step', described( insideSymbol.text ), insideSymbol.text );
 ok( 'and the Claude hook narrows the same way', described( after( 'git commit -m narrow' ).text ) );
 
+// The suite reads the working tree, so a tracked change the commit leaves behind is named.
+ok( 'a commit of everything warns of nothing left out', ! commit( 'LICENSE-whole', 0 ).text.includes( 'Left out of this commit' ) );
+write( 'LICENSE-whole', 'changed, not staged' );
+const partial = commit( 'LICENSE-part', 0 );
+ok( 'a commit that leaves a tracked change behind names it, and still commits', partial.status === 0 && /Left out of this commit[^\n]*\n\s*LICENSE-whole/.test( partial.text ), partial.text );
+git( 'checkout', '--', 'LICENSE-whole' );
+
 const head = git( 'rev-parse', 'HEAD' ).text;
 write( 'LICENSE-control-char', 'a' + String.fromCharCode( 8 ) + 'b\n' );
 git( 'add', 'LICENSE-control-char' );

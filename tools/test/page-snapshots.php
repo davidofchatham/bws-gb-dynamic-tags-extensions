@@ -848,6 +848,12 @@ function bws_page_snapshot_capture_all( array $opts = array() ) {
 			continue;
 		}
 
+		if ( bws_page_snapshot_has_fixture_error( $res['body'] ) ) {
+			$errors[ $key ] = sprintf( '%s prints a FIXTURE ERROR: its builder did not build the rows', $page['path'] );
+			$shots[ $key ]  = null;
+			continue;
+		}
+
 		$shots[ $key ] = bws_page_snapshot_normalize( $res['body'], $base );
 	}
 
@@ -855,6 +861,17 @@ function bws_page_snapshot_capture_all( array $opts = array() ) {
 		'shots'  => $shots,
 		'errors' => $errors,
 	);
+}
+
+/**
+ * Whether a fixture builder printed its error in place of its rows. The builders in
+ * `tools/fixtures/core-structures/blocks.php` spell it `FIXTURE ERROR`.
+ *
+ * @param string $html Fetched page.
+ * @return bool
+ */
+function bws_page_snapshot_has_fixture_error( $html ) {
+	return false !== strpos( (string) $html, 'FIXTURE ERROR' );
 }
 
 /**

@@ -980,5 +980,10 @@ $check( 'P20.2 a CRLF checkout of the same content is unchanged', bws_page_snaps
 $check( 'P20.3 changed content is not unchanged', ! bws_page_snapshot_unchanged( "<p>a</p>\r\n", "<p>c</p>\n" ) );
 $check( 'P20.4 a missing baseline is not unchanged', ! bws_page_snapshot_unchanged( null, '' ) );
 
+// P21: a fixture builder that could not build prints this instead of its rows, and a capture
+// of that page would be a baseline of nothing.
+$check( 'P21.1 a page carrying a builder error is caught', bws_page_snapshot_has_fixture_error( '<p>MATRIX-CORE-LOOPS FIXTURE ERROR: the post was not found.</p>' ) );
+$check( 'P21.2 an ordinary page is not', ! bws_page_snapshot_has_fixture_error( '<p>A row about an error, and a fixture.</p>' ) );
+
 echo $fail ? "\nPAGE-SNAPSHOT NORMALIZE TEST FAILED ({$fail})\n" : "\nPAGE-SNAPSHOT NORMALIZE TEST PASSED\n";
 exit( $fail ? 1 : 0 );
