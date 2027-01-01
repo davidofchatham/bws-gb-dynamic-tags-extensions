@@ -696,6 +696,10 @@ function bws_page_snapshot_normalize( $html, $base_url = BWS_PAGE_SNAPSHOT_DEFAU
 	// 12. WooCommerce's offer expiry, derived from the current year.
 	$s = preg_replace( '#("(?:priceValidUntil|validThrough)"\s*:\s*")[^"]+#', '${1}TIMESTAMP', $s );
 
+	// 14. The theme footer's copyright year. Matched by its class, so a year a tag prints is
+	//     still asserted.
+	$s = preg_replace( '#(<span class="copyright">&copy; )\d{4}\b#', '${1}YYYY', $s );
+
 	// 13. THE THEME'S NAVIGATION IS NOT ASSERTED: other blueprints assign its menu locations,
 	//     and with none assigned the theme lists every page on the site. Matched by element id
 	//     only, never by tag or class: core Navigation blocks carry labels that are tags under

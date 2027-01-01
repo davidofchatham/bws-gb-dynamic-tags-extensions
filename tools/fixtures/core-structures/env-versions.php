@@ -64,7 +64,7 @@ return array(
 	// The date the baseline under `tools/test/snapshots/` was captured. Prose only —
 	// nothing compares it; it is here so a reader can place the record in time.
 	// What each capture moved: CAPTURE-HISTORY.md.
-	'captured' => '2026-12-09',
+	'captured' => '2027-01-01',
 
 	// WordPress core, as `get_bloginfo( 'version' )` reports it. A change is a WARNING like a
 	// plugin version change, never a failure. First recorded 2026-09-25, read off the site
@@ -117,7 +117,7 @@ return array(
 		'site-views/site-views.php',
 		'slim-seo/slim-seo.php',
 		'woocommerce/woocommerce.php',
-		'wpcodebox2-keyed/wpcodebox2.php',
+		'wpcodebox2/wpcodebox2.php',
 		'ws-form-pro/ws-form.php',
 	),
 
@@ -154,7 +154,7 @@ return array(
 		// naming WooCommerce is a better failure than 19 page diffs with no stated cause.
 		'woocommerce/woocommerce.php' => array(
 			'label'    => 'WooCommerce',
-			'version'  => '11.3.2',
+			'version'  => '11.4.2',
 			'required' => true,
 		),
 		// OPTIONAL. Inert on the front end (28 of 28 pages match with it active), so no baseline

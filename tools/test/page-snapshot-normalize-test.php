@@ -985,5 +985,9 @@ $check( 'P20.4 a missing baseline is not unchanged', ! bws_page_snapshot_unchang
 $check( 'P21.1 a page carrying a builder error is caught', bws_page_snapshot_has_fixture_error( '<p>MATRIX-CORE-LOOPS FIXTURE ERROR: the post was not found.</p>' ) );
 $check( 'P21.2 an ordinary page is not', ! bws_page_snapshot_has_fixture_error( '<p>A row about an error, and a fixture.</p>' ) );
 
+// P22: the footer year turns over every January; a year in a row is tag output and stays.
+$check( 'P22.1 the theme footer year is not asserted', $norm( '<span class="copyright">&copy; 2026 X</span>' ) === $norm( '<span class="copyright">&copy; 2027 X</span>' ) );
+$check( 'P22.2 a year in page text is asserted', $norm( '<p>&copy; 2026</p>' ) !== $norm( '<p>&copy; 2027</p>' ) );
+
 echo $fail ? "\nPAGE-SNAPSHOT NORMALIZE TEST FAILED ({$fail})\n" : "\nPAGE-SNAPSHOT NORMALIZE TEST PASSED\n";
 exit( $fail ? 1 : 0 );
