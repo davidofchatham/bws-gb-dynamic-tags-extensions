@@ -363,7 +363,7 @@ function bws_fold_step_offer( array $steps, array $vocab ): array {
  *                             (bws_registered_root_rows()). Default '' = none.
  *     @type string[] $flat_axes The flat keys a commit replaces. Default ['ref','srcTermIn'].
  *                             Empty where those keys belong to a slot, not to this source.
- *                             @since Unreleased.
+ *                             @since 1.29.0.
  * }
  * @return array Single-entry array keyed 'src'.
  */
@@ -727,7 +727,7 @@ function bws_build_slot_read_rows( int $n, array $base_read, bool $allow_same = 
  * @since 1.21.0 $base_fixed (FW-141 02).
  * @since 1.22.0 A container whose slots hang off a tag source leads its root enum with `inherit`
  *        and ships `stepGroup`.
- * @since Unreleased `tag_source`, `unbounded` and `cells` decide this, not the container name.
+ * @since 1.29.0 `tag_source`, `unbounded` and `cells` decide this, not the container name.
  * @param array $args {
  *     @type string $container       'join' | 'table' | 'try' (required).
  *     @type string $family          The tag family asking, for the per-family root offering
@@ -741,7 +741,7 @@ function bws_build_slot_read_rows( int $n, array $base_read, bool $allow_same = 
  *     @type int    $min             Slots always visible. Default 2.
  *     @type bool   $combining       True for join/table. Default true.
  *     @type bool   $same_reads_parent A `same` with nothing before it reads the parent source
- *                              instead of nothing. Default false. @since Unreleased.
+ *                              instead of nothing. Default false. @since 1.29.0.
  *     @type bool   $tag_source      Slots hang off a source the tag states. Default false.
  *     @type bool   $unbounded       A slot with no stated limit shows everything. Default false.
  *     @type bool   $cells           Slots render as table cells: offers header and style. Default false.

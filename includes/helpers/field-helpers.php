@@ -115,7 +115,7 @@ function bws_site_read_option( string $key ): string {
  * The same gated read, keeping an array value (an ACF image field) for a processor
  * that takes one.
  *
- * @since Unreleased
+ * @since 1.29.0
  * @param string $key Option key, optionally dot-notated.
  * @return mixed The value, or '' on miss / disallowed.
  */
@@ -603,7 +603,7 @@ function bws_loop_item_url_key( string $url ): string {
  * @since 1.7.0
  * @since 1.19.0 Reads the term and user item shapes; reports `item_kind`/`item_id`;
  *               an unreadable item is `unknown` rather than "not in a loop".
- * @since Unreleased Reads a row of core's Terms Query or Query Loop (#223, #224).
+ * @since 1.29.0 Reads a row of core's Terms Query or Query Loop (#223, #224).
  * @param mixed $instance Block instance (WP_Block) or anything else.
  * @return array
  */

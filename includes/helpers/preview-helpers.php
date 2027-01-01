@@ -1357,7 +1357,7 @@ function bws_preview_inert_warning( array $inert, bool $slot = false ): string {
  * disagrees with what renders is worth less than the segment that does not.
  *
  * @since 1.6.0
- * @since Unreleased Names a site source (`Site`); it previewed nothing before (#79).
+ * @since 1.29.0 Names a site source (`Site`); it previewed nothing before (#79).
  * @since 1.17.0 Names through bws_preview_source_segments() instead of its own copy.
  * @since 1.17.0 #104: takes the slot's depth-0 chain wire; the flat triple is gone.
  * @param string $src_wire  The slot's resolved source as depth-0 chain wire ('' = ambient).

@@ -286,7 +286,7 @@ function bws_fold_slot_flat_axes( array $tag_level = array() ): array {
  * Decided by VALUE: `ref`, `same`, and the retired source tokens were only ever flat slot 1's,
  * and stay it. Every other value is the tag's source.
  *
- * @since Unreleased
+ * @since 1.29.0
  * @param array $options Tag options.
  * @return string Source wire, '' when the tag states none.
  */

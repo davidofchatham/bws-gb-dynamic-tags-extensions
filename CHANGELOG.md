@@ -3,6 +3,9 @@
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Version numbers are `major.minor.patch`, loosely based on [Semantic Versioning](https://semver.org/spec/v2.0.0.html): patch releases do not intentionally break existing behavior, but minor releases may include breaking changes, which are listed under Changed or Removed.
 
 ## [Unreleased]
+
+## [1.29.0] - 2027-01-01
+
 ### Added
 
 - **`{{join}}` can set a source once for the whole tag.** The tag now has the same source control as a base tag, and every field with no source of its own reads from it. A field can still name its own source, or read the current context. Typed by hand, it is `src:` on the tag, as in `{{join src:refs,office|A:key(city)|B:key(phone)}}`. If the tag source finds nothing, the fields that read it print nothing, never the current page's value, while fixed text and fields with their own source still print.
@@ -11,18 +14,23 @@ All notable changes to this project are documented in this file. The format is b
 ### Changed
 
 - **`{{join}}` fields copy a source instead of pointing at the one before.** A new field starts with no source, and a later field offers *Copy Previous Field's Source* when the one before it names a source, so reordering or removing fields no longer changes what one reads. `{{join}}` no longer offers "same as previous", and the separator between values is now labeled *Value Separator*. Existing tags print what they printed before.
-- **The Migration Tool rewrites `{{join}}` tags that use "same".** Each field gets the source, field, and limit it took from an earlier one written into it. This changes no tag's output. A future major version will stop reading the old form, so run the tool before then.
+- **The Migration Tool rewrites `{{join}}` tags that use "same".** Each field gets the source, field, and limit it took from an earlier one written into it. This changes no tag's output.
+
+### Deprecated
+
+- **Carried "same" values in `{{join}}` tags.** A future major version will stop reading them, so run the Migration Tool before then.
 
 ### Fixed
-- **Tags inside core's Terms Query read the row's term.** Every row printed the value of the page holding the block, or the archive's term on a term archive. `{{title}}`, `{{permalink}}`, `{{content}}`, and the other base tags now read the row's term on the front end. A step that starts only from a post, such as `{{text src:terms,category}}`, now prints nothing or your fallback there. The block editor's preview is unchanged.
+
 - **Tags inside core's Query Loop read the row's post on archives, search results, and the latest-posts home.** `{{title}}` printed the archive's own heading in every row. A bare tag now reads the post the row shows. Where loops nest, core's or GenerateBlocks', the innermost one is read.
+- **Tags inside core's Terms Query read the row's term.** Every row printed the value of the page holding the block, or the archive's term. Base tags now read the row's term on the front end, so a step that starts only from a post, such as `{{text src:terms,category}}`, prints nothing or your fallback there. The editor preview is unchanged.
 - **`{{image src:site}}` with a key now reads the option as an image.** It printed the option's raw value, so a stored attachment ID became the image source, and an ACF image field set to return an array showed nothing. It now follows `as` and the image size, as a post field does. A value that is not an image now shows nothing, or your `fallback`.
-- **GenerateBlocks' text options now work on Site tags.** `case`, `trunc`, `replace`, `trim`, `wpautop`, and `link` had no effect on `{{text}}`, `{{title}}`, `{{permalink}}`, keyed `{{content}}`, or keyed `{{image}}` with `src:site`, including `{{try_…}}` slots. A tag that already carries one of them will now change. As for post content, `{{content}}` takes `replace` and `trim` only.
-- **`{{call}}` accepts a bare function name added next to a registered one.** When one plugin registered a function with `bws_register_call_function()` and another added a plain name through the `bws_fn_passthrough_functions` filter, the plain name was dropped and `{{call fn:…}}` showed its fallback. Both now work.
-- **A `{{try_…}}` or `{{join}}` slot that reads the Site source says so in the editor.** The tag's preview named a slot's source for a relationship or a term but printed nothing for the Site, so a Site slot read as an unconfigured one, and beside a relationship slot it read as sharing that slot's source. It now reads `from Site`, for example `[Try 'x' from Site, 'y' from Ref 'rel']`.
+- **GenerateBlocks' text options now work on Site tags.** `case`, `trunc`, `replace`, `trim`, `wpautop`, and `link` had no effect on `{{text}}`, `{{title}}`, `{{permalink}}`, or keyed `{{content}}` and `{{image}}` with `src:site`, including in `{{try_…}}` slots. A tag that already carries one will now change. `{{content}}` takes only `replace` and `trim`, as for post content.
+- **Removing a slot from `{{join}}` updates its Format text.** Later slots moved up a letter but the format did not, so removing B from `%A - %B (%C)` printed C's value in B's place. Each token now follows its slot (`%A - %C (%B)`), and the removed slot's token prints nothing until you delete it or add a slot there. Number tokens become letters.
+- **An out-of-order `{{join}}` format no longer leaves a stray separator beside an empty value.** With C empty, `%C / %A / %B` printed `/ a / b` and now prints `a / b`. A format that is out of order or repeats a token can punctuate differently where a value is empty. Others print as before.
 - **A migration that stops partway now says what to do.** It showed only the error, left the rows it was working on at "…", and could leave the block widget Restore button hidden until a reload. It now says how far it got, marks those rows "Not confirmed", and Scan shows what is left, the Restore button included.
-- **Removing a slot from a `{{join}}` tag updates its Format text.** The slots after it moved up a letter but the format did not, so removing B from `%A - %B (%C)` printed C's value in B's place. Each token now follows its slot, and the removed slot's token moves to the first unused letter (`%A - %C (%B)`), where it prints nothing until you delete it or add a slot there. Older number tokens in that format become letters.
-- **A `{{join}}` format that names its slots out of order no longer leaves a stray separator beside an empty value.** With C empty, `%C / %A / %B` printed `/ a / b`; it now prints `a / b`. Cleanup now follows the order the tokens are written in, not their letters, so a tag whose format is out of order or repeats a token can print different punctuation where a value is empty. A format that uses each slot once, in order, prints as before.
+- **A `{{try_…}}` or `{{join}}` slot that reads the Site source says so in the tag preview,** for example `[Try 'x' from Site, 'y' from Ref 'rel']`. It named no source, so it looked unconfigured or seemed to share its neighbor's.
+- **`{{call}}` accepts a bare function name added next to a registered one.** When one plugin registered a function with `bws_register_call_function()` and another added a plain name through the `bws_fn_passthrough_functions` filter, the plain name was dropped and `{{call fn:…}}` showed its fallback. Both now work.
 
 ## [1.28.0] - 2026-12-22
 

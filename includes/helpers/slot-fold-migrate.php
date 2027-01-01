@@ -441,7 +441,7 @@ function bws_fold_migrate_slots( array $options, array $cfg ) {
  *
  * No JS twin: the Migration Tool alone rewrites carried forms.
  *
- * @since Unreleased
+ * @since 1.29.0
  * @param array $options All tag options (GB-parsed).
  * @return array|null Rewritten options; null when no slot carries anything, or a slot is
  *                    still in the flat form.
@@ -528,7 +528,7 @@ function bws_fold_migrate_join_carry( array $options ) {
  * A source written out states fanning steps the slot's own wire did not, which changes both
  * its limit default (all, not one) and which step's limit is the slot's own.
  *
- * @since Unreleased
+ * @since 1.29.0
  * @param array $slot  Slot struct with its carried source written in.
  * @param int   $bound The bound the slot read with before (0 = all).
  * @return array
@@ -558,7 +558,7 @@ function bws_fold_keep_bound( array $slot, int $bound ): array {
 /**
  * MigrationRegistry transform_callback: write out one {{join}} tag's carried values.
  *
- * @since Unreleased
+ * @since 1.29.0
  * @param string $tag_string Raw tag string.
  * @return string Rewritten tag string, or the original.
  */

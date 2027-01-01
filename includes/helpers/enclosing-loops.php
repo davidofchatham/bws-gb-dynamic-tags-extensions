@@ -211,7 +211,7 @@ function bws_loop_row_fields( ?array $entry, $query_type, array $row ): ?array {
  * or `postId`), and a row nested in another template's row holds both, so only which
  * template is rendering says which one is the row.
  *
- * @since Unreleased
+ * @since 1.29.0
  */
 const BWS_CORE_LOOP_TEMPLATES = array(
 	'core/term-template' => 'term',
@@ -222,7 +222,7 @@ const BWS_CORE_LOOP_TEMPLATES = array(
  * The core row templates rendering now, innermost last. Same access shape as
  * bws_enclosing_loops().
  *
- * @since Unreleased
+ * @since 1.29.0
  * @param array[]|null $replace New list, or null to read.
  * @return array[] Entries { kind, post_at_start }, the latter get_the_ID() when it started.
  */
@@ -240,7 +240,7 @@ function bws_core_loops( ?array $replace = null ): array {
  * `register_block_type_args`: wrap a core row template's render callback so the template
  * is on the record for exactly as long as its rows render, a throw included.
  *
- * @since Unreleased
+ * @since 1.29.0
  * @param array  $args Block type arguments.
  * @param string $name Block name.
  * @return array
@@ -278,7 +278,7 @@ function bws_core_loop_template_args( $args, $name = '' ) {
  * term, because the context cannot tell it from the outer post. Recording that plugin's
  * template too would close it.
  *
- * @since Unreleased
+ * @since 1.29.0
  * @param array $context Block context.
  * @return array{kind:string,id:int}|null kind is 'term'|'post'|'unknown'.
  */

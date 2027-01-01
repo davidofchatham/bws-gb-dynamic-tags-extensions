@@ -870,7 +870,7 @@ function bws_get_join_options(): array {
  *
  * @since 1.15.0
  * @since 1.17.0 Slots read through the folded-slot seam, dual-reading legacy wire.
- * @since Unreleased Split from bws_join_callback(), which calls it once per result.
+ * @since 1.29.0 Split from bws_join_callback(), which calls it once per result.
  * @param array      $options  Tag options.
  * @param object     $instance GB tag instance.
  * @param array|null $bound    The source inheriting slots read; null when the tag states none.
@@ -951,7 +951,7 @@ function bws_join_line( array $options, $instance, ?array $bound ): string {
  * empty; with none stated the result is '' so GB hides the block.
  *
  * @since 1.15.0
- * @since Unreleased One line per tag-source result.
+ * @since 1.29.0 One line per tag-source result.
  */
 function bws_join_callback( $options, $block, $instance ): string {
 	$lines = array();
@@ -981,7 +981,7 @@ function bws_join_callback( $options, $block, $instance ): string {
  * The slot then reads through the text leaf, NOT {{table}}'s cell reader, which applies no
  * flat per-slot limit and leaves escaping to the table assembler.
  *
- * @since Unreleased
+ * @since 1.29.0
  * @param array  $options  Tag options.
  * @param object $instance GB tag instance.
  * @return array[]|null Resolved sources, never empty; null when the tag states no source.

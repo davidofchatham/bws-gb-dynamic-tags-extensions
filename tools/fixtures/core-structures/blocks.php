@@ -3792,7 +3792,7 @@ function bws_fixture_page_content_matrix_refs() {
 /**
  * Core's Terms Query over the named departments, in the order given.
  *
- * @since Unreleased
+ * @since 1.29.0
  */
 function bws_fixture_core_terms_query( array $slugs, $inner ) {
 	$ids = array();
@@ -3820,7 +3820,7 @@ function bws_fixture_core_terms_query( array $slugs, $inner ) {
 /**
  * Core's Query Loop over the one item a search finds.
  *
- * @since Unreleased
+ * @since 1.29.0
  */
 function bws_fixture_core_query_loop( $post_type, $search, $inner ) {
 	$json = json_encode(
@@ -3845,7 +3845,7 @@ function bws_fixture_core_query_loop( $post_type, $search, $inner ) {
 /**
  * Rows inside core's Terms Query and Query Loop (loop-test-matrix.md §CW, #223, #224).
  *
- * @since Unreleased
+ * @since 1.29.0
  */
 function bws_fixture_page_content_matrix_core_loops() {
 	$lead_id = (int) bws_fixture_seeded_post_id( 'home-lead', 'post' );
