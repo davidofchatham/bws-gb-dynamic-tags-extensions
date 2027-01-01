@@ -1067,16 +1067,6 @@ Progress: 2026-12-08: 150 rows and 52 blocks.
 
 Blocked by: —  •  Interacts with: FW-97 (new blocks need a page, and `/matrix-post-meta/` is already the largest)
 
-#### FW-221 — Page-level before and after, and a reusable query-loop probe
-
-`tools/debug/ab-render.sh` compares tag strings on two builds, but a query-loop row needs the whole page rendered on the previous build, which is done by hand (stash the includes, recycle lsphp, fetch the page, restore). A generic probe that renders a Query loop for a given query type, `meta_key` and `meta_key_id` and prints each item's `loopItem`, the enclosing-loop entry, and what `bws_loop_row_fields()` answers would also stop each loop question rebuilding one.
-
-Detail home: this row
-
-Progress: Not started. The FW-207 measurement's probe was a gitignored throwaway.
-
-Blocked by: —  •  Interacts with: FW-216 (closed; running the matrices)
-
 #### FW-222 — A `--touched` mode for the trigger-map lookup
 
 `node tools/triggers/match.js <file>...` prints every map entry a file can reach, including "candidate" entries where no listed symbol is touched. Over four shipped files it printed about 30 entries, so a session spent roughly 10 KB of context to read the five that fired. A mode that prints only the entries whose symbols or `any edit` paths fired, and says how many candidates it hid, would cut that.
@@ -1652,6 +1642,7 @@ Append-only ledger of closed, shipped, or cut work — both `FW-N` items deleted
 | FW-215 | Check that removing a slot changes nothing else | Closed 2026-12-08, test-only: a removal pass and an updater pass, the latter with the fold matrix's §F1 pairs as fixed cases. The removal pass filed #206, #207, and #208, fixed with #209. Left unmeasured: whether the base tags' own update (`bws_fold_migrate_base_src()`) needs a third pass | `tools/test/slot-removal-test.php`, `tools/test/slot-update-test.php`; build records: `docs/design-history/slot-removal-harness.md`, `docs/design-history/slot-update-harness.md` |
 | FW-216 | Run the test matrices instead of reading them | Closed 2026-12-08, test-only: the fold matrix's Legacy/Migrated tables are held to the converter, and every matrix row needs a visible block or a stated exemption (the tolerated gaps are FW-219). A runner that renders rows stays rejected. Left unchecked: rows a 2026-12-07 run found differing on the previous release too (F10.6b, F18.1b, F18.2b, F14.2, M3.4b, and several M12 and M15 row counts) | `tools/test/matrix-coverage-test.php`, `tools/test/migrate-string-test.php`; build record: `docs/design-history/matrix-runner.md` |
 | FW-220 | A coding-standards file for the review agent | Closed 2026-12-09: one root file that indexes each rule's owner, writes out the judgement checks no harness can run, and lists what a reviewer has flagged wrongly. The code-comment rule moved into it from `CLAUDE.md`; the review-shaped rules that lived only in private memory moved with it. The issue-tracker skill config does not name it, because the review skill finds the file by name | `CODING_STANDARDS.md`; the `CLAUDE.md` ownership row |
+| FW-221 | Page-level before and after, and a reusable query-loop probe | Closed 2026-12-31, tooling only. `tools/debug/ab-render.sh --page <url>` renders any testbed page on two builds and diffs them. The loop probe was cut: the page diff shows whether loop output moved for every loop type, and what a probe of internal values prints differs from one loop bug to the next. | — |
 | #21 | Editor preview: resolve-then-label | Closed 2026-05-19 (commit 9f4fa96), shipped v1.6.2 | Resolve-then-label on all base/modifier/try/datetime callbacks; CHANGELOG v1.6.2 |
 | #26 | Derive try_ slot option DEFS from base builders | Closed 2026-06-26 | `bws_build_slot_traversal_options`; option-DEFINITION derivation only, never the resolve loop |
 | C1 (#2) | Consolidate field extraction logic | Closed 2026-05-01, shipped v1.6.0 | `bws_read_field()`/`bws_read_term_field()` in `content-helpers.php`; CHANGELOG v1.6.0 |

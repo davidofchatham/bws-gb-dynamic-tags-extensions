@@ -46,7 +46,7 @@ bin/wp.sh testbed bws render-tag '{{...}}' --url=https://testbed.test/<context>/
 `--loop-item=<post_id>` for a synthetic query-loop item, `--preview` for the editor tag configuration preview, `--porcelain` for output-only. Runs the
 real main query so `is_tax()` / queried-object / current-post are genuine. This is the cheap
 what-if / discovery-row engine — use it before building a page to answer "what does this tag do on
-context X". To compare a list of tags on two builds (before and after a fix), use `tools/debug/ab-render.sh <tags-file> <url> [before-ref]`: it renders the ref (default `HEAD`) and then the checkout it is run from, without switching the git state, and both arms load the checkout's `tools/fixtures/`, so only the plugin differs; a row that reads SAME on both builds means the probe proved nothing for the fix.
+context X". To compare a list of tags on two builds (before and after a fix), use `tools/debug/ab-render.sh <tags-file> <url> [before-ref]`: it renders the ref (default `HEAD`) and then the checkout it is run from, without switching the git state, and both arms load the checkout's `tools/fixtures/`, so only the plugin differs; a row that reads SAME on both builds means the probe proved nothing for the fix. For a whole page (a query-loop row, or a row not yet in the snapshot baseline), `tools/debug/ab-render.sh --page <url> [before-ref]` renders any testbed URL on both builds and diffs the two under the page snapshots' normalization.
 
 ### (Re)seed fixture state
 
