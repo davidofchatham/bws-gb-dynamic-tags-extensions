@@ -82,7 +82,7 @@ warn="means the probe proved nothing: the page or tag does not reach the changed
 if [ -n "$page" ]; then
   # A render that died or redirected would compare equal on both arms.
   for arm in before after; do
-    grep -q '</html>' "$out/$arm.html" || { echo "$arm: no full page rendered, see $out/$arm.html" >&2; exit 1; }
+    grep -q '</html>' "$out/$arm.html" || { echo "$arm: no full page rendered (a redirect does this; check the trailing slash), see $out/$arm.html" >&2; exit 1; }
     (cd "$root" && php -r '
       require "tools/test/page-snapshots.php";
       echo bws_page_snapshot_normalize( file_get_contents( $argv[1] ) );
